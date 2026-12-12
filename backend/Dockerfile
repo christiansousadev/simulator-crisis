@@ -1,3 +1,4 @@
+# Build from the repository root: docker build -f backend/Dockerfile .
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -5,10 +6,13 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements.txt .
+RUN python -m pip install --no-cache-dir -r requirements.txt && python -m pip check
 
-COPY . .
+COPY backend/alembic.ini backend/pyproject.toml ./
+COPY backend/alembic/ alembic/
+COPY backend/app/ app/
+COPY audits/templates/post_mortem_template.md audits/templates/post_mortem_template.md
 
 # the sqlite file lives on its own directory (the volume mount point in docker-compose.yml) so the
 # save survives container recreation; created here too so a plain `docker run` works without a volume

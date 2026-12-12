@@ -45,6 +45,18 @@ describe("RosterChoreographer", () => {
     expect(s.view("e1")).toMatchObject({ nodeId: seatNodeId("srv-auth"), seated: true, place: "desk" });
   });
 
+  it("waits to pick up the cup and cancels an in-flight trip when reduced motion is enabled", () => {
+    const s = setup();
+    s.stage.sync([target("e1", seatNodeId("srv-auth"))], { instant: false });
+    const trip = [target("e1", NODE.loungeCoffee, { place: "lounge", mug: true })];
+    s.stage.sync(trip, { instant: false });
+    vi.advanceTimersByTime(500);
+    expect(s.view("e1")).toMatchObject({ mug: false, seated: false });
+    s.stage.sync(trip, { instant: true });
+    expect(vi.getTimerCount()).toBe(0);
+    expect(s.view("e1")).toMatchObject({ mug: true, place: "lounge", heading: "ne", hopMs: 0 });
+  });
+
   it("teleports everyone to their spot when motion is reduced, even a new hire", () => {
     const s = setup();
     s.stage.sync([target("e1", seatNodeId("srv-auth"), { fresh: true })], { instant: true });

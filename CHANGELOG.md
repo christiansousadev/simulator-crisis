@@ -6,6 +6,17 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### December 12, 2026
+
+- Added a campaign selection screen, a six-mission progression view, three named checkpoints and explicit paused restoration.
+- Rebalanced sandbox income, risk and progression. Kept scripted missions and the custom editor separate.
+- Reworked office lighting, city scenery, equipment upgrades, actor movement, the camera, the incident inspector, sound and replay.
+- Added graphics preferences and extended accessibility settings to portaled dialogs.
+- Reconciled run IDs, incident costs, interview fallback, achievements, reset history and stale snapshot handling.
+- Isolated pytest and Playwright storage. Added a production PWA check and refreshed the bilingual gallery.
+
+The entries below describe earlier iterations of this development cycle.
+
 ### Added (animations & game feel)
 
 - Layered sprite rig in `OfficeWorker`: contact shadow on the floor outside every bob; legs, arm

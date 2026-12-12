@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Como conferir as seis melhorias no escritório
+
+As compras confirmadas chegam em `telemetry.purchased_upgrades`. Em `frontend/src/components/office/OperationsWall.tsx`, o APM mostra amostras de latência, a detecção preditiva acrescenta o radar, o CI/CD ganha um painel e o Multi-AZ ganha um gabinete duplo. `BreakRoom.tsx` ajusta o vapor da cafeteira. `EngineerDesk.tsx` acrescenta apoios de braço e suporte lombar à cadeira ergonômica.
+
+Compare a cena antes e depois da compra e após recarregar a operação. Os custos e os pré-requisitos são os de `backend/app/engine/upgrades.py`. A necessidade de APM antes da detecção preditiva é um caso útil para verificar uma compra bloqueada.
+
+---
+
 ## 1. System Objective
 
 Introduce a persistent, budget-gated capital-investment layer — the **Upgrade Shop** — that lets the player convert surplus runway budget into permanent, session-scoped modifiers on the core simulation formulas (Document 02: `formulas.py`). Upgrades are the strategic counterweight to the reactive runbook system (Document 04): where a mitigation heals one incident once, an upgrade permanently reshapes the odds and costs of every future tick. This system introduces no new failure modes to existing mechanics — it only attenuates or accelerates constants already defined in `formulas.py`, applied as multiplicative or additive hooks evaluated at the exact call sites those constants are already read from.
@@ -244,7 +252,7 @@ if random.random() < failure_probability:
         self._trigger_service_failure(srv)
 ```
 
-`_progress_pre_alerts` (called from `_update_simulation_tick`) materializes the failure with `_trigger_service_failure(srv)` once `self.current_tick >= fire_at_tick`, **but only if the service is still `healthy` at that tick** (a service already degraded by another cause is not failed twice); the entry is then removed from `pending_pre_alerts`. The queue is cleared on reset and is not persisted across a process restart.
+`_progress_pre_alerts` (called from `_update_simulation_tick`) materializes the failure with `_trigger_service_failure(srv)` once `self.current_tick >= fire_at_tick`, **but only if the service is still `healthy` at that tick** (a service already degraded by another cause is not failed twice); the entry is then removed from `pending_pre_alerts`. A fila é limpa no reinício de uma partida e restaurada de `pending_pre_alerts` quando uma sessão compatível é retomada.
 
 The out-of-band `PRE_ALERT_WARNING` message is sent as a **separate WebSocket frame**, not merged into `TICK_BROADCAST`: `_queue_pre_alert` appends it to `_pending_broadcasts`, `flush_pending_broadcasts()` (called from `_run_loop`) drains it, and both that path and `broadcast_state` fan out through the shared `_broadcast_json(payload)` helper. `TICK_BROADCAST`'s shape therefore stays stable.
 

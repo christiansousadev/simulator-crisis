@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 
 from app.core.database import SessionLocal
 from app.engine.achievements import ACHIEVEMENT_CATALOG
+from app.engine.scenarios import SCENARIO_REGISTRY
 from app.models.achievement import Achievement
 from app.models.career import CareerRecord
 
@@ -12,6 +13,9 @@ router = APIRouter(tags=["career"])
 
 
 def _serialize_record(r: CareerRecord) -> Dict[str, Any]:
+    # Legacy entries copied the player's whole available balance on every win.
+    # Retain that figure separately, never add it up as earnings.
+    legacy = not r.id.startswith("run-")
     return {
         "id": r.id,
         "player_id": r.player_id,
@@ -25,7 +29,9 @@ def _serialize_record(r: CareerRecord) -> Dict[str, Any]:
         "final_reputation": float(r.final_reputation) if r.final_reputation is not None else None,
         "incidents_total": r.incidents_total,
         "incidents_resolved": r.incidents_resolved,
-        "prestige_earned": r.prestige_earned,
+        "prestige_earned": 0 if legacy else r.prestige_earned,
+        "prestige_legacy": legacy,
+        "legacy_prestige_balance": r.prestige_earned if legacy else None,
         "recorded_at": r.recorded_at.isoformat() if r.recorded_at else None,
         "scenario_outcome": json.loads(r.scenario_outcome_json) if r.scenario_outcome_json else None,
         "objectives": json.loads(r.objectives_json) if r.objectives_json else None,
@@ -223,10 +229,7 @@ async def get_career_summary(
 
         # compute best runs per scenario
         best_runs: Dict[str, Optional[Dict[str, Any]]] = {
-            "sandbox": None,
-            "black_friday_rush": None,
-            "chaos_engineering_drill": None,
-            "ransomware_infiltration": None,
+            key: None for key in ("sandbox", *SCENARIO_REGISTRY, "custom")
         }
 
         def record_score(rec: CareerRecord) -> float:

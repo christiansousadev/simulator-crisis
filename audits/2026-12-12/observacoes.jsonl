@@ -1,0 +1,22 @@
+{"caso":"economia","modo":"intern","saldo_maximo":65000}
+{"caso":"economia","modo":"standard","quebra":713}
+{"caso":"economia","modo":"chaos","quebra":508}
+{"caso":"abertura","incidentes":0,"ram":1,"sqlite":0}
+{"antes":["srv-auth","srv-search"],"caso":"retomada_deploy","depois":[]}
+{"aceito":true,"afetados":["srv-api-gw","srv-notify"],"caso":"isolamento_no_jogo","isolados":["srv-notify"]}
+{"apos_ack":"acknowledged","apos_gravacao_atrasada":"active","caso":"ordem_forcada","eventos_ack":1}
+{"antes":7,"caso":"retomada_throttle","depois":null,"repeticao_aceita":true}
+{"apos_novo_reset":0,"apos_reabrir":1,"caso":"quarentena_snapshot"}
+{"caso":"retomada_tick_zero","restantes":0}
+{"abertos":5,"caso":"limite_forcado","limite":4}
+{"ativo":true,"caso":"cab_sem_cliente","oferta_no_estado":false}
+{"caso":"saida_durante_envio","erro":"Set changed size during iteration"}
+{"caso":"prestigio","estado":"victory","final":150,"inicial":0,"mensal":true,"registros":[150],"rodada":1}
+{"caso":"prestigio","estado":"victory","final":150,"inicial":150,"mensal":true,"registros":[150,150],"rodada":2}
+{"caso":"retomada_terminal","eventos_antes":2,"eventos_depois":0,"novos_arquivos":0}
+{"antes":"perfil-a","caso":"observador","depois":"perfil-b"}
+{"cabecalho_pdf":true,"caso":"dossie","debito":2400,"total":"1,800.00"}
+{"caso":"arquivo","eventos":{"INCIDENT_RAISED":1,"RUNBOOK_EXECUTED":1,"TRAFFIC_THROTTLED":1},"incidentes":0}
+{"caso":"replay_custom","inicio":200,"reinicio":422}
+{"caso":"entrevista","defesa_na_resposta":true,"veredito":"NON_COMPLIANT"}
+{"caso":"entrevista","defesa_na_resposta":false,"veredito":"JUSTIFIED"}

@@ -11,9 +11,20 @@
 .ol-sprite-in {
   animation: ol-sprite-in 0.45s ease-out;
 }
-/* facing / slump / lean eases instead of snapping; a flip passes through zero width, which reads as a turn */
-.ol-pose {
-  transition: transform 220ms ease-out;
+/* Weight follows the turn. Mirroring happens on a separate layer to preserve the silhouette. */
+.ol-pose, .ol-pivot, .ol-lean {
+  transform-origin: 0 -10px;
+}
+.ol-pose, .ol-lean {
+  transition: transform 230ms cubic-bezier(0.22, 0.7, 0.28, 1);
+}
+@keyframes ol-turn {
+  0% { transform: translate(-0.7px, 0.5px) rotate(-4deg) scaleX(0.9); }
+  67% { transform: translateX(0.3px) rotate(1.5deg); }
+  100% { transform: none; }
+}
+.ol-turn {
+  animation: ol-turn 220ms ease-out;
 }
 
 /* ---- server rack ---- */
@@ -351,7 +362,7 @@
   100% { transform: translateY(-7px) translateX(-1px); opacity: 0; }
 }
 .ol-pixel-steam {
-  animation: ol-pixel-steam 1.4s steps(4, start) infinite;
+  animation: ol-pixel-steam 1.4s ease-out infinite;
 }
 
 /* in-world pixel balloon pop (SVG sprites only; HTML UI keeps tailwind's smooth animate-pop-in) */
@@ -364,162 +375,78 @@
   animation: ol-pop 0.18s steps(3, start) both;
 }
 
-/* ==========================================================================
-   WORKER RIG (OfficeWorker). One clock per sprite: --step is the length of a full 4-frame gait
-   cycle, derived from the walking speed, so legs, arms, bob and shadow can never drift apart.
-   Every loop holds whole-pixel poses with steps(1, end): no rotation, no fractional easing, so
-   crispEdges contours stay stable. Layers, outermost first:
-     .ol-shadow   contact shadow, on the floor, outside every bob
-     .ol-cue      one-shot cues (anticipation, settle, sit, startle, press), replayed from JS
-     .ol-bob      whole-body vertical motion (gait bob, panic hop)
-     .ol-leg-*    legs
-     .ol-lean     static pose offset of the upper body (run lean, lounging)
-     .ol-upper    breathing (torso + arms + head)
-     .ol-arm-*    arm swing and gestures; .ol-head looks around
-   ========================================================================== */
+/* Worker motion. The distance clock in useWorkerMotion drives contact, counter-swing,
+   weight transfer, gaze and shadow together. CSS handles secondary acting at rest. */
+.ol-swing-r[data-locked] {
+  transform: none;
+}
+.ol-head {
+  transform-origin: 0 -25px;
+}
+.ol-arm-l {
+  --raise: 1;
+  transform-origin: -6px -22px;
+}
+.ol-arm-r {
+  --raise: -1;
+  transform-origin: 6px -22px;
+}
 .ol-shadow {
   transform-box: fill-box;
   transform-origin: 50% 50%;
 }
-@keyframes ol-shadow-step {
-  0%, 50%, 100% { transform: scale(1); }
-  25%, 75% { transform: scale(0.88); }
-}
 @keyframes ol-shadow-hop {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(0.8); }
-}
-.ol-rig[data-gait="walk"] .ol-shadow,
-.ol-rig[data-gait="run"] .ol-shadow {
-  animation: ol-shadow-step var(--step, 0.33s) steps(1, end) infinite;
+  0%, 63%, 100% { transform: none; }
+  26% { transform: scale(0.88); }
 }
 .ol-rig[data-gait="still"][data-mood="panic"][data-panic]:not([data-panic="shiver"]) .ol-shadow {
-  animation: ol-shadow-hop 0.36s steps(1, end) infinite;
-}
-
-/* gait: the body rises one pixel on each passing frame (two when running) */
-@keyframes ol-bob-walk {
-  0%, 50%, 100% { transform: translateY(0); }
-  25%, 75% { transform: translateY(-1px); }
-}
-@keyframes ol-bob-run {
-  0%, 50%, 100% { transform: translateY(0); }
-  25%, 75% { transform: translateY(-2px); }
-}
-.ol-rig[data-gait="walk"] .ol-bob {
-  animation: ol-bob-walk var(--step, 0.33s) steps(1, end) infinite;
-}
-.ol-rig[data-gait="run"] .ol-bob {
-  animation: ol-bob-run var(--step, 0.2s) steps(1, end) infinite;
-}
-
-/* legs: contact -> passing (foot lifted) -> opposite contact -> passing, shifted in whole pixels */
-@keyframes ol-leg-l {
-  0%, 100% { transform: translate(2px, 0); }
-  25% { transform: translate(0, 0); }
-  50% { transform: translate(-2px, 0); }
-  75% { transform: translate(0, -1px); }
-}
-@keyframes ol-leg-r {
-  0%, 100% { transform: translate(-2px, 0); }
-  25% { transform: translate(0, -1px); }
-  50% { transform: translate(2px, 0); }
-  75% { transform: translate(0, 0); }
-}
-.ol-rig[data-gait="walk"] .ol-leg-l,
-.ol-rig[data-gait="run"] .ol-leg-l {
-  animation: ol-leg-l var(--step, 0.33s) steps(1, end) infinite;
-}
-.ol-rig[data-gait="walk"] .ol-leg-r,
-.ol-rig[data-gait="run"] .ol-leg-r {
-  animation: ol-leg-r var(--step, 0.33s) steps(1, end) infinite;
-}
-
-/* arms swing in counter-phase with the legs; a locked arm (laptop / mug) stays put */
-@keyframes ol-arm-l-walk {
-  0%, 100% { transform: translate(0, 1px); }
-  25%, 75% { transform: translate(0, 0); }
-  50% { transform: translate(-1px, -1px); }
-}
-@keyframes ol-arm-r-walk {
-  0%, 100% { transform: translate(1px, -1px); }
-  25%, 75% { transform: translate(0, 0); }
-  50% { transform: translate(0, 1px); }
-}
-@keyframes ol-arm-l-run {
-  0%, 100% { transform: translate(0, 2px); }
-  25%, 75% { transform: translate(0, 0); }
-  50% { transform: translate(-1px, -3px); }
-}
-@keyframes ol-arm-r-run {
-  0%, 100% { transform: translate(1px, -3px); }
-  25%, 75% { transform: translate(0, 0); }
-  50% { transform: translate(0, 2px); }
-}
-.ol-rig[data-gait="walk"] .ol-arm-l {
-  animation: ol-arm-l-walk var(--step, 0.33s) steps(1, end) infinite;
-}
-.ol-rig[data-gait="walk"] .ol-arm-r:not([data-locked]) {
-  animation: ol-arm-r-walk var(--step, 0.33s) steps(1, end) infinite;
-}
-.ol-rig[data-gait="run"] .ol-arm-l {
-  animation: ol-arm-l-run var(--step, 0.2s) steps(1, end) infinite;
-}
-.ol-rig[data-gait="run"] .ol-arm-r:not([data-locked]) {
-  animation: ol-arm-r-run var(--step, 0.2s) steps(1, end) infinite;
-}
-
-/* static upper-body offsets: urgency lean (replaces the old skewX, which smeared contours) and
-   the relaxed lean-back on the sofa */
-.ol-rig[data-gait="run"] .ol-lean,
-.ol-rig[data-gait="still"][data-mood="running"] .ol-lean {
-  transform: translateX(2px);
+  animation: ol-shadow-hop var(--alert-cycle) ease-in-out var(--phase) infinite;
 }
 .ol-rig[data-pose="lounge"] .ol-lean {
-  transform: translateX(-1px);
+  transform: translateX(-1px) rotate(-7deg);
 }
 
 /* breathing: only the upper body rises, the feet stay planted; --phase desyncs the floor */
 @keyframes ol-breathe {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-1px); }
+  41% { transform: translateY(-0.85px) scaleY(1.004); }
+  63% { transform: translateY(-0.64px); }
 }
 .ol-rig[data-gait="still"]:not([data-mood="panic"]):not([data-mood="running"]) .ol-upper {
-  animation: ol-breathe var(--breathe, 3s) steps(1, end) infinite;
+  animation: ol-breathe var(--breathe, 3s) ease-in-out infinite;
   animation-delay: var(--phase, 0s);
 }
 
 /* panic, three variants picked per engineer so the floor never panics in unison */
 @keyframes ol-panic-hop {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+  0%, 63%, 100% { transform: none; }
+  26% { transform: translateY(-1.9px); }
+  46% { transform: scale(1.02, 0.98); }
 }
 @keyframes ol-panic-shiver {
-  0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(1px); }
+  0%, 28%, 49%, 100% { transform: none; }
+  13%, 39% { transform: translateX(0.7px) rotate(1.5deg); }
+  21% { transform: translateX(-0.65px) rotate(-1.5deg); }
 }
 @keyframes ol-flail-l {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-1px, -8px); }
+  0%, 70%, 100% { transform: none; }
+  34% { transform: rotate(47deg); }
 }
 @keyframes ol-flail-r {
-  0%, 100% { transform: translate(1px, -8px); }
-  50% { transform: translate(0, 0); }
+  0%, 76%, 100% { transform: none; }
+  52% { transform: rotate(-43deg); }
 }
-.ol-rig[data-gait="still"][data-mood="panic"][data-panic="head"] .ol-bob {
-  animation: ol-panic-hop 0.36s steps(1, end) infinite;
+.ol-rig[data-gait="still"][data-panic]:not([data-panic="shiver"]) .ol-bob {
+  animation: ol-panic-hop var(--alert-cycle) ease-in-out var(--phase) infinite;
 }
-.ol-rig[data-gait="still"][data-mood="panic"][data-panic="flail"] .ol-bob {
-  animation: ol-panic-hop 0.5s steps(1, end) infinite;
+.ol-rig[data-gait="still"][data-panic="flail"] .ol-arm-l {
+  animation: ol-flail-l var(--alert-cycle) ease-in-out var(--phase) infinite;
 }
-.ol-rig[data-gait="still"][data-mood="panic"][data-panic="flail"] .ol-arm-l {
-  animation: ol-flail-l 0.24s steps(1, end) infinite;
+.ol-rig[data-gait="still"][data-panic="flail"] .ol-arm-r:not([data-locked]) {
+  animation: ol-flail-r var(--alert-cycle) ease-in-out var(--phase) infinite;
 }
-.ol-rig[data-gait="still"][data-mood="panic"][data-panic="flail"] .ol-arm-r:not([data-locked]) {
-  animation: ol-flail-r 0.24s steps(1, end) infinite;
-}
-.ol-rig[data-gait="still"][data-mood="panic"][data-panic="shiver"] .ol-bob {
-  animation: ol-panic-shiver 0.1s steps(1, end) infinite;
+.ol-rig[data-gait="still"][data-panic="shiver"] .ol-upper {
+  animation: ol-panic-shiver var(--alert-cycle) ease-in-out var(--phase) infinite;
 }
 
 /* typing in bursts: a flurry of keystrokes, then a beat reading the screen with still hands */
@@ -532,11 +459,11 @@
   6%, 18%, 30%, 42%, 54%, 60%, 100% { transform: translateY(0); }
 }
 .ol-type-l {
-  animation: ol-type-l 2.6s steps(1, end) infinite;
+  animation: ol-type-l var(--typing, 2.6s) ease-in-out infinite;
   animation-delay: var(--phase, 0s);
 }
 .ol-type-r {
-  animation: ol-type-r 2.6s steps(1, end) infinite;
+  animation: ol-type-r var(--typing, 2.6s) ease-in-out infinite;
   animation-delay: var(--phase, 0s);
 }
 
@@ -556,23 +483,33 @@
 }
 @keyframes ol-stretch-arm {
   0%, 100% { transform: translate(0, 0); }
-  20%, 80% { transform: translate(0, -9px); }
+  25%, 62% { transform: rotate(calc(127deg * var(--raise))); }
+  74% { transform: rotate(calc(119deg * var(--raise))); }
 }
 @keyframes ol-sip-arm {
   0%, 100% { transform: translate(0, 0); }
-  20%, 80% { transform: translate(-4px, -11px); }
+  28%, 68% { transform: rotate(123deg); }
+}
+@keyframes ol-sip-cup {
+  0%, 100% { transform: none; }
+  28%, 68% { transform: rotate(-135deg); }
+}
+.ol-rig[data-gesture="sip"] .ol-cup {
+  transform-origin: 7px -16px;
+  animation: ol-sip-cup 1.2s ease-in-out both;
 }
 @keyframes ol-sip-head {
   0%, 100% { transform: translateY(0); }
-  25%, 75% { transform: translateY(-1px); }
+  32%, 61% { transform: translateY(0.6px) rotate(4deg); }
 }
 @keyframes ol-brew-arm {
   0%, 100% { transform: translate(0, 0); }
-  15%, 85% { transform: translate(3px, -4px); }
+  21%, 70% { transform: rotate(-61deg); }
+  38%, 55% { transform: rotate(-47deg); }
 }
 @keyframes ol-cheer-arm {
-  0%, 100% { transform: translate(0, -10px); }
-  50% { transform: translate(0, -12px); }
+  0%, 100% { transform: rotate(calc(105deg * var(--raise))); }
+  50% { transform: rotate(calc(139deg * var(--raise))); }
 }
 @keyframes ol-cheer-hop {
   0%, 100% { transform: translateY(0); }
@@ -583,36 +520,36 @@
   50% { opacity: 0.2; }
 }
 .ol-rig[data-gesture="look"] .ol-head {
-  animation: ol-look 1s steps(1, end) both;
+  animation: ol-look 1s ease-in-out both;
 }
 .ol-rig[data-gesture="watch"] .ol-arm-l {
-  animation: ol-watch-arm 1.1s steps(1, end) both;
+  animation: ol-watch-arm 1.1s ease-in-out both;
 }
 .ol-rig[data-gesture="watch"] .ol-head {
-  animation: ol-watch-head 1.1s steps(1, end) both;
+  animation: ol-watch-head 1.1s ease-in-out both;
 }
 .ol-rig[data-gesture="watch"] .ol-watch-pip {
-  animation: ol-pip-blink 0.3s steps(1, end) infinite;
+  animation: ol-pip-blink 0.3s ease-in-out infinite;
 }
 .ol-rig[data-gesture="stretch"] .ol-arm-l,
 .ol-rig[data-gesture="stretch"] .ol-arm-r {
-  animation: ol-stretch-arm 0.9s steps(1, end) both;
+  animation: ol-stretch-arm 0.9s ease-in-out both;
 }
 .ol-rig[data-gesture="sip"] .ol-arm-r {
-  animation: ol-sip-arm 1.2s steps(1, end) both;
+  animation: ol-sip-arm 1.2s ease-in-out both;
 }
 .ol-rig[data-gesture="sip"] .ol-head {
-  animation: ol-sip-head 1.2s steps(1, end) both;
+  animation: ol-sip-head 1.2s ease-in-out both;
 }
 .ol-rig[data-gesture="brew"] .ol-arm-r {
-  animation: ol-brew-arm 1.4s steps(1, end) both;
+  animation: ol-brew-arm 1.4s ease-in-out both;
 }
 .ol-rig[data-gesture="cheer"] .ol-arm-l,
 .ol-rig[data-gesture="cheer"] .ol-arm-r {
-  animation: ol-cheer-arm 0.4s steps(1, end) infinite;
+  animation: ol-cheer-arm 0.4s ease-in-out infinite;
 }
 .ol-rig[data-gesture="cheer"] .ol-bob {
-  animation: ol-cheer-hop 0.4s steps(1, end) infinite;
+  animation: ol-cheer-hop 0.4s ease-in-out infinite;
 }
 
 /* one-shot cues on .ol-cue (pivot at the feet), replayed imperatively so a repeat restarts */
@@ -621,11 +558,12 @@
 }
 @keyframes ol-cue-start {
   0%, 100% { transform: none; }
-  1%, 99% { transform: translateY(1px) scale(1.04, 0.96); }
+  37% { transform: scale(1.02, 0.965); }
 }
 @keyframes ol-cue-settle {
   0%, 100% { transform: none; }
-  1%, 99% { transform: translateY(1px); }
+  30% { transform: scale(1.02, 0.97); }
+  69% { transform: scale(1, 1.01); }
 }
 @keyframes ol-cue-sit {
   0% { transform: translateY(-2px); }
@@ -644,19 +582,19 @@
   100% { transform: none; }
 }
 .ol-cue-start {
-  animation: ol-cue-start 80ms steps(1, end) both;
+  animation: ol-cue-start 170ms ease-in-out both;
 }
 .ol-cue-settle {
-  animation: ol-cue-settle 90ms steps(1, end) both;
+  animation: ol-cue-settle 230ms ease-in-out both;
 }
 .ol-cue-sit {
-  animation: ol-cue-sit 200ms steps(2, end) both;
+  animation: ol-cue-sit 200ms ease-in-out both;
 }
 .ol-cue-stand {
-  animation: ol-cue-stand 200ms steps(2, end) both;
+  animation: ol-cue-stand 200ms ease-in-out both;
 }
 .ol-cue-startle {
-  animation: ol-cue-startle 0.32s steps(4, end) both;
+  animation: ol-cue-startle 0.32s ease-in-out both;
   animation-delay: var(--wave, 0ms);
 }
 
@@ -670,7 +608,7 @@
 .ol-exclaim {
   transform-box: fill-box;
   transform-origin: 50% 100%;
-  animation: ol-exclaim 0.9s steps(8, end) both;
+  animation: ol-exclaim 0.9s ease-in-out both;
   animation-delay: var(--wave, 0ms);
 }
 
@@ -746,19 +684,42 @@
   opacity: 0;
 }
 .ol-rig[data-gait="run"] .ol-dust {
-  animation: ol-dust calc(var(--step, 0.2s) * 2) steps(4, end) infinite;
+  animation: ol-dust calc(var(--step, 0.2s) * 2) ease-in-out infinite;
 }
 .ol-rig[data-gait="run"] .ol-dust + .ol-dust {
   animation-delay: var(--step, 0.2s);
 }
 
+/* The volley and forearm share a 1.1s rally. The strike is halfway through
+   the arc. Small bounces land either side of the net in projected coordinates. */
+@keyframes ol-volley {
+  0%, 100% { transform: translate(-15px, -8px); }
+  10%, 90% { transform: translate(-9px, 0); }
+  23%, 77% { transform: translate(-1px, -7px); }
+  37%, 63% { transform: translate(7px, 9px); }
+  44%, 56% { transform: translate(10px, 7px); }
+  50% { transform: translate(12px, 12px); }
+}
+.ol-table .animate-ball-volley {
+  animation: ol-volley 1.1s linear infinite;
+}
+@keyframes ol-forehand {
+  0%, 28%, 100% { transform: rotate(33deg); }
+  48% { transform: none; }
+  59% { transform: rotate(-34deg); }
+}
+.ol-rig[data-action="paddle"] .ol-arm-r {
+  animation: ol-forehand 1.1s ease-in-out infinite;
+}
+
 /* executives at the metrics tv: one points at the screen, the other taps a foot */
 @keyframes ol-point-jab {
   0%, 100% { transform: translateX(0); }
-  50% { transform: translateX(1px); }
+  21%, 43% { transform: translateX(1.2px) rotate(-5deg); }
+  34%, 58%, 82% { transform: none; }
 }
 .ol-rig[data-gait="still"][data-action="point"] .ol-arm-r {
-  animation: ol-point-jab 0.5s steps(1, end) infinite;
+  animation: ol-point-jab 1.94s ease-in-out infinite;
 }
 @keyframes ol-stomp {
   0%, 40%, 100% { transform: translateY(0); }
@@ -769,10 +730,10 @@
   20% { transform: translateY(1px); }
 }
 .ol-rig[data-gait="still"][data-action="stomp"] .ol-leg-r {
-  animation: ol-stomp 0.45s steps(1, end) infinite;
+  animation: ol-stomp 1.22s ease-in-out infinite;
 }
 .ol-rig[data-gait="still"][data-action="stomp"] .ol-bob {
-  animation: ol-stomp-jolt 0.45s steps(1, end) infinite;
+  animation: ol-stomp-jolt 1.22s ease-in-out infinite;
 }
 
 /* a wary bystander peers toward the vault: the head leans one pixel forward and stays there */
@@ -780,9 +741,9 @@
   transform: translateX(1px);
 }
 
-/* desk chair: pushed out and turned while its engineer is away (a single frame, no tween) */
+/* Desk chair rolls back as the worker stands, then glides in at the end of the return. */
 .ol-chair {
-  transition: none;
+  transition: transform 360ms cubic-bezier(0.32, 0.76, 0.18, 1);
 }
 
 /* idle monitor screensaver: dim bars drifting slowly once a desk has been empty for a while */

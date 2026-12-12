@@ -1,3 +1,4 @@
+import { useDisplay } from "../store/useDisplay";
 import { RefObject, useEffect, useRef } from "react";
 import { ScreenShakeMagnitude, useGameStore } from "../store/useGameStore";
 import { useReducedMotion } from "./useReducedMotion";
@@ -36,7 +37,7 @@ export function useSceneShake(ref: RefObject<Element>): void {
   const last = useRef<LastShake | null>(null);
 
   useEffect(() => {
-    if (seq === 0 || reduced) return;
+    if (seq === 0 || reduced || !useDisplay.getState().shake) return;
     const el = ref.current;
     if (!el) return;
     const now = Date.now();

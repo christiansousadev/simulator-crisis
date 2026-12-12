@@ -16,9 +16,10 @@ const pythonBin = process.platform === "win32"
 // Playwright check during a debugging session; this file is where that verification work stays
 // instead of being thrown away once the bug is fixed.
 // overridable so the suite can run on a machine where 8000/5173 are taken (E2E_FRONTEND_PORT / E2E_BACKEND_PORT)
-export const FRONTEND_PORT = Number(process.env.E2E_FRONTEND_PORT ?? 5173);
-export const BACKEND_PORT = Number(process.env.E2E_BACKEND_PORT ?? 8000);
-export const BACKEND_URL = `http://localhost:${BACKEND_PORT}`;
+export const FRONTEND_PORT = Number(process.env.E2E_FRONTEND_PORT ?? 25179);
+export const BACKEND_PORT = Number(process.env.E2E_BACKEND_PORT ?? 28031);
+// Match the API listener and use one loopback address for Vite, Chromium and the PWA.
+export const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -31,31 +32,32 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
-    baseURL: `http://localhost:${FRONTEND_PORT}`,
+    ...devices["Desktop Chrome"],
+    baseURL: `http://127.0.0.1:${FRONTEND_PORT}`,
     trace: "retain-on-failure",
     // this HUD has its own "hd" Tailwind breakpoint (1400px) that hides several labels below it
     // (Topbar.tsx) -- the game targets desktop, so test at a representative desktop width rather
     // than Playwright's narrower 1280x720 default, which would silently skip that whole layer
     viewport: { width: 1600, height: 1000 },
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [{ name: "chromium" }],
   // both servers must already have their dependencies installed (npm ci / pip install -r
   // requirements.txt) and, for the backend, its virtualenv active if using one locally -- exactly
   // the same prerequisite the README's "Testing & CI" section already states for pytest.
   webServer: [
     {
-      command: `${process.platform === "win32" ? "npm.cmd" : "npm"} run dev -- --port ${FRONTEND_PORT} --strictPort`,
-      env: { VITE_API_URL: `http://localhost:${BACKEND_PORT}`, VITE_WS_URL: `ws://localhost:${BACKEND_PORT}/ws/telemetry` },
-      url: `http://localhost:${FRONTEND_PORT}`,
-      reuseExistingServer: !process.env.CI,
+      command: `${process.platform === "win32" ? "npm.cmd" : "npm"} run dev -- --host 127.0.0.1 --port ${FRONTEND_PORT} --strictPort`,
+      env: { VITE_API_URL: `http://127.0.0.1:${BACKEND_PORT}`, VITE_WS_URL: `ws://127.0.0.1:${BACKEND_PORT}/ws/telemetry` },
+      url: `http://127.0.0.1:${FRONTEND_PORT}`,
+      reuseExistingServer: false,
       timeout: 30_000,
     },
     {
-      command: `"${pythonBin}" -m uvicorn app.main:app --host 127.0.0.1 --port ${BACKEND_PORT}`,
+      command: `"${pythonBin}" e2e_server.py ${BACKEND_PORT}`,
       cwd: backendDir,
       env: { PYTHONPATH: backendDir },
       url: `${BACKEND_URL}/api/health`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 30_000,
     },
   ],

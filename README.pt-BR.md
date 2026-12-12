@@ -18,11 +18,36 @@ O loop principal de gameplay reflete o ciclo de vida real de resposta a incident
 
 ---
 
+## Como jogar esta versão
+
+**Novo jogo** abre uma campanha com seis missões. O alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
+
+| Dificuldade | Caixa inicial | Fator de risco |
+| --- | ---: | ---: |
+| Estagiário | US$ 320.000 | 0,7× |
+| Padrão | US$ 250.000 | 1,0× |
+| Caos | US$ 180.000 | 1,4× |
+
+Para vencer no modo livre, complete pelo menos 720 horas e alcance um SLA de 99% ou mais. Ao longo dos primeiros 15 dias o risco sobe de 65% para 115% do fator escolhido. A receita é de US$ 400 por hora, com mais US$ 75 se o SLA atingir 99,9%. O painel inferior mostra o progresso, a receita bruta e o risco. Na primeira ocorrência, reconheça o alerta, investigue os logs e selecione a ação de recuperação. Consulte o relatório no histórico depois de resolver o incidente.
+
+Selecione a empresa no alto à direita para criar ou trocar perfis locais. O navegador guarda os nomes e os identificadores. Preserve esses dados para manter o acesso ao histórico.
+
+**Esc → Partidas salvas** permite nomear três pontos de retomada por perfil local depois da primeira hora. Ao carregar, a simulação fica pausada. Use o controle de tempo para continuar. O saldo da carreira, as conquistas e os itens cosméticos são permanentes. Cada partida entra no ranking uma vez. Há uma única operação ativa por servidor. Uma nova operação substitui o progresso que não foi salvo.
+
+Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
+
+Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as faíscas, o tremor da câmera, o movimento reduzido e o som. A equipe usa passos ligados à distância percorrida, com apoio dos pés, viradas e gestos de trabalho. A câmera aproxima o serviço em crise e volta ao enquadramento anterior quando você fecha o detalhe.
+
+[Auditoria e validação de 12/12/2026](audits/2026-12-12/VALIDACAO.md) · [Galeria completa](docs/screenshots/README.md)
+
+
 ## Capturas de Tela
 
 ![Tela inicial do IncidentZero](./docs/screenshots/title-screen-pt.png)
 
 ![A war room: escritório isométrico, HUD ao vivo e operação nominal](./docs/screenshots/office-hud-pt.png)
+
+![Campanha e dificuldade](./docs/screenshots/campaign-pt.png)
 
 <table>
 <tr>
@@ -31,7 +56,7 @@ O loop principal de gameplay reflete o ciclo de vida real de resposta a incident
 <td width="33%"><img src="./docs/screenshots/log-triage-pt.png" alt="Investigação e Log Triage via terminal CRT"></td>
 </tr>
 <tr>
-<td align="center"><sub>Detalhe do Incidente (Tri-Bloco)</sub></td>
+<td align="center"><sub>Detalhe do Incidente (Inspetor)</sub></td>
 <td align="center"><sub>Diretivas de Mitigação</sub></td>
 <td align="center"><sub>Terminal CRT de Log Triage</sub></td>
 </tr>
@@ -172,10 +197,10 @@ Consulte o [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) para diagramas téc
 .\start.ps1
 
 # macOS / Linux / Git Bash
-./start.sh
+bash start.sh
 ```
 
-Ambos os scripts verificam os pré-requisitos, criam o ambiente virtual do backend, instalam as dependências de Python e Node e iniciam simultaneamente os servidores de desenvolvimento do FastAPI e do Vite. Se a porta 8000 estiver ocupada, o backend passa automaticamente para a 8010 e o frontend é apontado para ela; os scripts exibem as URLs da API e da interface ao iniciar (`./start.sh <porta_backend> <porta_frontend>` / `.\start.ps1 -Port <n> -FrontendPort <n>` escolhem as portas explicitamente).
+Ambos os scripts verificam os pré-requisitos, criam o ambiente virtual do backend, instalam as dependências de Python e Node e iniciam simultaneamente os servidores de desenvolvimento do FastAPI e do Vite. Se a porta 8000 estiver ocupada, o backend passa automaticamente para a 8010 e o frontend é apontado para ela; os scripts exibem as URLs da API e da interface ao iniciar (`bash start.sh <porta_backend> <porta_frontend>` / `.\start.ps1 -Port <n> -FrontendPort <n>` escolhem as portas explicitamente).
 
 ### Opção B — Docker Compose
 
@@ -193,7 +218,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\activate        # Windows
 # source .venv/bin/activate     # Linux / macOS
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 *As migrações de banco de dados rodam automaticamente na inicialização pelo Alembic.*
@@ -201,7 +226,7 @@ uvicorn app.main:app --reload --port 8000
 **Terminal do Frontend**
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -220,7 +245,7 @@ A evolução do banco de dados é automatizada via Alembic:
   cd backend
   alembic revision --autogenerate -m "descreva a alteração de schema"
   ```
-- Se o banco de dados for anterior à introdução do Alembic (sem tabela `alembic_version`), o backend aborta a inicialização solicitando a remoção do arquivo de banco legado.
+- Em caso de erro de migração, preserve o banco e faça uma cópia antes de qualquer tentativa de reparo. Confira o caminho, as permissões e a revisão do Alembic.
 
 ---
 
@@ -239,26 +264,29 @@ npm test               # Suíte de testes unitários com Vitest
 npm run test:coverage  # Cobertura de testes unitários
 npm run build          # Build do pacote de produção
 
-# Suíte End-to-End — a partir de frontend/ com o backend acessível
+# Em frontend/ com o ambiente virtual do backend instalado
+npx playwright install chromium
+npm run test:production
 npm run test:e2e       # Suíte Playwright E2E contra servidores reais e WebSocket
 
-# Tudo o que o CI executa, em um comando — a partir da raiz do repositório
+# Verificações locais a partir da raiz
 make check             # lint + tsc + testes unitários + build + e2e (também: make lint | test | build | e2e)
 ```
 
 A suíte Playwright (`frontend/e2e/`) valida os fluxos reais da interface contra instâncias ativas do backend e WebSocket sem uso de mocks. O pipeline de CI valida linting, testes unitários, checagem de tipos e testes end-to-end a cada pull request (`.github/workflows/ci.yml`).
 
-As 26 capturas oficiais em `docs/screenshots/` (13 em inglês, 13 em português) são regeradas por `npx playwright test capture-screenshots.spec.ts` a partir de `frontend/`. Defina `E2E_FRONTEND_PORT` / `E2E_BACKEND_PORT` se as portas padrão estiverem ocupadas. O spec contrata dois engenheiros antes, para o escritório aparecer com equipe em todas as imagens.
+A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 28031. Defina `UPDATE_SCREENSHOTS=1` antes de executar `npm run test:e2e -- capture-screenshots` para publicar as 32 capturas no repositório. A execução normal grava apenas nos resultados do Playwright.
 
 ---
 
 ## Principais Endpoints da API
 
-O backend disponibiliza 39 endpoints REST em 14 roteadores de domínio, além do canal WebSocket. A documentação interativa pode ser explorada em `http://localhost:8000/docs`.
+O backend disponibiliza 42 endpoints REST em 15 roteadores de domínio, além do canal WebSocket. A documentação interativa pode ser explorada em `http://localhost:8000/docs`.
 
 | Roteador | Caminho Base | Descrição |
 |---|---|---|
 | Sessões | `/api/session/*`, `/api/health` | Ciclo de vida da simulação (iniciar/pausar/resetar), velocidade e snapshots de estado |
+| Partidas | `/api/saves` | Listar, salvar e retomar três partidas por perfil |
 | Serviços | `/api/services` | Topologia da malha de microsserviços e métricas de integridade |
 | Incidentes | `/api/incidents/*` | Stream de incidentes ativos, reconhecimento, investigação e log triage |
 | Mitigações | `/api/mitigations/*` | Catálogo e execução de runbooks de remediação |

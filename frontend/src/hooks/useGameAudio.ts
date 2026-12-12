@@ -12,8 +12,8 @@ import {
 } from "../utils/sound";
 import { isGameplayActive } from "../utils/audioMode";
 
-const RED_ALERT_SIREN_INTERVAL_MS = 1050;
-const CRITICAL_HEARTBEAT_INTERVAL_MS = 1400;
+const RED_ALERT_SIREN_INTERVAL_MS = 6500;
+const CRITICAL_HEARTBEAT_INTERVAL_MS = 3200;
 const LOW_RUNWAY_THRESHOLD = 15000;
 
 // watches the incident stream and chirps an alarm on spawn, a chime when a node recovers
@@ -26,53 +26,40 @@ export function useGameAudio() {
   const titleScreenVisible = useGameStore((s) => s.titleScreenVisible);
   const pauseMenuOpen = useGameStore((s) => s.pauseMenuOpen);
   const settingsOpen = useGameStore((s) => s.settingsOpen);
-  const knownIds = useRef<Set<string>>(new Set());
-  const knownAuditIds = useRef<Set<string> | null>(null);
+  const runId = useGameStore((s) => s.telemetry.run_id ?? s.telemetry.session_id);
+  const previous = useRef<{
+    runId: string; incidents: Map<string, string>; audits: Set<string>;
+  } | null>(null);
 
-  useEffect(() => {
-    const nextIds = new Set(incidents.map((i) => i.id));
-
-    for (const inc of incidents) {
-      if (!knownIds.current.has(inc.id)) {
-        playIncidentChirp(inc.severity === "P1_CRITICAL");
-      }
-    }
-    for (const id of knownIds.current) {
-      if (!nextIds.has(id)) {
-        playRestoredChime();
-      }
-    }
-
-    knownIds.current = nextIds;
-  }, [incidents]);
-
-  // retro cash-register jingle the instant a monthly audit cycle is survived
-  useEffect(() => {
-    if (knownAuditIds.current === null) {
-      knownAuditIds.current = new Set(recentAudits.map((a) => a.id));
-      return;
-    }
-    for (const audit of recentAudits) {
-      if (knownAuditIds.current.has(audit.id)) continue;
-      knownAuditIds.current.add(audit.id);
-      if (audit.event_type === "MONTHLY_AUDIT_CYCLE_SURVIVED") {
-        playChaChing();
-      } else if (audit.event_type === "RUNBOOK_EXECUTED" && audit.details.fully_resolved === false) {
-        // a mismatched runbook -- distinct dull tone from the restored chime a genuine full fix gets
-        playMitigationMismatch();
-      }
-    }
-  }, [recentAudits]);
-
-  // the alarm loops belong to live gameplay only: silent on the title, in menus, while paused and
-  // once the run has ended (the stable boolean also keeps the effects from restarting every tick)
   const gameplayActive = isGameplayActive({ titleScreenVisible, pauseMenuOpen, settingsOpen, isRunning, status });
+  const sirenOn = gameplayActive && incidents.some((i) => i.status === "active" && i.severity === "P1_CRITICAL");
 
-  // rotary emergency siren, looping for as long as a P1 is actively burning or sla is breached.
-  // gated on a stable boolean (not the raw incidents array, which gets a new reference every
-  // single tick from the backend) so the interval isn't torn down and restarted every tick.
-  const hasP1Alert = incidents.some((i) => i.severity === "P1_CRITICAL") || status === "breached";
-  const sirenOn = hasP1Alert && gameplayActive;
+  // Establish a silent baseline for every run and keep it current behind menus. A cascade
+  // produces one leading cue. The repeating P1 alarm takes the place of its arrival chirp.
+  useEffect(() => {
+    const before = previous.current;
+    const next = {
+      runId,
+      incidents: new Map(incidents.map((i) => [i.id, i.service_id])),
+      audits: new Set(recentAudits.map((a) => a.id)),
+    };
+    previous.current = next;
+    if (!gameplayActive || !before || before.runId !== runId) return;
+    const fresh = recentAudits.filter((a) => !before.audits.has(a.id));
+    if (fresh.some((a) => a.event_type === "RUNBOOK_EXECUTED" && a.details.fully_resolved === false)) {
+      playMitigationMismatch();
+    } else if (incidents.some((i) => !before.incidents.has(i.id))) {
+      if (!sirenOn) playIncidentChirp(false);
+    } else if (Array.from(before.incidents).some(([id, serviceId]) =>
+      !next.incidents.has(id) && !incidents.some((i) => i.service_id === serviceId)
+    )) {
+      playRestoredChime();
+    } else if (fresh.some((a) => a.event_type === "MONTHLY_AUDIT_CYCLE_SURVIVED")) {
+      playChaChing();
+    }
+  }, [gameplayActive, incidents, recentAudits, runId, sirenOn]);
+
+  // ACK releases the siren even while the service remains down.
   useEffect(() => {
     if (!sirenOn) return;
     playRedAlertSiren();
@@ -81,10 +68,10 @@ export function useGameAudio() {
       clearInterval(interval);
       stopRedAlertSiren();
     };
-  }, [sirenOn]);
+  }, [sirenOn, runId]);
 
   // tense cardiac-monitor beep while the runway is nearly exhausted, same stable-boolean guard
-  const heartbeatOn = budget < LOW_RUNWAY_THRESHOLD && status !== "bankrupted" && gameplayActive;
+  const heartbeatOn = budget < LOW_RUNWAY_THRESHOLD && !sirenOn && gameplayActive;
   useEffect(() => {
     if (!heartbeatOn) return;
     playCriticalHeartbeat();

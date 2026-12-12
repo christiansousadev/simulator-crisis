@@ -31,17 +31,17 @@ export async function getSessionState(request: APIRequestContext): Promise<Recor
   return resp.json();
 }
 
-// English + a fresh onboarding-seen flag, so every spec starts from the same title screen
+// Selected language + a fresh onboarding-seen flag, so every spec starts from the same title screen
 // regardless of what a previous manual session left in this browser's localStorage
-export async function withCleanLocalStorage(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function withCleanLocalStorage(page: Page, language: "en" | "pt-BR" = "en"): Promise<void> {
+  await page.addInitScript((locale) => {
     try {
-      localStorage.setItem("incidentzero.language", "en");
+      localStorage.setItem("incidentzero.language", locale);
       localStorage.setItem("incidentzero.onboarding_seen", "true");
     } catch {
       // ignore -- a private/blocked-storage context just means onboarding shows once
     }
-  });
+  }, language);
 }
 
 // the title screen's primary action: "Continue" when a run exists, otherwise "Start operation"

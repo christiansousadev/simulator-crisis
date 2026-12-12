@@ -9,6 +9,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Eventos da partida e arquivos de auditoria
+
+`audit_logs` contém os eventos da sessão ativa. `archived_audit_ledgers` guarda o resumo e o checksum SHA-256 dos eventos antes da substituição da sessão em um reinício ou carregamento. Uma posição de salvamento também contém os eventos na data em que foi gravada. Conciliar estes conjuntos exige separar a origem da cópia para evitar a dupla contagem de um mesmo evento.
+
+O modelo `backend/app/models/audit.py` armazena detalhes em `details_json`. Para o relatório de um incidente, use os filtros `INCIDENT_SCOPED_EVENT_TYPES` e `SESSION_CONTEXT_EVENT_TYPES` de `api/v1/audits.py`. Um evento de comunicação `STATUS_PAGE_UPDATED` pode estar presente no livro de eventos sem integrar o recorte do dossiê.
+
+---
+
 ## 1. Table Schema — `audit_logs`
 
 | Column | Type (SQLAlchemy) | SQL Type | Nullable | Default | Notes |

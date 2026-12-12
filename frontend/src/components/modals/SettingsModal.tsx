@@ -1,4 +1,5 @@
 import { Music, Music4, Volume2, VolumeX } from "lucide-react";
+import { Quality, useDisplay } from "../../store/useDisplay";
 import { ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { ReducedMotionPref, useGameStore } from "../../store/useGameStore";
@@ -46,6 +47,13 @@ export default function SettingsModal() {
   const setColorblindSafe = useGameStore((s) => s.setColorblindSafe);
   const reducedMotionPref = useGameStore((s) => s.reducedMotionPref);
   const setReducedMotionPref = useGameStore((s) => s.setReducedMotionPref);
+  const language = useGameStore((s) => s.language);
+  const display = useDisplay();
+  const visual = {
+    en: ["Graphics", "Automatic", "Economy", "Full", "Camera shake", "Sparks and impact flashes", "Larger panel text"],
+    "pt-BR": ["Gráficos", "Automático", "Econômico", "Completo", "Tremor de câmera", "Faíscas e flashes de impacto", "Texto maior nos painéis"],
+    es: ["Gráficos", "Automático", "Económico", "Completo", "Vibración de cámara", "Chispas y destellos", "Texto grande en paneles"],
+  }[language];
   const [audio, setAudio] = useState(() => getAudioSettings());
   const [music, setMusic] = useState(() => getMusicSettings());
 
@@ -143,6 +151,18 @@ export default function SettingsModal() {
           <Toggle label={t.settings.muteMusic} checked={music.muted} onChange={handleMusicMute} />
         </Section>
 
+        <Section title={visual[0]}>
+          <div role="radiogroup" aria-label={visual[0]} className="flex gap-2 mb-3">
+            {(["auto", "eco", "full"] as Quality[]).map((quality, i) => (
+              <button key={quality} type="button" role="radio" aria-checked={display.quality === quality}
+                data-testid={`quality-${quality}`} className="chapter !justify-center"
+                onClick={() => useDisplay.setState({ quality })}>{visual[i + 1]}</button>
+            ))}
+          </div>
+          <Toggle label={visual[4]} checked={display.shake} onChange={(shake) => useDisplay.setState({ shake })} />
+          <Toggle label={visual[5]} checked={display.effects} onChange={(effects) => useDisplay.setState({ effects })} />
+          <Toggle label={visual[6]} checked={display.largeText} onChange={(largeText) => useDisplay.setState({ largeText })} />
+        </Section>
         <Section title={t.settings.accessibilitySection}>
           <Toggle label={t.settings.highContrast} checked={highContrast} onChange={setHighContrast} />
           <Toggle label={t.settings.colorblindSafe} checked={colorblindSafe} onChange={setColorblindSafe} />

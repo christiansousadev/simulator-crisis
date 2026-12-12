@@ -57,8 +57,8 @@ export default function BreakRoom({ originX, originY }: BreakRoomProps) {
   );
   const employeeB = useMemo(
     () => [
-      { x: originX + 1.55, y: originY + 0.65, action: "walk" as const },
-      { x: originX + 0.65, y: originY + 0.5, action: "pingpong" as const, requiresMoraleAbove: 70 },
+      { x: originX + 1.7, y: originY + 1.22, action: "walk" as const },
+      { x: originX + 1.58, y: originY + 0.6, action: "pingpong" as const, requiresMoraleAbove: 70 },
       { x: originX + 0.95, y: originY + 1.78, action: "sofa" as const },
     ],
     [originX, originY]
@@ -70,7 +70,13 @@ export default function BreakRoom({ originX, originY }: BreakRoomProps) {
 
       {/* ping pong table with net */}
       <PingPongTable x={originX + 0.3} y={originY + 0.3} z={0.02} />
-      {gameInPlay && <PingPongBall x={originX + 0.83} y={originY + 0.55} z={0.43} />}
+      {gameInPlay && (
+        <g className="ol-table">
+          {/* A fold-up return board at the far end for solo practice. */}
+          <IsoBox x={originX + 0.3} y={originY + 0.3} z={0.34} w={0.02} d={0.6} h={0.21} color="#075985" highlightTop />
+          <PingPongBall x={originX + 0.83} y={originY + 0.55} z={0.43} />
+        </g>
+      )}
 
       {/* kitchenette counter with water cooler, espresso machine and fridge */}
       <WaterCooler x={originX + 1.7} y={originY + 0.25} />

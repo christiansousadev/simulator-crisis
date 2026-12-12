@@ -10,6 +10,14 @@ This is the reference for the interaction and motion layer that the UX overhaul 
 
 ---
 
+## Revisão de 12/12/2026 — Câmera, movimento e verificação temporal
+
+`cameraController.ts` trata arrasto e pinça por eventos de ponteiro. O escritório aceita teclado e roda do mouse. Em `useWorkerMotion.ts`, o deslocamento e a articulação das pernas compartilham a mesma distância interpolada. A camada CSS `officeLife.css` controla respiração, gestos e efeitos secundários.
+
+Para conferir a marcha, use `frontend/e2e/wandering-employee-moves.spec.ts`. O teste mede a transformação local do figurante e o traçado do joelho no mesmo instante. A câmera pode se deslocar sem satisfazer o teste. Para o caso de movimento reduzido, confira `rosterStage.test.ts` e `ambientLife.test.tsx`. As contagens de outubro são históricas.
+
+---
+
 ## 1. Principles
 
 1. **Motion explains state, it never carries it.** Anything that is only announced by an animation (an error toast, a status change) must also exist as static text, an ARIA live region or a resting style. This is why reduced motion turns animations *off* rather than shortening them (§4).
@@ -72,7 +80,7 @@ This is the reference for the interaction and motion layer that the UX overhaul 
 | Dialog | `modal-in/out`, `backdrop-in/out`, `drawer-slide-in`, `panel-in`, `wipe-in/out` |
 | List and feedback | `item-in/out/highlight`, `slide-up-in`, `slide-down-in`, `badge-bump`, `ready-flash`, `kpi-band-flash`, `kpi-chip-fly`, `stamp-in`, `shake-once`, `pop-in`, `ring-pulse` |
 | Whole-screen | `screen-shake-light/heavy`, `impact-flash-fx`, `confetti-fall`, `screen-glow-pulse`, `defcon-glitch` |
-| Office life (infinite) | `fan-spin`, `smoke-rise`, `steam-rise`, `spark-flicker`, `glow-pulse`, `beacon-flash/sweep`, `worker-bob`, `type-jitter`, `walk-cycle-left/right`, `eye-blink`, `sprint-bounce`, `sweat-drop`, `ball-volley`, `dash-flow(-stutter)`, `wrench-turn`, `bounce-panic`, `blink`, `ticker-scroll` |
+| Office life (infinite) | `fan-spin`, `smoke-rise`, `steam-rise`, `spark-flicker`, `glow-pulse`, `beacon-flash/sweep`, `eye-blink`, respiração e digitação em `officeLife.css`, `sweat-drop`, `ball-volley`, `dash-flow(-stutter)`, `wrench-turn`, `bounce-panic`, `blink`, `ticker-scroll` |
 
 Office-specific keyframes live in `office/officeLife.css` (`ol-*`: sprite-in, rack-shake, fx-fade, spawn-flash, scan, chip, LEDs, fans, ripple, radial menu, drop-in, ghost-pulse, door-slide, clock hand, walk-slide) and flow keyframes in `flow/flow.css` (`flow-title-*`, `flow-hud-top/bottom`, `flow-wipe-line`, `flow-credits-roll`, progress). `combat-text-pop` is still defined but no longer used by the toast stack.
 
@@ -206,7 +214,7 @@ Routing is a **pure function** over a snapshot (`routeShortcut`), so the rules a
 
 ### 8.2 Camera input (`office/cameraController.ts`)
 
-Mouse wheel zooms toward the cursor, left/right-drag pans past a 4 px threshold (a finished drag swallows the click that follows), arrow keys pan, `+`/`-` zoom, `Home` resets. Keys are ignored while a dialog is open or a typing/arrow-using widget (`slider`, `listbox`, `menu`, `radiogroup`, `dialog`) has focus. Elements with `data-camera-ignore` do not start drags or zooms. **There is no touch handling** (§17).
+Mouse wheel zooms toward the cursor, left/right-drag pans past a 4 px threshold (a finished drag swallows the click that follows), arrow keys pan, `+`/`-` zoom, `Home` resets. Keys are ignored while a dialog is open or a typing/arrow-using widget (`slider`, `listbox`, `menu`, `radiogroup`, `dialog`) has focus. Elements with `data-camera-ignore` do not start drags or zooms. A câmera interpreta arrasto por toque e pinça por eventos de ponteiro (§17).
 
 ### 8.3 Menus and focus
 
@@ -221,7 +229,7 @@ Mouse wheel zooms toward the cursor, left/right-drag pans past a 4 px threshold 
 - `MeterShell` wraps every topbar meter: icon, label (hidden below `hd`), value row, `KpiChips`, and a one-shot band-crossing flash (`useChangeSeq(band)` + `animate-kpi-band-flash`). Bands and tones: `utils/kpiBands.ts`.
 - The store's `kpiEvents` slice holds short-lived labelled chips ("−$1,800 · Rollback"). `mergeKpiEvent` folds quick changes to the same KPI inside a 700 ms window into one chip (so 5x speed stays readable), cancels opposite changes, caps the list at 12, and lets a chip live 1400 ms (matching `animate-kpi-chip-fly`). `KpiChips` is `aria-hidden`; the same information is announced through the toast region. A single module-level "reaper" sweeps stale chips even when their meter is not mounted (closed popover). Test: `utils/kpiEvents.test.ts`, `store/useGameStore.kpi.test.ts`.
 - **No double chips for the player's own spend.** When a HUD action spends cash the chip is pushed at once and `claimLocalSpend(auditType)` records a claim (8 s TTL); the matching audit entry that arrives a tick later calls `consumeLocalSpend` and is not drawn again. A passive per-tick cash change (no audited movement) becomes the calm `budgetTrend` readout instead of a chip.
-- Cash is in the primary cluster; Tech Debt, Morale, Reputation inline at ≥ 1720 px, otherwise in the "Indicators" popover with three status dots.
+- Cash is in the primary cluster; Tech Debt, Morale, Reputation inline at ≥ 2160 px, otherwise in the "Indicators" popover with three status dots.
 
 ### 9.2 Cooldown ring
 
@@ -245,7 +253,7 @@ Mouse wheel zooms toward the cursor, left/right-drag pans past a 4 px threshold 
 
 ### 9.7 Dock
 
-Seven tabs (three on the bar, four behind "More"), sliding indicator, `animate-panel-in`, badges from `useDockBadges` (primitive selectors; achievements badge stays off until the first real frame so loading a run does not light it), `HudPopover` for "More", catalogs cached by `useCatalogs` (`createCatalog`: one fetch, keeps old data when a refresh fails, prefetched on dock mount). The upgrades tab is a three-column tree at `lg`.
+Eight tabs (three on the bar, five behind "More"), sliding indicator, `animate-panel-in`, badges from `useDockBadges` (primitive selectors; achievements badge stays off until the first real frame so loading a run does not light it), `HudPopover` for "More", catalogs cached by `useCatalogs` (`createCatalog`: one fetch, keeps old data when a refresh fails, prefetched on dock mount). The upgrades tab is a three-column tree at `lg`.
 
 ---
 
@@ -254,7 +262,7 @@ Seven tabs (three on the bar, four behind "More"), sliding indicator, `animate-p
 Rendering and lighting: IZ-IMPL-05. Interaction pieces:
 
 - **Camera:** critically damped spring (`springStep`, closed form, stable at any frame time), zoom-to-cursor (`zoomAt`), release inertia (0.28 s of release velocity), rubber-band soft bounds while dragging and a hard clamp otherwise (`CAMERA_FOCUS_BOUNDS`), scale limits 0.75–2.0, fly-to with `OMEGA_FLY`, skyline parallax capped at 26 px. State lives in the controller; React never re-renders for a wheel tick. Test: `office/cameraMath.test.ts`.
-- **Center on Crisis:** `pickCrisisServiceId` (`sceneLayout.ts`) chooses the worst failing rack (highest incident severity, then a down service over a degraded one); with nothing failing it centres the vault. Opening an incident detail flies the camera to that rack and, on close, flies back to the framing the player had.
+- **Center on Crisis:** `pickCrisisServiceId` (`officeGeometry.ts`) chooses the worst failing rack (highest incident severity, then a down service over a degraded one); with nothing failing it centres the vault. Opening an incident detail flies the camera to that rack and, on close, flies back to the framing the player had.
 - **Minimap:** `TacticalMiniMap` shows the zones, blinking markers on affected racks, a viewport frame that follows `cameraBus` imperatively, click-to-pan and "Center on Crisis".
 - **Scene transitions:** `useServiceTransitions` diffs each telemetry frame against the previous status snapshot (`serviceTransitions.ts`) and emits `degrade` / `fail` / `recover` run-animations with a TTL (1.4 / 1.8 / 2.0 s). Nothing is emitted for a session's first frame or an empty fleet, so loading mid-incident never replays a failure. The rack shake, cascade ripple and restore sequence read those run-animations. Tests: `serviceTransitions.test.ts`, `useServiceTransitions.test.tsx`.
 - **Roster in the scene:** engineers walk from reception to desks, to the vault when their incident is picked up, and to the lounge when resting (IZ-IMPL-05 §3). Vacant desks show a marker. A seated sprite leans in when an acknowledge is in flight.
@@ -366,7 +374,7 @@ Not covered: touch interaction, screen-reader testing (no assistive-technology r
 **Current Known Limitations:**
 
 - **Audio Ganho Tuning:** Individual procedural synth oscillator gains are structurally equalized and compressed, but subjective acoustic fine-tuning remains open.
-- **Volatile Live-Ops Feed State:** Active stakeholder war room feeds and throttle cooldowns exist in memory and reset if the process restarts.
+- **Retomada da operação.** A sessão compatível restaura as mensagens de interessados e o intervalo das intervenções de limitação de tráfego a partir de `stakeholder_feed` e `throttle_last_tick`.
 - **Dock collapse reflows:** The collapse animates `grid-template-rows` (0fr ↔ 1fr), which is a layout animation, unlike the transform/opacity rule elsewhere; the toast stack follows via `--dock-height`.
 
 **Lessons recorded:**

@@ -28,7 +28,7 @@ def _chaos_survivor(engine: Any) -> bool:
 
 
 def _soc2_type_ii_certified(engine: Any) -> bool:
-    return engine.status == "victory"
+    return engine.status == "victory" and engine.active_scenario is None and engine.current_tick >= 720
 
 
 def _budget_master(engine: Any) -> bool:

@@ -30,7 +30,7 @@ function levelLabel(t: Translations, level: DefconLevel): string {
 
 // MILITARY-STYLE TACTICAL THREAT BADGE: DEFCON 5 (NOMINAL, NEON GREEN) DOWN TO DEFCON 1
 // (IMMINENT COLLAPSE, PULSING RED WITH A GLITCH JITTER), DERIVED PURELY FROM LIVE TELEMETRY.
-// Fixed width (the long level names truncate) so a level change never re-centers the kpi cluster;
+// Reserve the longest translated label at desktop widths so a level change never re-centers the kpi cluster;
 // a change slides the digit in and flashes the badge once.
 export default memo(function DefconMeter() {
   const t = useTranslation();
@@ -42,7 +42,7 @@ export default memo(function DefconMeter() {
     <div
       role="status"
       title={`${t.defcon.label} ${level} :: ${levelLabel(t, level)}`}
-      className={`flex w-[5.75rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors duration-slow ${style.ring} ${style.text} ${
+      className={`flex w-[5.75rem] hd:w-[8rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors duration-slow ${style.ring} ${style.text} ${
         style.pulse ? "animate-pulse" : ""
       }`}
     >

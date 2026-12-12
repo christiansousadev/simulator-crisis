@@ -1,3 +1,5 @@
+import "./game.css";
+import { effectiveQuality, useDisplay } from "./store/useDisplay";
 import { useEffect, useRef } from "react";
 import AchievementToast from "./components/common/AchievementToast";
 import FloatingCombatText from "./components/common/FloatingCombatText";
@@ -65,6 +67,13 @@ export default function App() {
   const highContrast = useGameStore((s) => s.highContrast);
   const colorblindSafe = useGameStore((s) => s.colorblindSafe);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { quality, effects, largeText } = useDisplay();
+  useEffect(() => {
+    const html = document.documentElement;
+    html.dataset.quality = effectiveQuality(quality, navigator.hardwareConcurrency);
+    html.dataset.effects = String(effects);
+    html.dataset.largeText = String(largeText);
+  }, [quality, effects, largeText]);
 
   // mirror the effective reduced-motion choice onto <html> so the CSS rules in index.css apply
   useEffect(() => {
@@ -72,6 +81,12 @@ export default function App() {
     if (reducedMotionPref === "system") el.removeAttribute("data-reduce-motion");
     else el.setAttribute("data-reduce-motion", reducedMotionPref);
   }, [reducedMotionPref]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    html.dataset.highContrast = String(highContrast);
+    html.dataset.colorblindSafe = String(colorblindSafe);
+  }, [highContrast, colorblindSafe]);
 
   // keep <html lang> in step with the language setting (screen readers pick the voice from it)
   useEffect(() => {
@@ -119,27 +134,29 @@ export default function App() {
       data-colorblind-safe={colorblindSafe || undefined}
       className={`h-screen w-screen flex flex-col overflow-hidden select-none relative ${officeIntro ? "office-intro" : ""}`}
     >
+      {!titleScreenVisible && <>
       <div className="defcon-vignette" data-defcon={defconLevel} />
-      <ImpactFlash />
-      <FloatingCombatText />
+      {effects && <ImpactFlash />}
       <IncidentResolutionSummary />
 
       <Topbar />
       <CorporateNewsTicker />
+      </>}
       {/* wrapper for the title's slow camera drift: a transform on this div never touches the
           office's own pan/zoom camera inside it */}
-      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <div className={`flex-1 min-h-0 flex flex-col overflow-hidden ${titleScreenVisible ? "title-stage" : ""}`} aria-hidden={titleScreenVisible || undefined}>
         <div className={`flex-1 min-h-0 flex flex-col ${title.mounted ? (title.closing ? "flow-title-drift-out" : "flow-title-drift") : ""}`}>
-          {stageView === "graph" ? <ServiceMapView /> : <IsometricOffice />}
+          {!titleScreenVisible && stageView === "graph" ? <ServiceMapView /> : <IsometricOffice />}
         </div>
       </div>
-      <BottomDock />
+      {!titleScreenVisible && <BottomDock />}
 
+      <FloatingCombatText />
       {/* Living Main Menu Overlay */}
       {title.mounted && <TitleScreen closing={title.closing} />}
       <ScreenTransition />
 
-      <CABDilemmaModal />
+      {!titleScreenVisible && <CABDilemmaModal />}
       <OnboardingModal />
       <AcademyModal />
       <GlossaryModal />

@@ -113,7 +113,7 @@ export default function HallOfFameModal() {
 
     const fetcher =
       scope === "global"
-        ? () => api.getGlobalCareerRecords(orderBy === "recorded_at" ? "days_survived" : orderBy)
+        ? () => api.getGlobalCareerRecords(orderBy)
         : () => api.getCareerRecords(orderBy, scenarioFilter);
 
     Promise.all([fetcher().then((recs) => ({ recs, ok: true })).catch(() => ({ recs: [] as CareerRecord[], ok: false })), api.getCareerSummary().catch(() => null)])
@@ -194,6 +194,7 @@ export default function HallOfFameModal() {
     { id: "black_friday_rush", label: t.scenarios.names.black_friday_rush },
     { id: "chaos_engineering_drill", label: t.scenarios.names.chaos_engineering_drill },
     { id: "ransomware_infiltration", label: t.scenarios.names.ransomware_infiltration },
+    ...["deployment_rollback", "third_party_outage", "ddos_global", "custom"].map((id) => ({ id, label: scenarioName(t, id) })),
   ];
 
   const segment = (active: boolean, tone: "sky" | "slate") =>
@@ -555,7 +556,7 @@ export default function HallOfFameModal() {
                           </div>
                         </div>
 
-                        <span className="text-xs font-bold text-amber-400 font-mono shrink-0">+{shop.cost(r.prestige_earned)}</span>
+                        <span className="text-xs font-bold text-amber-400 font-mono shrink-0"> {r.prestige_legacy ? "—" : "+" + shop.cost(r.prestige_earned)}</span>
                         <span className="text-slate-500 p-1" aria-hidden="true">
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </span>

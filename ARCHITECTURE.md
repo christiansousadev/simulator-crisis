@@ -1,7 +1,7 @@
 # INCIDENTZERO: ARCHITECTURAL BLUEPRINT & SRE CRISIS SIMULATOR SPECIFICATION
 
 **Status:** Implementado — blueprint reconciled with the code (Revisão Técnica Atualizada)  
-**Last Updated:** Outubro 2026  
+**Last Updated:** December 12, 2026
 **Scope of this document:** a concise orientation map. The authoritative, line-by-line specifications live in [`audits/docs/`](./audits/docs/) (Documents 01-05), [`audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md`](./audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) and [`audits/docs/implementations/`](./audits/docs/implementations/). Where this file and those documents disagree, the documents (which are checked against the code) win. This revision was written by reading `backend/app/**` and `frontend/src/**`; it was not machine-verified.
 
 ## 1. BRANDING & IDENTITY
@@ -60,10 +60,10 @@ simulator-crisis/
 ├── docs/screenshots/
 ├── backend/
 │   ├── pyproject.toml, requirements.txt, Dockerfile, alembic.ini
-│   ├── alembic/versions/      # 7 revisions, merge head fef99a15e754
+│   ├── alembic/versions/      # 10 revisions, head f7a8b9c0d1e2
 │   ├── tests/                 # pytest: formulas, engine features, scenarios, API smoke, migrations
 │   └── app/
-│       ├── main.py            # FastAPI app, lifespan (migrate -> engine -> start), CORS, state-push middleware
+│       ├── main.py            # FastAPI app, lifespan (migrate -> paused engine), CORS, state-push middleware
 │       ├── core/              # config.py, database.py, state_push.py, version.py
 │       ├── engine/            # simulator.py, formulas.py, event_generator.py, log_generator.py,
 │       │                      # dilemmas.py, infrastructure.py, staff.py, upgrades.py, achievements.py,
@@ -71,7 +71,7 @@ simulator-crisis/
 │       ├── models/            # SQLAlchemy tables (see section 4)
 │       ├── schemas/           # Pydantic request/response models
 │       └── api/
-│           ├── router.py      # aggregates 14 REST routers + the WebSocket router
+│           ├── router.py      # aggregates 15 REST routers + the WebSocket router
 │           └── v1/            # sessions, services, incidents, mitigations, audits, upgrades, dilemmas, staff,
 │                              # scenarios, infrastructure, tutorial, achievements, cosmetics, career, ws
 └── frontend/
@@ -141,7 +141,9 @@ $$SLA_{tick}(t) = 100 \times \left(1 - \frac{\sum_i w_i \cdot U_i(t)}{\sum_i w_i
 #### Formula 2: Outage Cascading Probability
 Per healthy service per tick, before the call-site multipliers (fan-in exposure, specialist coverage, decision windows, upgrades, infrastructure nodes, scenario, difficulty, reputation):
 
-$$P_{raw}(i) = 0.015 \cdot \left(1 + \frac{\text{TDI}}{35}\right)^{1.8} \cdot \prod_{d \in \text{Deps}(i)} \begin{cases} 4.5 & d \text{ down} \\ 2.8 & d \text{ degraded} \\ 1 & \text{otherwise}\end{cases}$$
+Use a base rate $b$ of 0.001 in sandbox and 0.015 in scenarios. Sandbox multiplies the selected risk by $0.65 + 0.50 \min(1,t/360)$ and earns $400 per tick plus $75 when SLA reaches 99.9%.
+
+$$P_{raw}(i) = b \cdot \left(1 + \frac{\text{TDI}}{35}\right)^{1.8} \cdot \prod_{d \in \text{Deps}(i)} \begin{cases} 4.5 & d \text{ down} \\ 2.8 & d \text{ degraded} \\ 1 & \text{otherwise}\end{cases}$$
 
 The product of all multipliers is clamped once, at the end, to $[0, 0.65]$.
 
@@ -163,13 +165,14 @@ The product of all multipliers is clamped once, at the end, to $[0, 0.65]$.
 | `audit_logs` | Append-only governance ledger (38 event types; see the data dictionary). |
 | `engineers`, `purchased_upgrades`, `dilemma_events`, `infrastructure_nodes` | Session-scoped roster (with XP), tech-tree purchases, CAB history and placed build-mode nodes. |
 | `archived_audit_ledgers` | Checksummed summaries of ledgers purged by a session reset; not FK-linked to the session, so they survive the purge. |
+| `save_slots` | Checkpoints keyed by local player ID and slot number. Engine snapshots include the operation, staff, services, incidents, purchases, infrastructure, dilemmas and audit records. |
 | `achievements`, `unlocked_cosmetics`, `career_records` | Permanent career progression; **not** deleted by a session reset. |
 | `mitigation_actions` | Declared by the initial migration but unused: the runbook catalog is served from `formulas.MITIGATION_CATALOG`. |
 
 Session-scoped rows are removed with their session by the ORM cascade on reset (SQLite's `foreign_keys` pragma is off). Routine per-tick burn and surcharges are not written to the ledger; discrete financial events are (see Document 01, § 5.4).
 
 ### 4.2 Wire Contracts
-- **REST:** 39 routes under `/api/**` in 14 routers (the authoritative table is Document 01, § 4). Request bodies are Pydantic models in `backend/app/schemas/`; refusals return `400`/`404`/`409` (plus `422` validation, `429` and `503` on the AI interview route) with an engine error text.
+- **REST** exposes 42 endpoints in 15 routers. See `/docs` for the generated contract. `GET /api/saves` lists three possible checkpoints for a player. `PUT /api/saves/{slot}` stores the paused operation and `POST /api/saves/{slot}/load` restores it. The career belongs to the player and persists across loads.
 - **WebSocket `/ws/telemetry`:** one `TICK_BROADCAST` frame per tick, on connect and after every successful state-changing command (`app/core/state_push.py`), plus event frames `DILEMMA_OFFERED`, `PRE_ALERT_WARNING`, `ACHIEVEMENT_UNLOCKED`. The `TICK_BROADCAST` shape is `SimulationEngine.get_state_payload()` (annotated example in Document 01, § 3.3; TypeScript mirror in `frontend/src/types/game.ts`). The triage answer key (`log_lines`, `root_cause_line_id`) is stripped and `root_cause` is withheld until triage is solved.
 - **Runbook, upgrade, achievement and cosmetic catalogs:** served from code (`GET /api/*/catalog`); the engine ships 4 runbooks, 6 upgrades, 4 infrastructure node types, 12 achievements and 3 cosmetics.
 - **Scenarios:** six registered (`black_friday_rush`, `chaos_engineering_drill`, `ddos_global`, `deployment_rollback`, `ransomware_infiltration`, `third_party_outage`) plus the player-configured `custom` scenario, plus the sandbox (no scenario).
@@ -218,16 +221,20 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 
 ## 6. BACKEND & FRONTEND IMPLEMENTATION MAP
 
-- **Backend entry:** `backend/app/main.py` runs Alembic to `head`, creates the single `SimulationEngine`, starts the tick loop and mounts the 14 REST routers and the WebSocket router. A pure ASGI middleware re-broadcasts state after each successful `POST`/`DELETE`. CORS is wide open by design (local demo; see [`SECURITY.md`](./SECURITY.md)).
+- **Backend entry** runs Alembic, creates a paused `SimulationEngine` and mounts the REST and WebSocket routers. A successful command triggers a state push. CORS and WebSocket origin checks use the same local allowlist. See [SECURITY.md](SECURITY.md).
 - **Engine authority:** `SimulationEngine` owns all mutable game state and is the only place `budget` changes (`_apply_financial_event`); `formulas.py` is pure; scenarios plug in through `ScenarioEngine` hooks.
 - **Optional AI auditor:** `audits.py` calls an OpenAI-compatible chat-completions endpoint configured by `LLM_API_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`; with an empty key (or an unreachable API) the interview is answered by the deterministic, clearly-labelled offline rules auditor in `app/engine/offline_auditor.py`.
 - **Frontend entry:** `main.tsx` loads the stored language, then renders `App` (or `LiveOpsView` for `/live-ops`). Production build is Vite with a PWA shell (`vite-plugin-pwa`) and stable `vendor-react` / `locale-*` chunks.
 
 ---
 
+### Rendering and interaction
+
+The service timeline stores one sample per simulated hour. Run changes clear the timeline. Active dilemmas, breach deadlines and surcharge rates come from the engine. Workers use a distance-driven pose with independent arm and leg phases, arrival timing and a separate contact shadow. The scene and camera share one SVG view box. Visual preferences also reach dialogs rendered outside the React root.
+
 ## 7. QUALITY GATES & OPERATIONS
 
 - **CI** (`.github/workflows/ci.yml`): backend `ruff` + `pytest --cov`; frontend `eslint`, `tsc`, `vitest --coverage` and `vite build`. Local equivalents: `make lint`, `make test`.
-- **End-to-end:** Playwright specs in `frontend/e2e/` (`npm run test:e2e`).
-- **Run:** `./start.sh` / `start.ps1` for local development, `make dev`, or `docker compose up --build`. Environment variables are documented in [`.env.example`](./.env.example).
+- **End-to-end:** Playwright specs in `frontend/e2e/` (`npm run test:e2e`). A second suite builds a temporary PWA bundle, checks the worker and opens the cached shell offline (`npm run test:production`). Neither suite uses the player database.
+- **Run:** `bash start.sh` / `start.ps1` for local development, `make dev`, or `docker compose up --build`. Environment variables are documented in [`.env.example`](./.env.example).
 - **Detailed specs:** quality gates and installability are in [`audits/docs/implementations/08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md`](./audits/docs/implementations/08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md).

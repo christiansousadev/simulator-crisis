@@ -64,6 +64,11 @@ STANDARD_WEIGHT = 1.0
 
 # cascading failure hazard model (formula 2)
 BASE_FAILURE_PROBABILITY = 0.015
+# A 720-tick campaign needs a lower cadence than a short, scripted drill.
+SANDBOX_BASE_FAILURE_PROBABILITY = 0.001
+SANDBOX_CONTRACT_INCOME = 400.0
+SANDBOX_SLA_BONUS = 75.0
+SANDBOX_BONUS_SLA = 99.9
 MAX_FAILURE_PROBABILITY = 0.65
 TDI_HAZARD_DIVISOR = 35.0
 TDI_HAZARD_EXPONENT = 1.8
@@ -251,7 +256,9 @@ def dependency_shock_multiplier(dependency_statuses: Iterable[str]) -> float:
     return multiplier
 
 
-def cascading_failure_probability(tech_debt: int, dependency_statuses: Iterable[str]) -> float:
+def cascading_failure_probability(
+    tech_debt: int, dependency_statuses: Iterable[str], base_probability: float = BASE_FAILURE_PROBABILITY
+) -> float:
     """COMPUTE THE RAW, PRE-MULTIPLIER FAILURE HAZARD P_FAILURE(I) FOR A HEALTHY SERVICE FROM
     TECH DEBT AND UPSTREAM DEPENDENCY HEALTH ALONE.
 
@@ -263,7 +270,7 @@ def cascading_failure_probability(tech_debt: int, dependency_statuses: Iterable[
     of range; call clamp_probability() exactly once, after all of them have been applied."""
     debt_multiplier = (1.0 + (tech_debt / TDI_HAZARD_DIVISOR)) ** TDI_HAZARD_EXPONENT
     dep_risk = dependency_shock_multiplier(dependency_statuses)
-    return BASE_FAILURE_PROBABILITY * debt_multiplier * dep_risk
+    return base_probability * debt_multiplier * dep_risk
 
 
 def incident_surcharge(severity: str, elapsed_ticks: int) -> float:

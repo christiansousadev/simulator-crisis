@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Validação das regras personalizadas
+
+O contrato de `backend/app/schemas/scenario.py` admite de 10 a 100.000 ticks e até 50 injeções. Cada injeção exige um serviço do catálogo e um tick entre zero e `duration_ticks - 1`. O capital inicial efetivo deve ser maior que `budget_floor`, inclusive quando vem da dificuldade passada em `POST /api/scenarios/custom/load?difficulty=chaos`.
+
+Na validação de `POST /api/scenarios/custom/load`, inclua uma injeção no último tick permitido e outra exatamente no limite de duração. A segunda deve ser rejeitada. Em uma retomada, compare `active_scenario.custom_config` e `elapsed_ticks` com a configuração salva.
+
+---
+
 ## 1. System Objective
 
 Allow operators to script and load data-driven custom crisis scenarios via structured JSON configurations. Operators can configure a custom hazard multiplier, a duration window, a budget floor (the defeat line), optional starting economic parameters, and scheduled chaos failure injections across the canonical services.
@@ -16,7 +24,7 @@ Allow operators to script and load data-driven custom crisis scenarios via struc
 
 ## 2. `CustomScenario` Engine Integration
 
-Implemented in `backend/app/engine/scenarios/custom_scenario.py` (`scenario_id = "custom"`; it is intentionally **not** in `SCENARIO_REGISTRY`, so it is absent from `GET /api/scenarios/catalog` and is always created through `SimulationEngine.load_custom_scenario(config)`):
+Implemented in `backend/app/engine/scenarios/custom_scenario.py` (`scenario_id = "custom"`; it is intentionally **not** in `SCENARIO_REGISTRY`, so it is absent from `GET /api/scenarios/catalog` and the load endpoint passes the configuration to `SimulationEngine.reset(custom_config=...)`):
 - Inherits from `ScenarioEngine`; `duration_ticks` comes from the config.
 - `on_start()` applies the optional `starting_budget` and `starting_tech_debt` once (never again on a restore from a snapshot), sets the hazard multiplier, and fires every injection scheduled at `at_tick = 0` (see the timing semantics below).
 - `on_tick()` sets the scenario hazard multiplier to the configured `hazard_multiplier` and fires `_trigger_service_failure()` for every not-yet-fired injection scheduled for the current tick, provided its target service is still `healthy` at that moment (an injection aimed at a service that is already degraded is skipped, and still counts as fired).

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Award, Building2, ChevronDown, Gamepad2, Gauge, HelpCircle, Network, Pause, Play, Settings } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -7,6 +8,7 @@ import { useGameStore } from "../../store/useGameStore";
 import { moraleBand, reputationBand, techDebtBand, toneFor } from "../../utils/kpiBands";
 import { getDayNumber, getHourOfDay } from "../../utils/officeClock";
 import CreditCounter from "../common/CreditCounter";
+import { companies } from "../../utils/playerId";
 import DefconMeter from "../common/DefconMeter";
 import ErrorBudgetMeter from "../common/ErrorBudgetMeter";
 import HudPopover from "../common/HudPopover";
@@ -43,9 +45,9 @@ const ConnectionPill = memo(function ConnectionPill() {
   const t = useTranslation();
   const connected = useGameStore((s) => s.connected);
   return (
-    <div role="status" className="flex shrink-0 items-center gap-1.5 rounded-md bg-slate-800 px-2 py-1 text-caption font-medium sm:px-2.5">
+    <div role="status" aria-label={connected ? t.topbar.live : t.topbar.reconnecting} title={connected ? t.topbar.live : t.topbar.reconnecting} className="flex shrink-0 items-center gap-1.5 rounded-md bg-slate-800 px-2 py-1 text-caption font-medium sm:px-2.5">
       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${connected ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
-      <span className={connected ? "hidden min-[1600px]:inline" : "hidden sm:inline"}>{connected ? t.topbar.live : t.topbar.reconnecting}</span>
+      <span className="hidden min-[1720px]:inline">{connected ? t.topbar.live : t.topbar.reconnecting}</span>
     </div>
   );
 });
@@ -114,7 +116,7 @@ const SecondaryPopover = memo(function SecondaryPopover() {
         }`}
       >
         <Gauge className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden font-heading uppercase tracking-wider min-[1700px]:inline">{t.hud.topbar.indicators}</span>
+        <span className="hidden font-heading uppercase tracking-wider min-[1800px]:inline">{t.hud.topbar.indicators}</span>
         <span className="flex items-center gap-0.5" aria-hidden>
           {dots.map((dot, i) => (
             <span key={i} className={`h-1.5 w-1.5 rounded-full transition-colors duration-slow ${dot}`} />
@@ -249,6 +251,8 @@ const SpeedControls = memo(function SpeedControls() {
 });
 
 export default function Topbar() {
+  const owner = useGameStore((s) => s.telemetry.player_id);
+  const company = useMemo(() => companies().find((row) => row.id === owner)?.name ?? "IncidentZero Corp.", [owner]);
   const t = useTranslation();
   const openScenarioSelect = useGameStore((s) => s.openScenarioSelect);
   const openAcademy = useGameStore((s) => s.openAcademy);
@@ -257,7 +261,8 @@ export default function Topbar() {
   const toggleStageView = useGameStore((s) => s.toggleStageView);
   // wide screens show the secondary indicators inline; below that they live in the popover. only
   // one copy is ever mounted.
-  const wide = useMediaQuery("(min-width: 1720px)");
+  // Reserve space for the wider Portuguese labels, company name and paused controls.
+  const wide = useMediaQuery("(min-width: 2160px)");
 
   const iconButton = ICON_BUTTON;
 
@@ -270,7 +275,7 @@ export default function Topbar() {
         </div>
         {/* the company name only appears once there is room for it next to the full KPI cluster */}
         <div className="hidden md:block">
-          <h1 className="hidden font-heading min-[1600px]:block text-base font-bold leading-tight tracking-wide">IncidentZero Corp.</h1>
+          <h1 className="hidden font-heading min-[1600px]:block text-base font-bold leading-tight tracking-wide truncate max-w-[11rem]" title={company}>{company}</h1>
           <OfficeClock />
         </div>
         <div className="mx-1 hidden h-8 w-px bg-slate-700 min-[1600px]:block" />
@@ -280,7 +285,7 @@ export default function Topbar() {
       {/* status cluster: the critical ops metrics (threat level, sla, error budget, and cash) share one
           elevated container, every piece fixed-width so nothing re-centers when a label changes */}
       <div className="mx-auto flex min-w-0 shrink items-center justify-center gap-2 sm:gap-3" data-tour="topbar-kpis" role="group" aria-label={t.hud.topbar.kpiCluster}>
-        <div className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-800/50 px-2 py-1 hd:gap-3 hd:px-3">
+        <div className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-800/50 px-2 py-1 min-[1720px]:gap-3 min-[1720px]:px-3">
           <DefconMeter />
           <div className="h-9 w-px bg-slate-700" />
           <ConnectedShield />

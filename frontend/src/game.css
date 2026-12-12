@@ -1,0 +1,68 @@
+/* The city stays live behind the opening credits. Pan the set independently of the game camera. */
+.title-stage { pointer-events:none; background:#071523 }
+.title-stage .scene-stage { translate:17% 4%; scale:1.04 }
+.title-stage :is([data-camera-ignore], .scene-controls, .scene-hint, button, [role=toolbar]) { display:none !important }
+.game-cover {
+  --gutter:clamp(1.4rem,6vw,8rem);
+  padding:clamp(1.2rem,5vh,4rem) var(--gutter);
+  background:linear-gradient(90deg,#050e1c 0%,#061222f7 21%,#07172ad6 31%,#07193221 57%,transparent 79%),
+    linear-gradient(0deg,#05101efc 0%,#09172e55 18%,transparent 40%,transparent 75%,#05152ac9);
+}
+.cover-mast { display:flex; align-items:center; justify-content:space-between; gap:16px; flex:none }
+.cover-main { margin-block:auto; padding-block:24px; }
+.cover-main h1 { font-size:clamp(3.25rem,6.4vw,8rem); font-family:system-ui,sans-serif; font-weight:800;
+  letter-spacing:-.047em; line-height:1.08; padding-bottom:.19em; text-shadow:0 6px 42px #05172a80 }
+.cover-main h1 span { color:#67e8f9 }
+.cover-main p { font-size:clamp(.87rem,1.08vw,1.25rem); max-width:32em; text-wrap:balance }
+.cover-main nav { width:min(100%,25.5rem) }
+.menu-launch { background:linear-gradient(102deg,#fbbf56,#ffda83); box-shadow:0 6px 36px #ffb54021 }
+.menu-choice { border:1px solid #a6dff82e; background:linear-gradient(115deg,#102642ed,#11223bd6); backdrop-filter:blur(10px) }
+.cover-main nav button { transition:transform .26s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s }
+.cover-main nav button:is(:hover,:focus-visible) { transform:translateX(6px); border-color:#71e3ff; box-shadow:0 4px 24px #4accfe1e }
+.cover-main nav button:active { transform:scale(.985) }
+.cover-main .menu-launch:hover { box-shadow:0 0 32px #ffd47848 }
+@media(max-height:760px) {
+  .game-cover { padding-block:18px }
+  .cover-main { padding-block:14px }
+  .cover-main h1 { font-size:clamp(2.8rem,5.5vw,4.6rem) }
+  .cover-main nav button { padding-block:10px }
+  .cover-main p { margin-bottom:16px }
+}
+@media(max-width:800px) {
+  .game-cover { background:linear-gradient(90deg,#05101ff7,#041125ac) }
+  .cover-main h1 { font-size:clamp(2.5rem,11vw,5rem) }
+  .cover-main p { max-width:25em }
+}
+@media(prefers-reduced-motion:reduce) { .cover-main nav button { transform:none!important } }
+html[data-reduce-motion="on"] .cover-main nav button { transform:none!important }
+
+.level { padding:14px; font-weight:600; text-align:left; background:#0a1528; border:1px solid #304059; border-radius:12px;
+  transition:background .2s,transform .24s,border-color .2s }
+.level-intern { color:#52e5b0 }
+.level-standard { color:#65dbff }
+.level-chaos { color:#ff909b }
+.level[aria-checked=true] { border-color:currentColor; background:color-mix(in srgb,currentColor 12%,#08142a) }
+.level:hover { transform:translateY(-2px); border-color:currentColor }
+.chapter { display:flex; align-items:center; width:100%; gap:10px; border-radius:9px; padding:11px 12px; font-size:13px;
+  font-weight:600; text-align:left; color:#c6d4e4; background:#0b1526; border:1px solid transparent; transition:background .2s,border-color .2s }
+.chapter:hover { background:#15263c }
+.chapter[aria-pressed=true] { border-color:#45cbfa77; background:linear-gradient(100deg,#134564,#123247); color:white }
+.mission-detail { background:radial-gradient(ellipse 95% 65% at 90% 0%,#1468864a,transparent),#0c192b }
+.mission-detail h3 { font-size:18px }
+.mission-detail p,.mission-detail li { font-size:13px; line-height:1.5 }
+body:has([aria-modal="true"]) .game-toasts { bottom:1rem!important }
+
+/* Economy preserves actor motion and every interactive target. */
+html[data-quality="eco"] :is(.scene-train,.ol-smoke-plume,.ol-pixel-steam,.ol-spark-burst),
+html[data-effects="false"] :is(.ol-smoke-plume,.ol-spark-burst,.defcon-vignette) { display:none!important }
+html[data-quality="eco"] :is(.scene-stage,.flow-title-drift,.flow-title-drift-out) { animation:none!important }
+html[data-quality="eco"] :is(.menu-choice,[role=dialog],.incident-scrim,footer) { backdrop-filter:none!important }
+html[data-quality="eco"] .scene-stage svg [filter] { filter:none }
+html[data-large-text="true"] :is([role=dialog],[data-dock-panel]) :is(.text-xs,.text-caption,.text-micro,[class*="text-["]) { font-size:14px; line-height:1.35 }
+.shift-status { display:flex; align-items:center; justify-content:center; gap:clamp(12px,3vw,44px); height:100%;
+  padding:12px 18px; overflow:auto; background:radial-gradient(ellipse 48% 260% at 32% 0%,#0d2636,#050d1c) }
+.shift-status strong { display:block; color:#e2efff; font-size:14px; font-weight:700; margin-top:4px }
+.shift-status small { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:#a8bcd2 }
+.shift-status .operation { min-width:12rem; width:28%; max-width:24rem }
+.shift-status progress { width:100%; height:.4rem; accent-color:#56ded1; margin-top:8px; display:block }
+@media(max-width:750px) { .shift-status { justify-content:start } }

@@ -9,7 +9,7 @@ import type { Service } from "../types/game";
 // sequence -- all read those run-animations, and this hook alone owns dismissing them after their ttl.
 // nothing is emitted for the first frame of a session, so loading mid-incident never replays a failure.
 export function useServiceTransitions(services: readonly Service[]): void {
-  const sessionId = useGameStore((s) => s.telemetry.session_id);
+  const sessionId = useGameStore((s) => s.telemetry.run_id ?? s.telemetry.session_id);
   const trigger = useGameStore((s) => s.triggerRunAnimation);
   const dismiss = useGameStore((s) => s.dismissRunAnimation);
   const previous = useRef<StatusSnapshot | null>(null);

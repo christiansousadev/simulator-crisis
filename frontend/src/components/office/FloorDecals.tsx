@@ -50,7 +50,7 @@ function TileField({ originX, originY, width, depth, tileSize, z, colorA, colorB
 
 // RAISED ANTI-STATIC TECHNICAL TILE GRID FOR THE SERVER ROOM FLOOR
 export const ServerRoomTiles = memo(function ServerRoomTiles(props: ZoneBounds) {
-  return <TileField {...props} tileSize={0.5} z={0.042} colorA="#cbd5e1" colorB="#b6c2d1" stroke="rgba(71,85,105,0.25)" />;
+  return <TileField {...props} tileSize={0.5} z={0.042} colorA="#849daf" colorB="#708ca3" stroke="rgba(71,85,105,0.25)" />;
 });
 
 interface HazardStripeProps {

@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Leitura do orçamento de erro
+
+Em `backend/app/engine/formulas.py`, o orçamento se esgota em 99,90% de SLA. O limite de sanção financeira é 99,00% e segue a janela de tolerância do simulador. Conferir o indicador de congelamento e a existência da sanção exige verificar os dois limites separadamente.
+
+O congelamento permite intervenção de emergência no serviço com incidente ativo ou reconhecido. Após uma decisão do comitê, confira o evento `DILEMMA_RESOLVED`, o efeito na reputação e, quando houver, a duração da janela `ELEVATED_RISK_WINDOW_OPENED`. O tempo dessa janela conta em ticks da simulação.
+
+---
+
 ## 1. System Objective
 
 Introduce a Google SRE-aligned **Error Budget** tracking layer computed from the 720-sample rolling-window `sla_percentage`, and a **Change Advisory Board (CAB) Dilemma Engine** that periodically interrupts the tick loop with a scored, timed player decision. Both systems are read-layers and event-generators on top of state the engine already maintains (`sla_percentage`, `budget`, `tech_debt`, `user_happiness`) — neither introduces a competing source of truth for those fields.
@@ -254,7 +262,7 @@ A dilemma offering is pushed as its own out-of-band frame (queued in `_pending_b
 
 ### 4.1 Topbar Error Budget Meter
 
-`frontend/src/components/layout/Topbar.tsx` renders a **primary status cluster** (one bordered, elevated container shared by the critical ops metrics, with fixed-width pieces so nothing re-centers when a label changes): `DefconMeter`, `ShieldGauge` (SLA), `ErrorBudgetMeter` and `CreditCounter` (cash), separated by vertical dividers. The **secondary indicators** (tech debt, morale, reputation) sit beside it inline at widths >= 1720 px, or inside a labelled "Indicators" popover below that (see `08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md` § 5). Each meter is a small memoized component that subscribes only to its own telemetry value.
+`frontend/src/components/layout/Topbar.tsx` renders a **primary status cluster** (one bordered, elevated container shared by the critical ops metrics, with fixed-width pieces so nothing re-centers when a label changes): `DefconMeter`, `ShieldGauge` (SLA), `ErrorBudgetMeter` and `CreditCounter` (cash), separated by vertical dividers. The **secondary indicators** (tech debt, morale, reputation) sit beside it inline at widths >= 2160 px, or inside a labelled "Indicators" popover below that (see `08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md` § 5). Each meter is a small memoized component that subscribes only to its own telemetry value.
 
 `frontend/src/components/common/ErrorBudgetMeter.tsx` (built on the shared `MeterShell`) renders a compact horizontal burn-down bar filled to `remainingRatio * 100`%, a rounded percentage and a per-tick delta tag. Colour comes from `errorBudgetBand` / `toneFor("errorBudget", band)` in `utils/kpiBands.ts`. When `frozen === true` the gauge icon becomes a snowflake and a "FREEZE" badge appears in a **reserved slot** (absolute-positioned) so the meter never changes width when the freeze toggles. `NaN`/`null`/infinite inputs fall back to a full, safe budget.
 

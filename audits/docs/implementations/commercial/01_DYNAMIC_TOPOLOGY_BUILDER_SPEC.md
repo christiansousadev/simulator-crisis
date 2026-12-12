@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Posição, identificação e remoção
+
+A prévia em `BuildPlacementGhost.tsx` e a colocação em `IsometricOffice.tsx` usam `infrastructureSlot` de `officeGeometry.ts`. O índice vem da quantidade de módulos da telemetria. Há quatro posições por fileira. Remover um módulo intermediário pode fazer o índice seguinte coincidir com um módulo remanescente.
+
+Confira o identificador e a ligação do módulo na cena e na lista de `InstalledHardware.tsx`. A remoção tem confirmação em duas etapas. Cancelar ou pressionar Escape deve conservar o módulo. A retirada confirmada não devolve o custo ao orçamento.
+
+---
+
 ## 1. System Objective
 
 Give the player a build-mode overlay on the Server Room grid where new infrastructure hardware — a Redis cache, a Kafka queue, a database read replica, or an NGINX load balancer — can be placed against a specific existing service to permanently reshape that service's hazard/latency profile. This is the spatial, visual counterpart to the existing upgrade-tree system (`01_TECH_TREE_AND_OFFICE_UPGRADES_SPEC.md`): where an upgrade is a global, catalog-purchased modifier, an infrastructure node is a placed, positioned, per-service modifier with its own grid coordinates and a cable rendered back to its target.
@@ -70,7 +78,7 @@ class InfrastructureNode(Base):
 
 **Placement flow.** Arm a module in the palette, then click the **rack** (service) it should protect. `kafka_queue` takes two clicks: the first rack is the protected consumer (`target_service_id`), the second is the decoupled producer (`producer_service_id`). The click calls `api.placeInfrastructureNode(...)`, shows a success or error floating text (the server's rejection message is surfaced as-is) and disarms the module.
 
-**Slot-based placement.** The player does not choose a position. The client computes the next free shelf slot in the Server Room from the number of nodes already placed (`infrastructureSlot(count)` in `officeLayout.ts`, mirrored by the placement maths in `IsometricOffice.tsx`): four modules per row in front of the racks, rows 0.6 grid units apart, starting at `SERVER_ROOM_ORIGIN + (0.5, 3.3)`. Those coordinates are what is sent as `grid_x`/`grid_y` and stored. Because the position derives from the node *count*, removing a node and placing another can reuse a slot already occupied by a remaining node (the layout does not compact).
+**Slot-based placement.** The player does not choose a position. The client computes the next free shelf slot in the Server Room from the number of nodes already placed (`infrastructureSlot(count)` in `officeGeometry.ts`, also called from `IsometricOffice.tsx`): four modules per row in front of the racks, rows 0.6 grid units apart, starting at `SERVER_ROOM_ORIGIN + (0.5, 3.3)`. Those coordinates are what is sent as `grid_x`/`grid_y` and stored. Because the position derives from the node *count*, removing a node and placing another can reuse a slot already occupied by a remaining node (the layout does not compact).
 
 **Placement ghost.** `BuildPlacementGhost.tsx` draws a translucent, dashed-ring preview of the armed module on exactly that next slot, labelled "next slot", rather than following the cursor to a place the node would never end up. The armed type travels from the HTML palette to the SVG scene through a tiny dedicated store (`buildGhost.ts`, `useBuildGhost`).
 

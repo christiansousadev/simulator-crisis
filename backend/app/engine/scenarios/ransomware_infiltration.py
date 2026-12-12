@@ -2,6 +2,7 @@
 
 from typing import Any, Dict, List, Optional
 
+from app.engine.achievements import ACHIEVEMENT_CATALOG
 from app.engine.scenarios.base import ScenarioEngine, register_scenario
 
 
@@ -14,7 +15,7 @@ class RansomwareInfiltrationScenario(ScenarioEngine):
     special_conditions = [
         "Patient Zero compromise begins in notification worker (srv-notify)",
         "Lateral movement attempts every 4 ticks along outbound dependencies",
-        "+15% error rate per tick on unquarantined infected nodes",
+        "+15% error rate per movement cycle on unquarantined infected nodes",
         "Instant defeat if payment database (srv-payment) is encrypted and downed",
     ]
     objectives_summary = [
@@ -31,7 +32,7 @@ class RansomwareInfiltrationScenario(ScenarioEngine):
             if getattr(r, "scenario_id", None) == "chaos_engineering_drill" and getattr(r, "outcome", None) == "victory":
                 return True
         lifetime_prestige = sum(
-            getattr(r, "prestige_earned", 0) for r in career_records
+            entry["prestige_points"] for entry in ACHIEVEMENT_CATALOG if entry["id"] in achievements
         )
         return lifetime_prestige >= 75
 
@@ -86,14 +87,15 @@ class RansomwareInfiltrationScenario(ScenarioEngine):
         if self.elapsed_ticks % self.LATERAL_MOVEMENT_INTERVAL_TICKS != 0:
             return
         newly_infected = set()
-        for infected_id in self.infected_service_ids:
+        for infected_id in self.infected_service_ids - self.quarantined_service_ids:
             for dep_id in self._lateral_movement_map.get(infected_id, []):
                 if dep_id not in self.quarantined_service_ids:
                     newly_infected.add(dep_id)
         self.infected_service_ids |= newly_infected
         for srv in self.engine.services:
             if srv["id"] in self.infected_service_ids and srv["id"] not in self.quarantined_service_ids:
-                srv["status"] = "degraded"
+                if srv["status"] != "down":
+                    srv["status"] = "degraded"
                 srv["error_rate"] = min(1.0, srv["error_rate"] + 0.15)
 
     def snapshot_extra(self) -> Dict[str, Any]:

@@ -9,6 +9,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Roteiro para conferir um relatório
+
+Abra `GET /api/audits/postmortem/{incident_id}` e compare o identificador, o estado e os eventos com o dossiê de `backend/app/api/v1/audits.py`. Um incidente aberto gera um rascunho. A causa só aparece após confirmação. O SLA é agregado por sessão e o impacto isolado de um incidente permanece indeterminado.
+
+O Markdown persiste em `reports/{incident_id}.md` sob a pasta resolvida por `AUDITS_DIR`. O modelo fica em `templates/post_mortem_template.md` nessa mesma raiz. O PDF é uma resposta HTTP separada. Registre a origem da entrevista e verifique se o parecer foi efetivamente aplicado antes de conciliar o saldo.
+
+---
+
 ## 1. Purpose and Scope
 
 This Standard Operating Procedure (SOP) governs the complete incident response lifecycle from alert detection through triage, mitigation, resolution, and the automated generation of factual post-mortem documentation.
@@ -108,7 +116,7 @@ The post-mortem generator rejects the anti-pattern of using live session state (
 | **Technical Debt Impact** | `tech_debt_at_creation`, `tech_debt_at_resolution`, `tech_debt_delta` | Point-in-time snapshots frozen at creation and resolution. Immune to subsequent session debt fluctuations; rendered as "not yet resolved" or "not recorded" when a value is missing. |
 | **SLA Impact Statement** | Standardized explanatory disclaimer (`SLA_NOT_DETERMINED_NOTE`) | Clarifies that SLA is a topology-wide rolling metric and avoids attributing global SLA shortfall solely to one incident. |
 | **Concurrent Context** | Session-wide events of types `SLA_BREACH_EMERGENCY_SANCTION`, `FEATURE_FREEZE_ENGAGED`, `FEATURE_FREEZE_LIFTED`, `DILEMMA_OFFERED`, `DILEMMA_RESOLVED`, `ELEVATED_RISK_WINDOW_OPENED` with `created_tick <= tick <= resolved_tick` (or `created_tick + 50` while open) | Labelled as context only; never folded into the incident's own timeline or financial impact. |
-| **Compliance Status** | `formulas.is_unattended_breach(incident.mtta_seconds)` | Deterministic flag on the raw MTTA counter: `"Flagged"` if MTTA $\ge 12$, else `"Clear"`. |
+| **Compliance Status** | `_build_incident_dossier()` | `Flagged` quando há ao menos um evento `UNATTENDED_ALERT_VIOLATION` associado ao incidente. Caso contrário, `Clear`. |
 
 ---
 

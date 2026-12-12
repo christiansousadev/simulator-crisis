@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Modos e objetivos de cada operação
+
+Os seis cenários registrados em `backend/app/engine/scenarios/__init__.py` incluem Black Friday, exercício de caos, DDoS, reversão de implantação, ransomware e falha de fornecedor. O catálogo por perfil vem de `GET /api/scenarios/catalog`. O editor usa `POST /api/scenarios/custom/load` em um fluxo próprio.
+
+Para validar o resultado, compare `active_scenario.objectives` com `GET /api/scenarios/active`. Um objetivo de manutenção pode exibir uma violação anterior em `failed` mesmo que o estado presente tenha melhorado. A curva temporal de risco e a renda contratual da partida livre deixam de ser aplicadas enquanto há cenário ativo.
+
+---
+
 ## 1. System Objective
 
 The `ScenarioEngine` orchestration layer wraps the core `SimulationEngine` tick loop with scripted and custom time-boxed crisis challenges without subclassing or breaking substitutability of the underlying engine. The default sandbox mode (unscripted continuous operation) remains the standard operational environment when no scenario is active. Scenarios are opt-in, instantiated via session reset/creation parameters, and fully serializable across restarts.
@@ -33,7 +41,7 @@ backend/app/engine/scenarios/
 └── custom_scenario.py          # User-defined parameters & scripted injections (not registered)
 ```
 
-Each scripted scenario registers itself with the `@register_scenario` decorator (a duplicate `scenario_id` raises at import time). `CustomScenario` is deliberately **not** registered: it has no fixed id to look up and is always instantiated with a config through `SimulationEngine.load_custom_scenario`. `base.py` establishes the abstract composition wrapper (abridged):
+Each scripted scenario registers itself with the `@register_scenario` decorator (a duplicate `scenario_id` raises at import time). `CustomScenario` is deliberately **not** registered: it has no fixed id to look up and receives its configuration through `SimulationEngine.reset(custom_config=...)`. `base.py` establishes the abstract composition wrapper (abridged):
 
 ```python
 class ScenarioEngine(ABC):
@@ -174,14 +182,14 @@ Unlocks are evaluated from the player's `CareerRecord` rows and achievements (se
 
 ### 3.4 "Custom Scenario" (`custom`)
 
-- Player-configured scenario loaded through `POST /api/scenarios/custom/load` (resets the session, then `engine.load_custom_scenario(config)`); the class is `CustomScenario` in `custom_scenario.py`, `scenario_id = "custom"`, and it is not part of `SCENARIO_REGISTRY` or the catalog. The config is persisted in `snapshot_extra()` so a restart resumes it.
+- Player-configured scenario loaded through `POST /api/scenarios/custom/load` (`engine.reset(custom_config=..., difficulty=..., player_id=...)`); the class is `CustomScenario` in `custom_scenario.py`, `scenario_id = "custom"`, and it is not part of `SCENARIO_REGISTRY` or the catalog. The config is persisted in `snapshot_extra()` so a restart resumes it.
 - **Config (`CustomScenarioConfig`, `backend/app/schemas/scenario.py`):**
 
 | Field | Bounds |
 |---|---|
 | `duration_ticks` | integer, 10 to 100,000 |
 | `hazard_multiplier` | float, 0.0 to 20.0 (NaN/Infinity rejected) |
-| `budget_floor` | float, `>= 0` and `<` the `standard` starting budget (250,000) |
+| `budget_floor` | float, `>= 0`, below the `standard` ceiling of 250,000 and below the effective starting budget |
 | `chaos_injections` | up to 50 entries `{at_tick >= 0, service_id}`; `service_id` must be one of `CANONICAL_SERVICE_IDS` (`srv-auth`, `srv-payment`, `srv-api-gw`, `srv-search`, `srv-notify`); `at_tick` must be `< duration_ticks` |
 | `starting_budget` (optional) | float, 1,000 to 2,000,000, and `> budget_floor` |
 | `starting_tech_debt` (optional) | integer, 0 to 100 |

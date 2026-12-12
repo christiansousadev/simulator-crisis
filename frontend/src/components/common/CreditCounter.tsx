@@ -30,7 +30,7 @@ export default memo(function CreditCounter({ budget }: CreditCounterProps) {
         ${Math.round(displayBudget).toLocaleString(undefined, { maximumFractionDigits: 0 })}
       </span>
       <span
-        className={`hidden min-w-[4.25rem] text-caption font-semibold tabular-nums hd:inline ${rate < 0 ? "text-slate-400" : "text-emerald-400"}`}
+        className={`hidden min-w-[4.25rem] text-caption font-semibold tabular-nums min-[1536px]:inline ${rate < 0 ? "text-slate-400" : "text-emerald-400"}`}
         title={rate !== 0 ? t.hud.topbar.burnTitle(formatBurnRate(rate, "")) : undefined}
       >
         {rate !== 0 ? formatBurnRate(rate, t.hud.topbar.burnSuffix) : ""}

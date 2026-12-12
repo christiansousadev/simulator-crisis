@@ -7,17 +7,9 @@ import { deriveWorkerMood } from "./engineerMood";
 import OfficeWorker, { WorkerMood } from "./OfficeWorker";
 import { deskScreenColor } from "./officeLifeUtils";
 import { appearanceFor } from "./rosterPlan";
-import type { WalkEasing, WalkerView } from "./rosterStage";
+import type { WalkerView } from "./rosterStage";
 import type { IdleGesture } from "./workerRig";
 import { NODE } from "./waypointGraph";
-
-// css timing for each hop easing: a route accelerates out of a standstill and brakes into the stop
-const EASING_CSS: Record<WalkEasing, string> = {
-  linear: "linear",
-  "ease-in": "cubic-bezier(0.4, 0, 1, 1)",
-  "ease-out": "cubic-bezier(0, 0, 0.6, 1)",
-  "ease-in-out": "cubic-bezier(0.4, 0, 0.6, 1)",
-};
 
 const DESK_GESTURES: IdleGesture[] = ["look", "watch", "sip"];
 const DESK_GESTURES_BUSY: IdleGesture[] = ["look"];
@@ -84,7 +76,7 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
   }
 
   // red alert: whoever is on their feet and heading for (or standing at) a failing rack hurries with a laptop
-  const rushing = redAlert && hasAlarm && !view.seated && view.place !== "lounge" && view.place !== "entering" && engineer.on_call_status === "on_duty";
+  const rushing = redAlert && hasAlarm && !view.seated && (view.destination === "server" || view.place === "server") && engineer.on_call_status === "on_duty";
   if (rushing && mood === "idle") mood = "running";
 
   // an acknowledged alert makes the engineer stand and lean in at their own desk; the desk stays put
@@ -115,8 +107,9 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
       facing={view.facing}
       heading={view.heading}
       glowColor={screen ?? undefined}
-      transitionMs={view.hopMs > 0 ? view.hopMs : 220}
-      transitionEasing={EASING_CSS[view.easing]}
+      transitionMs={view.hopMs || (view.seated ? 220 : 0)}
+      transitionEasing={view.easing}
+      actor="engineer"
       fadeIn={view.nodeId === NODE.entrance}
       carriesLaptop={rushing}
       seedKey={view.id}

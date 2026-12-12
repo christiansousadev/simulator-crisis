@@ -56,7 +56,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true
+    host: "localhost"
   },
   test: {
     environment: "jsdom",
@@ -66,6 +66,6 @@ export default defineConfig({
     // e2e/ holds Playwright specs (a different test API entirely -- @playwright/test's own
     // `test`/`expect`, run via `npm run test:e2e`), not vitest's; without this, vitest's default
     // include glob (`**/*.spec.ts`) picks them up too and fails them against the wrong runner
-    exclude: ["e2e/**", "node_modules/**"],
+    exclude: ["e2e/**", "production/**", "node_modules/**"],
   },
 });

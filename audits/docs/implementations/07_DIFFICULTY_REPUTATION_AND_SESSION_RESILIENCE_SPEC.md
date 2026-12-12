@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Progressão durante a partida e retomada
+
+As opções `intern`, `standard` e `chaos` definem o capital inicial e o multiplicador de risco. O modo livre começa com 65% do multiplicador escolhido e chega a 115% no tick 360. No nível padrão, o fator chega a 100% no tick 252. O cenário ativo fornece seu próprio fator. O risco efetivo também depende das condições de cada serviço.
+
+Para testar uma retomada, pause uma operação após o primeiro tick, salve em uma das três posições do perfil e compare dificuldade, tick, saldo e cenário após o carregamento. O servidor valida a versão do formato e do esquema em `backend/app/api/v1/saves.py`. A retomada da sessão no início do processo e o carregamento manual seguem caminhos diferentes.
+
+---
+
 ## 1. System Objective
 
 This specification details four core resilience and progression systems:
@@ -28,7 +36,7 @@ This specification details four core resilience and progression systems:
 | `standard` (default) | \$250,000 | $1.00\times$ | Baseline operational hazard and runway |
 | `chaos` | \$180,000 | $1.40\times$ | Punishing failure cascades and tight budget runway |
 
-- **API & Configuration:** `SimulationEngine.__init__` and `.reset()` accept an optional `difficulty` argument (falling back safely to `standard` if unrecognized). Handled through `SessionResetRequest.difficulty` on `POST /api/session/reset`; the presets are listed by `GET /api/difficulty/presets`. The starting budget is applied at reset; the hazard multiplier is a factor in `_evaluate_random_failures` for the whole run. A custom scenario starts from the `standard` preset (its own optional `starting_budget` overrides it).
+- **API & Configuration:** `SimulationEngine.__init__` and `.reset()` accept an optional `difficulty` argument (falling back safely to `standard` if unrecognized). Handled through `SessionResetRequest.difficulty` on `POST /api/session/reset`; the presets are listed by `GET /api/difficulty/presets`. The starting budget is applied at reset; the hazard multiplier is a factor in `_evaluate_random_failures` for the whole run. O cenário personalizado aceita `difficulty` como parâmetro opcional. Quando omitido, o servidor usa `standard`. O campo `starting_budget` substitui o capital do nível escolhido.
 - **Persistence & Telemetry:** Persisted in the `GameSession.difficulty` column (Alembic revision `c4a7e91f3b2d_persistence_resilience`), copied onto each `CareerRecord` (revision `a7d8e9f0b1c2_add_difficulty_to_career_records`), and broadcast in real time via `TICK_BROADCAST.difficulty`.
 - **UI:** Selectable in `ScenarioSelectModal` across all game modes.
 
@@ -52,7 +60,7 @@ This specification details four core resilience and progression systems:
    - `board_intervention` (bailout/probation) is only in the eligible pool when `reputation <= 24` (`max_reputation`).
    - `executive_promotion_offer` is only in the eligible pool when `reputation >= 76` (`min_reputation`).
    - Eligibility is evaluated when a dilemma is built, and the four base dilemmas are always eligible, so a gated one is a possibility, not a guarantee. The hazard thresholds (< 25, > 75) and the gate thresholds (<= 24, >= 76) are deliberately close but not identical: a reputation of, say, 24.5 already carries the crisis hazard penalty but does not yet qualify for the board intervention.
-- **UI:** `ReputationMeter.tsx` is one of the Topbar's secondary indicators (inline at >= 1720 px, inside the labelled "Indicators" popover below that), and `CABDilemmaModal` shows each choice's reputation delta and a live projection of the meter.
+- **UI:** `ReputationMeter.tsx` is one of the Topbar's secondary indicators (inline at >= 2160 px, inside the labelled "Indicators" popover below that), and `CABDilemmaModal` shows each choice's reputation delta and a live projection of the meter.
 
 ---
 
@@ -89,7 +97,7 @@ The snapshot recovery restores all game components without loss or artificial he
 11. **Audit & Financial History:** Reloads the last 1,000 audit log rows and reconstructs the in-memory financial ledger from the durable financial events (`_LEDGER_RECONSTRUCTION_MAP`).
 12. **Audit Event:** Emits `SYSTEM_RESTORED` (`actor="PLATFORM"`, `compliance_flag=True`, payload with `restored_tick` and the resumed incident/upgrade/infrastructure/dilemma counts).
 
-Not restored: the pre-alert queue of the `predictive_anomaly_detection` upgrade (`pending_pre_alerts`) is in-memory only, so a warning queued but not yet materialized at the moment of a crash is lost.
+O estado de execução guarda a fila `pending_pre_alerts`, o histórico `stakeholder_feed`, o controle `throttle_last_tick` e `tick_rate_seconds`. Versões anteriores sem esses campos podem usar valores padrão.
 
 ---
 

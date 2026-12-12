@@ -96,7 +96,7 @@ export function launchScenario(opts: LaunchOptions): Promise<boolean> {
 export function launchCustomScenario(config: CustomScenarioConfig, label: string): Promise<boolean> {
   return runLaunch({
     label,
-    reset: () => api.loadCustomScenario(config),
+    reset: () => api.loadCustomScenario(config, useFlowStore.getState().difficulty),
     fallbackBriefing: {
       scenario_id: "custom",
       elapsed_ticks: 0,

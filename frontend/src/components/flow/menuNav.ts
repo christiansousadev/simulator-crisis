@@ -13,7 +13,7 @@ export function nextMenuIndex(key: string, current: number, count: number): numb
 // ARROW / HOME / END NAVIGATION ACROSS THE [data-menu-item] BUTTONS INSIDE A MENU CONTAINER.
 // Returns true when it moved focus (the caller may play its hover sound).
 export function handleMenuKeys(e: KeyboardEvent<HTMLElement>, container: HTMLElement | null): boolean {
-  if (!container) return false;
+  if (!container || !container.contains(e.target as Node)) return false;
   const items = Array.from(container.querySelectorAll<HTMLElement>("[data-menu-item]")).filter((el) => !el.hasAttribute("disabled"));
   const next = nextMenuIndex(e.key, items.indexOf(document.activeElement as HTMLElement), items.length);
   if (next === -1) return false;

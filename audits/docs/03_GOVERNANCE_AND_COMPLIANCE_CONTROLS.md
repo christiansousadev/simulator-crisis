@@ -10,6 +10,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Rastreabilidade de decisões e retomadas
+
+O evento `STATUS_PAGE_UPDATED` registra a comunicação ao público durante um incidente. A avaliação da mensagem usa o estágio do incidente em `backend/app/engine/war_room.py`. Uma comunicação verdadeira e uma comunicação prematura podem produzir efeitos diferentes sobre satisfação e reputação.
+
+Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_logs` do resumo com checksum dos eventos em `archived_audit_ledgers`. O carregamento de uma posição pode substituir os eventos ativos. A preservação depende do arquivo feito por `_archive_session_ledger()`. Estes controles pertencem à simulação e não constituem certificação de conformidade.
+
+---
+
 ## 1. Internal Controls Framework
 
 ### Control Objective 1 — Audit Trail Completeness
@@ -80,7 +88,7 @@
 ### Control Objective 3 — Incident SLA Adherence & Non-Repudiation
 
 **Enforcement:**
-- `is_unattended_breach(mtta_ticks)` is checked every tick for all `active` (unacknowledged) incidents once MTTA reaches 12 ticks.
+- Para um incidente `active`, compare `mtta_seconds` com `_breach_threshold(inc)` em cada tick. O limite base de 12 recebe dois ticks extras com APM e um com qualidade de especialista de pelo menos 0,70.
 - Each unattended tick emits an `UNATTENDED_ALERT_VIOLATION` with `compliance_flag=False` and levies a \$4,500 fine. The tested MTTA is the *effective* MTTA (reduced by 2 with `apm_tracing` and by a further 1 with a specialist of quality $\ge 0.70$ on the service; see Document 02, § 0).
 - MTTA and MTTR advance in whole ticks. Acknowledging an incident freezes MTTA. Resolving an incident freezes MTTR and halts surcharge accumulation.
 
@@ -94,7 +102,7 @@
 
 ### 2.1 Append-Only Storage Analysis
 The application issues only `INSERT` statements (`db.add()`) against `audit_logs`. No endpoint or background task issues `UPDATE` or `DELETE` against audit rows.
-- **Session Reset:** `POST /api/session/reset` calls `_persist_bootstrap()`, which deletes the parent `GameSession` row; the ORM relationship cascade (`cascade="all, delete-orphan"` on `GameSession`; SQLite's `foreign_keys` pragma is off, so the database-level `ON DELETE CASCADE` hint is not what removes the rows) deletes that session's services, incidents, audit logs, purchased upgrades, dilemma events, engineers and infrastructure nodes. Before the cascade runs, `SimulationEngine._archive_session_ledger()` stores a summary of the outgoing ledger (event counts per type, final tick/status/budget, incident count and a SHA-256 checksum over the ordered rows) in the `archived_audit_ledgers` table, which has no foreign key to `game_sessions` and therefore survives the purge; the new session's ledger then opens with a `SESSION_ARCHIVED_AND_PURGED` event (`PLATFORM`) carrying the same summary. The individual purged rows are still not retained: the archive proves that a ledger existed and what it contained in aggregate, it does not let anyone replay it. A first boot with nothing to archive writes neither. Permanent career data (`achievements`, `unlocked_cosmetics`, `career_records`) is not part of the cascade, and post-mortem files already written under `audits/reports/` and `audits/interviews/` are not touched. The append-only claim now holds for every code path, with one stated exception: the purge removes the individual rows of a reset session, leaving only the checksummed summary.
+- **Session Reset:** `POST /api/session/reset` calls `_persist_bootstrap()`, which deletes the parent `GameSession` row; the ORM relationship cascade (`cascade="all, delete-orphan"` on `GameSession`; SQLite's `foreign_keys` pragma is off, so the database-level `ON DELETE CASCADE` hint is not what removes the rows) deletes that session's services, incidents, audit logs, purchased upgrades, dilemma events, engineers and infrastructure nodes. Before the cascade runs, `SimulationEngine._archive_session_ledger()` stores a summary of the outgoing ledger (event counts per type, final tick/status/budget, incident count and a SHA-256 checksum over the ordered rows) in the `archived_audit_ledgers` table, which has no foreign key to `game_sessions` and therefore survives the purge; the new session's ledger then opens with a `SESSION_ARCHIVED_AND_PURGED` event (`PLATFORM`) carrying the same summary. The individual purged rows are still not retained: the archive proves that a ledger existed and what it contained in aggregate, it does not let anyone replay it. A first boot with nothing to archive writes neither. Permanent career data (`achievements`, `unlocked_cosmetics`, `career_records`) is not part of the cascade, and post-mortem files already written under `audits/reports/` and `audits/interviews/` are not touched. A gravação de eventos é incremental durante a partida. Tanto o reinício quanto o carregamento de uma posição substituem os dados ativos. O resumo arquivado não permite reproduzir os eventos individualmente.
 - **Incompatible Snapshot Quarantine:** If a snapshot from an incompatible schema version is encountered during boot (`_try_restore_from_snapshot()` detecting `schema_version != CURRENT_SCHEMA_VERSION`):
   1. The incompatible session and historical child records (`Incident`, `AuditLog`, `Engineer`, `PurchasedUpgrade`, `DilemmaEvent`, `InfrastructureNode`) have their primary/foreign keys re-keyed to a distinct quarantine identifier: `quarantine_id = f"{self.session_id}-incompatible-{uuid.uuid4().hex[:8]}"`.
   2. Fixed catalog `Service` rows are deleted to prevent catalog primary-key collisions with the replacement session.

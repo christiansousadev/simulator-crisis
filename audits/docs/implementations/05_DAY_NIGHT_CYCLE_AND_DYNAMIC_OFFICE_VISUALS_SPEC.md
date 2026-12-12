@@ -4,9 +4,17 @@
 **Classification:** Technical Specification / Office Presentation Layer  
 **Status:** Implementado (revisado para a implementação atual; sem medição de FPS)  
 **Last Updated:** Outubro 2026  
-**Source of Truth:** `frontend/src/utils/officeClock.ts`, `frontend/src/components/office/lighting.ts`, `lightingBus.ts`, `LightingDriver.tsx`, `AmbientLight.tsx`, `SkyLayers.tsx`, `SkylineBackdrop.tsx`, `EmergencyFx.tsx`, `frontend/src/utils/defcon.ts`, `frontend/src/components/office/waypointGraph.ts`, `rosterPlan.ts`, `rosterStage.ts`, `RosterDirector.tsx`, `RosterWalkers.tsx`, `PathfindingEmployee.tsx`, `WanderingEmployee.tsx`, `officeLayout.ts`
+**Source of Truth:** `frontend/src/utils/officeClock.ts`, `frontend/src/components/office/lighting.ts`, `lightingBus.ts`, `LightingDriver.tsx`, `AmbientLight.tsx`, `SkyLayers.tsx`, `SkylineBackdrop.tsx`, `EmergencyFx.tsx`, `frontend/src/utils/defcon.ts`, `frontend/src/components/office/waypointGraph.ts`, `rosterPlan.ts`, `rosterStage.ts`, `RosterDirector.tsx`, `RosterWalkers.tsx`, `PathfindingEmployee.tsx`, `WanderingEmployee.tsx`, `officeGeometry.ts`, `useWorkerMotion.ts`
 
 > **Revision note.** This document was rewritten against the code as it stands after the UX overhaul. The first version described a six-phase `feColorMatrix` grade, a `dimmed` wall prop and a `PathfindingEmployee` that was specified but not yet used. None of that is how the app works today; those designs survive only as short **Superseded** notes. Companion document for the shared motion/interaction rules: `10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md` (IZ-IMPL-10).
+
+---
+
+## Revisão de 12/12/2026 — Deslocamento e atividades da equipe
+
+A projeção e os obstáculos ficam em `officeGeometry.ts` e `isoMath.ts`. Em `useWorkerMotion.ts`, a mesma distância percorrida atualiza a posição na cena, os dois pés, o tronco e a sombra em cada quadro. O ciclo de caminhada mede 0,70 unidade de grade e o de corrida mede 0,92. A troca de direção mantém a silhueta visível.
+
+A sala de descanso aciona objetos durante a atividade. A máquina solta vapor enquanto o café é preparado, a caneca segue para o sofá e a bola e a raquete aparecem juntas durante a prática. O alerta interrompe a atividade. A preferência de movimento reduzido mantém os figurantes em repouso e posiciona a equipe diretamente no destino.
 
 ---
 
@@ -132,7 +140,7 @@ The red alert is **staged**, not a single filter swap (constants in `lighting.ts
 - The vault: `mid-spine` → `mid-door` → `server-room-door` → `server-room-front`, then a rack aisle at y 3.5 with one `rack-front-<service>` stand per rack (sorted by x so the chain never doubles back).
 - **Door fix.** The `server-room-door` node used to sit at (2.3, 8.6) in the boardroom hallway; it is now derived from `SERVER_ROOM_DOOR` = origin + `SERVER_DOOR_OFFSET` = (3.9, 4.05), the real sliding door. `waypointGraph.test.ts` pins both the numbers and that every destination is reachable from the entrance, and samples every edge against the furniture footprints (`walkBlockers`) so a sprite following an edge cannot clip a desk, rack or sofa.
 
-`findPath` is a plain A* with a linear open-set scan (the graph has well under 100 nodes). It returns `[]` for a missing node or no route; callers fall back (§3.4). `hopDurationMs` gives a constant walking speed (`WALK_SPEED_TILES_PER_S = 1.5`, minimum hop 220 ms) so motion reads as walking, not hopping. `facingForMove` derives left/right from the isometric screen-x delta.
+`findPath` is a plain A* with a linear open-set scan (the graph has well under 100 nodes). It returns `[]` for a missing node or no route; callers fall back (§3.4). `hopDurationMs` considera a distância entre pontos e a velocidade escolhida. O valor de referência é 1,5 unidade por segundo, com duração mínima de 220 ms. `facingForMove` derives left/right from the isometric screen-x delta.
 
 ### 3.3 Planning (pure)
 
@@ -140,7 +148,7 @@ The red alert is **staged**, not a single filter swap (constants in `lighting.ts
 
 - `deriveIntent`: `resting` / `off_duty` → lounge; assigned service has an `acknowledged` or `mitigated` incident → incident (stand at the rack); otherwise desk.
 - `assignSeats`: oldest hire first; the first engineer assigned to a service takes its desk, everyone else takes a reserve desk in order; none left → lounge.
-- `planTargets` gives one destination per engineer (lounge spots fill in order; only the coffee spot holds a mug).
+- `planTargets` distribui os destinos por pessoa e reserva cada rack para um profissional de plantão. A copa preenche as posições em ordem e a caneca só aparece após a chegada à máquina.
 - `bandOf(x, y)` assigns a painter layer (`w0`, `w1`, `w2`, `lounge`) so a walking sprite is drawn just behind the furniture in front of it.
 - `appearanceFor(id)` hashes the engineer id to a stable look.
 
@@ -157,9 +165,9 @@ The red alert is **staged**, not a single filter swap (constants in `lighting.ts
 
 ### 3.5 Ambient NPCs (`WanderingEmployee`)
 
-Still a timer-driven loop through fixed waypoints (lounge pair in `BreakRoom.tsx`, corridor patroller in `IsometricOffice.tsx`). Current behaviour: skips morale-gated waypoints, sits on a sofa waypoint for real (`z = 0.2`), stops and faces the vault while `useRedAlert()` is true, and stays still under reduced motion. `onActionChange` fires after the walk transition so `BreakRoom` shows the ping-pong ball only while the second NPC is actually at the table (`employeeBAction === "pingpong"`).
+A dupla da copa em `BreakRoom.tsx` e a patrulha do corredor em `IsometricOffice.tsx` alternam deslocamento e permanência. A duração do deslocamento vem da distância e a pausa varia conforme a tarefa. Uma pessoa sentada usa `z = 0.2`. O alerta interrompe a partida de tênis de mesa e o preparo do café. A redução de movimento suspende a patrulha.
 
-History kept short: a stale-closure bug that froze these NPCs at their first waypoint (the interval depended on the drifting `happiness` value) was fixed by reading `happiness`, `redAlert` and the waypoint list through refs; `isoMath.boxFaces` chamfers box corners and `OfficeWorker` has a real walk cycle and blinking eyes. `isoMath.ts` also now memoizes `shade()`; `project()` is unchanged.
+No comportamento anterior, a variação de satisfação reiniciava o temporizador. Agora `WanderingEmployee` consulta a satisfação na partida para escolher um destino permitido. A ação do ponto é comunicada em `onActionChange` após a chegada. A saída comunica `walk` imediatamente.
 
 ### 3.6 Scene Geometry & Visual Architecture
 

@@ -1,50 +1,14 @@
-"""unit coverage for the difficulty presets, governance reputation system and the
-crash/restart snapshot-restore path added on top of the simulation engine.
-
-app.core.database binds its SQLAlchemy engine once, at first import, to whatever
-DATABASE_URL is active at that moment (the same frozen-singleton shape as alembic/env.py
-before it was fixed) -- so once another test module in the same pytest run has already
-imported the app, every engine constructed anywhere in this process shares that one
-database file. This module sets its own isolated DATABASE_URL and applies migrations
-purely as a courtesy for the case where it happens to run standalone/first.
-
-SESSION_ID deliberately reuses the same id the app hardcodes in production
-("incidentzero-alpha", also used by test_api_smoke.py's TestClient-driven tests) rather
-than a random one: Service.id is a bare (non-composite) primary key, so two *different*
-session ids each bootstrapping their own "srv-auth" row would collide the moment they
-share a database file -- which they do here once another test module has already run in
-this process. Reusing the one id every other test in this suite already reuses, and
-resetting it at the start of every test below, sidesteps that entirely.
-"""
+"""Difficulty, governance and restart coverage on the isolated database from conftest."""
 
 import asyncio
-import os
-import tempfile
-from pathlib import Path
+from unittest.mock import patch
 
-_TEST_DB = os.path.join(tempfile.gettempdir(), "incidentzero_pytest_engine.db")
-if "DATABASE_URL" not in os.environ and os.path.exists(_TEST_DB):
-    # only this module's own dedicated file, and only when nothing has claimed DATABASE_URL yet
-    # (i.e. this file is running standalone/first) -- start it from a clean slate every run so
-    # cruft from an earlier interrupted run can never collide with a hardcoded service id below
-    os.remove(_TEST_DB)
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_TEST_DB}")
-
-from alembic.config import Config  # noqa: E402
-
-from alembic import command  # noqa: E402
-
-_backend_root = Path(__file__).resolve().parents[1]
-command.upgrade(Config(str(_backend_root / "alembic.ini")), "head")
-
-from unittest.mock import patch  # noqa: E402
-
-from app.core.database import SessionLocal  # noqa: E402
-from app.engine import dilemmas, formulas  # noqa: E402
-from app.engine.scenarios import SCENARIO_REGISTRY  # noqa: E402
-from app.engine.scenarios.custom_scenario import CustomScenario  # noqa: E402
-from app.engine.simulator import DIFFICULTY_PRESETS, SimulationEngine  # noqa: E402
-from app.models.session import GameSession  # noqa: E402
+from app.core.database import SessionLocal
+from app.engine import dilemmas, formulas
+from app.engine.scenarios import SCENARIO_REGISTRY
+from app.engine.scenarios.custom_scenario import CustomScenario
+from app.engine.simulator import DIFFICULTY_PRESETS, SimulationEngine
+from app.models.session import GameSession
 
 SESSION_ID = "incidentzero-alpha"
 

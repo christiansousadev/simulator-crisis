@@ -3,7 +3,7 @@ import path from "node:path";
 import { BACKEND_URL } from "../playwright.config";
 import { resetSession } from "./helpers";
 
-const SCREENSHOTS_DIR = path.resolve(process.cwd(), "../docs/screenshots");
+
 // [core_competency, assigned service]: specialists, so both run at full effect
 const STAFF: ReadonlyArray<readonly [string, string]> = [
   ["auth", "srv-auth"],
@@ -25,8 +25,12 @@ test.describe("Capture UI Screenshots", () => {
   for (const lang of ["en", "pt-BR"] as const) {
     const suffix = lang === "pt-BR" ? "-pt" : "";
 
-    test(`capture screenshots for ${lang}`, async ({ page, request }) => {
+    test(`capture screenshots for ${lang}`, async ({ page, request }, testInfo) => {
+      const SCREENSHOTS_DIR = process.env.UPDATE_SCREENSHOTS === "1"
+        ? path.resolve(process.cwd(), "../docs/screenshots") : testInfo.outputDir;
+      const shot = (name: string) => page.screenshot({ path: path.join(SCREENSHOTS_DIR, `${name}${suffix}.png`) });
       test.setTimeout(240_000);
+      page.setDefaultTimeout(12_000);
       await resetSession(request, { difficulty: "intern", pause: true });
       // a living office: two engineers on the books, hired onto their own specialty's service. They
       // walk in through reception and sit down at their desks (the hop timers run while paused).
@@ -36,17 +40,26 @@ test.describe("Capture UI Screenshots", () => {
         });
         expect(hired.ok()).toBeTruthy();
       }
+      const playerId = `gallery-${lang}`;
+      await page.addInitScript((owner) => localStorage.setItem("incidentzero.player_id", owner), playerId);
       await setupLang(page, lang);
       await page.setViewportSize({ width: 1600, height: 1000 });
 
       // 0. Title Screen
       await page.goto("/");
-      await page.waitForTimeout(600);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `title-screen${suffix}.png`) });
+      await page.getByTestId("title-primary").waitFor();
+      await page.waitForTimeout(1400);
+      await shot("title-screen");
 
-      // Enter Office
-      const primaryBtn = page.getByTestId("title-primary").or(page.getByRole("button", { name: /Continue|Start|Iniciar|Continuar/i })).first();
-      await primaryBtn.click();
+      await page.getByTestId("new-game").click();
+      await expect(page.locator('[data-testid^="chapter-"]')).toHaveCount(7);
+      await page.getByTestId("difficulty-intern").click();
+      await expect(page.getByTestId("launch-mission")).toBeEnabled();
+      await page.waitForTimeout(600);
+      await shot("campaign");
+      await page.keyboard.press("Escape");
+      await page.getByTestId("campaign-list").waitFor({ state: "detached" });
+      await page.getByTestId("title-primary").click();
       await page.getByTestId("title-screen").waitFor({ state: "detached" });
       await page.locator('[data-tour="office-canvas"]').waitFor({ state: "visible" });
       await page.waitForTimeout(500);
@@ -58,58 +71,63 @@ test.describe("Capture UI Screenshots", () => {
         { timeout: 60_000 }
       );
       await page.waitForTimeout(800);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `office-hud${suffix}.png`) });
+      await shot("office-hud");
 
       // 2. Service Map
       const mapBtn = page.getByRole("button", { name: lang === "pt-BR" ? "Mapa de serviços" : "Service map" });
-      if (await mapBtn.isVisible()) {
+      {
+        await expect(mapBtn).toBeVisible();
         await mapBtn.click();
         await page.waitForTimeout(400);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `service-map${suffix}.png`) });
+        await shot("service-map");
         const officeBtn = page.getByRole("button", { name: lang === "pt-BR" ? /Visão do escritório/i : /Office view/i });
         await officeBtn.click();
         await page.waitForTimeout(300);
       }
 
-      // 3. War Room & Stakeholder Feed (Hotkey 'W')
-      await page.keyboard.press("w");
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `war-room${suffix}.png`) });
-
-      // 4. Mitigations Panel (Hotkey 'M')
-      await page.keyboard.press("m");
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `mitigations-panel${suffix}.png`) });
-
-      // 5. Upgrades Tree (Hotkey 'U')
+      // 3. Upgrades Tree (Hotkey 'U')
       await page.keyboard.press("u");
+      await expect(page.locator('[data-dock-panel="upgrades"]')).toBeVisible();
       await page.waitForTimeout(400);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `upgrades-tree${suffix}.png`) });
+      await shot("upgrades-tree");
 
-      // 6. Active Incident on Floor
-      await request.post(`${BACKEND_URL}/api/tutorial/incident`);
+      // 4. Start the incident and collect live telemetry
+      const alert = await request.post(`${BACKEND_URL}/api/tutorial/incident`);
+      expect(alert.ok()).toBeTruthy();
+      // Let the server produce actual service samples for the oscilloscope.
+      await request.post(`${BACKEND_URL}/api/session/start`);
+      await expect.poll(async () => (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()).tick).toBeGreaterThanOrEqual(3);
+      await request.post(`${BACKEND_URL}/api/session/pause`);
+
+      // 5. Capture a populated War Room, including incoming messages and public responses.
+      await page.keyboard.press("w");
+      const warRoom = page.locator('[data-dock-panel="warroom"]');
+      await expect(warRoom.locator('ul[aria-live="polite"] li').first()).toBeVisible();
+      await expect(warRoom.getByRole("button").first()).toBeEnabled();
+      await page.waitForTimeout(500);
+      await shot("war-room");
+
+      // 6. Show the same incident on the office floor.
       await page.keyboard.press("i");
       // let the floor react: startle wave, the "!" balloons and the run toward the vault
       await page.waitForTimeout(1500);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `active-incident${suffix}.png`) });
+      await shot("active-incident");
 
       // 7. Incident Detail
       const incidentCard = page.locator('[data-tour="incident-card"]').first();
-      if (await incidentCard.isVisible()) {
-        await incidentCard.click();
-        await page.waitForTimeout(600);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `incident-detail${suffix}.png`) });
-
-        // Causal Chain View
-        const causalBtn = page.getByRole("button", { name: lang === "pt-BR" ? /Por que falhou/i : /Why it failed/i });
-        if (await causalBtn.isVisible()) {
-          await causalBtn.click();
-          await page.waitForTimeout(400);
-          await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `incident-causal-chain${suffix}.png`) });
-        }
-        await page.keyboard.press("Escape");
-        await page.waitForTimeout(300);
-      }
+      await incidentCard.locator("[data-stretched]").press("Enter");
+      await expect(page.locator(".incident-panel")).toBeVisible();
+      await page.waitForTimeout(850);
+      await shot("incident-detail");
+      await page.keyboard.press("Escape");
+      await page.locator(".incident-panel").waitFor({ state: "detached" });
+      await page.keyboard.press("m");
+      await expect(page.locator('[data-dock-panel="directives"]')).toBeVisible();
+      const rollback = page.locator('[data-tour="runbook-rollback"]');
+      if (!(await rollback.count())) await page.getByTestId("mitigation-target").first().click();
+      await expect(rollback).toBeEnabled();
+      await page.waitForTimeout(900);
+      await shot("mitigations-panel");
 
       // 8. Forensic log triage CRT terminal for the live incident
       const incidentId = await page.evaluate(() => {
@@ -129,7 +147,8 @@ test.describe("Capture UI Screenshots", () => {
         lineCount = n;
         await page.waitForTimeout(500);
       }
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `log-triage${suffix}.png`) });
+      expect(lineCount).toBeGreaterThan(1);
+      await shot("log-triage");
       await page.keyboard.press("Escape");
       await page.locator("#log-triage-title").waitFor({ state: "detached" });
 
@@ -144,7 +163,7 @@ test.describe("Capture UI Screenshots", () => {
       });
       await page.locator("[data-tutorial-root]").waitFor({ state: "visible" });
       await page.waitForTimeout(900);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `tutorial${suffix}.png`) });
+      await shot("tutorial");
       await page.evaluate(() => {
         // @ts-expect-error test hook exposed in dev
         window.__GAME_STORE__.getState().closeOnboarding();
@@ -154,43 +173,62 @@ test.describe("Capture UI Screenshots", () => {
 
       // 10. Flight Academy Modal
       const helpBtn = page.getByRole("button", { name: lang === "pt-BR" ? "Ajuda e tutorial" : "Help & Tutorial" });
-      if (await helpBtn.isVisible()) {
+      {
+        await expect(helpBtn).toBeVisible();
         await helpBtn.click();
         await page.waitForTimeout(500);
-        await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `flight-academy${suffix}.png`) });
+        await shot("flight-academy");
 
         // 11. Operations Glossary
         const glossaryBtn = page.getByRole("button", { name: lang === "pt-BR" ? "Abrir o glossário" : "Open the glossary" });
-        if (await glossaryBtn.isVisible()) {
+        {
+          await expect(glossaryBtn).toBeVisible();
           await glossaryBtn.click();
           await page.waitForTimeout(400);
-          await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `glossary${suffix}.png`) });
+          await shot("glossary");
           await page.keyboard.press("Escape");
         }
-        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
         await page.waitForTimeout(300);
       }
 
-      // 12. Post-Match Debrief Modal
-      await page.evaluate(() => {
-        // @ts-expect-error test hook exposed in dev
-        const store = window.__GAME_STORE__;
-        if (store) {
-          store.setState((prev: { telemetry: Record<string, unknown> }) => ({
-            telemetry: {
-              ...prev.telemetry,
-              status: "victory",
-              sla_percentage: 99.95,
-              budget: 420000,
-              tick: 120,
-              reputation: 92,
-              tech_debt: 8,
-            },
-          }));
-        }
-      });
+      // The causal chain lives in the post-mortem of a resolved incident.
+      expect((await request.post(`${BACKEND_URL}/api/mitigations/execute`, {
+        data: { action_id: "rollback", service_id: "srv-notify", incident_id: incidentId },
+      })).ok()).toBeTruthy();
+      await page.keyboard.press("c");
+      await expect(page.locator('[data-dock-panel="compliance"]')).toBeVisible();
+      await page.getByTestId("incident-postmortem").first().click();
+      const causal = page.getByRole("button", { name: /Por que falhou|Why it failed/i });
+      await causal.click();
+      await expect(causal).toHaveAttribute("aria-pressed", "true");
       await page.waitForTimeout(600);
-      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `post-match-debrief${suffix}.png`) });
+      await shot("incident-causal-chain");
+      await page.keyboard.press("Escape");
+      await causal.waitFor({ state: "detached" });
+
+      // Finish a real short mission with no random outages. Capture a live save along the way.
+      expect((await request.post(`${BACKEND_URL}/api/scenarios/custom/load?player_id=${playerId}`, {
+        data: { duration_ticks: 24, starting_tech_debt: 0, hazard_multiplier: 0, budget_floor: 0, chaos_injections: [] },
+      })).ok()).toBeTruthy();
+      await expect.poll(async () => (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()).tick).toBeGreaterThan(0);
+      await page.keyboard.press("Escape");
+      await page.getByTestId("open-saves").click();
+      const slot = page.getByTestId("save-slot-1");
+      await slot.getByRole("button", { name: /^Save$|^Salvar$/ }).click();
+      await slot.getByRole("textbox").fill(lang === "en" ? "Morning shift" : "Plantão da manhã");
+      await page.getByTestId("confirm-checkpoint").click();
+      await expect(slot.getByRole("button", { name: /^Load$|^Carregar$/ })).toBeEnabled();
+      await page.waitForTimeout(500);
+      await shot("saved-games");
+      await page.keyboard.press("Escape");
+      await slot.waitFor({ state: "detached" });
+      await page.keyboard.press("Escape");
+      await page.getByTestId("open-saves").waitFor({ state: "detached" });
+      expect((await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } })).ok()).toBeTruthy();
+      await expect(page.getByTestId("play-again")).toBeVisible({ timeout: 35_000 });
+      await page.waitForTimeout(1000);
+      await shot("post-match-debrief");
     });
   }
 });

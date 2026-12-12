@@ -2,7 +2,8 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useTranslation } from "../../i18n/useTranslation";
-import { project } from "./isoMath";
+import { useWorkerMotion } from "./useWorkerMotion";
+import type { WalkEasing } from "./rosterStage";
 import { useIdleGesture } from "./useIdleGesture";
 import { Heading, isBackHeading } from "./waypointGraph";
 import {
@@ -10,9 +11,6 @@ import {
   breathPhase,
   CUE_CLASSES,
   Gait,
-  gaitFor,
-  GaitTiming,
-  headingFromDelta,
   IdleGesture,
   panicVariantFor,
   replayClass,
@@ -60,7 +58,9 @@ interface OfficeWorkerProps {
   /** stand and lean forward, e.g. reacting to an acknowledged alert at their desk */
   leaning?: boolean;
   /** easing of the walk transition; walkers use "linear" so a constant pace reads as walking */
-  transitionEasing?: string;
+  transitionEasing?: WalkEasing;
+  /** Stable scene role, used by the camera and movement checks. */
+  actor?: string;
   /** a laptop clutched in the front hand: an engineer rushing to a failing rack */
   carriesLaptop?: boolean;
   /** fade the sprite in when it first mounts (a new hire arriving) */
@@ -86,7 +86,7 @@ interface OfficeWorkerProps {
   wary?: boolean;
 }
 
-export type WorkerAction = "point" | "stomp";
+export type WorkerAction = "point" | "stomp" | "paddle";
 
 interface HandPose {
   left: [number, number];
@@ -100,8 +100,8 @@ const HAND_POSE: Record<WorkerMood | "typing" | "lounge" | "flail" | WorkerActio
   typing: { left: [-4, -14], right: [4, -14] },
   panic: { left: [-8, -32], right: [8, -32] },
   flail: { left: [-8, -14], right: [8, -14] },
-  running: { left: [-9, -12], right: [8, -20] },
-  tired: { left: [-7, -7], right: [7, -7] },
+  running: { left: [-9, -15], right: [9, -15] },
+  tired: { left: [-8, -12], right: [8, -12] },
   happy: { left: [-8, -16], right: [8, -18] },
   recovering: { left: [-8, -30], right: [8, -14] },
   lounge: { left: [-10, -24], right: [8, -14] },
@@ -109,6 +109,7 @@ const HAND_POSE: Record<WorkerMood | "typing" | "lounge" | "flail" | WorkerActio
   point: { left: [-8, -15], right: [16, -24] },
   // both hands on the hips while one foot taps
   stomp: { left: [-9, -16], right: [9, -16] },
+  paddle: { left: [-9, -16], right: [11, -20] },
 };
 
 const SHOULDER_L: [number, number] = [-6, -22];
@@ -185,32 +186,40 @@ function Torso({ role, shirtColor, back }: { role: WorkerRole; shirtColor: strin
   );
 }
 
-// LEGS: CARGO SLACKS WITH 16-BIT PIXEL SNEAKERS. Each leg is its own group so the gait keyframes can
-// shift it whole pixels per frame; the trousers reach 1px under the torso so breathing never opens a gap.
+// Bent knees and separate shoes. The two strokes form a trouser outline and fill.
+// Initial geometry is also the complete reduced-motion pose.
 function Legs() {
   return (
-    <g shapeRendering="crispEdges">
-      <g className="ol-leg-l">
-        <rect x={-4.5} y={-10} width={3.5} height={8.5} fill="#1e293b" stroke="#0a0f1d" strokeWidth={0.8} />
-        <rect x={-6} y={-2.5} width={5} height={2.5} fill="#334155" stroke="#0a0f1d" strokeWidth={0.8} />
-        <rect x={-6.2} y={-0.8} width={5.4} height={1.2} fill="#f8fafc" stroke="#0a0f1d" strokeWidth={0.6} />
-      </g>
-      <g className="ol-leg-r">
-        <rect x={1} y={-10} width={3.5} height={8.5} fill="#1e293b" stroke="#0a0f1d" strokeWidth={0.8} />
-        <rect x={1} y={-2.5} width={5} height={2.5} fill="#334155" stroke="#0a0f1d" strokeWidth={0.8} />
-        <rect x={0.8} y={-0.8} width={5.4} height={1.2} fill="#f8fafc" stroke="#0a0f1d" strokeWidth={0.6} />
-      </g>
+    <g shapeRendering="geometricPrecision" fill="none" strokeLinejoin="round" strokeLinecap="round">
+      {(["l", "r"] as const).map((side) => {
+        const hip = side === "l" ? -2.45 : 2.45;
+        const leg = "M" + hip + " -10 l0.55 4.25 -0.55 4.25";
+        return (
+          <g key={side} className={"ol-leg-" + side}>
+            <path d={leg} stroke="#09111d" strokeWidth={4.1} />
+            <path d={leg} stroke={side === "l" ? "#28364b" : "#364862"} strokeWidth={2.95} />
+            <g transform={"translate(" + hip + " 0)"}>
+              <rect x={-1.85} y={-2.5} width={5.3} height={2.5} rx={0.7} fill="#203045" stroke="#0a0f1d" strokeWidth={0.7} />
+              <rect x={-1.8} y={-0.75} width={5.2} height={0.9} fill="#d8ebf7" />
+              <rect x={1.15} y={-2.3} width={1.4} height={0.8} fill="#91a6bd" />
+            </g>
+          </g>
+        );
+      })}
     </g>
   );
 }
 
 function Arm({ shoulder, hand, color, skinTone }: { shoulder: [number, number]; hand: [number, number]; color: string; skinTone: string }) {
+  const elbowX = (shoulder[0] + hand[0]) / 2 + Math.sign(shoulder[0]) * 1.65;
+  const elbowY = (shoulder[1] + hand[1]) / 2 + (hand[1] < shoulder[1] ? 0.5 : 1.45);
+  const sleeve = "M" + shoulder.join(" ") + " L" + elbowX + " " + elbowY + " L" + hand.join(" ");
   return (
-    <>
-      <line x1={shoulder[0]} y1={shoulder[1]} x2={hand[0]} y2={hand[1]} stroke="#0a0f1d" strokeWidth={4.8} strokeLinecap="square" />
-      <line x1={shoulder[0]} y1={shoulder[1]} x2={hand[0]} y2={hand[1]} stroke={color} strokeWidth={3.4} strokeLinecap="square" />
+    <g strokeLinejoin="round" strokeLinecap="round">
+      <path d={sleeve} fill="none" stroke="#0a0f1d" strokeWidth={4.8} />
+      <path d={sleeve} fill="none" stroke={color} strokeWidth={3.4} />
       <rect x={hand[0] - 1.5} y={hand[1] - 1.5} width={3} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} />
-    </>
+    </g>
   );
 }
 
@@ -246,6 +255,7 @@ function OfficeWorker({
   typing = false,
   leaning = false,
   transitionEasing = "ease-in-out",
+  actor,
   fadeIn = false,
   carriesLaptop = false,
   onActivate,
@@ -261,50 +271,28 @@ function OfficeWorker({
 }: OfficeWorkerProps) {
   const t = useTranslation();
   const reduced = useReducedMotion();
-  const anchor = project(x, y, z);
   const slumped = mood === "tired";
   const seed = useMemo(() => seedOf(seedKey ?? `${name ?? ""}|${shirtColor}|${hairColor}`), [seedKey, name, shirtColor, hairColor]);
   const panicVariant = panicVariantFor(seed);
 
-  // ---- locomotion: gait timing and heading from each move ----
-  const [walk, setWalk] = useState<GaitTiming | null>(null);
-  const [autoFacing, setAutoFacing] = useState<"left" | "right">("right");
-  const [autoHeading, setAutoHeading] = useState<Heading>("se");
-  const prevPos = useRef({ x, y });
-  const walkingRef = useRef(false);
-  useEffect(() => {
-    if (prevPos.current.x === x && prevPos.current.y === y) {
-      if (!walkingRef.current || !transitionMs) return;
-      const timer = setTimeout(() => {
-        walkingRef.current = false;
-        setWalk(null);
-      }, transitionMs);
-      return () => clearTimeout(timer);
-    }
-    const dx = x - prevPos.current.x;
-    const dy = y - prevPos.current.y;
-    if (dx - dy < 0) setAutoFacing("left");
-    else if (dx - dy > 0) setAutoFacing("right");
-    setAutoHeading((prev) => headingFromDelta(dx, dy, prev));
-    prevPos.current = { x, y };
-    // a move without a transition is a teleport (reduced motion, first placement): no legs
-    if (!transitionMs) return;
-    setWalk(gaitFor(Math.hypot(dx, dy), transitionMs));
-    walkingRef.current = true;
-    const timer = setTimeout(() => {
-      walkingRef.current = false;
-      setWalk(null);
-    }, transitionMs);
-    return () => clearTimeout(timer);
-  }, [x, y, transitionMs]);
-
+  const { root, walk, heading: autoHeading } = useWorkerMotion(
+    { x, y, z }, transitionMs ?? 0, transitionEasing, reduced, seed
+  );
   const walking = walk !== null && !seated;
   const gait: Gait = walking ? walk.gait : "still";
-  const effectiveFacing = facing ?? autoFacing;
   const effectiveHeading = heading ?? autoHeading;
-  // a roster sprite's heading is authoritative; a free sprite only shows its back mid-walk
+  const effectiveFacing = facing ?? (effectiveHeading[1] === "w" ? "left" : "right");
   const back = isBackHeading(effectiveHeading) && (heading !== undefined || walking);
-  const blinkDelay = useMemo(() => `${(Math.random() * 4).toFixed(2)}s`, []);
+  const blinkDelay = `-${(seed % 4000) / 1000}s`;
+  const pivot = useRef<SVGGElement>(null);
+  const previousView = useRef({ effectiveFacing, back });
+  useEffect(() => {
+    const last = previousView.current;
+    previousView.current = { effectiveFacing, back };
+    if (!reduced && (last.effectiveFacing !== effectiveFacing || last.back !== back)) {
+      replayClass(pivot.current, "ol-turn");
+    }
+  }, [effectiveFacing, back, reduced]);
 
   // ---- idle life ----
   const calmMood = mood === "idle" || mood === "happy" || mood === "tired" || mood === "recovering";
@@ -371,7 +359,8 @@ function OfficeWorker({
 
   // ---- pose ----
   const poseKey =
-    action && !seated && !walking
+    walking ? (gait === "run" ? "running" : "idle")
+    : action && !seated
       ? action
       : typingNow && !seated
         ? "idle"
@@ -384,30 +373,32 @@ function OfficeWorker({
               : mood;
   const acting = poseKey === action;
   const hands = HAND_POSE[poseKey];
-  const rightLocked = carriesLaptop || holdsMug;
+  const rightHand: [number, number] = carriesLaptop ? [6, -17] : holdsMug || sipping ? [7, -16] : hands.right;
+  const rightLocked = carriesLaptop || holdsMug || sipping;
   const showHeldMug = holdsMug || sipping;
 
-  const poseTransform =
-    [
-      slumped ? "translateY(2px) scaleY(0.94)" : "",
-      leaning ? "translateX(2px) rotate(7deg)" : "",
-      effectiveFacing === "left" ? "scaleX(-1)" : "",
-    ]
-      .filter(Boolean)
-      .join(" ") || undefined;
+  const posture = slumped ? "translateY(1px) rotate(-3deg)" : leaning ? "translateX(2px) rotate(7deg)" : undefined;
 
   const rigStyle = {
     "--step": `${walk?.stepS ?? 0.33}s`,
     "--phase": breathPhase(seed),
+    "--typing": `${2310 + seed % 865}ms`,
+    "--alert-cycle": `${680 + seed % 250}ms`,
     "--breathe": breathCycle(mood),
     "--wave": `${waveMs}ms`,
   } as CSSProperties;
 
   const heldItems = (
     <g className="ol-arm-r" data-locked={rightLocked ? "" : undefined}>
+      {poseKey === "paddle" && (
+        <g className="ol-paddle">
+          <rect x={10.5} y={-24} width={1.5} height={4} fill="#fbcb94" />
+          <ellipse cx={11.25} cy={-25.2} rx={2.7} ry={3.3} fill="#f43f5e" stroke="#ffe4e6" strokeWidth={0.7} />
+        </g>
+      )}
       {/* ULTRABOOK LAPTOP (PRESERVES TEST CONTRACT data-testid="worker-laptop") */}
       {carriesLaptop && (
-        <g data-testid="worker-laptop" transform={`translate(${hands.right[0] + 1} ${hands.right[1] - 3})`} shapeRendering="crispEdges">
+        <g data-testid="worker-laptop" transform={`translate(${rightHand[0] + 1} ${rightHand[1] - 3})`} shapeRendering="crispEdges">
           <rect x={-2} y={5} width={13} height={2} fill="#0f172a" stroke="#0a0f1d" strokeWidth={0.6} />
           <rect x={-1} y={-2} width={11} height={7.5} fill="#1e293b" stroke="#0a0f1d" strokeWidth={0.6} />
           <rect x={0.2} y={-0.8} width={8.6} height={5.2} fill="#00f0ff" opacity={0.92} />
@@ -417,8 +408,14 @@ function OfficeWorker({
         </g>
       )}
       {showHeldMug && (
-        <g data-testid={sipping ? "worker-sip-mug" : undefined}>
-          <Mug hand={hands.right} />
+        <g className="ol-cup" data-testid={sipping ? "worker-sip-mug" : undefined}>
+          <Mug hand={rightHand} />
+          {holdsMug && (
+            <g className="ol-pixel-steam">
+              <rect x={rightHand[0] - 0.5} y={rightHand[1] - 5} width={1.5} height={1.5} fill="#cbd5e1" opacity={0.8} />
+              <rect x={rightHand[0] + 0.5} y={rightHand[1] - 7} width={1.5} height={1.5} fill="#cbd5e1" opacity={0.6} />
+            </g>
+          )}
         </g>
       )}
     </g>
@@ -426,16 +423,16 @@ function OfficeWorker({
 
   return (
     <g
-      style={{
-        transform: `translate(${anchor.x}px, ${anchor.y}px)`,
-        transition: transitionMs ? `transform ${transitionMs}ms ${transitionEasing}` : undefined,
-      }}
+      ref={root}
+      data-actor={actor}
+      data-facing={effectiveFacing}
+      data-travel-ms={transitionMs ?? 0}
       onClick={handleBanter}
       className={`cursor-pointer group pixel-art${fadeIn ? " ol-sprite-in" : ""}`}
       shapeRendering="crispEdges"
     >
       <title>{name ? `${name} [${workerStatusText || t.officeLife.moods[mood]}]` : `${t.officeLife.workerLabel} [${t.officeLife.moods[mood]}]`}</title>
-      <g className="ol-pose" style={{ transform: poseTransform, transformOrigin: "0px 0px" }}>
+      <g transform={effectiveFacing === "left" ? "scale(-1 1)" : undefined}>
         <g
           className="ol-rig"
           data-gait={gait}
@@ -465,129 +462,139 @@ function OfficeWorker({
               {/* legs and shoes, hidden when seated behind a desk or chair */}
               {!seated && <Legs />}
 
-              <g className="ol-lean">
-                <g className="ol-upper">
-                  {/* arms hang just outside the torso and are drawn behind it */}
-                  <g className="ol-arm-l">
-                    <Arm shoulder={SHOULDER_L} hand={hands.left} color={shirtColor} skinTone={skinTone} />
-                    {/* smartwatch on the left wrist with its glowing cyan pip */}
-                    <rect x={hands.left[0] - 2} y={hands.left[1] - 2} width={2} height={2} fill="#0284c7" stroke="#0a0f1d" strokeWidth={0.4} />
-                    <rect className="ol-watch-pip" x={hands.left[0] - 1.5} y={hands.left[1] - 1.5} width={1} height={1} fill="#00f0ff" />
-                  </g>
-                  <g className="ol-arm-r" data-locked={rightLocked ? "" : undefined}>
-                    <Arm shoulder={SHOULDER_R} hand={hands.right} color={shirtColor} skinTone={skinTone} />
-                  </g>
-
-                  {back && heldItems}
-
-                  <Torso role={role} shirtColor={shirtColor} back={back} />
-
-                  {/* ID CARD LANYARD (front only) */}
-                  {badge && !back && (
-                    <g shapeRendering="crispEdges">
-                      <path d="M -3.5,-23.5 L 0,-16 L 3.5,-23.5" stroke="#475569" strokeWidth={0.8} fill="none" />
-                      <rect x={-2.2} y={-16} width={4.4} height={5.2} fill="#f8fafc" stroke="#0a0f1d" strokeWidth={0.6} />
-                      <rect x={-1.4} y={-15} width={2.8} height={2.2} fill="#3b82f6" />
-                      <line x1={-1.4} y1={-12} x2={1.4} y2={-12} stroke="#64748b" strokeWidth={0.6} />
-                    </g>
-                  )}
-
-                  {/* neck */}
-                  <rect x={-2} y={-26.5} width={4} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} />
-
-                  <g className="ol-head">
-                    {back ? (
-                      <g data-testid="worker-back-head">
-                        {/* the back of the head is all hair, with the nape showing above the collar */}
-                        <rect x={-6.5} y={-36} width={13} height={11} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
-                        <rect x={-7} y={-38.5} width={14} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
-                        <rect x={-4} y={-27} width={8} height={1.5} fill={skinTone} />
-                        <rect x={-3.5} y={-37.5} width={7} height={1} fill="rgba(255,255,255,0.18)" />
-                        {role === "engineer" && (
-                          <g shapeRendering="crispEdges">
-                            <path d="M -7,-35 L -7,-38.5 L 7,-38.5 L 7,-35" fill="none" stroke="#0a0f1d" strokeWidth={1.4} />
-                            <rect x={-8} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
-                            <rect x={5} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
+              <g className="ol-drive">
+                <g ref={pivot} className="ol-pivot">
+                  <g className="ol-pose" style={{ transform: posture }}>
+                    <g className="ol-lean">
+                      <g className="ol-upper">
+                        {/* arms hang just outside the torso and are drawn behind it */}
+                        <g className="ol-swing-l">
+                          <g className="ol-arm-l">
+                            <Arm shoulder={SHOULDER_L} hand={hands.left} color={shirtColor} skinTone={skinTone} />
+                            {/* smartwatch on the left wrist with its glowing cyan pip */}
+                            <rect x={hands.left[0] - 2} y={hands.left[1] - 2} width={2} height={2} fill="#0284c7" stroke="#0a0f1d" strokeWidth={0.4} />
+                            <rect className="ol-watch-pip" x={hands.left[0] - 1.5} y={hands.left[1] - 1.5} width={1} height={1} fill="#00f0ff" />
                           </g>
-                        )}
-                      </g>
-                    ) : (
-                      <g data-testid="worker-face">
-                        {/* face silhouette block */}
-                        <rect x={-6.5} y={-36} width={13} height={11} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.8} />
-                        {/* hair volume and pixel bangs */}
-                        <rect x={-7} y={-38.5} width={14} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
-                        <rect x={-6.5} y={-35.5} width={4} height={2.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
-                        <rect x={-1.5} y={-35.5} width={3} height={3.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
-                        <rect x={2.5} y={-35.5} width={4.5} height={2} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
-                        <rect x={-7} y={-34.5} width={2} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
-                        <rect x={5} y={-34.5} width={2} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
-                        <rect x={-3.5} y={-37.5} width={7} height={1} fill="rgba(255,255,255,0.3)" />
-
-                        {/* OVER-EAR SRE HEADSET (for engineers) */}
-                        {role === "engineer" && (
-                          <g shapeRendering="crispEdges">
-                            <path d="M -7,-35 L -7,-38.5 L 7,-38.5 L 7,-35" fill="none" stroke="#0a0f1d" strokeWidth={1.4} />
-                            <path d="M -4,-38.5 L 4,-38.5" stroke="#38bdf8" strokeWidth={1} fill="none" />
-                            <rect x={-8} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
-                            <rect x={5} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
-                            <path d="M -6.5,-30 L -3,-28 L -0.5,-28" stroke="#0a0f1d" strokeWidth={0.8} fill="none" />
-                            <rect x={-0.5} y={-28.5} width={1.2} height={1.2} fill="#10b981" />
-                          </g>
-                        )}
-
-                        {/* eyes with blink animation and eye-shine highlight */}
-                        <g shapeRendering="crispEdges">
-                          <rect
-                            x={-3.8}
-                            y={-31.5}
-                            width={2.2}
-                            height={2.2}
-                            fill="#0a0f1d"
-                            className="animate-eye-blink"
-                            style={{ transformOrigin: "-2.7px -30.4px", animationDelay: blinkDelay }}
-                          />
-                          <rect x={-3.8} y={-31.5} width={1} height={1} fill="#ffffff" />
-                          <rect
-                            x={1.6}
-                            y={-31.5}
-                            width={2.2}
-                            height={2.2}
-                            fill="#0a0f1d"
-                            className="animate-eye-blink"
-                            style={{ transformOrigin: "2.7px -30.4px", animationDelay: blinkDelay }}
-                          />
-                          <rect x={1.6} y={-31.5} width={1} height={1} fill="#ffffff" />
                         </g>
+                        <g className="ol-swing-r" data-locked={rightLocked ? "" : undefined}>
+                          <g className="ol-arm-r" data-locked={rightLocked ? "" : undefined}>
+                            <Arm shoulder={SHOULDER_R} hand={rightHand} color={shirtColor} skinTone={skinTone} />
+                          </g>
+                        </g>
+                        {back && heldItems}
 
-                        {/* blush cheeks */}
-                        <rect x={-4.5} y={-28.5} width={2} height={1} fill="#f43f5e" opacity={0.35} />
-                        <rect x={2.5} y={-28.5} width={2} height={1} fill="#f43f5e" opacity={0.35} />
+                        <Torso role={role} shirtColor={shirtColor} back={back} />
 
-                        {glasses && (
+                        {/* ID CARD LANYARD (front only) */}
+                        {badge && !back && (
                           <g shapeRendering="crispEdges">
-                            <rect x={-4.5} y={-32.5} width={3.5} height={3.5} fill="rgba(56,189,248,0.2)" stroke="#0a0f1d" strokeWidth={0.8} />
-                            <rect x={1} y={-32.5} width={3.5} height={3.5} fill="rgba(56,189,248,0.2)" stroke="#0a0f1d" strokeWidth={0.8} />
-                            <line x1={-1} y1={-31} x2={1} y2={-31} stroke="#0a0f1d" strokeWidth={0.8} />
+                            <path d="M -3.5,-23.5 L 0,-16 L 3.5,-23.5" stroke="#475569" strokeWidth={0.8} fill="none" />
+                            <rect x={-2.2} y={-16} width={4.4} height={5.2} fill="#f8fafc" stroke="#0a0f1d" strokeWidth={0.6} />
+                            <rect x={-1.4} y={-15} width={2.8} height={2.2} fill="#3b82f6" />
+                            <line x1={-1.4} y1={-12} x2={1.4} y2={-12} stroke="#64748b" strokeWidth={0.6} />
                           </g>
                         )}
 
-                        {glowColor && (
-                          <rect x={-5.5} y={-34} width={11} height={9} fill={glowColor} opacity={0.25} className="animate-screen-glow-pulse" />
+                        {/* neck */}
+                        <rect x={-2} y={-26.5} width={4} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} />
+
+                        <g className="ol-gaze">
+                          <g className="ol-head">
+                            {back ? (
+                              <g data-testid="worker-back-head">
+                                {/* the back of the head is all hair, with the nape showing above the collar */}
+                                <rect x={-6.5} y={-36} width={13} height={11} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
+                                <rect x={-7} y={-38.5} width={14} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
+                                <rect x={-4} y={-27} width={8} height={1.5} fill={skinTone} />
+                                <rect x={-3.5} y={-37.5} width={7} height={1} fill="rgba(255,255,255,0.18)" />
+                                {role === "engineer" && (
+                                  <g shapeRendering="crispEdges">
+                                    <path d="M -7,-35 L -7,-38.5 L 7,-38.5 L 7,-35" fill="none" stroke="#0a0f1d" strokeWidth={1.4} />
+                                    <rect x={-8} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
+                                    <rect x={5} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
+                                  </g>
+                                )}
+                              </g>
+                            ) : (
+                              <g data-testid="worker-face">
+                                {/* face silhouette block */}
+                                <rect x={-6.5} y={-36} width={13} height={11} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.8} />
+                                {/* hair volume and pixel bangs */}
+                                <rect x={-7} y={-38.5} width={14} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.8} />
+                                <rect x={-6.5} y={-35.5} width={4} height={2.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
+                                <rect x={-1.5} y={-35.5} width={3} height={3.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
+                                <rect x={2.5} y={-35.5} width={4.5} height={2} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
+                                <rect x={-7} y={-34.5} width={2} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
+                                <rect x={5} y={-34.5} width={2} height={4.5} fill={hairColor} stroke="#0a0f1d" strokeWidth={0.6} />
+                                <rect x={-3.5} y={-37.5} width={7} height={1} fill="rgba(255,255,255,0.3)" />
+
+                                {/* OVER-EAR SRE HEADSET (for engineers) */}
+                                {role === "engineer" && (
+                                  <g shapeRendering="crispEdges">
+                                    <path d="M -7,-35 L -7,-38.5 L 7,-38.5 L 7,-35" fill="none" stroke="#0a0f1d" strokeWidth={1.4} />
+                                    <path d="M -4,-38.5 L 4,-38.5" stroke="#38bdf8" strokeWidth={1} fill="none" />
+                                    <rect x={-8} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
+                                    <rect x={5} y={-33.5} width={3} height={4} fill="#1e293b" stroke="#00f0ff" strokeWidth={0.8} />
+                                    <path d="M -6.5,-30 L -3,-28 L -0.5,-28" stroke="#0a0f1d" strokeWidth={0.8} fill="none" />
+                                    <rect x={-0.5} y={-28.5} width={1.2} height={1.2} fill="#10b981" />
+                                  </g>
+                                )}
+
+                                {/* eyes with blink animation and eye-shine highlight */}
+                                <g shapeRendering="crispEdges">
+                                  <rect
+                                    x={-3.8}
+                                    y={-31.5}
+                                    width={2.2}
+                                    height={2.2}
+                                    fill="#0a0f1d"
+                                    className="animate-eye-blink"
+                                    style={{ transformOrigin: "-2.7px -30.4px", animationDelay: blinkDelay }}
+                                  />
+                                  <rect x={-3.8} y={-31.5} width={1} height={1} fill="#ffffff" />
+                                  <rect
+                                    x={1.6}
+                                    y={-31.5}
+                                    width={2.2}
+                                    height={2.2}
+                                    fill="#0a0f1d"
+                                    className="animate-eye-blink"
+                                    style={{ transformOrigin: "2.7px -30.4px", animationDelay: blinkDelay }}
+                                  />
+                                  <rect x={1.6} y={-31.5} width={1} height={1} fill="#ffffff" />
+                                </g>
+
+                                {/* blush cheeks */}
+                                <rect x={-4.5} y={-28.5} width={2} height={1} fill="#f43f5e" opacity={0.35} />
+                                <rect x={2.5} y={-28.5} width={2} height={1} fill="#f43f5e" opacity={0.35} />
+
+                                {glasses && (
+                                  <g shapeRendering="crispEdges">
+                                    <rect x={-4.5} y={-32.5} width={3.5} height={3.5} fill="rgba(56,189,248,0.2)" stroke="#0a0f1d" strokeWidth={0.8} />
+                                    <rect x={1} y={-32.5} width={3.5} height={3.5} fill="rgba(56,189,248,0.2)" stroke="#0a0f1d" strokeWidth={0.8} />
+                                    <line x1={-1} y1={-31} x2={1} y2={-31} stroke="#0a0f1d" strokeWidth={0.8} />
+                                  </g>
+                                )}
+
+                                {glowColor && (
+                                  <rect x={-5.5} y={-34} width={11} height={9} fill={glowColor} opacity={0.25} className="animate-screen-glow-pulse" />
+                                )}
+                              </g>
+                            )}
+                          </g>
+                        </g>
+                        {/* typing hands on the keyboard, in bursts with reading pauses */}
+                        {typingNow && (
+                          <g shapeRendering="crispEdges" data-testid="worker-typing">
+                            <rect x={-5.5} y={-15.5} width={3} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} className="ol-type-l" />
+                            <rect x={2.5} y={-15.5} width={3} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} className="ol-type-r" />
+                          </g>
                         )}
+
+                        {!back && heldItems}
                       </g>
-                    )}
-                  </g>
-
-                  {/* typing hands on the keyboard, in bursts with reading pauses */}
-                  {typingNow && (
-                    <g shapeRendering="crispEdges" data-testid="worker-typing">
-                      <rect x={-5.5} y={-15.5} width={3} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} className="ol-type-l" />
-                      <rect x={2.5} y={-15.5} width={3} height={3} fill={skinTone} stroke="#0a0f1d" strokeWidth={0.6} className="ol-type-r" />
                     </g>
-                  )}
-
-                  {!back && heldItems}
+                  </g>
                 </g>
               </g>
             </g>
@@ -662,13 +669,6 @@ function OfficeWorker({
           <text x={-5} y={-38} textAnchor="middle" fill="white" style={{ fontSize: 5.5, fontWeight: 900 }}>
             ⚡
           </text>
-        </g>
-      )}
-
-      {holdsMug && !back && (
-        <g className="ol-pixel-steam" shapeRendering="crispEdges">
-          <rect x={hands.right[0] - 0.5} y={hands.right[1] - 5} width={1.5} height={1.5} fill="#cbd5e1" opacity={0.8} />
-          <rect x={hands.right[0] + 0.5} y={hands.right[1] - 7} width={1.5} height={1.5} fill="#cbd5e1" opacity={0.6} />
         </g>
       )}
 

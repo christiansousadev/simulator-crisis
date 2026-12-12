@@ -54,6 +54,8 @@ class DeploymentRollbackScenario(ScenarioEngine):
         super().__init__(engine)
         self._second_wave_triggered = False
         self._both_triaged_by: Optional[int] = None
+        self._triaged_at: Dict[str, int] = {}
+        self._restored_at: Dict[str, int] = {}
         # sticky: true once the error budget dipped to the protected floor at any point in the window
         self._error_budget_breached = False
 
@@ -61,9 +63,11 @@ class DeploymentRollbackScenario(ScenarioEngine):
         """Pre-degrade auth and search to simulate the bad deploy already deployed"""
         for srv in self.engine.services:
             if srv["id"] in self.AFFECTED_SERVICES:
+                latency, error_rate = srv["latency_ms"], srv["error_rate"]
+                self.engine._trigger_service_failure(srv, root_cause="Memory leak in connection pooling thread")
                 srv["status"] = "degraded"
-                srv["latency_ms"] = int(srv["latency_ms"] * 1.6)
-                srv["error_rate"] = min(0.25, srv["error_rate"] + 0.12)
+                srv["latency_ms"] = int(latency * 1.6)
+                srv["error_rate"] = min(0.25, error_rate + 0.12)
 
         self.engine._log_audit_event(
             event_type="DEPLOYMENT_REGRESSION_DETECTED",
@@ -77,6 +81,14 @@ class DeploymentRollbackScenario(ScenarioEngine):
             compliance_flag=True,
         )
 
+    def on_incident_progress(self, service_id: str, *, restored: bool) -> None:
+        if service_id not in self.AFFECTED_SERVICES:
+            return
+        milestones = self._restored_at if restored else self._triaged_at
+        milestones.setdefault(service_id, self.elapsed_ticks)
+        if self._both_triaged_by is None and self.AFFECTED_SERVICES <= self._triaged_at.keys():
+            self._both_triaged_by = self.elapsed_ticks
+
     def on_tick(self) -> None:
         """APPLY LEAK GROWTH, TECH DEBT ACCUMULATION, OPTIONAL SECOND WAVE"""
         if self.engine.error_budget_remaining_ratio <= self.ERROR_BUDGET_FLOOR:
@@ -86,13 +98,10 @@ class DeploymentRollbackScenario(ScenarioEngine):
         if "automated_cicd" in self.engine.purchased_upgrade_ids:
             growth = growth // 2
 
-        triaged_count = sum(
-            1 for inc in self.engine.incidents
-            if inc.get("service_id") in self.AFFECTED_SERVICES and inc.get("triage_solved")
-        )
+        triaged_count = len(self._triaged_at)
 
         for srv in self.engine.services:
-            if srv["id"] in self.AFFECTED_SERVICES and srv["status"] != "down":
+            if srv["id"] in self.AFFECTED_SERVICES - self._triaged_at.keys() and srv["status"] == "degraded":
                 srv["latency_ms"] = int(srv["latency_ms"] + growth)
 
         # tech debt bleeds each tick until both services are triaged
@@ -100,50 +109,39 @@ class DeploymentRollbackScenario(ScenarioEngine):
             self.engine.tech_debt = formulas.clamp_tech_debt(
                 self.engine.tech_debt + self.TECH_DEBT_GROWTH_PER_TICK
             )
-        else:
-            if self._both_triaged_by is None:
-                self._both_triaged_by = self.elapsed_ticks
 
-        # second wave at tick 20 if neither service is healed
-        if self.elapsed_ticks == self.SECOND_WAVE_TICK and triaged_count == 0 and not self._second_wave_triggered:
+        # Uninvestigated regressions worsen at the midway point.
+        if self.elapsed_ticks == self.SECOND_WAVE_TICK and triaged_count < 2 and not self._second_wave_triggered:
             self._second_wave_triggered = True
             for srv in self.engine.services:
-                if srv["id"] in self.AFFECTED_SERVICES:
+                if srv["id"] in self.AFFECTED_SERVICES - self._triaged_at.keys() and srv["status"] != "healthy":
                     srv["error_rate"] = min(0.55, srv["error_rate"] + 0.18)
             self.engine._log_audit_event(
                 event_type="SECOND_REGRESSION_WAVE",
                 actor="AUTOMATED_MONITOR",
-                details={"note": "Memory pool exhaustion: both affected services entering critical degradation"},
+                details={"note": "Memory pool exhaustion in services awaiting investigation"},
                 compliance_flag=True,
             )
 
     def objectives(self) -> List[Dict[str, Any]]:
-        triaged = {
-            srv["id"] for srv in self.engine.services
-            if srv["id"] in self.AFFECTED_SERVICES
-            and any(i.get("service_id") == srv["id"] and i.get("triage_solved") for i in self.engine.incidents)
-        }
-        both_healthy = all(
-            srv["status"] == "healthy"
-            for srv in self.engine.services
-            if srv["id"] in self.AFFECTED_SERVICES
-        )
+        restored_in_time = all(self._restored_at.get(service_id, 39) <= 38 for service_id in self.AFFECTED_SERVICES)
         budget_ok = self.engine.error_budget_remaining_ratio > 0.20
         return [
             {
                 "id": "triage_both",
                 "description": "Triage the root cause on both srv-auth and srv-search",
-                "done": len(triaged) >= 2,
+                "done": self._both_triaged_by is not None,
             },
             {
                 "id": "restore_services",
                 "description": "Restore both services to healthy before tick 38",
-                "done": both_healthy and self.elapsed_ticks <= 38,
+                "done": restored_in_time,
+                "failed": self.elapsed_ticks > 38 and not restored_in_time,
             },
             {
                 "id": "protect_budget",
                 "description": "Keep error budget above 20% through the rollback window",
-                "done": budget_ok,
+                "done": budget_ok and not self._error_budget_breached,
                 "failed": self._error_budget_breached or not budget_ok,
             },
         ]
@@ -164,6 +162,8 @@ class DeploymentRollbackScenario(ScenarioEngine):
             "error_budget_protected": budget_ok,
             "second_wave_triggered": self._second_wave_triggered,
             "both_triaged_by_tick": self._both_triaged_by,
+            "triaged_at": dict(self._triaged_at),
+            "restored_at": dict(self._restored_at),
             "final_sla_percentage": round(self.engine.sla_percentage, 2),
             "net_runway_saved": round(self.engine.budget, 2),
             "compliant": compliant,
@@ -173,10 +173,14 @@ class DeploymentRollbackScenario(ScenarioEngine):
         return {
             "second_wave_triggered": self._second_wave_triggered,
             "both_triaged_by": self._both_triaged_by,
+            "triaged_at": dict(self._triaged_at),
+            "restored_at": dict(self._restored_at),
             "error_budget_breached": self._error_budget_breached,
         }
 
     def restore_extra(self, extra: Dict[str, Any]) -> None:
         self._second_wave_triggered = bool(extra.get("second_wave_triggered", False))
         self._both_triaged_by = extra.get("both_triaged_by")
+        self._triaged_at = dict(extra.get("triaged_at", {}))
+        self._restored_at = dict(extra.get("restored_at", {}))
         self._error_budget_breached = bool(extra.get("error_budget_breached", False))

@@ -121,6 +121,7 @@ export default function MitigationsPanel() {
                 <button
                   type="button"
                   key={id}
+                  data-testid="mitigation-target"
                   onClick={() => selectService(id)}
                   className="rounded-md border border-sky-500/40 bg-sky-950/40 px-2 py-1 text-caption font-bold text-sky-200 transition-colors hover:bg-sky-900/50"
                 >

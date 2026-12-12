@@ -1,3 +1,4 @@
+import { seedOf } from "./workerRig";
 import { create } from "zustand";
 import { WalkerBand, WalkerPlace, bandOf } from "./rosterPlan";
 import {
@@ -6,6 +7,7 @@ import {
   NODE,
   OFFICE_GRAPH,
   WaypointGraph,
+  WALK_SPEED_TILES_PER_S,
   facingForMove,
   findPath,
   frontHeading,
@@ -17,7 +19,7 @@ import {
 // waypoint graph by plain JS timers (so it keeps walking while the simulation is paused). React only
 // renders the views; it never drives them.
 
-// how the css transition of one hop is eased: a route starts by accelerating and ends by braking,
+// how the movement of one hop is eased: a route starts by accelerating and ends by braking,
 // the hops in between keep a constant pace (which is what reads as walking)
 export type WalkEasing = "linear" | "ease-in" | "ease-out" | "ease-in-out";
 
@@ -35,7 +37,7 @@ export interface WalkerView {
   x: number;
   y: number;
   z: number;
-  // duration of the css transition into (x, y, z); 0 = appear there without sliding
+  // duration of the movement into (x, y, z); 0 = appear there without sliding
   hopMs: number;
   facing: "left" | "right";
   // one of the four isometric directions; n* while walking away from the camera (back view)
@@ -45,6 +47,7 @@ export interface WalkerView {
   // which painter layer renders the sprite (see bandOf)
   band: WalkerBand;
   place: WalkerPlace | "entering";
+  destination?: WalkerPlace;
   mug: boolean;
 }
 
@@ -70,11 +73,13 @@ interface Runtime {
   timer: ReturnType<typeof setTimeout> | null;
   // wall-clock time the sprite's current hop finishes, so a re-plan never cuts a hop in half
   busyUntil: number;
+  // Keep a short gap between people entering the same doorway or reception desk.
+  clearAt: number;
   // true until the first hop after a standstill has started (that hop eases in)
   fromRest: boolean;
 }
 
-// at red alert the whole floor runs: same graph, roughly double the pace
+// Incident responders hurry: same graph, roughly double the pace
 export const RUN_SPEED_TILES_PER_S = 3.2;
 let rosterUrgent = false;
 export function setRosterUrgency(urgent: boolean): void {
@@ -99,6 +104,11 @@ export const useRosterStage = create<StageState>(() => ({ walkers: [], serverRoo
 
 const SERVER_NODES = new Set<string>([NODE.serverRoomDoor, NODE.serverRoomFront]);
 const isServerNode = (id: string) => SERVER_NODES.has(id) || id.startsWith("rack-front-");
+
+function restingHeading(nodeId: string, facing: "left" | "right"): Heading {
+  if (nodeId.startsWith("rack-front-") || nodeId === NODE.loungeCoffee) return "ne";
+  return frontHeading(facing);
+}
 
 interface StageSink {
   publish: (walkers: WalkerView[], serverRoomOccupied: boolean) => void;
@@ -127,6 +137,7 @@ export class RosterChoreographer {
       this.runtimes.delete(id);
     }
 
+    let arrivals = 0;
     for (const target of targets) {
       const node = this.graph.nodes.get(target.nodeId);
       if (!node) continue;
@@ -141,28 +152,32 @@ export class RosterChoreographer {
           queue: [],
           timer: null,
           busyUntil: 0,
+          clearAt: 0,
           fromRest: true,
         };
         this.runtimes.set(target.id, rt);
-        if (entering) this.planRoute(rt, target, { viaReception: true, startDelayMs: FIRST_HOP_DELAY_MS });
+        if (entering) this.planRoute(rt, target, { viaReception: true, startDelayMs: FIRST_HOP_DELAY_MS + arrivals++ * (CHECK_IN_PAUSE_MS + 380) });
         continue;
       }
 
-      const mugChanged = existing.view.mug !== target.mug;
-      if (existing.targetNodeId === target.nodeId) {
-        if (mugChanged || existing.view.place !== target.place) {
-          existing.view = { ...existing.view, mug: target.mug, place: existing.queue.length ? existing.view.place : target.place };
-        }
-        continue;
-      }
-      existing.targetNodeId = target.nodeId;
+      // A motion preference can change halfway through a route with an unchanged target.
       if (opts.instant) {
         if (existing.timer) clearTimeout(existing.timer);
         existing.timer = null;
         existing.queue = [];
+        existing.targetNodeId = target.nodeId;
+        existing.busyUntil = existing.clearAt = 0;
+        existing.fromRest = true;
         existing.view = this.viewAt(target, node, target.place);
         continue;
       }
+      if (existing.targetNodeId === target.nodeId) {
+        if (!existing.timer && (existing.view.mug !== target.mug || existing.view.place !== target.place)) {
+          existing.view = this.viewAt(target, node, target.place);
+        }
+        continue;
+      }
+      existing.targetNodeId = target.nodeId;
       this.planRoute(existing, target, { viaReception: false, startDelayMs: 0 });
     }
     this.publishAll();
@@ -184,12 +199,13 @@ export class RosterChoreographer {
       z: node.z ?? 0,
       hopMs: 0,
       facing,
-      heading: frontHeading(facing),
+      heading: restingHeading(node.id, facing),
       easing: "linear",
       seated: Boolean(node.seat) && place !== "entering",
       band: bandOf(node.x, node.y),
       place,
-      mug: target.mug,
+      destination: target.place,
+      mug: target.mug && place === "lounge",
     };
   }
 
@@ -231,7 +247,7 @@ export class RosterChoreographer {
     rt.queue = steps;
     // a re-plan that lands while the sprite is mid-hop keeps walking; one from a standstill eases in
     rt.fromRest = rt.busyUntil <= Date.now();
-    rt.view = { ...rt.view, place: opts.viaReception ? "entering" : rt.view.place, mug: target.mug };
+    rt.view = { ...rt.view, destination: target.place, mug: false };
     const delay = Math.max(opts.startDelayMs, rt.busyUntil - Date.now());
     rt.timer = setTimeout(() => this.advance(rt, target), delay);
   }
@@ -241,7 +257,7 @@ export class RosterChoreographer {
     rt.timer = null;
     const next = rt.queue[0];
     if (!next) {
-      this.settle(rt, target.place);
+      this.settle(rt, target);
       this.publishAll();
       return;
     }
@@ -257,14 +273,24 @@ export class RosterChoreographer {
 
   private hop(rt: Runtime, target: WalkerTarget): void {
     rt.timer = null;
-    const step = rt.queue.shift();
+    const step = rt.queue[0];
     if (!step) {
-      this.settle(rt, target.place);
+      this.settle(rt, target);
       this.publishAll();
       return;
     }
     const from = rt.view;
-    const hopMs = hopDurationMs(from, step.node, rosterUrgent ? RUN_SPEED_TILES_PER_S : undefined);
+    const urgent = rosterUrgent && target.place === "server" && from.place !== "entering";
+    const speed = (urgent ? RUN_SPEED_TILES_PER_S : WALK_SPEED_TILES_PER_S) * (0.94 + seedOf(target.id) % 13 / 100);
+    const hopMs = hopDurationMs(from, step.node, speed);
+    const eta = Date.now() + hopMs;
+    for (const other of this.runtimes.values()) {
+      if (other === rt || other.view.nodeId !== step.node.id || other.clearAt <= eta) continue;
+      rt.fromRest = true;
+      rt.timer = setTimeout(() => this.hop(rt, target), other.clearAt - eta);
+      return;
+    }
+    rt.queue.shift();
     const facing = facingForMove(from, step.node, from.facing);
     // the route stops after this hop when nothing follows or when it pauses here (a check-in)
     const stopsHere = rt.queue.length === 0 || step.pauseMs > 0;
@@ -273,7 +299,7 @@ export class RosterChoreographer {
       nodeId: step.node.id,
       x: step.node.x,
       y: step.node.y,
-      z: step.node.z ?? 0,
+      z: 0,
       hopMs,
       facing,
       heading: headingForMove(from, step.node, facing, from.heading),
@@ -282,20 +308,21 @@ export class RosterChoreographer {
       band: bandOf(step.node.x, step.node.y),
     };
     rt.fromRest = stopsHere;
-    rt.busyUntil = Date.now() + hopMs;
+    rt.busyUntil = eta;
+    rt.clearAt = eta + step.pauseMs + 370;
     this.publishAll();
 
     rt.timer = setTimeout(() => {
       rt.timer = null;
       step.onReach?.();
       if (rt.queue.length === 0) {
-        this.settle(rt, target.place);
+        this.settle(rt, target);
         this.publishAll();
         return;
       }
       if (step.pauseMs > 0) {
         // a beat at the counter: turn to face the camera while waiting
-        rt.view = { ...rt.view, heading: frontHeading(rt.view.facing) };
+        rt.view = { ...rt.view, hopMs: 0, heading: frontHeading(rt.view.facing) };
         this.publishAll();
         rt.timer = setTimeout(() => this.advance(rt, target), step.pauseMs);
         return;
@@ -305,7 +332,7 @@ export class RosterChoreographer {
   }
 
   // ARRIVED: SIT DOWN OR STAND, AND TURN TO FACE WHATEVER THE SPOT IS FOR
-  private settle(rt: Runtime, place: WalkerPlace): void {
+  private settle(rt: Runtime, target: WalkerTarget): void {
     const node = this.graph.nodes.get(rt.targetNodeId);
     const facing = node?.face ?? rt.view.facing;
     rt.fromRest = true;
@@ -313,9 +340,11 @@ export class RosterChoreographer {
       ...rt.view,
       seated: Boolean(node?.seat),
       facing,
-      // standing still everyone turns back toward the camera (front view)
-      heading: frontHeading(facing),
-      place,
+      heading: restingHeading(rt.targetNodeId, facing),
+      place: target.place,
+      mug: target.mug,
+      z: node?.z ?? 0,
+      hopMs: 0,
     };
   }
 

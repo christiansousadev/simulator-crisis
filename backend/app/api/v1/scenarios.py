@@ -1,9 +1,10 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.core.database import SessionLocal
 from app.engine.scenarios import SCENARIO_REGISTRY
+from app.engine.simulator import DIFFICULTY_PRESETS
 from app.models.achievement import Achievement
 from app.models.career import CareerRecord
 from app.schemas.scenario import CustomScenarioConfig
@@ -90,9 +91,14 @@ async def get_active_scenario(request: Request) -> Dict[str, Any]:
 
 
 @router.post("/api/scenarios/custom/load")
-async def load_custom_scenario(payload: CustomScenarioConfig, request: Request) -> Dict[str, Any]:
+async def load_custom_scenario(
+    payload: CustomScenarioConfig, request: Request,
+    player_id: Optional[str] = Query(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
+    difficulty: Literal["intern", "standard", "chaos"] = "standard",
+) -> Dict[str, Any]:
     """RESET THE SESSION AND ATTACH A PLAYER-CONFIGURED CUSTOM CHAOS SCENARIO"""
     engine = request.app.state.engine
-    engine.reset()
-    engine.load_custom_scenario(payload.model_dump())
+    if payload.budget_floor >= (payload.starting_budget or DIFFICULTY_PRESETS[difficulty]["starting_budget"]):
+        raise HTTPException(status_code=422, detail="Budget floor must be below starting budget")
+    engine.reset(player_id=player_id, difficulty=difficulty, custom_config=payload.model_dump())
     return {"success": True}

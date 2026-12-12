@@ -36,16 +36,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: "pip"
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements*.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
 
       - name: Lint
         run: python -m ruff check .
 
       - name: Run test suite (with coverage)
-        run: python -m pytest tests/ -v --cov=app --cov-report=term-missing
+        run: python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=74
 
   frontend:
     name: Frontend (eslint, typecheck, unit tests + coverage, build)
@@ -74,7 +76,10 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run unit tests (with coverage)
-        run: npm run test:coverage
+        run: >-
+          npm run test:coverage -- --maxWorkers=4 --minWorkers=1
+          --coverage.thresholds.lines=57 --coverage.thresholds.statements=57
+          --coverage.thresholds.functions=47 --coverage.thresholds.branches=78
 
       - name: Production build
         run: npm run build
@@ -95,7 +100,9 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: backend
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -113,10 +120,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run e2e suite
-        # playwright.config.ts's webServer entries start both the backend (uvicorn) and frontend
-        # (vite dev) themselves in CI (reuseExistingServer is only true outside CI)
+        # Dedicated ports and a temporary database keep browser sessions isolated.
         working-directory: frontend
         run: npm run test:e2e
+
+      - name: Check compiled bundle and PWA update
+        working-directory: frontend
+        run: npm run test:production
 
       - name: Upload Playwright report on failure
         if: failure()
@@ -127,3 +137,44 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
+
+  images:
+    name: Standalone images and startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate POSIX launcher and Compose configuration
+        run: |
+          bash -n start.sh
+          make -n dev | grep -F 'bash ./start.sh'
+          docker compose config --quiet
+
+      - name: Build backend with the report template
+        run: docker build -f backend/Dockerfile -t incidentzero-backend:ci .
+
+      - name: Render a postmortem without bind mounts
+        run: |
+          docker run --rm -i incidentzero-backend:ci python - <<'PY'
+          from pathlib import Path
+          from fastapi.testclient import TestClient
+          from app.main import app
+
+          with TestClient(app) as client:
+              client.get("/api/health").raise_for_status()
+              created = client.post("/api/tutorial/incident")
+              created.raise_for_status()
+              incident_id = created.json()["incident"]["id"]
+              report = client.get(f"/api/audits/postmortem/{incident_id}")
+              report.raise_for_status()
+              payload = report.json()
+              assert incident_id in payload["markdown"]
+              assert "{{INCIDENT_ID}}" not in payload["markdown"]
+              assert Path(payload["saved_to"]).read_text(encoding="utf-8") == payload["markdown"]
+          PY
+
+      - name: Build and validate frontend HTTP configuration
+        run: |
+          docker build -t incidentzero-frontend:ci frontend
+          docker run --rm incidentzero-frontend:ci nginx -t

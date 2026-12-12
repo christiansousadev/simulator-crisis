@@ -1,8 +1,7 @@
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
-import { useBuildGhost } from "./buildGhost";
+import { NODE_COLORS, useBuildGhost } from "./buildGhost";
 import IsoBox from "./IsoBox";
-import { NODE_COLORS } from "./InfrastructureNodeSprite";
 import { project } from "./isoMath";
 import { infrastructureSlot } from "./officeGeometry";
 import "./officeLife.css";
@@ -19,13 +18,13 @@ export default function BuildPlacementGhost() {
 
   const slot = infrastructureSlot(count);
   const color = NODE_COLORS[armed] ?? "#64748b";
-  const label = project(slot.x + 0.16, slot.y + 0.16, 0.5);
-  const footprint = project(slot.x + 0.16, slot.y + 0.16, 0.02);
+  const label = project(slot.x + 0.24, slot.y + 0.2, 0.5);
+  const footprint = project(slot.x + 0.24, slot.y + 0.2, 0.02);
 
   return (
     <g pointerEvents="none" className="ol-ghost">
       <ellipse cx={footprint.x} cy={footprint.y} rx={16} ry={8} fill="none" stroke={color} strokeWidth={1.2} strokeDasharray="3 2" />
-      <IsoBox x={slot.x} y={slot.y} z={0} w={0.32} d={0.32} h={0.3} color={color} topFactor={1.2} opacity={0.55} />
+      <IsoBox x={slot.x} y={slot.y} z={0} w={0.48} d={0.4} h={0.38} color={color} topFactor={1.2} opacity={0.55} />
       <text
         x={label.x}
         y={label.y - 4}

@@ -43,10 +43,13 @@ export function useIdleGesture(
       return;
     }
     const options = poolKey.split(",") as IdleGesture[];
+    let previous: IdleGesture | null = null;
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
       timer = setTimeout(() => {
-        const next = pickGesture(options, Math.random());
+        const alternatives = options.filter((item) => item !== previous);
+        const next = pickGesture(alternatives.length ? alternatives : options, Math.random());
+        previous = next;
         if (!next) return;
         setGesture(next);
         timer = setTimeout(() => {

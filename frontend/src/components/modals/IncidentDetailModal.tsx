@@ -28,6 +28,12 @@ const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
 
 // THREE-BLOCK INCIDENT BRIEFING: WHAT'S HAPPENING / WHAT'S THE IMPACT / WHAT CAN I DO NOW --
 // WITH CONTEXTUAL ACTIONS EMBEDDED SO ACKNOWLEDGING OR MITIGATING NEVER REQUIRES CLOSING THE MODAL
+const awaitingHistory = {
+  en: "Waiting for a second sample",
+  "pt-BR": "Aguardando a segunda amostra",
+  es: "Esperando la segunda muestra",
+};
+
 export default function IncidentDetailModal() {
   const t = useTranslation();
   const copy = t.gameplayModals.detail;
@@ -49,23 +55,25 @@ export default function IncidentDetailModal() {
   const [ackPending, setAckPending] = useState(false);
   const ackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // the last non-null snapshot keeps the briefing readable while the exit animation plays
-  const { data: held } = usePresence(snapshot);
-  // resolve against the live telemetry snapshot while the incident is still active/tracked, so the
-  // modal never goes stale across ticks (a solved investigation, a fresh acknowledge, a status
-  // change) -- falling back to the snapshot taken at open time once it drops off the active list
-  const incident = liveIncidents.find((i) => i.id === held?.id) ?? held;
-  const open = snapshot !== null;
+  const live = liveIncidents.find((i) =>
+    i.id === snapshot?.id && i.service_id === snapshot.service_id && (i.status === "active" || i.status === "acknowledged")
+  );
+  // Exit uses the last confirmed incident. Never let that frame target a later incident.
+  const { data: incident } = usePresence(live ?? null);
+  const open = Boolean(live);
+  const latency = useGameStore((s) => s.serviceHistory[incident?.service_id ?? ""]);
+  useEffect(() => {
+    if (snapshot && !live) close();
+  }, [close, live, snapshot]);
   useDialogSounds(open, "close");
 
-  const { runbooks, execute } = useMitigations(incident?.service_id ?? null);
+  const { runbooks, execute } = useMitigations(live?.service_id ?? null, live?.id);
 
   // opening the modal on a new incident targets the action deck at its service automatically, so
   // acknowledging/mitigating never requires a separate click over in the office or the dock
   useEffect(() => {
-    if (snapshot) selectService(snapshot.service_id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snapshot?.id]);
+    if (live?.service_id) selectService(live.service_id);
+  }, [live?.service_id, selectService]);
 
   const status = incident?.status;
   // the pending acknowledge ends when the confirming status arrives (or the incident changes)
@@ -83,13 +91,13 @@ export default function IncidentDetailModal() {
   );
 
   const elapsed = incident ? activeDurationTicks(incident, currentTick) : 0;
-  const isOpenIncident = incident ? incident.status === "active" || incident.status === "acknowledged" : false;
+  const isOpenIncident = open;
   const surchargeTotal = useAnimatedNumber(incident ? accruedSurcharge(incident, elapsed) : 0);
 
   if (!incident) return null;
 
   const service = services.find((s) => s.id === incident.service_id);
-  const canAcknowledge = incident.status === "active";
+  const canAcknowledge = live?.status === "active";
   const canInvestigate = isOpenIncident && !incident.triage_solved;
   const next = nextIncidentAction(incident);
   const stepIndex = lifecycleIndex(incident, isMitigating);
@@ -100,7 +108,7 @@ export default function IncidentDetailModal() {
   const ticksUnit = copy.ticksUnit;
 
   const handleAcknowledge = async () => {
-    if (ackPending) return; // already in flight -- ignore a rapid double-click
+    if (!canAcknowledge || ackPending) return; // already in flight -- ignore a rapid double-click
     playAcknowledgeBeep();
     setAckPending(true);
     if (ackTimer.current) clearTimeout(ackTimer.current);
@@ -125,7 +133,7 @@ export default function IncidentDetailModal() {
   const nextRing = "ring-2 ring-offset-2 ring-offset-slate-900";
 
   return (
-    <Modal open={open} onClose={close} labelledBy={TITLE_ID} layer="dialog" size="lg">
+    <Modal open={open} onClose={close} labelledBy={TITLE_ID} layer="dialog" size="lg" backdropClass="incident-scrim" panelClass="incident-panel">
       <ModalHeader
         id={TITLE_ID}
         title={translateIncidentTitle(incident.title, language)}
@@ -143,7 +151,7 @@ export default function IncidentDetailModal() {
         </div>
       </ModalHeader>
 
-      <ModalBody className="p-5 flex flex-col gap-5">
+      <ModalBody className="p-4 flex flex-col gap-4">
         {/* BLOCK 1: WHAT'S HAPPENING */}
         <section className="flex flex-col gap-2">
           <h3 className="text-[11px] font-heading font-bold uppercase tracking-wide text-slate-300">{t.incidentDetail.whatsHappening}</h3>
@@ -177,20 +185,19 @@ export default function IncidentDetailModal() {
                     {service.latency_ms}ms · {(service.error_rate * 100).toFixed(1)}% {copy.errSuffix}
                   </span>
                 </div>
-                <LiveSparkline
-                  data={[
-                    Math.max(10, Math.round(service.latency_ms * 0.4)),
-                    Math.max(10, Math.round(service.latency_ms * 0.7)),
-                    Math.max(10, Math.round(service.latency_ms * 0.5)),
-                    Math.max(10, Math.round(service.latency_ms * 0.9)),
-                    Math.max(10, Math.round(service.latency_ms * 1.2)),
-                    Math.max(10, Math.round(service.latency_ms * 0.8)),
-                    service.latency_ms,
-                  ]}
-                  tone={incident.severity === "P1_CRITICAL" ? "rose" : incident.severity === "P2_HIGH" ? "amber" : "cyan"}
-                  height={38}
-                  showArea={true}
-                />
+                {latency && latency.length > 1 ? (
+                  <LiveSparkline
+                    data={latency}
+                    tone={incident.severity === "P1_CRITICAL" ? "rose" : incident.severity === "P2_HIGH" ? "amber" : "cyan"}
+                    height={38}
+                    showArea
+                  />
+                ) : (
+                  <div className="h-[38px] flex items-center gap-2 text-xs font-mono text-sky-200">
+                    <span className="rounded-full h-2 w-2 bg-sky-300" />
+                    {awaitingHistory[language]}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -238,7 +245,7 @@ export default function IncidentDetailModal() {
               <dd className={`font-mono font-bold text-sm tabular-nums ${isOpenIncident ? "text-rose-300" : "text-slate-200"}`}>
                 {money(surchargeTotal)}
                 {isOpenIncident && (
-                  <span className="block text-[9px] font-semibold text-rose-400/80">{copy.surchargeRate(money(surchargePerTick(incident.severity, elapsed)))}</span>
+                  <span className="block text-[9px] font-semibold text-rose-400/80">{copy.surchargeRate(money(incident.surcharge_per_tick ?? surchargePerTick(incident.severity, elapsed)))}</span>
                 )}
               </dd>
             </div>
@@ -304,7 +311,7 @@ export default function IncidentDetailModal() {
                       key={rb.actionId}
                       progress={rb.cooldownProgress}
                       onClick={() => execute(rb)}
-                      disabled={!!rb.blockedReason}
+                      disabled={!open || !!rb.blockedReason}
                       title={rb.blockedReason ? t.mitigations.blocked[rb.blockedReason] : undefined}
                       className={`rounded-lg border p-2 text-left transition-colors duration-fast disabled:opacity-40 disabled:cursor-not-allowed ${
                         rb.danger ? "border-rose-500/50 bg-rose-950/30 hover:bg-rose-950/50" : "border-slate-800 bg-slate-950/60 hover:bg-slate-800/60"
@@ -338,13 +345,13 @@ export default function IncidentDetailModal() {
 
           {/* technical id, kept as secondary footnote rather than the modal's headline */}
           <p className="text-[9px] text-slate-600 font-mono">
-            #{incident.id} · {t.incidentDetail.createdTick} {incident.created_tick}
+            <span title={incident.id}>#{incident.id.length > 14 ? incident.id.slice(0, 12) + "…" : incident.id}</span> · {t.incidentDetail.createdTick} {incident.created_tick}
             {incident.acknowledged_tick !== null && ` · ${t.incidentDetail.acknowledgedTick} ${incident.acknowledged_tick}`}
           </p>
         </section>
       </ModalBody>
 
-      <ModalFooter className="justify-between">
+      <ModalFooter className="incident-actions flex-wrap !justify-between">
         <button
           type="button"
           onClick={close}
@@ -352,7 +359,7 @@ export default function IncidentDetailModal() {
         >
           {copy.closeAction}
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {canAcknowledge && (
             <button
               type="button"

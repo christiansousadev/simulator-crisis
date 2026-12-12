@@ -16,6 +16,7 @@ import {
   InfrastructureCatalogEntry,
   InfrastructureNode,
   LogLine,
+  SaveSlot,
   ScenarioCatalogEntry,
   TelemetryState,
   Upgrade,
@@ -23,7 +24,7 @@ import {
 import { getOrCreatePlayerId } from "../utils/playerId";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
-export const WS_URL = `${import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry"}?player_id=${encodeURIComponent(getOrCreatePlayerId())}`;
+export const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry";
 
 // carries the http status (and Retry-After when the browser may read it) so callers can tell a
 // missing llm key (503) or a rate limit (429) from a plain failure; still an Error with the backend's message
@@ -94,7 +95,14 @@ export const api = {
   // ui live while the tick loop (and with it, broadcasting) is paused, e.g. during onboarding
   getState: () => request<TelemetryState>("/api/session/state"),
 
-  startSimulation: () => request("/api/session/start", { method: "POST" }),
+  saves: () => request<SaveSlot[]>(`/api/saves?player_id=${encodeURIComponent(getOrCreatePlayerId())}`),
+  save: (slot: number, name: string) => request<SaveSlot>(`/api/saves/${slot}`, {
+    method: "PUT", body: JSON.stringify({ name, player_id: getOrCreatePlayerId() }),
+  }),
+  load: (slot: number) => request<TelemetryState>(`/api/saves/${slot}/load`, {
+    method: "POST", body: JSON.stringify({ player_id: getOrCreatePlayerId() }),
+  }),
+  startSimulation: () => request(`/api/session/start?player_id=${encodeURIComponent(getOrCreatePlayerId())}`, { method: "POST" }),
 
   pauseSimulation: () => request("/api/session/pause", { method: "POST" }),
 
@@ -129,10 +137,10 @@ export const api = {
 
   getMitigationCatalog: () => request("/api/mitigations/catalog"),
 
-  executeMitigation: (actionId: string, serviceId: string) =>
+  executeMitigation: (actionId: string, serviceId: string, incidentId?: string) =>
     request("/api/mitigations/execute", {
       method: "POST",
-      body: JSON.stringify({ action_id: actionId, service_id: serviceId }),
+      body: JSON.stringify({ action_id: actionId, service_id: serviceId, incident_id: incidentId }),
     }),
 
   generatePostmortem: (incidentId: string) =>
@@ -187,8 +195,8 @@ export const api = {
 
   getActiveScenario: () => request<{ active: boolean } & Partial<ActiveScenario>>("/api/scenarios/active"),
 
-  loadCustomScenario: (config: CustomScenarioConfig) =>
-    request<{ success: boolean }>("/api/scenarios/custom/load", {
+  loadCustomScenario: (config: CustomScenarioConfig, difficulty: DifficultyId = "standard") =>
+    request<{ success: boolean }>(`/api/scenarios/custom/load?player_id=${encodeURIComponent(getOrCreatePlayerId())}&difficulty=${difficulty}`, {
       method: "POST",
       body: JSON.stringify(config),
     }),

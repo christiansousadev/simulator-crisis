@@ -4,7 +4,6 @@ import { useTranslation } from "../i18n/useTranslation";
 import { MitigationActionId, MitigationCategoryKey } from "../i18n/translations";
 import { api } from "../services/api";
 import { useGameStore } from "../store/useGameStore";
-import { claimLocalSpend } from "../utils/localSpendClaims";
 import { effectiveRunbookPrice, isProviderOutageBlocked, openIncidentFor, runbookBlockedReason, RunbookBlockReason, serviceNeedsRunbook } from "../utils/runbooks";
 import { playCashSound, playClickSound, playErrorSound, playKeyboardClatter } from "../utils/sound";
 
@@ -48,7 +47,7 @@ export interface RunbookState extends RunbookDef {
 // mitigation panel and the incident detail modal's embedded quick-mitigate block so both agree on
 // cost, cooldown math and error handling instead of drifting apart. `targetServiceId` may be null
 // (no service selected yet); runbooks still compute cooldown/budget state, just always blocked.
-export function useMitigations(targetServiceId: string | null) {
+export function useMitigations(targetServiceId: string | null, incidentId?: string) {
   const t = useTranslation();
   const budget = useGameStore((s) => s.telemetry.budget);
   const currentTick = useGameStore((s) => s.telemetry.tick);
@@ -60,11 +59,11 @@ export function useMitigations(targetServiceId: string | null) {
   const targetService = useGameStore((s) => (targetServiceId ? s.telemetry.services.find((x) => x.id === targetServiceId) : undefined));
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
   const triggerRunAnimation = useGameStore((s) => s.triggerRunAnimation);
-  const pushKpiEvent = useGameStore((s) => s.pushKpiEvent);
 
   // the incident the server will price and gate this runbook against (first open one on the service)
   const targetIncident = useMemo(() => openIncidentFor(targetServiceId, activeIncidents), [targetServiceId, activeIncidents]);
 
+  const matchesSelection = !incidentId || targetIncident?.id === incidentId;
   const runbooks: RunbookState[] = RUNBOOKS.map((rb) => {
     const lastFired = mitigationCooldowns[rb.actionId];
     const elapsed = lastFired !== undefined ? currentTick - lastFired : rb.cooldownTicks;
@@ -86,7 +85,7 @@ export function useMitigations(targetServiceId: string | null) {
       featureFreezeActive,
       targetHasOpenIncident: !!targetIncident,
       providerOutage: isProviderOutageBlocked(scenarioId, targetServiceId),
-      serviceNeedsRunbook: serviceNeedsRunbook(targetService, !!targetIncident),
+      serviceNeedsRunbook: matchesSelection && serviceNeedsRunbook(targetService, !!targetIncident),
       budget,
       effectiveCost: price.cost,
     });
@@ -108,17 +107,18 @@ export function useMitigations(targetServiceId: string | null) {
   });
 
   const execute = async (rb: RunbookState) => {
-    if (!targetServiceId || rb.blockedReason) return;
+    if (!targetServiceId || rb.blockedReason || !matchesSelection) return;
+    // A new server frame can land between painting the controls and receiving the click.
+    const current = openIncidentFor(targetServiceId, useGameStore.getState().telemetry.active_incidents);
+    if (current?.id !== targetIncident?.id) return;
     playClickSound();
     playKeyboardClatter();
     const copy = t.mitigations.actions[rb.actionId];
     try {
-      await api.executeMitigation(rb.actionId, targetServiceId);
+      await api.executeMitigation(rb.actionId, targetServiceId, current?.id);
       triggerRunAnimation(targetServiceId, "mitigate");
       pushFloatingText(`-$${rb.cost.toLocaleString()} :: ${copy.name}`, "info");
-      // chip now; the matching audit entry arrives a tick later and must not draw it twice
-      claimLocalSpend("RUNBOOK_EXECUTED");
-      pushKpiEvent("budget", -rb.cost, copy.name);
+      // The audit stream owns the budget chip, even if it beats this HTTP response.
       playCashSound();
     } catch (err) {
       // surface the backend's actual reason (e.g. a cooldown-remaining message, a feature-freeze

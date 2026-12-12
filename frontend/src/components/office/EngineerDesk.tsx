@@ -131,6 +131,7 @@ function SreMug({ x, y, hot, lifted = false }: { x: number; y: number; hot: bool
 function EngineerDesk({ service, x, y, selected, onSelect, onHover, onLeave }: EngineerDeskProps) {
   const t = useTranslation();
   const dismissRunAnimation = useGameStore((s) => s.dismissRunAnimation);
+  const ergonomic = useGameStore((s) => s.telemetry.purchased_upgrades.includes("ergonomic_chairs"));
   const assigned = useGameStore((s) => s.telemetry.engineers.some((e) => e.assigned_service_id === service.id));
   const night = useGameStore((s) => isNightHour(getHourOfDay(s.telemetry.tick)));
   const lampOn = useGameStore((s) => isLampHour(getHourOfDay(s.telemetry.tick)));
@@ -158,11 +159,10 @@ function EngineerDesk({ service, x, y, selected, onSelect, onHover, onLeave }: E
   const grommet = project(x + 0.85, y + 0.28, 0.03);
   const monitorGlow = project(x + 0.4, y + 0.14, 0.42);
   // the engineer is on the books but away from the desk (walking, at the vault, on a break): their
-  // chair is left pushed back and turned sideways, one frame, the way people leave chairs
+  // Leaving the desk pushes the chair out along the aisle.
   const chairOut = assigned && !seated;
-  const cdx = chairOut ? 0.06 : 0;
-  const cdy = chairOut ? 0.12 : 0;
-  const chair = project(x + 0.48 + cdx, y + 0.98 + cdy, 0.02);
+  const chair = project(x + 0.48, y + 0.98, 0.02);
+  const push = project(0.06, 0.12);
   const vacantLabel = project(x + 0.48, y + 0.98, 0.5);
   const burstAt = project(x + 0.5, y + 0.3, 0.75);
 
@@ -241,22 +241,41 @@ function EngineerDesk({ service, x, y, selected, onSelect, onHover, onLeave }: E
       <DeskLamp x={x + 0.9} y={y + 0.1} lit={lampOn} />
       <SreMug x={x + 0.86} y={y + 0.36} hot={seated && !mugLifted} lifted={mugLifted} />
 
-      {/* Ergonomic mesh chair: 5-star wheeled base, chrome cylinder, contoured seat & breathable backrest */}
-      <g className="ol-chair" data-testid="desk-chair" data-state={chairOut ? "out" : "in"}>
+      <g
+        className="ol-chair"
+        data-testid="desk-chair"
+        data-state={chairOut ? "out" : "in"}
+        data-model={ergonomic ? "ergonomic" : "standard"}
+        style={{ transform: chairOut ? "translate(" + push.x + "px, " + push.y + "px)" : undefined }}
+      >
         <circle cx={chair.x} cy={chair.y} r={4.5} fill="#0f172a" stroke="#334155" strokeWidth={0.6} />
-        <IsoBox x={x + 0.46 + cdx} y={y + 0.96 + cdy} z={0.01} w={0.04} d={0.04} h={0.16} fillTop="url(#chromeMetal)" color="#64748b" />
-        <IsoBox x={x + 0.32 + cdx} y={y + 0.85 + cdy} z={0.17} w={0.32} d={0.26} h={0.07} fillLeft="#1e293b" fillRight="#0f172a" fillTop="#334155" stroke="rgba(255,255,255,0.08)" highlightTop />
+        <IsoBox x={x + 0.46} y={y + 0.96} z={0.01} w={0.04} d={0.04} h={0.16} fillTop="url(#chromeMetal)" color="#64748b" />
+        <IsoBox x={x + 0.32} y={y + 0.85} z={0.17} w={0.32} d={0.26} h={0.07} fillLeft={ergonomic ? "#0e7490" : "#1e293b"} fillRight="#0f172a" fillTop={ergonomic ? "#155e75" : "#334155"} stroke="rgba(255,255,255,0.08)" highlightTop />
         {chairOut ? (
           <>
             {/* turned a quarter: the backrest now runs along the seat's side */}
-            <IsoBox x={x + 0.32 + cdx} y={y + 0.85 + cdy} z={0.24} w={0.07} d={0.26} h={0.32} fillLeft="#0f172a" fillRight="#1e293b" fillTop="#334155" stroke="rgba(255,255,255,0.08)" />
-            <IsoBox x={x + 0.32 + cdx} y={y + 0.88 + cdy} z={0.56} w={0.05} d={0.2} h={0.08} color="#1e293b" stroke="#334155" />
+            <IsoBox x={x + 0.32} y={y + 0.85} z={0.24} w={0.07} d={0.26} h={0.32} fillLeft="#0f172a" fillRight="#1e293b" fillTop="#334155" stroke="rgba(255,255,255,0.08)" />
+            <IsoBox x={x + 0.32} y={y + 0.88} z={0.56} w={0.05} d={0.2} h={0.08} color={ergonomic ? "#164e63" : "#1e293b"} stroke={ergonomic ? "#67e8f9" : "#334155"} />
           </>
         ) : (
           <>
             <IsoBox x={x + 0.32} y={y + 0.85} z={0.24} w={0.32} d={0.07} h={0.32} fillLeft="#0f172a" fillRight="#1e293b" fillTop="#334155" stroke="rgba(255,255,255,0.08)" />
             {/* Headrest */}
-            <IsoBox x={x + 0.38} y={y + 0.85} z={0.56} w={0.2} d={0.05} h={0.08} color="#1e293b" stroke="#334155" />
+            <IsoBox x={x + 0.38} y={y + 0.85} z={0.56} w={0.2} d={0.05} h={0.08} color={ergonomic ? "#164e63" : "#1e293b"} stroke={ergonomic ? "#67e8f9" : "#334155"} />
+          </>
+        )}
+        {ergonomic && (
+          <>
+            {/* Padded arms and a contrasting lumbar support on the upgraded chair. */}
+            {[0, 0.26].map((offset) => (
+              <IsoBox
+                key={offset}
+                x={x + 0.32 + (chairOut ? 0 : offset)} y={y + 0.85 + (chairOut ? offset : 0)}
+                z={0.24} w={chairOut ? 0.3 : 0.05} d={chairOut ? 0.05 : 0.25} h={0.1}
+                fillLeft="#164e63" fillTop="#67e8f9" fillRight="#0e7490"
+              />
+            ))}
+            <IsoBox x={x + 0.38} y={y + 0.9} z={0.35} w={chairOut ? 0.04 : 0.2} d={chairOut ? 0.17 : 0.04} h={0.06} color="#22d3ee" />
           </>
         )}
       </g>

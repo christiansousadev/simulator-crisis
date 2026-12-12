@@ -2,6 +2,7 @@
 // walking to the vault, who is in the lounge. no React and no timers here -- rosterStage.ts animates
 // the plan, RosterDirector feeds it from telemetry.
 
+import { seedOf } from "./workerRig";
 import type { Engineer, Incident } from "../../types/game";
 import { DESK_ORDER, RESERVE_SLOTS } from "./officeGeometry";
 import {
@@ -86,6 +87,8 @@ export function planTargets(
 ): PlannedTarget[] {
   const seats = assignSeats(engineers);
   const sorted = [...engineers].sort((a, b) => a.hired_at_tick - b.hired_at_tick || a.id.localeCompare(b.id));
+  // One person can work directly at each rack. Partners support from their own desk.
+  const staffedRacks = new Set<string>();
   let loungeIndex = 0;
   const nextLoungeSpot = () => LOUNGE_SPOTS[Math.min(loungeIndex++, LOUNGE_SPOTS.length - 1)];
 
@@ -96,9 +99,13 @@ export function planTargets(
 
     if (intent === "incident" && serviceId) {
       const stand = rackStandNodeId(serviceId);
-      return { id: eng.id, nodeId: graph.nodes.has(stand) ? stand : NODE.serverRoomFront, place: "server", mug: false, serviceId };
+      const nodeId = graph.nodes.has(stand) ? stand : NODE.serverRoomFront;
+      if (!staffedRacks.has(nodeId)) {
+        staffedRacks.add(nodeId);
+        return { id: eng.id, nodeId, place: "server", mug: false, serviceId };
+      }
     }
-    if (intent === "desk" && seat) {
+    if (intent !== "lounge" && seat) {
       const reserve = seat.startsWith("seat-reserve-");
       return { id: eng.id, nodeId: seat, place: reserve ? "reserve" : "desk", mug: false, serviceId: reserve ? null : serviceId };
     }
@@ -123,15 +130,6 @@ const SHIRTS = ["#2563eb", "#7c3aed", "#0891b2", "#059669", "#d97706", "#db2777"
 const HAIRS = ["#2b1a12", "#6b4226", "#1c1c1c", "#8a5a2b", "#4a2e19", "#c2a15a"];
 const SKINS = ["#f2c9a0", "#e0ac82", "#c68642", "#8d5524"];
 
-function hashString(value: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    h ^= value.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 export interface Appearance {
   shirtColor: string;
   hairColor: string;
@@ -141,7 +139,7 @@ export interface Appearance {
 
 // A STABLE LOOK PER ENGINEER ID: SAME PERSON, SAME HOODIE, SESSION AFTER SESSION
 export function appearanceFor(id: string): Appearance {
-  const h = hashString(id);
+  const h = seedOf(id);
   return {
     shirtColor: SHIRTS[h % SHIRTS.length],
     hairColor: HAIRS[(h >>> 4) % HAIRS.length],

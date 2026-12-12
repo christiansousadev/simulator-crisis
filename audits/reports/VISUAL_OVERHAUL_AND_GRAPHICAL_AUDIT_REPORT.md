@@ -9,6 +9,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — O que mudou desde as capturas anteriores
+
+Os resultados e a galeria de outubro e novembro abaixo documentam as versões anteriores. A revisão de dezembro substituiu o ciclo de quatro poses por articulação contínua guiada pela distância. Caminhada e corrida têm fases de apoio diferentes. Joelhos, tênis, braços, tronco, cabeça e sombra recebem a mesma amostra de movimento. O teste `wandering-employee-moves.spec.ts` verifica posição e articulação em execução.
+
+A copa sincroniza a raquete com a bola, a máquina com a preparação do café e a almofada com o assento. Na diretoria, as saídas são escalonadas. Nos racks, um profissional assume o trabalho local e os demais dão apoio. A cadeira ergonômica aparece após a compra. Uma captura permite conferir a composição, mas a fluidez, as viradas e o apoio dos pés precisam de observação ao longo do tempo.
+
+---
+
 ## 1. Sumário Executivo
 
 Este relatório audita e documenta a reconstrução visual do cenário isométrico do **IncidentZero**, elevando a apresentação visual de modelos geométricos planos para uma **Cyber War Room Tática de Alto Padrão (Tactical High-Tech Operations Command Center)**.
@@ -125,7 +133,7 @@ Todas as 26 capturas de tela oficiais (13 pares EN e PT-BR) foram regeradas na m
 Para atender à demanda estética de eliminar o aspecto vetorial excessivamente geométrico ("quadradão"), foi implementada a transição completa para **Pixel Art Isométrico**:
 
 1. **Primitivas de Degraus Isométricos 2:1:**
-   - Em `isoMath.ts` e `IsoBox.tsx`, as caixas isométricas adotam geometria pura de 4 vértices por face, respeitando rigorosamente a inclinação 2:1 clássica de jogos isométricos retro (como *Habbo Hotel*, *Kairosoft* e *Mega Man Battle Network*).
+   - Em `isoMath.ts` e `IsoBox.tsx`, as caixas isométricas adotam faces isométricas com cantos chanfrados, respeitando rigorosamente a inclinação 2:1 clássica de jogos isométricos retro (como *Habbo Hotel*, *Kairosoft* e *Mega Man Battle Network*).
    - Ativação de `shapeRendering="crispEdges"` e `image-rendering: pixelated`, eliminando borrões de anti-aliasing do navegador.
    - Contornos escuros sólidos de 1px (`#090d16` / `#0a0f1d`) com junção em esquadria (`miter`).
 
@@ -134,7 +142,7 @@ Para atender à demanda estética de eliminar o aspecto vetorial excessivamente 
    - Vestimentas temáticas em pixel art: moletons táticos com cordões e bolso canguru para engenheiros, ternos escuros com camisa social e gravata para executivos.
    - Sneakers com solado de borracha branco de 1px destacado.
    - Acessórios de alta tecnologia: headsets de concha quadrada com anel neon ciano, haste com LED verde e smartwatch com display ciano.
-   - Animações por passos discretos (`steps()`): ciclo de caminhada em 4 frames-chave, *idle bobbing* de 1px e digitação frenética alternada.
+   - A versão de outubro usava um ciclo de quatro poses. A versão de dezembro usa a distância percorrida e articula as pernas em cada quadro.
 
 3. **Gamificação Completa e Loja de Decoração de Prestígio:**
    - Adicionada aba de personalização em `HallOfFameModal.tsx` integrada à API `/api/cosmetics/*`.
@@ -148,9 +156,9 @@ Para atender à demanda estética de eliminar o aspecto vetorial excessivamente 
 
 5. **Rig de Animação em Camadas e Game Feel:**
    - **Rig em camadas no `OfficeWorker`:** a sombra de contato fica no chão, fora de qualquer bob, e encolhe a cada passada. As camadas, de fora para dentro: cue (antecipação, assentamento, sentar/levantar, susto, squash do clique), bob, pernas, inclinação e tronco, com braços e cabeça dentro do tronco.
-   - **Relógio único `--step`:** derivado da velocidade (`workerRig.gaitFor`: 0,333 s andando a 1,5 tile/s, 0,2 s correndo a 3,2 tile/s). Pernas, braços em contrafase, bob e sombra seguem esse mesmo ciclo.
-   - **Pixel art preservada:** poses em pixels inteiros com `steps()`, sem `rotate` nem `skewX`. O braço que carrega laptop ou caneca fica travado.
-   - **4 direções isométricas:** `heading: "ne" | "nw" | "se" | "sw"` em `rosterStage`/`waypointGraph`, com variante de costas simplificada (sem rosto, óculos nem crachá; capuz ou gola nas costas). Parado, o sprite volta a ficar de frente.
+   - **Distância e ritmo.** `useWorkerMotion` usa a progressão ao longo do trajeto para posicionar o ator, manter o apoio dos pés e compensar o gesto dos braços. A variável `--step` informa a duração nominal do ciclo aos efeitos de poeira.
+   - **Silhueta e objetos.** A cabeça e as roupas mantêm o desenho em pixel art. As articulações usam rotação gradual. Carregar o laptop ou a caneca limita o balanço do braço direito.
+   - **4 direções isométricas:** `heading: "ne" | "nw" | "se" | "sw"` em `rosterStage`/`waypointGraph`, com variante de costas simplificada (sem rosto, óculos nem crachá; capuz ou gola nas costas). Ao chegar, a orientação considera o destino. A equipe pode permanecer de costas para trabalhar no rack.
    - **Rotas:** ease-in na largada e ease-out na chegada.
    - **Respiração e digitação:** a respiração mexe só no tronco, com fase por sprite (inclusive `tired` e `recovering`); a digitação vem em rajadas com pausas de leitura.
    - **Alarme:** susto com balão `!` de 7×9 px propagando em onda de 0–300 ms pelo andar e três estilos de pânico fixos por engenheiro.

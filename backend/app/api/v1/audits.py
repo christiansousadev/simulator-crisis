@@ -1,9 +1,9 @@
 import hashlib
 import json
+import math
 import os
 import re
 import time
-import uuid
 from collections import defaultdict
 from datetime import datetime, timezone
 from io import BytesIO
@@ -58,6 +58,7 @@ INTERVIEWS_DIR = AUDITS_DIR / "interviews"
 # recent event on this service" guess -- that guess is what let an old incident show a mitigation
 # that actually resolved a *later* incident on the same service (see _incident_scoped_events).
 INCIDENT_SCOPED_EVENT_TYPES = (
+    "TRAFFIC_THROTTLED",
     "RUNBOOK_EXECUTED",
     "UNATTENDED_ALERT_VIOLATION",
     "ROOT_CAUSE_IDENTIFIED",
@@ -112,6 +113,7 @@ _INTERVIEW_RATE_LIMIT_WINDOW_SECONDS = 60.0
 _INTERVIEW_RATE_LIMIT_MAX_CALLS = 10
 _interview_call_log: Dict[str, List[float]] = defaultdict(list)
 _interview_rate_limit_lock = Lock()
+_pending_interviews: set[str] = set()
 
 
 def _check_interview_rate_limit(client_key: str) -> None:
@@ -193,13 +195,15 @@ def _build_incident_dossier(db: OrmSession, incident: Incident) -> Dict[str, Any
     concurrent_events = _concurrent_session_events(db, incident)
 
     runbook_events = [e for e in scoped_events if e.event_type == "RUNBOOK_EXECUTED"]
+    throttle_events = [e for e in scoped_events if e.event_type == "TRAFFIC_THROTTLED"]
     investigation_events = [e for e in scoped_events if e.event_type == "INVESTIGATION_STARTED"]
     root_cause_events = [e for e in scoped_events if e.event_type == "ROOT_CAUSE_IDENTIFIED"]
     breach_events = [e for e in scoped_events if e.event_type == "UNATTENDED_ALERT_VIOLATION"]
     verdict_events = [e for e in scoped_events if e.event_type == "AI_AUDITOR_VERDICT_APPLIED"]
 
     mitigations: List[Dict[str, Any]] = []
-    mitigation_cost_total = 0.0
+    throttle_cost = sum(float(_safe_json(e.details_json).get("cost", 0)) for e in throttle_events)
+    mitigation_cost_total = throttle_cost
     for e in runbook_events:
         details = _safe_json(e.details_json)
         cost = float(details.get("cost", 0.0))
@@ -230,6 +234,7 @@ def _build_incident_dossier(db: OrmSession, incident: Incident) -> Dict[str, Any
     financial_impact = {
         "accrued_surcharge": round(accrued_surcharge, 2),
         "mitigation_cost": round(mitigation_cost_total, 2),
+        "throttle_cost": round(throttle_cost, 2),  # included in mitigation_cost
         "regulatory_fines": round(regulatory_fines, 2),
         "audit_credits": round(verdict_credit_total, 2),
         "total": round(accrued_surcharge + mitigation_cost_total + regulatory_fines - verdict_credit_total, 2),
@@ -266,6 +271,12 @@ def _build_incident_dossier(db: OrmSession, incident: Incident) -> Dict[str, Any
                 "description": f"Root cause confirmed after {wrong_attempts} incorrect attempt(s).",
             }
         )
+    for event in throttle_events:
+        cost = float(_safe_json(event.details_json).get("cost", 0))
+        timeline.append({
+            "tick": event.tick, "phase": "traffic_throttled",
+            "description": f"Traffic reduced to contain the incident for ${cost:,.2f}.",
+        })
     for m in mitigations:
         outcome = "fully resolved the service" if m["fully_resolved"] else "partially mitigated the service (cause mismatch)"
         timeline.append(
@@ -312,7 +323,7 @@ def _build_incident_dossier(db: OrmSession, incident: Incident) -> Dict[str, Any
         "tech_debt_delta": tdi_delta,
         "financial_impact": financial_impact,
         "sla_note": SLA_NOT_DETERMINED_NOTE,
-        "compliance_status": "Flagged" if formulas.is_unattended_breach(incident.mtta_seconds) else "Clear",
+        "compliance_status": "Flagged" if breach_events else "Clear",
         "mitigations": mitigations,
         "timeline": timeline,
         "concurrent_context": concurrent_context,
@@ -630,49 +641,67 @@ async def conduct_interview(incident_id: str, payload: InterviewMessageRequest, 
     CONFIGURED, OTHERWISE (OR IF THE MODEL API FAILS) THE DETERMINISTIC OFFLINE AUDITOR"""
     client_key = request.client.host if request.client else "unknown"
     _check_interview_rate_limit(client_key)
-
+    if incident_id in _pending_interviews:
+        raise HTTPException(status_code=409, detail="A turn is already in progress for this incident")
+    engine = request.app.state.engine
+    run_id = engine.run_id
     db: OrmSession = SessionLocal()
+    _pending_interviews.add(incident_id)
     try:
         incident = db.get(Incident, incident_id)
         if not incident:
             raise HTTPException(status_code=404, detail="Incident not found in the compliance ledger")
-
+        if incident.status != "resolved" or incident.session_id != engine.session_id:
+            raise HTTPException(status_code=409, detail="Interview requires a resolved incident in this session")
         session = db.get(GameSession, incident.session_id)
         context = _compile_interview_context(db, incident, session)
-        transcript = _load_or_init_transcript(incident_id)
+        transcript = _load_or_init_transcript(incident_id, engine.interview_revision)
         transcript.append({"role": "player", "content": payload.message})
-
+        severity = incident.severity
+        db.close()  # release the read transaction before waiting on a remote provider
         auditor_response = await _invoke_auditor_llm(context, transcript)
+        if request.app.state.engine is not engine or engine.run_id != run_id:
+            raise HTTPException(status_code=409, detail="The session changed during this interview")
         transcript.append({"role": "auditor", "content": auditor_response["reply"]})
 
         # the LLM's raw proposal is never trusted as-is: the eligible amount actually available
         # for application is capped/sign-validated by the backend right here, and it is this
         # capped figure -- not the raw proposal -- shown back to the player as the preview
         eligible_amount = formulas.eligible_audit_adjustment(
-            auditor_response["verdict"], auditor_response["regulatory_fine_adjustment"], incident.severity
+            auditor_response["verdict"], auditor_response["regulatory_fine_adjustment"], severity
         )
 
-        _persist_transcript(incident_id, transcript)
-        _persist_interview_event(db, incident_id, auditor_response, eligible_amount)
+        _persist_transcript(incident_id, transcript, engine.interview_revision)
+        _persist_interview_event(engine, incident_id, auditor_response, eligible_amount)
 
         return {
             "incident_id": incident_id,
             "reply": auditor_response["reply"],
             "verdict": auditor_response["verdict"],
             "regulatory_fine_adjustment": eligible_amount,
-            "adjustment_cap": _adjustment_cap(auditor_response["verdict"], incident.severity),
+            "adjustment_cap": _adjustment_cap(auditor_response["verdict"], severity),
             "applied": _verdict_already_applied(incident_id),
             "transcript_turn": len(transcript) // 2,
             # "llm" or "offline": the deterministic rules auditor answers without a key or API
             "source": auditor_response.get("source", "llm"),
+            "offline_reason": auditor_response.get("offline_reason"),
         }
     finally:
+        _pending_interviews.discard(incident_id)
         db.close()
 
 
 # incident ids are "inc-" + hex (event_generator) -- the GET below builds a file path from the id, so
 # anything outside this conservative alphabet is rejected before it can reach the filesystem
 _INCIDENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def interview_paths(incident_id: str, revision: str = "") -> tuple[Path, Path]:
+    """A restored checkpoint owns new files. Historical and unbranched runs keep theirs."""
+    if not _INCIDENT_ID_PATTERN.fullmatch(incident_id) or (revision and not re.fullmatch(r"[0-9a-f]{32}", revision)):
+        raise ValueError("Invalid interview reference")
+    stem = f"{incident_id}.{revision}" if revision else incident_id
+    return INTERVIEWS_DIR / f"{stem}.json", INTERVIEWS_DIR / f"{stem}.verdict.json"
 
 
 def _adjustment_cap(verdict: str, severity: str) -> float:
@@ -686,7 +715,7 @@ def _adjustment_cap(verdict: str, severity: str) -> float:
 
 
 @router.get("/api/audits/postmortem/{incident_id}/interview")
-async def get_interview(incident_id: str) -> Dict[str, Any]:
+async def get_interview(incident_id: str, request: Request) -> Dict[str, Any]:
     """READ-ONLY: THE SAVED INTERVIEW TRANSCRIPT AND THE LATEST VERDICT STATE FOR AN INCIDENT, SO A
     REOPENED POST-MORTEM CAN RESUME THE CONVERSATION. 404 WHEN THE ID IS MALFORMED, UNKNOWN, OR NO
     INTERVIEW WAS EVER CONDUCTED. DOES NOT NEED THE LLM KEY AND NEVER CALLS THE LLM."""
@@ -703,7 +732,7 @@ async def get_interview(incident_id: str) -> Dict[str, Any]:
         db.close()
 
     try:
-        transcript = _load_or_init_transcript(incident_id)
+        transcript = _load_or_init_transcript(incident_id, request.app.state.engine.interview_revision)
     except (OSError, ValueError):
         transcript = []
     if not isinstance(transcript, list) or not transcript:
@@ -716,7 +745,7 @@ async def get_interview(incident_id: str) -> Dict[str, Any]:
     ]
 
     try:
-        verdict_meta = _load_latest_verdict(incident_id) or {}
+        verdict_meta = _load_latest_verdict(incident_id, request.app.state.engine.interview_revision) or {}
     except (OSError, ValueError):
         verdict_meta = {}
     verdict = verdict_meta.get("verdict", "PENDING")
@@ -736,6 +765,8 @@ async def get_interview(incident_id: str) -> Dict[str, Any]:
         "adjustment_cap": _adjustment_cap(verdict, severity),
         "applied": bool(verdict_meta.get("applied")) or _verdict_already_applied(incident_id),
         "transcript_turn": len(turns) // 2,
+        "source": verdict_meta.get("source"),
+        "offline_reason": verdict_meta.get("offline_reason"),
     }
 
 
@@ -762,6 +793,8 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
         incident = db.get(Incident, incident_id)
         if not incident:
             raise HTTPException(status_code=404, detail="Incident not found in the compliance ledger")
+        if incident.status != "resolved" or incident_id in _pending_interviews:
+            raise HTTPException(status_code=409, detail="Finish the incident and interview before applying a verdict")
         incident_session_id = incident.session_id
         severity = incident.severity
     finally:
@@ -776,7 +809,7 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
             detail="This incident belongs to a different session and cannot be applied to the current session",
         )
 
-    verdict_meta = _load_latest_verdict(incident_id)
+    verdict_meta = _load_latest_verdict(incident_id, engine.interview_revision)
     if not verdict_meta or verdict_meta["verdict"] == "PENDING":
         raise HTTPException(status_code=400, detail="No concluded interview verdict available to apply")
     if verdict_meta.get("applied"):
@@ -793,7 +826,7 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
         # too, and self-heals the cache file so a further retry short-circuits on the cheap flag.
         verdict_meta["applied"] = True
         INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
-        (INTERVIEWS_DIR / f"{incident_id}.verdict.json").write_text(json.dumps(verdict_meta), encoding="utf-8")
+        interview_paths(incident_id, engine.interview_revision)[1].write_text(json.dumps(verdict_meta), encoding="utf-8")
         raise HTTPException(status_code=400, detail="This interview verdict has already been applied")
 
     # the backend is the sole financial authority: the LLM's proposed_amount is only ever a
@@ -824,7 +857,7 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
     # mark this exact cached verdict as applied only after the financial event above has actually
     # gone through, so a failure applying it never falsely blocks a legitimate retry
     verdict_meta["applied"] = True
-    verdict_path = INTERVIEWS_DIR / f"{incident_id}.verdict.json"
+    _, verdict_path = interview_paths(incident_id, engine.interview_revision)
     verdict_path.write_text(json.dumps(verdict_meta), encoding="utf-8")
 
     # applied_amount is the backend-clamped figure actually charged (positive fine, negative credit)
@@ -861,11 +894,14 @@ async def _invoke_auditor_llm(context: Dict[str, Any], transcript: List[Dict[str
     """INVOKE THE LLM AUDITOR PERSONA WITH THE COMPILED DOSSIER AND CONVERSATION HISTORY. WITHOUT
     AN API KEY, OR WHEN THE MODEL API IS UNREACHABLE, THE OFFLINE RULE-BASED AUDITOR ANSWERS INSTEAD."""
     if not settings.LLM_API_KEY:
-        return offline_auditor.respond(context, transcript)
+        return {**offline_auditor.respond(context, transcript), "offline_reason": "no_api_key"}
     messages = [
         {"role": "system", "content": AUDITOR_SYSTEM_PROMPT},
         {"role": "system", "content": f"INCIDENT DOSSIER (ground truth, JSON):\n{json.dumps(context, indent=2)}"},
-    ] + [{"role": m["role"], "content": m["content"]} for m in transcript]
+    ] + [
+        {"role": "user" if turn["role"] == "player" else "assistant", "content": turn["content"]}
+        for turn in transcript if turn["role"] in ("player", "auditor")
+    ]
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -885,13 +921,16 @@ async def _invoke_auditor_llm(context: Dict[str, Any], transcript: List[Dict[str
             # "not NON_COMPLIANT", i.e. compliant, by every downstream compliance_flag check) --
             # fail into the same neutral holding pattern as a parse error
             verdict = "PENDING"
+        adjustment = float(parsed.get("regulatory_fine_adjustment", 0.0))
+        if not math.isfinite(adjustment):
+            raise ValueError("Non-finite adjustment")
         return {
             "reply": str(parsed["reply"])[:_MAX_AUDITOR_REPLY_CHARS],
             "verdict": verdict,
-            "regulatory_fine_adjustment": float(parsed.get("regulatory_fine_adjustment", 0.0)),
+            "regulatory_fine_adjustment": adjustment,
         }
     except httpx.HTTPError:
-        return offline_auditor.respond(context, transcript)
+        return {**offline_auditor.respond(context, transcript), "offline_reason": "provider_unavailable"}
     except (json.JSONDecodeError, KeyError, IndexError, TypeError, ValueError):
         # malformed or unreachable model response -- including an empty "choices" array, a
         # non-object top-level JSON value, or a non-numeric regulatory_fine_adjustment -- fails
@@ -904,58 +943,50 @@ async def _invoke_auditor_llm(context: Dict[str, Any], transcript: List[Dict[str
         }
 
 
-def _load_or_init_transcript(incident_id: str) -> List[Dict[str, str]]:
+def _load_or_init_transcript(incident_id: str, revision: str = "") -> List[Dict[str, str]]:
     """LOAD AN EXISTING INTERVIEW TRANSCRIPT OR START A NEW ONE"""
-    path = INTERVIEWS_DIR / f"{incident_id}.json"
+    path, _ = interview_paths(incident_id, revision)
     if path.exists():
         return json.loads(path.read_text(encoding="utf-8"))
     return []
 
 
-def _persist_transcript(incident_id: str, transcript: List[Dict[str, str]]) -> None:
+def _persist_transcript(incident_id: str, transcript: List[Dict[str, str]], revision: str = "") -> None:
     """DURABLY SAVE THE FULL INTERVIEW TRANSCRIPT, APPENDING ACROSS CALLS"""
     INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
-    path = INTERVIEWS_DIR / f"{incident_id}.json"
+    path, _ = interview_paths(incident_id, revision)
     path.write_text(json.dumps(transcript, indent=2), encoding="utf-8")
 
 
-def _load_latest_verdict(incident_id: str) -> Optional[Dict[str, Any]]:
+def _load_latest_verdict(incident_id: str, revision: str = "") -> Optional[Dict[str, Any]]:
     """READ THE MOST RECENT VERDICT RECORDED FOR AN INCIDENT'S INTERVIEW, IF ANY"""
-    path = INTERVIEWS_DIR / f"{incident_id}.verdict.json"
+    _, path = interview_paths(incident_id, revision)
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _persist_interview_event(db: OrmSession, incident_id: str, auditor_response: Dict[str, Any], eligible_amount: float) -> None:
+def _persist_interview_event(engine, incident_id: str, auditor_response: Dict[str, Any], eligible_amount: float) -> None:
     """RECORD AN AI AUDITOR INTERVIEW TURN AS A GOVERNANCE LEDGER ENTRY AND CACHE ITS VERDICT.
 
     Both the LLM's raw proposed_amount and the backend-computed eligible_amount are recorded --
     apply_interview_verdict still re-derives eligible_amount from proposed_amount at application
     time rather than trusting this cached figure verbatim, but keeping both here makes the LLM's
     original recommendation visible in the compliance ledger for traceability."""
-    incident = db.get(Incident, incident_id)
     proposed_amount = auditor_response["regulatory_fine_adjustment"]
-    db.add(
-        AuditLog(
-            id=f"aud-{uuid.uuid4().hex[:8]}",
-            session_id=incident.session_id,
-            tick=0,
-            event_type="AI_AUDITOR_INTERVIEW_TURN",
-            actor="AUDIT_SYSTEM",
-            details_json=json.dumps(
-                {
-                    "incident_id": incident_id,
-                    "verdict": auditor_response["verdict"],
-                    "proposed_amount": round(proposed_amount, 2),
-                    "eligible_amount": round(eligible_amount, 2),
-                    "source": auditor_response.get("source", "llm"),
-                }
-            ),
-            compliance_flag=auditor_response["verdict"] != "NON_COMPLIANT",
-        )
+    engine._log_audit_event(
+        event_type="AI_AUDITOR_INTERVIEW_TURN",
+        actor="AUDIT_SYSTEM",
+        details={
+            "incident_id": incident_id,
+            "verdict": auditor_response["verdict"],
+            "proposed_amount": round(proposed_amount, 2),
+            "eligible_amount": round(eligible_amount, 2),
+            "source": auditor_response.get("source", "llm"),
+            "offline_reason": auditor_response.get("offline_reason"),
+        },
+        compliance_flag=auditor_response["verdict"] != "NON_COMPLIANT",
     )
-    db.commit()
 
     # cache the latest verdict separately so apply-verdict does not need to replay the audit log.
     # a fresh verdict from a new interview turn always starts unapplied -- if the player continues
@@ -963,12 +994,14 @@ def _persist_interview_event(db: OrmSession, incident_id: str, auditor_response:
     # and is eligible for its own single application (see apply_interview_verdict's idempotency
     # guard, which rejects only a *repeat* apply-verdict call against the *same* cached verdict)
     INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
-    verdict_path = INTERVIEWS_DIR / f"{incident_id}.verdict.json"
+    _, verdict_path = interview_paths(incident_id, engine.interview_revision)
     verdict_path.write_text(
         json.dumps(
             {
                 "verdict": auditor_response["verdict"],
                 "proposed_amount": proposed_amount,
+                "source": auditor_response.get("source", "llm"),
+                "offline_reason": auditor_response.get("offline_reason"),
                 "applied": False,
             }
         ),

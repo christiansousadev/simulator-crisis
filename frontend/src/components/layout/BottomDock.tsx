@@ -97,6 +97,7 @@ function DockPanel({ tab }: { tab: DockTab }) {
 export default memo(function BottomDock() {
   const t = useTranslation();
   const activeTab = useGameStore((s) => s.dockTab);
+  const quiet = useGameStore((s) => !s.telemetry.active_incidents.length);
   const collapsed = useGameStore((s) => s.dockCollapsed);
   const selectTab = useGameStore((s) => s.setDockTab);
   const toggleCollapsed = useGameStore((s) => s.toggleDockCollapsed);
@@ -315,13 +316,13 @@ export default memo(function BottomDock() {
       <div className={`grid transition-[grid-template-rows] duration-slow ease-out-expo ${collapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"}`}>
         <div className="min-h-0 overflow-hidden">
           {panelMounted && (
-            <div className={`${PANEL_HEIGHT} flex`}>
+            <div className={`${activeTab === "incidents" && !pinnedTab ? quiet ? "h-24" : "h-44" : PANEL_HEIGHT} flex transition-[height] duration-300 ease-out`}>
               {pinnedTab && pinnedTab !== activeTab && (
                 <div key={`pin-${pinnedTab}`} className="min-w-0 flex-1 basis-0 overflow-hidden border-r border-cyan-500/20 animate-panel-in">
                   <DockPanel tab={pinnedTab} />
                 </div>
               )}
-              <div key={activeTab} className="min-w-0 flex-1 basis-0 overflow-hidden animate-panel-in">
+              <div data-dock-panel={activeTab} key={activeTab} className="min-w-0 flex-1 basis-0 overflow-hidden animate-panel-in">
                 <DockPanel tab={activeTab} />
               </div>
             </div>

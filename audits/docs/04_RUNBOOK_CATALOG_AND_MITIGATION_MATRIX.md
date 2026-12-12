@@ -9,6 +9,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Condições para executar um procedimento
+
+Em `SimulationEngine.apply_mitigation()`, confirme o alvo, o intervalo desde a última execução, o orçamento e as restrições do cenário. Um serviço saudável sem falha aplicável deve receber a rejeição `No open incident on this service`, sem cobrança. Há exceções para degradação mensurável e infecção de cenário.
+
+O congelamento impede um `hotfix` discricionário. Um incidente `active` ou `acknowledged` no próprio serviço permite a intervenção. Na partida livre e no cenário personalizado, compare a eficácia com `MITIGATION_FULL_RESOLUTION_THRESHOLD`. Nos cenários roteirizados, um procedimento aceito segue o ramo de eficácia integral.
+
+---
+
 ## 1. Full Catalog
 
 | Action ID | Display Name | Category | Base Cost | TDI Delta | Resolve Speed Multiplier | Cooldown (ticks) | Description (as authored) |

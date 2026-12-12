@@ -9,6 +9,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Probabilidade e fluxo de caixa
+
+Em `backend/app/engine/simulator.py`, `_current_hazard()` multiplica a dificuldade pelo fator do cenário quando há um cenário ativo. No modo livre, o fator temporal vale `0,65 + 0,50 × min(1, tick / 360)`. Para a dificuldade padrão, vale 0,65 no primeiro instante, 0,90 no tick 180 e 1,15 a partir do tick 360.
+
+A taxa de partida vem de `SANDBOX_BASE_FAILURE_PROBABILITY` no modo livre e de `BASE_FAILURE_PROBABILITY` nos cenários. Use `_evaluate_random_failures()` para reproduzir a probabilidade final por serviço. A telemetria separa o multiplicador de risco de `operational_income_per_tick`. A renda recorrente e o bônus por SLA seguem `_operational_income()` e só se aplicam ao modo livre com saldo positivo.
+
+---
+
 ## 0. Notation and Constant Reference
 
 All formulas below are implemented exactly as written in `formulas.py` and `simulator.py`; every constant cited is the literal value declared in the codebase. Ticks are the atomic unit of simulated time (`1 tick = 1 simulated hour`); all timing-based constants are expressed in whole ticks.
@@ -17,7 +25,7 @@ All formulas below are implemented exactly as written in `formulas.py` and `simu
 |---|---|---|---|
 | $W_{critical}$ | `CRITICAL_WEIGHT` | 3.0 | SLA weight for critical-tier services |
 | $W_{standard}$ | `STANDARD_WEIGHT` | 1.0 | SLA weight for standard-tier services |
-| $P_{base}$ | `BASE_FAILURE_PROBABILITY` | 0.015 | Base per-tick stochastic failure hazard |
+| $P_{base}$ | `BASE_FAILURE_PROBABILITY` | 0.015 | Taxa base por tick nos cenários. No modo livre consulte `SANDBOX_BASE_FAILURE_PROBABILITY`. |
 | $P_{max}$ | `MAX_FAILURE_PROBABILITY` | 0.65 | Hard clamp on final failure probability |
 | $D$ | `TDI_HAZARD_DIVISOR` | 35.0 | Tech Debt Index sensitivity scale |
 | $E$ | `TDI_HAZARD_EXPONENT` | 1.8 | Tech Debt non-linear hazard exponent |
@@ -57,7 +65,7 @@ Severity base surcharge table (`SEVERITY_BASE_SURCHARGE`):
 | `P3_MEDIUM` | 100.00 |
 | `P4_LOW` | 40.00 |
 
-**Effective MTTA for the breach rule.** The raw `mtta_seconds` counter of an `active` incident advances by one per tick. The value tested against $T_{breach}$ (and against the alert-fatigue window of § 4.4, which uses the raw counter) is adjusted in `_progress_incidents()`: $MTTA_{eff} = \max(0, MTTA - 2)$ when `apm_tracing` is owned, then a further $-1$ when the assigned engineer's specialist quality is $\ge 0.70$. The dossier's `compliance_status` (Document 05) uses the raw counter.
+**Limite de atendimento.** Para incidentes ativos, o contador `mtta_seconds` aumenta um por tick. A função `_breach_threshold()` parte de 12 ticks e soma dois com APM e um quando a qualidade do especialista atinge 0,70. A fadiga consulta o contador bruto. O dossiê marca `Flagged` quando encontra o evento `UNATTENDED_ALERT_VIOLATION` do incidente.
 
 ---
 
@@ -152,7 +160,7 @@ If an upstream service is decoupled via an infrastructure node (`kafka_queue`), 
 Implemented in `formulas.cascading_failure_probability(tech_debt, dependency_statuses)`:
 
 $$
-P_{raw}(i) = P_{base} \cdot \left(1 + \frac{TDI}{D}\right)^{E} \cdot M_{dep} = 0.015 \cdot \left(1 + \frac{TDI}{35}\right)^{1.8} \cdot M_{dep}
+P_{raw}(i) = P_{base} \cdot \left(1 + \frac{TDI}{D}\right)^{E} \cdot M_{dep} = P_{base} \cdot \left(1 + \frac{TDI}{35}\right)^{1.8} \cdot M_{dep}
 $$
 
 *Critical Architectural Invariant:* $P_{raw}(i)$ is **deliberately not clamped** inside `cascading_failure_probability`. It represents the raw hazard before call-site multipliers are applied.
@@ -184,7 +192,7 @@ Inside `SimulationEngine._evaluate_random_failures()`, the effective failure haz
    - If an `nginx_lb` targets the service: $\times 0.80$ (`NGINX_LB_HAZARD_MULTIPLIER`).
    - Result: $P_6$.
 7. **Scenario Hazard Multiplier:**
-   $P_7 = P_6 \times M_{scenario}$, where $M_{scenario} = 1.0$ in the sandbox and in the scenarios that never set it (`chaos_engineering_drill`, `deployment_rollback`, `ransomware_infiltration`, `third_party_outage`); `black_friday_rush` sets $2.0$ (`TRAFFIC_MULTIPLIER/4 + 1`); `ddos_global` sets $1 + 0.18 \times F_{flood}$ every tick, with $F_{flood} = 8.0 \times (1 + 0.45\sin(2\pi\,t_{scn}/6)) \times (0.60\text{ if } predictive\_anomaly\_detection)$; a `custom` scenario sets its configured `hazard_multiplier` (0 to 20).
+   $P_7 = P_6 \times M_{scenario}$, where $M_{scenario} = 0.65 + 0.50 \min(1,t/360)$ in the sandbox and $M_{scenario} = 1.0$ in the scenarios that never set it (`chaos_engineering_drill`, `deployment_rollback`, `ransomware_infiltration`, `third_party_outage`); `black_friday_rush` sets $2.0$ (`TRAFFIC_MULTIPLIER/4 + 1`); `ddos_global` sets $1 + 0.18 \times F_{flood}$ every tick, with $F_{flood} = 8.0 \times (1 + 0.45\sin(2\pi\,t_{scn}/6)) \times (0.60\text{ if } predictive\_anomaly\_detection)$; a `custom` scenario sets its configured `hazard_multiplier` (0 to 20).
 8. **Difficulty Multiplier:**
    $P_8 = P_7 \times M_{diff}$ (`intern`: $0.7$, `standard`: $1.0$, `chaos`: $1.4$).
 9. **Governance Reputation Multiplier:**
@@ -276,7 +284,7 @@ All financial mutations pass through `simulator._apply_financial_event(category,
 **Persistence Topology of Financial State:**
 - **Current Session Balance:** Stored durably as a single scalar in `GameSession.budget`.
 - **Per-Incident Aggregate Surcharge:** Stored durably in `Incident.accrued_surcharge` for each incident record, providing an immutable historical figure for post-mortems and dossiers.
-- **Discrete Durable Financial Events:** Stored permanently as append-only rows in `AuditLog` (`RUNBOOK_EXECUTED`, `UNATTENDED_ALERT_VIOLATION`, `AI_AUDITOR_VERDICT_APPLIED`, `DILEMMA_RESOLVED`, `ENGINEER_HIRED`, `UPGRADE_PURCHASED`, `INFRASTRUCTURE_NODE_PLACED`).
+- **Discrete Durable Financial Events:** Stored as rows in the active session ledger `AuditLog` (`RUNBOOK_EXECUTED`, `UNATTENDED_ALERT_VIOLATION`, `AI_AUDITOR_VERDICT_APPLIED`, `DILEMMA_RESOLVED`, `ENGINEER_HIRED`, `UPGRADE_PURCHASED`, `INFRASTRUCTURE_NODE_PLACED`).
 - **Runtime Ledger Cache (`financial_ledger`):** A bounded (500 entries) in-memory list rehydrated on session restore by `_reconstruct_financial_ledger()` from historical `AuditLog` entries via `_LEDGER_RECONSTRUCTION_MAP`.
 - **Documented Limitation on Routine Granularity:** Routine per-tick operational cloud burn (`operational_expense`) and per-tick open incident surcharges (`incident_surcharge`) are debited directly from `budget` without emitting individual `AuditLog` rows (avoiding database flooding on every tick). Consequently, their individual tick-by-tick line items are not reconstructed in the in-memory `financial_ledger` after a process restart, whereas the resulting cash balance (`GameSession.budget`) and per-incident totals (`Incident.accrued_surcharge`) remain completely durable.
 
@@ -377,7 +385,7 @@ Its three consumers, applied each tick (`SimulationEngine.traffic_factor`):
 
 ### 6.2 Emergency Traffic Throttle
 
-`SimulationEngine.throttle_service`: requires an open incident on a non-healthy service, \$600 (`THROTTLE_COST`), +1 TDI, a 6-tick per-service cooldown (kept in memory, not persisted). Effects: latency x0.6, error rate x0.7, and for the next 4 ticks (`throttled_until_tick`) the incident's surcharge is multiplied by 0.5. It never resolves the incident or touches `mttr`.
+`SimulationEngine.throttle_service`: requires an open incident on a non-healthy service, \$600 (`THROTTLE_COST`), +1 TDI, a 6-tick per-service cooldown (stored in `throttle_last_tick` in the runtime snapshot). Effects: latency x0.6, error rate x0.7, and for the next 4 ticks (`throttled_until_tick`) the incident's surcharge is multiplied by 0.5. It never resolves the incident or touches `mttr`.
 
 ### 6.3 Engineer Progression
 

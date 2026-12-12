@@ -27,11 +27,11 @@ if (-not (Test-Path ".venv")) {
     python -m venv .venv
     if ($LASTEXITCODE -ne 0) { throw "Could not create the virtualenv (is Python 3.12+ on PATH?)" }
 }
-& ".\.venv\Scripts\python.exe" -m pip install -q -r requirements.txt
+& ".\.venv\Scripts\python.exe" -m pip install -q -r requirements-dev.txt
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 $backendProcess = Start-Process -FilePath ".\.venv\Scripts\python.exe" `
-    -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "$Port", "--reload" `
+    -ArgumentList "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "$Port", "--reload" `
     -PassThru -NoNewWindow
 
 try {

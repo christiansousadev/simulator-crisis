@@ -1,10 +1,11 @@
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.version import get_app_version
 from app.engine.scenarios import SCENARIO_REGISTRY
+from app.engine.simulator import DEFAULT_PLAYER_ID, DIFFICULTY_PRESETS
 
 router = APIRouter(tags=["session"])
 
@@ -24,7 +25,7 @@ class SessionResetRequest(BaseModel):
     # guard, not an identity check: nothing here proves the caller owns this id (there is no
     # auth layer), so career/leaderboard records remain attributable only on trust
     player_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
-    difficulty: Optional[str] = None
+    difficulty: Optional[Literal["intern", "standard", "chaos"]] = None
 
     @field_validator("scenario_id")
     @classmethod
@@ -33,7 +34,7 @@ class SessionResetRequest(BaseModel):
         engine.reset() -- PREVIOUSLY, A TYPO'D/UNKNOWN scenario_id SILENTLY FELL BACK TO "NO
         SCENARIO" WITH NO ERROR, EVEN THOUGH THE RESPONSE STILL ECHOED IT BACK AS IF IT HAD
         WORKED. VALIDATING HERE MEANS THE CURRENT SESSION IS NEVER RESET FOR AN INVALID REQUEST."""
-        if v is not None and v not in SCENARIO_REGISTRY:
+        if v not in (None, "custom") and v not in SCENARIO_REGISTRY:
             raise ValueError(f"Unknown scenario_id: {v!r}")
         return v
 
@@ -42,6 +43,8 @@ class SessionResetRequest(BaseModel):
 async def health_check(request: Request) -> Dict[str, Any]:
     """SYSTEM HEALTHCHECK AND RUNTIME STATUS"""
     engine = request.app.state.engine
+    if engine.loop_failed:
+        raise HTTPException(status_code=503, detail="Simulation clock stopped unexpectedly")
     return {
         "status": "online",
         "version": get_app_version(),
@@ -95,9 +98,16 @@ async def get_state(request: Request) -> Dict[str, Any]:
 
 
 @router.post("/api/session/start")
-async def start_simulation(request: Request) -> Dict[str, Any]:
+async def start_simulation(
+    request: Request,
+    player_id: Optional[str] = Query(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
+) -> Dict[str, Any]:
     """RESUME SIMULATION TICK ADVANCEMENT"""
     engine = request.app.state.engine
+    if player_id and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
+        engine.player_id = player_id
+        engine._load_career_progress()
+        engine._persist_snapshot()
     engine.start()
     return {"message": "Simulation started", "is_running": engine.is_running}
 
@@ -128,7 +138,17 @@ async def reset_simulation(
 ) -> Dict[str, Any]:
     """RESTART THE SIMULATION FROM A CLEAN STATE, OPTIONALLY INTO A SCRIPTED SCENARIO"""
     engine = request.app.state.engine
-    engine.reset(scenario_id=payload.scenario_id, player_id=payload.player_id, difficulty=payload.difficulty)
+    config = None
+    difficulty = payload.difficulty
+    if payload.scenario_id == "custom":
+        active = engine.active_scenario
+        if not active or active.scenario_id != "custom":
+            raise HTTPException(status_code=409, detail="No custom scenario to replay")
+        config = active.config
+        difficulty = difficulty or engine.difficulty
+        if config["budget_floor"] >= (config.get("starting_budget") or DIFFICULTY_PRESETS[difficulty]["starting_budget"]):
+            raise HTTPException(status_code=422, detail="Budget floor must be below starting budget")
+    engine.reset(scenario_id=payload.scenario_id, player_id=payload.player_id, difficulty=difficulty, custom_config=config)
     return {
         "message": "Simulation reset",
         "is_running": engine.is_running,

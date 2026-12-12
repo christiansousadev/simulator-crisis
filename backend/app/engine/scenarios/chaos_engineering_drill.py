@@ -36,7 +36,7 @@ class ChaosEngineeringDrillScenario(ScenarioEngine):
         if random.random() >= self.CHAOS_STRIKE_PROBABILITY_PER_TICK:
             return
         healthy = [s for s in self.engine.services if s["status"] == "healthy"]
-        if not healthy:
+        if not healthy or not self.engine.has_incident_capacity():
             return
         target = random.choice(healthy)
         self.engine._trigger_service_failure(target)

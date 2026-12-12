@@ -33,6 +33,7 @@ import InfrastructureNodeSprite from "./InfrastructureNodeSprite";
 import IsoBox from "./IsoBox";
 import LightingDriver from "./LightingDriver";
 import NodeInspector from "./NodeInspector";
+import OperationsWall from "./OperationsWall";
 import OfficeTooltip from "./OfficeTooltip";
 import TacticalMiniMap from "../common/TacticalMiniMap";
 import IncidentAlertStack from "../common/IncidentAlertStack";
@@ -46,13 +47,20 @@ import ServerRoom, { rackGridPosition } from "./ServerRoom";
 import SkyLayers from "./SkyLayers";
 import SkylineBackdrop from "./SkylineBackdrop";
 import WanderingEmployee from "./WanderingEmployee";
+import "./scene.css";
+import { cameraForInspector, VIEWBOX } from "./cameraMath";
 import { CameraController } from "./cameraController";
 import { project } from "./isoMath";
+import { useLightScope } from "./lightingBus";
 import { clearOfficeHover, handleOfficeHover, handleOfficeLeave } from "./officeHover";
 import {
   BOARDROOM_ORIGIN,
   BREAKROOM_ORIGIN,
   CAMERA_ORIGIN,
+  DESK_SLOTS,
+  RESERVE_SLOTS,
+  RACK_ORDER,
+  RACK_SPACING,
   ENGINEERING_ORIGIN,
   FLOOR,
   RECEPTION_MAT_ORIGIN,
@@ -61,6 +69,7 @@ import {
   SERVER_ROOM_ORIGIN,
   SERVER_ROOM_SIZE,
   WALL_HEIGHT,
+  infrastructureSlot,
   pickCrisisServiceId,
 } from "./officeGeometry";
 
@@ -84,26 +93,62 @@ const REQUIRES_PRODUCER: Record<InfrastructureNodeType, boolean> = {
 const BOARDROOM_RUG = { originX: BOARDROOM_ORIGIN.x + 0.3, originY: BOARDROOM_ORIGIN.y + 0.4, width: 3.2, depth: 1.7 };
 const BREAKROOM_TILES = { width: 3.6, depth: 2.2 };
 
-const WOOD_COLOR = "#c9a066";
-
-// PARQUET WOOD FLOOR: ONE FLAT SLAB PLUS PLANK SEAM LINES FOLLOWING THE ISO GRID
 function ParquetFloor() {
-  // one path for every seam instead of ~40 separate line elements
-  let seams = "";
-  for (let gx = Math.ceil(FLOOR.minX); gx <= FLOOR.maxX; gx++) {
-    const a = project(gx, FLOOR.minY, 0.021);
-    const b = project(gx, FLOOR.maxY, 0.021);
-    seams += `M${a.x},${a.y}L${b.x},${b.y}`;
-  }
-  for (let gy = Math.ceil(FLOOR.minY); gy <= FLOOR.maxY; gy++) {
-    const a = project(FLOOR.minX, gy, 0.021);
-    const b = project(FLOOR.maxX, gy, 0.021);
-    seams += `M${a.x},${a.y}L${b.x},${b.y}`;
-  }
+  const scope = useLightScope();
+  const bounds = { x: FLOOR.minX, y: FLOOR.minY, width: FLOOR.maxX - FLOOR.minX, height: FLOOR.maxY - FLOOR.minY };
   return (
-    <g>
-      <IsoBox x={FLOOR.minX} y={FLOOR.minY} z={0} w={FLOOR.maxX - FLOOR.minX} d={FLOOR.maxY - FLOOR.minY} h={0.02} color={WOOD_COLOR} topFactor={1.05} rightFactor={0.85} leftFactor={0.65} />
-      <path d={seams} stroke="rgba(120,90,50,0.16)" strokeWidth={0.5} fill="none" />
+    <g transform="matrix(32 16 -32 16 0 -1)" pointerEvents="none">
+      <defs>
+        <pattern id="oak-boards" width="6" height="2" patternUnits="userSpaceOnUse">
+          <rect width="6" height="2" fill="#cb986e" />
+          <path d="M0 0h6v.5H0z M0 1h2v.5H0z M4 1.5h2V2H4z" fill="#ffd49d" opacity=".32" />
+          <path d="M0 .5h6M0 1h6M0 1.5h6M0 0h6M1 0v.5M5 .5V1M2 1v.5M4 1.5V2" stroke="#563f38" opacity=".33" strokeWidth=".022" />
+          <path d="M.3 .15h.5m.4 .1h2m.1 .48h1.5M.5 .85h1M2.5 1.4H5M.2 1.7h2.5" stroke="#ffdfaa" strokeWidth=".036" opacity=".4" />
+        </pattern>
+        <linearGradient id="window-light" x2="0" y2="1">
+          <stop stopColor="#fff7ca" stopOpacity=".55" />
+          <stop offset=".55" stopColor="#fff2ca" stopOpacity=".28" />
+          <stop offset="1" stopColor="#ffebad" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="oak-glaze" x1="0" y1="0" x2=".67" y2="1">
+          <stop stopColor="#222d42" stopOpacity=".52" />
+          <stop offset=".39" stopColor="#ffe3ab" stopOpacity=".28" />
+          <stop offset=".85" stopColor="#ebae70" stopOpacity=".05" />
+          <stop offset="1" stopColor="#684138" stopOpacity=".2" />
+        </linearGradient>
+      </defs>
+      <rect {...bounds} fill="url(#oak-boards)" />
+      <rect {...bounds} fill="url(#oak-glaze)" />
+      <rect x="9.55" y=".14" width="6.85" height="7.1" rx=".18" fill="#2b4957" />
+      <rect x="9.68" y=".27" width="6.59" height="6.84" rx=".12" fill="#426475" stroke="#75a2a7" strokeWidth=".03" />
+      <path d="M9.77 2.5h6.42M9.77 5.08h6.42" stroke="#88a5ae" strokeWidth=".03" strokeDasharray=".2 .09" opacity=".66" />
+      <g ref={scope} style={{ opacity: "calc(.78 - .78 * var(--night))" }}>
+        {Array.from({ length: 18 }, (_, i) => (
+          <path key={i} d={`M${0.73 + i * 1.15} -.47h1.04l1.1 9h-1.04z`} fill="url(#window-light)" />
+        ))}
+      </g>
+      <path d="M-.5 14.5H22.5V-.5" fill="none" stroke="#ffda9a" strokeWidth=".06" />
+    </g>
+  );
+}
+
+// Project desk and rack contact shadows in tile space so the camera never detaches them.
+function EquipmentShadows() {
+  return (
+    <g transform="matrix(32 16 -32 16 0 0)" pointerEvents="none">
+      {[...DESK_SLOTS, ...RESERVE_SLOTS].map(({ x, y }) => (
+        <g key={`${x}-${y}`} transform={`translate(${x + ENGINEERING_ORIGIN.x} ${y + ENGINEERING_ORIGIN.y})`}>
+          <rect x="-.14" y="-.03" width="1.59" height="1.06" rx=".12" fill="#11283a" opacity=".35" />
+          <ellipse cx=".58" cy=".85" rx="1.5" ry="1.12" fill="url(#groundShadowGradient)" />
+        </g>
+      ))}
+      {RACK_ORDER.map((id, i) => (
+        <path key={id} transform={`translate(${SERVER_ROOM_ORIGIN.x + .8 + i * RACK_SPACING} ${SERVER_ROOM_ORIGIN.y + 2})`}
+          d="M0 .14h.6l.18 1.16h-.65z" fill="#12203c" opacity=".32" />
+      ))}
+      <ellipse cx="19.25" cy="2.5" rx="1.95" ry="1.1" fill="url(#groundShadowGradient)" />
+      <ellipse cx="3.15" cy="10.85" rx="3" ry="1.8" fill="url(#groundShadowGradient)" />
+      <ellipse cx="10.4" cy="10.42" rx="3.1" ry="2.45" fill="url(#groundShadowGradient)" />
     </g>
   );
 }
@@ -119,6 +164,11 @@ const FOUNDATION_DIVIDER_COUNT_Y = 7;
 function FoundationBlock() {
   const width = FLOOR.maxX - FLOOR.minX;
   const depth = FLOOR.maxY - FLOOR.minY;
+
+  const a = project(FLOOR.minX, FLOOR.maxY, -0.15);
+  const b = project(FLOOR.maxX, FLOOR.maxY, -0.15);
+  const c = project(FLOOR.maxX, FLOOR.minY, -0.15);
+  const trim = `M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}`;
 
   // vertical support-beam lines on the two visible faces, simulating cast concrete pilasters
   let rightLines = "";
@@ -152,6 +202,9 @@ function FoundationBlock() {
       />
       <path d={rightLines} stroke="rgba(0,0,0,0.35)" strokeWidth={0.8} fill="none" />
       <path d={leftLines} stroke="rgba(0,0,0,0.3)" strokeWidth={0.8} fill="none" />
+      <path d={trim} stroke="#46748a" strokeWidth="1.8" opacity=".65" fill="none" />
+      <path d={trim} stroke="#8ddfe5" strokeWidth="2.2" strokeDasharray="12 44" fill="none" />
+      <path d={trim} transform="translate(0 20)" stroke="#3b596c" strokeWidth="2" strokeDasharray="3 4 3 4 3 65" fill="none" />
     </g>
   );
 }
@@ -264,6 +317,8 @@ interface RackLayerProps {
 const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLayerProps) {
   const services = useGameStore((s) => s.telemetry.services);
   const infrastructureNodes = useGameStore((s) => s.telemetry.infrastructure_nodes);
+  const building = useGameStore((s) => s.buildModeActive);
+  const history = useGameStore((s) => s.serviceHistory);
   const purchasedUpgrades = useGameStore((s) => s.telemetry.purchased_upgrades);
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
   const selectService = useGameStore((s) => s.selectService);
@@ -307,6 +362,7 @@ const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLaye
 
   return (
     <>
+      <OperationsWall upgrades={purchasedUpgrades} services={services} history={history} />
       <ServiceDependencyLines
         services={services}
         originX={SERVER_ROOM_ORIGIN.x}
@@ -337,7 +393,7 @@ const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLaye
       ))}
 
       {/* Tactical Radial Action Menu over the selected server rack */}
-      {selectedService && selectedServicePos && (
+      {!building && !focusedServiceId && selectedService && selectedServicePos && (
         <RackRadialMenu
           service={selectedService}
           gridX={selectedServicePos.x}
@@ -458,6 +514,14 @@ export default function IsometricOffice() {
     if (target) controllerRef.current?.flyToWorld(target, FOCUS_SCALE);
   }, []);
 
+  // The alert stack also selects the service before opening an incident. Let that
+  // synchronous selection finish so the inspector can save the original camera.
+  const handleAlertFocus = useCallback((serviceId: string) => {
+    queueMicrotask(() => {
+      if (!useGameStore.getState().selectedIncident) handleFocusService(serviceId);
+    });
+  }, [handleFocusService]);
+
   // flies to the worst failing rack (highest severity, then a down service over a degraded one),
   // falling back to the middle of the vault when nothing specific is failing
   const handleCenterOnCrisis = useCallback(() => {
@@ -488,7 +552,14 @@ export default function IsometricOffice() {
       const target = rackWorldPoint(focusedServiceId);
       if (!target) return;
       if (!preFocusCameraRef.current) preFocusCameraRef.current = controller.getTarget();
-      controller.flyToWorld(target, FOCUS_SCALE);
+      const host = containerRef.current;
+      if (!host) return;
+      const frameRack = () => controller.flyTo(cameraForInspector(target, FOCUS_SCALE, CAMERA_ORIGIN, {
+        width: host.clientWidth, height: host.clientHeight,
+      }));
+      frameRack();
+      window.addEventListener("resize", frameRack);
+      return () => window.removeEventListener("resize", frameRack);
     } else if (preFocusCameraRef.current) {
       controller.flyTo(preFocusCameraRef.current);
       preFocusCameraRef.current = null;
@@ -528,8 +599,7 @@ export default function IsometricOffice() {
       const targetId = needsProducer ? pending! : serviceId;
       const producerId = needsProducer ? serviceId : undefined;
       const shelfCount = store.telemetry.infrastructure_nodes.length;
-      const gridX = SERVER_ROOM_ORIGIN.x + 0.5 + (shelfCount % 4) * 1.0;
-      const gridY = SERVER_ROOM_ORIGIN.y + 3.3 + Math.floor(shelfCount / 4) * 0.6;
+      const { x: gridX, y: gridY } = infrastructureSlot(shelfCount);
       try {
         await api.placeInfrastructureNode(armed, gridX, gridY, targetId, producerId);
         store.pushFloatingText(copy.buildMode.placed, "success");
@@ -560,15 +630,19 @@ export default function IsometricOffice() {
       <LightingDriver />
       <SkyLayers />
       <SkylineBackdrop onElement={setSkylineEl} />
-      {/* the idle drift lives on this wrapper (translate only), apart from the camera transform */}
-      <div ref={sceneHostRef} className="absolute inset-0 z-10 office-drift">
-        <svg ref={sceneSvgRef} data-testid="office-scene-svg" viewBox="-406 -156 1006 640" className="relative z-10 w-full h-full pixel-art" shapeRendering="crispEdges" preserveAspectRatio="xMidYMid meet">
+      <div ref={sceneHostRef} className="absolute inset-0 z-10 scene-stage">
+        <svg ref={sceneSvgRef} data-testid="office-scene-svg" viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className="relative z-10 w-full h-full" shapeRendering="geometricPrecision" preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="groundShadowGradient" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="rgba(15,23,42,0.32)" />
               <stop offset="100%" stopColor="rgba(15,23,42,0)" />
             </radialGradient>
             <LightGradients />
+            <radialGradient id="rack-energy">
+              <stop stopColor="white" stopOpacity=".8" />
+              <stop offset=".46" stopColor="white" stopOpacity=".38" />
+              <stop offset="1" stopColor="white" stopOpacity="0" />
+            </radialGradient>
           </defs>
 
           {/* camera rig: the controller writes its transform imperatively (wheel zoom toward the
@@ -582,6 +656,7 @@ export default function IsometricOffice() {
           >
             <StaticFloor />
             <FloorPools />
+            <EquipmentShadows />
             <StaticDecor />
             <NetworkLayer />
             <StaticProps />
@@ -596,92 +671,94 @@ export default function IsometricOffice() {
         </svg>
       </div>
 
-      <OfficeTooltip />
-      <NodeInspector onFocusService={handleFocusService} />
-      <ObjectiveHint />
-      <ObjectiveTracker />
-      <TacticalMiniMap
-        onCenterCrisis={handleCenterOnCrisis}
-        onFocusService={handleFocusService}
-        onPanToWorld={handlePanToWorld}
-        onResetView={handleResetView}
-      />
-      <IncidentAlertStack onFocusService={handleFocusService} />
+      <div className="scene-controls contents">
+        <OfficeTooltip />
+        {!focusedServiceId && <NodeInspector onFocusService={handleFocusService} />}
+        <ObjectiveHint />
+        <ObjectiveTracker />
+        <TacticalMiniMap
+          onCenterCrisis={handleCenterOnCrisis}
+          onFocusService={handleFocusService}
+          onPanToWorld={handlePanToWorld}
+          onResetView={handleResetView}
+        />
+        <IncidentAlertStack onFocusService={handleAlertFocus} />
 
-      {/* Feature Freeze prominent banner — more visible than the tiny topbar indicator */}
-      {freezeBanner.mounted && (
+        {/* Feature Freeze prominent banner — more visible than the tiny topbar indicator */}
+        {freezeBanner.mounted && (
+          <div
+            role="status"
+            className={`absolute top-3 left-[26rem] right-[22rem] z-40 hidden xl:flex flex-col items-center justify-center gap-1 px-3 py-2 text-center rounded-lg bg-amber-950/90 border border-amber-500/50 backdrop-blur-sm pointer-events-none ${
+              freezeBanner.closing ? "animate-backdrop-out" : "animate-slide-down-in"
+            }`}
+          >
+            <span className="text-amber-400 text-xs font-black uppercase tracking-widest">⚠ {t.officeCore.featureFreezeTitle}</span>
+            <span className="text-amber-100 text-xs">{t.officeCore.featureFreezeDetail}</span>
+          </div>
+        )}
+
+        {/* coherent camera-control panel: centralizar-na-crise, focar-rack and build-mode share one tactical dock */}
         <div
-          role="status"
-          className={`absolute top-0 left-0 right-0 z-40 flex items-center justify-center gap-2 py-1.5 bg-amber-950/90 border-b border-amber-500/50 backdrop-blur-sm pointer-events-none ${
-            freezeBanner.closing ? "animate-backdrop-out" : "animate-slide-down-in"
-          }`}
+          data-camera-ignore
+          title={t.officeCore.cameraHint}
+          className="absolute top-3 left-3 z-30 flex items-center gap-1.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/80 backdrop-blur-md shadow-lg"
         >
-          <span className="text-amber-400 text-xs font-black uppercase tracking-widest">⚠ {t.officeCore.featureFreezeTitle}</span>
-          <span className="text-amber-500/70 text-[10px] font-mono">— {t.officeCore.featureFreezeDetail}</span>
+          {selectedServiceId && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleFocusService(selectedServiceId);
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-sky-500/50 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 text-xs font-semibold shadow-[0_0_10px_rgba(56,189,248,0.2)] active:scale-95 transition-all"
+              title={t.office.focusService}
+            >
+              <Crosshair className="w-3.5 h-3.5" />
+              {t.office.focusService}
+            </button>
+          )}
+
+          {hasCrisis && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCenterOnCrisis();
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs font-semibold shadow-[0_0_10px_rgba(244,63,94,0.2)] active:scale-95 transition-all"
+            >
+              <Crosshair className="w-3.5 h-3.5" />
+              {t.office.centerOnCrisis}
+            </button>
+          )}
+
+          <button
+            data-tour="build-toggle"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleBuildMode();
+              handleCancelBuild();
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-semibold active:scale-95 transition-all ${
+              buildModeActive
+                ? "bg-cyan-950/60 border-cyan-500/40 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.25)]"
+                : "bg-slate-900/80 hover:bg-slate-800 border-slate-700/60 text-slate-300"
+            }`}
+          >
+            <Hammer className="w-3.5 h-3.5" />
+            {t.buildMode.toggle}
+          </button>
         </div>
-      )}
 
-      {/* coherent camera-control panel: centralizar-na-crise, focar-rack and build-mode share one tactical dock */}
-      <div
-        data-camera-ignore
-        title={t.officeCore.cameraHint}
-        className="absolute top-3 left-3 z-30 flex items-center gap-1.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/80 backdrop-blur-md shadow-lg"
-      >
-        {selectedServiceId && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleFocusService(selectedServiceId);
-            }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-sky-500/50 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 text-xs font-semibold shadow-[0_0_10px_rgba(56,189,248,0.2)] active:scale-95 transition-all"
-            title={t.office.focusService}
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            {t.office.focusService}
-          </button>
+        {buildModeActive && (
+          <div data-camera-ignore onClick={(e) => e.stopPropagation()}>
+            <BuildModeOverlay
+              armedNodeType={armedNodeType}
+              pendingTargetId={pendingTargetId}
+              onArm={handleArmNode}
+              onCancel={handleCancelBuild}
+            />
+          </div>
         )}
-
-        {hasCrisis && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCenterOnCrisis();
-            }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs font-semibold shadow-[0_0_10px_rgba(244,63,94,0.2)] active:scale-95 transition-all"
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            {t.office.centerOnCrisis}
-          </button>
-        )}
-
-        <button
-          data-tour="build-toggle"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleBuildMode();
-            handleCancelBuild();
-          }}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-semibold active:scale-95 transition-all ${
-            buildModeActive
-              ? "bg-cyan-950/60 border-cyan-500/40 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.25)]"
-              : "bg-slate-900/80 hover:bg-slate-800 border-slate-700/60 text-slate-300"
-          }`}
-        >
-          <Hammer className="w-3.5 h-3.5" />
-          {t.buildMode.toggle}
-        </button>
       </div>
-
-      {buildModeActive && (
-        <div data-camera-ignore onClick={(e) => e.stopPropagation()}>
-          <BuildModeOverlay
-            armedNodeType={armedNodeType}
-            pendingTargetId={pendingTargetId}
-            onArm={handleArmNode}
-            onCancel={handleCancelBuild}
-          />
-        </div>
-      )}
     </div>
   );
 }

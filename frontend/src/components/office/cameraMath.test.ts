@@ -3,6 +3,8 @@ import {
   CAMERA_MAX_SCALE,
   CAMERA_MIN_SCALE,
   VIEW_CENTER,
+  VIEWBOX,
+  cameraForInspector,
   cameraCenteredOn,
   cameraFocus,
   clampCamera,
@@ -19,7 +21,7 @@ import {
   type Camera,
 } from "./cameraMath";
 import { project } from "./isoMath";
-import { CAMERA_ORIGIN } from "./officeGeometry";
+import { CAMERA_ORIGIN, FLOOR, WALL_HEIGHT } from "./officeGeometry";
 
 const O = CAMERA_ORIGIN;
 const cam: Camera = { scale: 1.2, x: 30, y: -20 };
@@ -120,5 +122,29 @@ describe("pointer and viewport helpers", () => {
     const wide = area(visibleWorldQuad({ scale: 1, x: 0, y: 0 }, view, O));
     const close = area(visibleWorldQuad({ scale: 2, x: 0, y: 0 }, view, O));
     expect(close).toBeCloseTo(wide / 4, 3);
+  });
+});
+
+describe("office framing", () => {
+  it("includes the complete roof and front edge at rest", () => {
+    for (const x of [FLOOR.minX, FLOOR.maxX]) {
+      for (const y of [FLOOR.minY, FLOOR.maxY]) {
+        const roof = project(x, y, WALL_HEIGHT);
+        const base = project(x, y, -0.65);
+        expect(roof.x).toBeGreaterThan(VIEWBOX.x);
+        expect(roof.x).toBeLessThan(VIEWBOX.x + VIEWBOX.w);
+        expect(roof.y).toBeGreaterThan(VIEWBOX.y);
+        expect(base.y).toBeLessThan(VIEWBOX.y + VIEWBOX.h);
+      }
+    }
+  });
+
+  it.each([[1440, 544], [1100, 462], [850, 0]])("leaves the rack at the center of the free area at %ipx", (width, panel) => {
+    const view = { width, height: 765 };
+    const rack = project(2.5, 2.5, 0.5);
+    const focus = cameraForInspector(rack, 1.7, O, view);
+    const screen = worldToScreen(focus, rack, O);
+    expect(screen.x).toBeCloseTo(pxToUser((width - panel) / 2, view.height / 2, view).x);
+    expect(screen.y).toBeCloseTo(VIEW_CENTER.y);
   });
 });

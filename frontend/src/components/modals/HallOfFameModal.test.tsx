@@ -120,9 +120,9 @@ describe("HallOfFameModal: opening and rankings", () => {
   it("switches to the global leaderboard", async () => {
     await renderModal();
     await screen.findByText("BLACK FRIDAY RUSH");
-    await userEvent.click(screen.getByRole("button", { name: /Global/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Global" }));
     await settle();
-    expect(api.getGlobalCareerRecords).toHaveBeenCalledWith("days_survived");
+    expect(api.getGlobalCareerRecords).toHaveBeenCalledWith("recorded_at");
   });
 
   it("shows a retry state when the records request fails", async () => {
@@ -139,7 +139,7 @@ describe("HallOfFameModal: opening and rankings", () => {
   it("fetches the cosmetic catalog once per opening, not on every leaderboard filter change", async () => {
     await renderModal();
     await screen.findByText("BLACK FRIDAY RUSH");
-    await userEvent.click(screen.getByRole("button", { name: /Global/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Global" }));
     await userEvent.click(screen.getByRole("button", { name: /My Records/ }));
     await settle();
     expect(api.getCareerRecords).toHaveBeenCalledTimes(2);

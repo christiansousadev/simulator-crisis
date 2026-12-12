@@ -17,3 +17,4 @@ class MitigationActionResponse(BaseModel):
 class MitigationExecuteRequest(BaseModel):
     action_id: str
     service_id: str
+    incident_id: str | None = None

@@ -18,7 +18,7 @@ export default function RosterDirector() {
   );
   const workedKey = useGameStore((s) => workedServiceIds(s.telemetry.active_incidents).join(","));
   const reduced = useReducedMotion();
-  // on red alert (DEFCON 2 or worse) engineers run instead of walking
+  // on red alert (DEFCON 2 or worse) only engineers dispatched to a failing rack hurry
   const urgent = useGameStore((s) => isRedAlertLevel(selectDefconLevel(s)));
   useEffect(() => {
     setRosterUrgency(urgent);

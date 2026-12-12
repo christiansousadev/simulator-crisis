@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Painel de métricas e reação da diretoria
+
+`BoardroomMetricsDisplay.tsx` usa `metricsHistory` para desenhar latência média, estimativa de vazão e taxa de erros. `useRedAlert()` considera violação de SLA ou indisponibilidade de um serviço crítico. O rótulo histórico da tela pode indicar SEV-1 por esse critério. Para confirmar um P1 em aberto, consulte a severidade dos incidentes na telemetria.
+
+Em `BoardRoom.tsx`, os executivos levantam em tempos diferentes, passam pelo corredor ao lado da mesa e só apontam para a tela ou batem o pé depois da chegada. Com movimento reduzido a posição muda diretamente. O teste em `ambientLife.test.tsx` compara a sequência das saídas com a chegada ao painel.
+
+---
+
 ## 1. System Objective
 
 Give the boardroom's wall panel real, moving data instead of static decorative bars, give the cockpit HUD a metrics dock, and give the game a second-monitor-friendly spectator surface. All three are presentation layers over data the client already receives every tick — no new backend endpoint, table, or WebSocket field is required.
@@ -46,6 +54,6 @@ No routing library is used. `main.tsx` picks the root component with a single de
 
 While `/live-ops` serves external monitor observers and `BoardroomMetricsDisplay` provides in-world flavor, active operators get direct analytics inside the cockpit HUD:
 
-- **Dedicated Bottom Dock Tab (`metrics`, hotkey `[G]`):** one of the seven dock tabs (it sits behind the dock's "More" menu).
+- **Dedicated Bottom Dock Tab (`metrics`, hotkey `[G]`):** one of the eight dock tabs (it sits behind the dock's "More" menu).
 - **`MetricsPanel.tsx`:** three live metric cards plus a per-service table. The cards are (1) **Availability SLA %**, plotting the real `sla` series of `metricsHistory` on a fixed 95–100 range, with tone and state label from the live value (emerald/"nominal" at >= 99.9, amber/"degraded" at >= 99.0, rose/"breach risk" below); (2) **Average mesh latency** in ms (cyan below 100, amber below 300, rose above); (3) **Systemic error rate** in % (emerald below 1, amber below 5, rose above). The throughput proxy is intentionally not shown in the dock. The table lists every service with its status pill, latency and error rate, headed by the current tick. With no services and no history the panel shows an empty state.
 - **`LiveSparkline.tsx`:** a lightweight SVG polyline chart with an optional gradient area fill, a head-marker pulse, min/max calibration and tone-based colouring (emerald, amber, rose, cyan), shared by the cards above.

@@ -31,10 +31,10 @@ if [ -f ".venv/Scripts/activate" ]; then
 else
   source .venv/bin/activate
 fi
-pip install -q -r requirements.txt
+pip install -q -r requirements-dev.txt
 
 echo "==> Starting FastAPI on :$PORT"
-uvicorn app.main:app --host 0.0.0.0 --port "$PORT" --reload &
+uvicorn app.main:app --host 127.0.0.1 --port "$PORT" --reload &
 BACKEND_PID=$!
 
 cleanup() {

@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Progressão, saldo e legado
+
+`backend/app/api/v1/career.py` calcula o prestígio acumulado com base nas conquistas desbloqueadas do catálogo. O posto considera o prestígio e a quantidade de conquistas. O saldo de compras `prestige_points` pode ser menor que `lifetime_prestige` depois de adquirir um item cosmético.
+
+Para conferir um registro antigo, observe `prestige_legacy` e `legacy_prestige_balance` antes de somar ganhos por partida. O resultado final em `PostMatchDebriefModal.tsx` recebe o próximo desafio em `recommended_challenge`. Verifique o histórico com o mesmo perfil em `HallOfFameModal.tsx`.
+
+---
+
 ## 1. System Objective
 
 A multi-tiered retention and progression system tracking player career records, achievement unlocks, operational rank advancement, and dynamic challenge recommendations across sessions:

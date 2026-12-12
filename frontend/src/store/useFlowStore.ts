@@ -3,6 +3,7 @@ import { create } from "zustand";
 // TRANSIENT "SCREEN FLOW" STATE: purely presentational, never persisted and never sent anywhere.
 // Kept out of useGameStore so the many agents editing that file never collide with it.
 interface FlowState {
+  difficulty: import("../types/game").DifficultyId;
   // a scenario is being deployed (reset in flight): shows the progress overlay with this label
   deploying: { label: string } | null;
   // sequence of "shift started" banners (sandbox launches have no briefing card to hold the moment)
@@ -24,6 +25,7 @@ interface FlowState {
 }
 
 export const useFlowStore = create<FlowState>((set) => ({
+  difficulty: "standard",
   deploying: null,
   shiftBannerSeq: 0,
   officeIntroSeq: 0,

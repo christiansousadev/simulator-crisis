@@ -12,17 +12,12 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine
+# Only static content and the HTTP server are needed at runtime.
+FROM nginx:1.28-alpine
 
-WORKDIR /app
-RUN npm install -g serve
-COPY --from=build /app/dist ./dist
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 5173
-
-# -s = single-page fallback (unknown paths serve index.html); sw.js / workbox / manifest are plain
-# static files in dist/ so the PWA service worker is served as-is
 HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
     CMD wget -q -O /dev/null http://127.0.0.1:5173/ || exit 1
-
-CMD ["serve", "-s", "dist", "-l", "5173"]

@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Exportação e evidências do PDF
+
+`GET /api/audits/postmortem/{incident_id}/export-pdf` gera o documento em memória pelo ReportLab e devolve `application/pdf` com o nome `postmortem_{incident_id}.pdf`. A versão instalada é a fixada em `backend/requirements.txt`. O serviço monta os dados antes de desenhar o PDF em `_build_postmortem_pdf`.
+
+Compare o identificador, os eventos e o estado da investigação com o Markdown do mesmo incidente. Atribua o SLA agregado à sessão. O arquivo Markdown persistido em `reports/` e o PDF baixado são artefatos distintos.
+
+---
+
 ## 1. System Objective
 
 Provide formal executive and regulatory reporting for concluded incidents by rendering a boardroom-ready, single-page PDF alongside the markdown post-mortem. The markdown report, the PDF and the AI Auditor interview context (`06_AI_AUDITOR_POSTMORTEM_INTERVIEW_SPEC.md`) are all built from the same unified incident dossier (`_build_incident_dossier()`), so the three representations share identical, point-in-time factual data.
@@ -16,7 +24,7 @@ Provide formal executive and regulatory reporting for concluded incidents by ren
 
 ## 2. Technical Dependencies & Architecture
 
-- **Dependency:** `reportlab>=4.1.0` in `backend/requirements.txt`. Pure-Python PDF generation with no external binaries or headless browser; the page is drawn directly on a `reportlab.pdfgen.canvas.Canvas` (US Letter).
+- **Dependency:** `reportlab==5.0.1` in `backend/requirements.txt`. Pure-Python PDF generation with no external binaries or headless browser; the page is drawn directly on a `reportlab.pdfgen.canvas.Canvas` (US Letter).
 - **Unified Fact Model (`_build_incident_dossier`):** a function in `backend/app/api/v1/audits.py` that gathers the incident's own frozen facts (`tech_debt_at_creation`, `tech_debt_at_resolution`, `accrued_surcharge`, `mtta_seconds`, `mttr_seconds`) and the audit events provably tagged with its exact `incident_id` (runbooks, investigation start, root-cause confirmation, unattended-alert fines, applied auditor verdicts). It never uses the live session's current cash or tech debt to represent historical incident impact; session-wide events (SLA sanction, feature freeze, dilemmas) are exposed only as a labelled `concurrent_context`, never attributed to the incident.
 
 ---

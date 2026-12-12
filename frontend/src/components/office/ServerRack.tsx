@@ -58,6 +58,7 @@ type BadStatus = "degraded" | "down";
 // floating holographic telemetry reticle, and staged incident/recovery VFX.
 function ServerRack({ service, x, y, selected, severity, investigating, dimmed, onSelect, onHover, onLeave }: ServerRackProps) {
   const t = useTranslation();
+  const titleVisible = useGameStore((s) => s.titleScreenVisible);
   const dismissRunAnimation = useGameStore((s) => s.dismissRunAnimation);
   const raisedAnim = useGameStore((s) => s.runAnimations.find((a) => a.serviceId === service.id && a.kind === "raised"));
   const mitigateAnim = useGameStore((s) => s.runAnimations.find((a) => a.serviceId === service.id && a.kind === "mitigate"));
@@ -212,6 +213,18 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
   return (
     <g
       ref={pressRef}
+      role="button"
+      aria-label={`${service.name} · ${t.status[status]}`}
+      aria-pressed={selected}
+      tabIndex={titleVisible || dimmed ? -1 : 0}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.repeat) return;
+        replayClass(pressRef.current, "ol-press");
+        onSelect(service.id);
+      }}
       onClick={(e) => {
         e.stopPropagation();
         // squash & stretch: the cabinet presses into the floor and springs back
@@ -227,6 +240,18 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
     >
       {/* ground shadow stays put during shake */}
       <GroundShadow x={x + RACK_WIDTH / 2} y={y + RACK_DEPTH / 2} rx={18} ry={9} />
+
+      {/* A short pressure wave on failure, a longer flood of light when the fans restart.
+          The pad remains visible during reduced motion, with the label above the rack. */}
+      {(booting || (failAnim && status === "down")) && (
+        <g pointerEvents="none" transform={`translate(${baseAnchor.x} ${baseAnchor.y})`}
+          data-signal={booting ? "recover" : "fault"} key={booting ? recoverAnim?.id : failAnim?.id}>
+          <ellipse rx="55" ry="29" fill={booting ? "#5cffe5" : "#f96855"} opacity=".32" className="rack-pool" />
+          <ellipse rx="43" ry="21" fill="url(#rack-energy)" opacity=".66" className="rack-pool" />
+          <ellipse rx="34" ry="17" stroke={booting ? "#a2ffef" : "#ff9e80"} strokeWidth="2" fill="none"
+            className="rack-wave motion-only" />
+        </g>
+      )}
 
       {/* tactical hexagonal selection pad on floor */}
       {selected && (
@@ -278,7 +303,7 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
 
       {/* CABINET ASSEMBLY: shakes once on failure */}
       <g className={failAnim ? "ol-rack-shake" : undefined}>
-        {/* the chassis rattles in whole pixels while the rack is down; the HUD and badges below stay steady */}
+        {/* The fan winds down while the chassis settles. Badges stay steady. */}
         <g className={status === "down" ? "ol-rack-rattle" : undefined} data-testid="rack-chassis">
         {/* main high-tech brushed metal chassis with bevel highlight */}
         <IsoBox

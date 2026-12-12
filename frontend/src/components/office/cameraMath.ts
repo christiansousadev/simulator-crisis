@@ -15,7 +15,7 @@ export const CAMERA_MAX_SCALE = 2.0;
 export const DEFAULT_CAMERA: Camera = { scale: 1, x: 0, y: 0 };
 
 // the scene svg's viewBox and its fixed zoom origin (roughly the middle of the floor plan)
-export const VIEWBOX = { x: -406, y: -156, w: 1006, h: 640 };
+export const VIEWBOX = { x: -502, y: -194, w: 1260, h: 846 };
 export const VIEW_CENTER: Point = { x: VIEWBOX.x + VIEWBOX.w / 2, y: VIEWBOX.y + VIEWBOX.h / 2 };
 
 export function clamp(v: number, lo: number, hi: number): number {
@@ -68,6 +68,13 @@ export function zoomAt(cam: Camera, nextScale: number, anchor: Point, origin: Po
 export function cameraCenteredOn(world: Point, scale: number, origin: Point): Camera {
   const s = clampScale(scale);
   return { scale: s, x: VIEW_CENTER.x - origin.x - s * (world.x - origin.x), y: VIEW_CENTER.y - origin.y - s * (world.y - origin.y) };
+}
+
+// Pair the focal rack with the desktop incident panel. Narrow displays use a full modal.
+export function cameraForInspector(world: Point, scale: number, origin: Point, view: ViewSize): Camera {
+  const camera = cameraCenteredOn(world, scale, origin);
+  const panel = view.width >= 1024 ? Math.min(view.width * 0.42, 544) : 0;
+  return { ...camera, x: camera.x - panel / (2 * viewScale(view)) };
 }
 
 // the world point at the middle of the view for a camera

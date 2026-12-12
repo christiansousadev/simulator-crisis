@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import { useGameStore } from "../../store/useGameStore";
 import OfficeWorker, { WorkerMood } from "./OfficeWorker";
 import { GESTURE_MS } from "./useIdleGesture";
+import { hopDurationMs } from "./waypointGraph";
+import { seedOf, travelProgress } from "./workerRig";
 import { FACE_VAULT } from "./officeLifeUtils";
 
 type WaypointAction = "walk" | "coffee" | "sofa" | "pingpong";
@@ -20,10 +22,7 @@ interface WanderingEmployeeProps {
   shirtColor: string;
   hairColor: string;
   dwellMs?: number;
-  // reports the waypoint action this employee has actually arrived at (fired WALK_TRANSITION_MS
-  // after the target changes, matching OfficeWorker's own walk-eased transition below) -- lets a
-  // parent scene sync a prop's own animation (e.g. BreakRoom's ping-pong ball) to whether anyone
-  // is actually standing there, instead of guessing from an unrelated global condition
+  // Report a prop interaction only during a visit, never during the approach or departure.
   onActionChange?: (action: WaypointAction) => void;
   // true while this employee is pulling a shot at the espresso machine (lets the machine vent steam)
   onBrewingChange?: (brewing: boolean) => void;
@@ -31,7 +30,16 @@ interface WanderingEmployeeProps {
   onSeatedChange?: (seated: boolean) => void;
 }
 
-const WALK_TRANSITION_MS = 1800;
+interface Visit {
+  index: number;
+  from: { x: number; y: number };
+  started: number;
+  duration: number;
+  arrived: boolean;
+  count: number;
+  mug: boolean;
+}
+
 // the hesitant step back on red alert: a fraction of a tile, away from the vault, over one stride
 const RECOIL_TILES = { x: 0.12, y: -0.06 };
 const RECOIL_MS = 500;
@@ -53,70 +61,79 @@ export default function WanderingEmployee({
   const happiness = useGameStore((s) => s.telemetry.user_happiness);
   const redAlert = useRedAlert();
   const reduced = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  // the index whose walk has finished, so the legs stay until the sprite really arrives and sits
-  const [arrivedIndex, setArrivedIndex] = useState<number | null>(null);
+  const key = shirtColor + "|" + hairColor;
+  const seed = seedOf(key);
+  const pace = 1.22 + (seed % 24) / 100;
+  const [visit, setVisit] = useState<Visit>(() => ({
+    index: 0, from: waypoints[0], started: 0, duration: 0, arrived: true, count: 0, mug: false,
+  }));
+  const { index, arrived } = visit;
+  const current = waypoints[index];
+  const seated = current.action === "sofa" && arrived;
+  const [paused, setPaused] = useState<{ x: number; y: number } | null>(null);
 
-  // happiness drifts almost every tick broadcast (SimulationEngine applies a ±0.2-0.7 drift per
-  // tick), so closing over the reactive value here previously tore the interval down and
-  // recreated it well before dwellMs could elapse, on nearly every render -- the callback that
-  // advances `index` effectively never ran, and NPCs stood frozen at their first waypoint for
-  // the whole session. A ref lets the interval keep the current happiness without restarting.
-  const happinessRef = useRef(happiness);
-  happinessRef.current = happiness;
-  const redAlertRef = useRef(redAlert);
-  redAlertRef.current = redAlert;
-  // a ref as well: a parent that rebuilds its waypoint array on render must not restart the patrol timer
+  // Sample the current leg when an alarm interrupts it. Resume from that spot at the
+  // original speed. Reusing the old destination here would sprint across an entire room.
+  useLayoutEffect(() => {
+    if (reduced) {
+      if (paused) setPaused(null);
+      if (!arrived) setVisit({ ...visit, arrived: true, duration: 0 });
+      return;
+    }
+    if (redAlert && !paused && !arrived) {
+      const u = travelProgress((performance.now() - visit.started) / visit.duration, "ease-in-out");
+      setPaused({
+        x: visit.from.x + (current.x - visit.from.x) * u,
+        y: visit.from.y + (current.y - visit.from.y) * u,
+      });
+    } else if (!redAlert && paused) {
+      setVisit({ ...visit, from: paused, started: performance.now(), duration: hopDurationMs(paused, current, pace) });
+      setPaused(null);
+    }
+  }, [arrived, current, pace, paused, redAlert, reduced, visit]);
+
+  // Sample morale on departure. Tick drift and rebuilt arrays never reset the timer.
   const waypointsRef = useRef(waypoints);
   waypointsRef.current = waypoints;
-
   useEffect(() => {
-    if (reduced) return;
-    const timer = setInterval(() => {
-      // everyone stops what they are doing and watches the vault until the alert is over
-      if (redAlertRef.current) return;
-      setIndex((current) => {
-        const waypoints = waypointsRef.current;
-        let next = (current + 1) % waypoints.length;
-        // skip waypoints gated behind a morale threshold nobody feels like playing at
-        let guard = 0;
-        while (
-          waypoints[next].requiresMoraleAbove !== undefined &&
-          happinessRef.current < waypoints[next].requiresMoraleAbove! &&
-          guard < waypoints.length
-        ) {
-          next = (next + 1) % waypoints.length;
-          guard++;
+    if (reduced || redAlert || paused || waypointsRef.current.length < 2) return;
+    const pause = current.action === "walk" ? dwellMs * (visit.count === 0 ? 0.9 : 0.34)
+      : current.action === "coffee" ? 2550 : current.action === "pingpong" ? 3820 : 5100;
+    const jitter = seedOf(key + visit.count) % 620;
+    const timer = setTimeout(() => {
+      if (!arrived) {
+        setVisit({ ...visit, arrived: true });
+        return;
+      }
+      const path = waypointsRef.current;
+      const morale = useGameStore.getState().telemetry.user_happiness;
+      let next = index;
+      for (let i = 1; i < path.length; ++i) {
+        const candidate = (index + i) % path.length;
+        if ((path[candidate].requiresMoraleAbove ?? 0) <= morale) {
+          next = candidate;
+          break;
         }
-        return next;
+      }
+      const from = path[index];
+      setVisit({
+        index: next, from, started: performance.now(), duration: hopDurationMs(from, path[next], pace),
+        arrived: next === index, count: visit.count + 1, mug: from.action === "coffee",
       });
-    }, dwellMs);
-    return () => clearInterval(timer);
-  }, [dwellMs, reduced]);
+    }, arrived ? pause + jitter : visit.duration);
+    return () => clearTimeout(timer);
+  }, [arrived, current.action, dwellMs, index, key, pace, paused, redAlert, reduced, visit]);
 
-  const current = waypoints[index];
-
-  // notify the parent once the walk to this waypoint has actually finished, not the instant the
-  // target changes -- otherwise a prop keyed off this (e.g. the ping-pong ball) starts animating
-  // while the sprite is still visibly mid-stride toward it
   const onActionChangeRef = useRef(onActionChange);
   onActionChangeRef.current = onActionChange;
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setArrivedIndex(index);
-      onActionChangeRef.current?.(current.action);
-    }, WALK_TRANSITION_MS);
-    return () => clearTimeout(timer);
-    // keyed on `index`, not `current.action`: two consecutive waypoints could in principle share
-    // an action label, and each arrival should still fire its own notification
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
-
-  const arrived = arrivedIndex === index;
-  const seated = current.action === "sofa" && arrived;
+    onActionChangeRef.current?.(arrived && !redAlert && !reduced ? current.action : "walk");
+  }, [index, current.action, arrived, redAlert, reduced]);
+  useEffect(() => () => onActionChangeRef.current?.("walk"), []);
 
   // at the coffee machine: reach for it and pull a shot first, only then walk off holding the mug
   const atMachine = current.action === "coffee" && arrived && !redAlert;
+  const playing = current.action === "pingpong" && arrived && !redAlert && !reduced;
   const [brewDone, setBrewDone] = useState(false);
   useEffect(() => {
     setBrewDone(false);
@@ -143,20 +160,7 @@ export default function WanderingEmployee({
   // red alert: a standing bystander turns toward the vault, cranes their head and takes one hesitant
   // step back (someone on the sofa stays put). Reduced motion keeps them where they are.
   const recoil = redAlert && !seated && !reduced;
-  // the walk transition only belongs to the patrol; the recoil is one short stride, and the step
-  // forward again once the alert ends uses the same short stride
-  // (derived during render, so the very render that moves the sprite already carries the short stride)
-  const [lastRecoil, setLastRecoil] = useState(recoil);
-  const [recoilEdge, setRecoilEdge] = useState(false);
-  if (lastRecoil !== recoil) {
-    setLastRecoil(recoil);
-    setRecoilEdge(true);
-  }
-  useEffect(() => {
-    if (!recoilEdge) return;
-    const timer = setTimeout(() => setRecoilEdge(false), RECOIL_MS);
-    return () => clearTimeout(timer);
-  }, [recoilEdge]);
+  const position = paused ?? current;
 
   let mood: WorkerMood = "idle";
   if (happiness < 40) mood = "tired";
@@ -164,20 +168,23 @@ export default function WanderingEmployee({
 
   return (
     <OfficeWorker
-      x={current.x + (recoil ? RECOIL_TILES.x : 0)}
-      y={current.y + (recoil ? RECOIL_TILES.y : 0)}
+      actor="patrol"
+      x={position.x + (recoil ? RECOIL_TILES.x : 0)}
+      y={position.y + (recoil ? RECOIL_TILES.y : 0)}
       z={seated ? SOFA_SEAT_Z : 0}
       shirtColor={shirtColor}
       hairColor={hairColor}
       mood={mood}
-      holdsMug={atMachine && !brewing}
+      holdsMug={(atMachine && !brewing) || visit.mug}
       brewing={brewing}
       seated={seated}
       lounging={seated}
-      seedKey={`${shirtColor}|${hairColor}`}
+      seedKey={key}
       facing={redAlert ? FACE_VAULT : undefined}
+      heading={atMachine ? "ne" : playing ? "nw" : undefined}
+      action={playing ? "paddle" : undefined}
       wary={redAlert && !seated}
-      transitionMs={recoilEdge ? RECOIL_MS : WALK_TRANSITION_MS}
+      transitionMs={recoil || arrived ? RECOIL_MS : visit.duration}
     />
   );
 }

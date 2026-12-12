@@ -8,6 +8,7 @@ from sqlalchemy.exc import OperationalError
 
 from alembic import command
 from app.api.router import api_router
+from app.core.origins import EXTRA_ORIGINS, LOCAL_ORIGIN
 from app.core.state_push import PushStateAfterCommandMiddleware
 from app.core.version import get_app_version
 from app.engine.simulator import SimulationEngine
@@ -22,16 +23,14 @@ def run_database_migrations():
     try:
         command.upgrade(alembic_cfg, "head")
     except OperationalError as exc:
-        # the most common cause: a sqlite file created before alembic was introduced, whose
-        # tables exist but were never stamped with a migration version, so upgrade collides
-        # with "table already exists". there is no safe auto-repair for an unknown legacy
-        # schema; the correct fix is to delete the old database file and let migrations
-        # recreate it cleanly, which is safe for this project's regenerable simulation data.
+        if "already exists" in str(exc.orig).lower():
+            raise RuntimeError(
+                "Schema conflict during migration. Back up the database and inspect Alembic history "
+                "before attempting to migrate this installation."
+            ) from exc
         raise RuntimeError(
-            "Database schema is out of date and predates Alembic migrations. "
-            "Stop the server and delete the sqlite database file (see DATABASE_URL in your "
-            "environment, e.g. backend/incidentzero.db), then restart so migrations can "
-            "recreate it from scratch."
+            "Database migration failed. Check storage, permissions and database locks. "
+            "Preserve the database and inspect the original error before retrying."
         ) from exc
 
 
@@ -40,10 +39,13 @@ async def lifespan(app: FastAPI):
     """MANAGE APPLICATION LIFECYCLE AND BACKGROUND TICK RUNNER"""
     run_database_migrations()
     app.state.engine = SimulationEngine(session_id="incidentzero-alpha")
-    app.state.engine.start()
-    yield
-    # graceful shutdown of simulation loop
-    app.state.engine.pause()
+    # The player explicitly resumes the clock. Loading a backend must never spend runway.
+    try:
+        yield
+    finally:
+        engine = app.state.engine
+        engine.pause()
+        engine._persist_snapshot()
 
 
 app = FastAPI(
@@ -56,8 +58,9 @@ app = FastAPI(
 # configure cross origin resource sharing for frontend clients
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=EXTRA_ORIGINS,
+    allow_origin_regex=LOCAL_ORIGIN.pattern,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
     # lets the browser read the rate limiter's wait time across origins (dev: 5173 -> 8000)

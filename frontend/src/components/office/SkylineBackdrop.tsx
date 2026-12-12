@@ -2,195 +2,110 @@ import { memo, useCallback } from "react";
 import { useLightScope } from "./lightingBus";
 
 interface SkylineBackdropProps {
-  // receives the wrapper element so the camera can slide it for parallax (translate only)
   onElement?: (el: HTMLDivElement | null) => void;
 }
 
-interface Building {
-  x: number;
-  width: number;
-  height: number;
-  setbackWidth: number;
-  setbackHeight: number;
-  windowRows: number;
-  windowCols: number;
-  depth: "near" | "mid" | "far";
+// The silhouette repeats only beyond the sides of the view. Keep the sun and the
+// horizon still while the commuter line and waterfront move with the camera.
+const CITY = [
+  [-26, 104, 248], [86, 48, 182], [143, 78, 282], [228, 52, 160],
+  [283, 90, 222], [386, 58, 132], [450, 65, 198], [530, 88, 110],
+  [650, 80, 175], [740, 75, 202], [870, 65, 138], [960, 58, 180],
+  [1030, 88, 158], [1123, 109, 211], [1237, 58, 260], [1302, 75, 195],
+  [1385, 86, 302], [1482, 51, 208], [1540, 110, 274],
+] as const;
+
+function SkylineLayer({ distant = false }: { distant?: boolean }) {
+  const roofs = Array.from({ length: 54 }, (_, i) => {
+    const h = 23 + (i * 193 + (distant ? 51 : 0)) % 89;
+    return `M${i * 31 - 12} 0v-${h}h6v-6h18v6h7v${h}z`;
+  }).join("");
+  return <path d={roofs} transform={distant ? "translate(0 350)" : "translate(0 419)"} fill={distant ? "#478599" : "#26647b"} opacity={distant ? 0.35 : 0.58} />;
 }
 
-const VIEW_HEIGHT = 200;
-
-// three depth bands give the skyline real aerial perspective: nearer silhouettes read darker
-// and more saturated, farther ones fade toward the pale haze color at the horizon
-const DEPTH_TONES: Record<Building["depth"], { fill: string; haze: number }> = {
-  near: { fill: "#0f1f38", haze: 0.05 },
-  mid: { fill: "#1c3358", haze: 0.28 },
-  far: { fill: "#3a5a86", haze: 0.55 },
-};
-
-// fixed parallax skyline silhouette, three depth bands, windows lit at dusk/night
-const BUILDINGS: Building[] = [
-  { x: -10, width: 46, height: 90, setbackWidth: 26, setbackHeight: 24, windowRows: 6, windowCols: 3, depth: "far" },
-  { x: 30, width: 56, height: 130, setbackWidth: 32, setbackHeight: 30, windowRows: 8, windowCols: 4, depth: "mid" },
-  { x: 80, width: 40, height: 78, setbackWidth: 0, setbackHeight: 0, windowRows: 5, windowCols: 3, depth: "far" },
-  { x: 115, width: 64, height: 168, setbackWidth: 34, setbackHeight: 36, windowRows: 10, windowCols: 5, depth: "near" },
-  { x: 175, width: 42, height: 100, setbackWidth: 0, setbackHeight: 0, windowRows: 6, windowCols: 3, depth: "mid" },
-  { x: 212, width: 58, height: 150, setbackWidth: 30, setbackHeight: 28, windowRows: 9, windowCols: 4, depth: "near" },
-  { x: 265, width: 44, height: 84, setbackWidth: 0, setbackHeight: 0, windowRows: 5, windowCols: 3, depth: "far" },
-  { x: 300, width: 50, height: 116, setbackWidth: 28, setbackHeight: 26, windowRows: 7, windowCols: 4, depth: "mid" },
-];
-
-// GENERATE THE LIT WINDOW GRID FOR ONE BUILDING SLAB, WITH A SOFT GLOW LAYER UNDER EACH PANE.
-// tones are deliberately muted (warm white / soft cyan, never a flat saturated yellow) and each
-// pane's intensity is nudged by a per-cell pseudo-random factor so the grid doesn't read as a
-// wall of identical chapado squares.
-function BuildingWindows({
-  x,
-  top,
-  width,
-  height,
-  rows,
-  cols,
-}: {
-  x: number;
-  top: number;
-  width: number;
-  height: number;
-  rows: number;
-  cols: number;
-}) {
-  const cellW = width / (cols + 1);
-  const cellH = height / (rows + 1);
-  const windows = [];
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      // deterministic pseudo-random skip so not every window is lit at once
-      if ((row * 7 + col * 13) % 5 === 0) continue;
-      const wx = x + cellW * (col + 1);
-      const wy = top + cellH * (row + 1);
-      const color = (row + col) % 3 === 0 ? "#7dd3fc" : "#fef08a";
-      const intensity = 0.55 + ((row * 3 + col * 5) % 4) * 0.12;
-      windows.push(
-        <g key={`${row}-${col}`}>
-          <circle cx={wx} cy={wy} r={4} fill={color === "#7dd3fc" ? "url(#skylineGlowCool)" : "url(#skylineGlowWarm)"} opacity={0.35 + intensity * 0.2} />
-          <rect x={wx - 1.4} y={wy - 1.8} width={2.8} height={3.6} rx={0.4} fill={color} opacity={intensity} />
-        </g>
-      );
-    }
-  }
-  // one group per slab, faded as a unit by the night intensity (windows come on as the sun goes)
-  return <g style={{ opacity: "clamp(0, calc((var(--night) - 0.3) * 2.2), 1)" }}>{windows}</g>;
-}
-
-// ONE BUILDING SILHOUETTE: A MAIN SLAB PLUS AN OPTIONAL NARROWER SETBACK TOWER ON TOP
-function BuildingSilhouette({ building }: { building: Building }) {
-  const tone = DEPTH_TONES[building.depth];
-  const baseTop = VIEW_HEIGHT - building.height;
-  const setbackTop = baseTop - building.setbackHeight;
-  const setbackX = building.x + (building.width - building.setbackWidth) / 2;
-
+function Waterfront() {
   return (
     <g>
-      <rect x={building.x} y={baseTop} width={building.width} height={building.height} fill={tone.fill} />
-      {building.setbackWidth > 0 && (
-        <rect x={setbackX} y={setbackTop} width={building.setbackWidth} height={building.setbackHeight} fill={tone.fill} />
-      )}
-      {/* rooftop antenna/mechanical unit, a light silhouette accent so the skyline is not just flat-topped boxes */}
-      {building.setbackWidth > 0 && (
-        <line
-          x1={setbackX + building.setbackWidth / 2}
-          y1={setbackTop}
-          x2={setbackX + building.setbackWidth / 2}
-          y2={setbackTop - 10}
-          stroke={tone.fill}
-          strokeWidth={1.4}
-        />
-      )}
-      {/* aviation warning beacon atop the tallest towers, blinking red as a small skyline accent */}
-      {building.setbackWidth > 0 && building.depth === "near" && (
-        <circle cx={setbackX + building.setbackWidth / 2} cy={setbackTop - 10} r={1.2} fill="#f87171" className="animate-pulse" />
-      )}
-      <BuildingWindows
-        x={building.x}
-        top={baseTop}
-        width={building.width}
-        height={building.height}
-        rows={building.windowRows}
-        cols={building.windowCols}
-      />
-      {building.setbackWidth > 0 && (
-        <BuildingWindows
-          x={setbackX}
-          top={setbackTop}
-          width={building.setbackWidth}
-          height={building.setbackHeight}
-          rows={Math.max(2, Math.round(building.windowRows * 0.4))}
-          cols={Math.max(2, Math.round(building.windowCols * 0.6))}
-        />
-      )}
-      {/* aerial-perspective haze veil, thicker over farther/shorter buildings to push them back visually */}
-      <rect x={building.x} y={baseTop} width={building.width} height={building.height} fill="#c7dcf5" opacity={tone.haze} />
+      {CITY.map(([x, w, h], i) => (
+        <g key={x} transform={`translate(${x} ${494 - h})`}>
+          <path d={`M0 0h${w}v${h}H0z`} fill="url(#iz-tower)" />
+          <rect width={w} height={h} fill="url(#iz-panels)" />
+          <rect width={w - 4} height={h} fill="url(#iz-panes)" style={{ opacity: "calc(.14 + .78 * var(--night))" }} />
+          <path d={`M0 0h${w * 0.29}v${h}H0z`} fill="#092039" opacity=".45" />
+          <path d={`M${w * 0.29} 0H${w}v${h}`} fill="none" stroke="#a6e6ec" strokeOpacity=".35" strokeWidth="2" />
+          <path d={`M8 0v-7h${w * 0.5}v7 M${w - 16} 0v-3h10v3`} fill="#193c50" />
+          {i % 3 === 1 && <path d={`M6 4v${h - 4}`} stroke="#62cddf" strokeWidth="2" opacity=".5" />}
+          {h > 246 && (
+            <g>
+              <path d="M22 -7v-45m-9 45v-22M8 -15h28" stroke="#224d63" strokeWidth="2" />
+              <circle cx="22" cy="-52" r="1.9" fill="#ff9f75" />
+              <rect x="2" y="4" width={w - 4} height="3" fill="#81e3e4" opacity=".6" />
+            </g>
+          )}
+        </g>
+      ))}
+      <rect y="456" width="1600" height="90" fill="url(#iz-mist)" />
+      <rect y="491" width="1600" height="309" fill="url(#iz-river)" />
+      <rect y="491" width="1600" height="128" fill="url(#iz-reflection)" opacity=".32" />
+      <path d="M0 493H1600" stroke="#abcdc5" strokeWidth="2" opacity=".4" />
+      <path d="M0 498H1600" stroke="#ffda8c" strokeWidth="2" strokeDasharray="1 11 3 4 1 12" opacity=".8" />
+      <g transform="translate(0 551)">
+        <path d="M0 0H1600" stroke="#102c42" strokeWidth="13" />
+        {Array.from({ length: 13 }, (_, i) => <path key={i} d={`M${16 + i * 130} 0l16 15v31h10V15L${74 + i * 130} 0`} fill="#102c42" />)}
+        <path d="M0 -5H1600" stroke="#aadbe7" strokeOpacity=".55" strokeWidth="1.5" />
+        <g className="scene-train motion-only">
+          <path d="M0 -9l6 -10h112l11 10z" fill="#9cdcd9" />
+          <path d="M8 -15H118" stroke="#184665" strokeWidth="4" strokeDasharray="8 2" />
+          <path d="M0 -9H129" stroke="#de9e59" strokeWidth="2" />
+          <circle cx="127" cy="-12" r="2" fill="#fff6b7" />
+        </g>
+      </g>
+      <path d="M0 560l50 29 94 -16 146 65 196 -27 162 65h430l192 -37 130 -74 32 14 98 -22 82 8v260H0z" fill="#0c263c" />
+      <path d="M0 623l165 -24 72 37 112 -17 80 57 797 2 91 -37 44 13 192 -72 52 7v213H0z" fill="#081b2c" />
+      <rect width="1600" height="800" fill="url(#iz-edge)" />
     </g>
   );
 }
 
-// atmospheric parallax skyline sitting behind the isometric svg canvas, seen through the office
-// windows. Fully static: the sky darkness and the lit windows follow --night from the light scope
-// on the wrapper, so nothing here re-renders as the hours pass.
 function SkylineBackdrop({ onElement }: SkylineBackdropProps) {
   const scope = useLightScope();
-  const setRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      scope(el);
-      onElement?.(el);
-    },
-    [scope, onElement]
-  );
+  const setRef = useCallback((el: HTMLDivElement | null) => {
+    scope(el);
+    onElement?.(el);
+  }, [scope, onElement]);
 
   return (
-    // inset by a few percent so the parallax slide never reveals an edge
-    <div ref={setRef} className="absolute pointer-events-none overflow-hidden" style={{ zIndex: 0, inset: "-4%" }} aria-hidden="true">
-      <svg viewBox="0 0 340 200" preserveAspectRatio="xMidYMax slice" className="w-full h-full">
+    <div ref={setRef} className="absolute pointer-events-none overflow-hidden" style={{ zIndex: 0, inset: "-28px" }} aria-hidden="true">
+      <svg viewBox="0 0 1600 800" preserveAspectRatio="none" className="w-full h-full">
         <defs>
-          <linearGradient id="skylineAirGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#bfdbfe" stopOpacity={0.5} />
-            <stop offset="65%" stopColor="#dbeafe" stopOpacity={0.15} />
-            <stop offset="100%" stopColor="#f8fafc" stopOpacity={0} />
+          <linearGradient id="iz-tower" x2="0" y2="1">
+            <stop stopColor="#295568" /><stop offset="1" stopColor="#0a2841" />
           </linearGradient>
-          {/* deep atmospheric backdrop behind every building silhouette, near-black at the top
-              fading to a lighter navy at the horizon -- gives the skyline real depth instead of
-              sitting on a flat, pale wash */}
-          <linearGradient id="skylineDeepGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#030712" />
-            <stop offset="100%" stopColor="#0f172a" />
+          <linearGradient id="iz-river" x2="0" y2="1">
+            <stop stopColor="#387d91" /><stop offset=".45" stopColor="#21516d" /><stop offset="1" stopColor="#102139" />
           </linearGradient>
-          {/* volumetric ground-hugging fog band where the skyline meets the office floor */}
-          <linearGradient id="skylineHorizonHaze" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="rgba(15,23,42,0.85)" />
-            <stop offset="100%" stopColor="rgba(15,23,42,0)" />
+          <linearGradient id="iz-mist" x2="0" y2="1">
+            <stop stopColor="#94d5d6" stopOpacity="0" /><stop offset="1" stopColor="#94d5d6" stopOpacity=".35" />
           </linearGradient>
-          {/* window glow as radial gradients: a blur filter on ~200 panes was the costliest thing here */}
-          <radialGradient id="skylineGlowWarm">
-            <stop offset="0%" stopColor="#fef08a" stopOpacity={0.9} />
-            <stop offset="100%" stopColor="#fef08a" stopOpacity={0} />
-          </radialGradient>
-          <radialGradient id="skylineGlowCool">
-            <stop offset="0%" stopColor="#7dd3fc" stopOpacity={0.9} />
-            <stop offset="100%" stopColor="#7dd3fc" stopOpacity={0} />
-          </radialGradient>
+          <linearGradient id="iz-edge" x2="0" y2="1">
+            <stop stopColor="#061222" stopOpacity="0" /><stop offset=".72" stopColor="#061222" stopOpacity=".22" /><stop offset="1" stopColor="#061222" stopOpacity=".94" />
+          </linearGradient>
+          <pattern id="iz-panels" width="13" height="12" patternUnits="userSpaceOnUse">
+            <rect x="3" y="3" width="8" height="6" fill="#0b243c" opacity=".38" />
+          </pattern>
+          <pattern id="iz-panes" width="65" height="84" patternUnits="userSpaceOnUse">
+            <path d="M3 6h8m5 0h8m5 12h8m18 24h8M3 42h8m18 24h8M16 78h8" stroke="#ffda94" strokeWidth="5" />
+            <path d="M42 6h8M3 30h8m5 0h8m18 24h8M3 66h8m44 12h8" stroke="#95def2" strokeWidth="4" />
+          </pattern>
+          <pattern id="iz-reflection" width="160" height="41" patternUnits="userSpaceOnUse">
+            <path d="M30 3h37m-55 5h29m54 8h32m-51 9h16M22 32h75m12 7h35" stroke="#77cddc" strokeWidth="2" />
+            <path d="M100 6h11m-6 6h8M33 25h11m-4 11h5" stroke="#ffd991" strokeWidth="2" />
+          </pattern>
         </defs>
-
-        <rect x={0} y={0} width={340} height={200} fill="url(#skylineDeepGradient)" style={{ opacity: "calc(0.22 + 0.78 * var(--night))" }} />
-
-        {/* far-to-near paint order for correct overlap between depth bands */}
-        {BUILDINGS.map((b, i) => (
-          <BuildingSilhouette key={i} building={b} />
-        ))}
-
-        {/* soft aerial haze wash over the whole skyline, strongest near the rooftops fading to the horizon */}
-        <rect x={0} y={0} width={340} height={200} fill="url(#skylineAirGradient)" />
-
-        {/* horizon fog band grounding the skyline into the scene instead of a hard silhouette cutoff */}
-        <rect x={0} y={140} width={340} height={60} fill="url(#skylineHorizonHaze)" />
+        <path d="M0 240Q80 214 130 225Q224 167 330 230Q420 206 530 244T920 222Q1060 146 1180 215Q1250 212 1360 251Q1510 187 1600 200V431H0Z" opacity=".28" fill="#467e91" />
+        <SkylineLayer distant /><SkylineLayer />
+        <Waterfront />
+        <rect y="128" width="1600" height="672" fill="url(#iz-edge)" style={{ opacity: "calc(.28 * var(--night))" }} />
       </svg>
     </div>
   );

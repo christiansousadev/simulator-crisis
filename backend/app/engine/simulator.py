@@ -1,13 +1,18 @@
 import asyncio
 import hashlib
 import json
+import logging
 import random
 import threading
 import uuid
 from collections import deque
+from contextlib import contextmanager
+from copy import deepcopy
+from functools import wraps
 from typing import Any, Deque, Dict, List, Optional, Set
 
 from fastapi import WebSocket
+from sqlalchemy.orm import Session as OrmSession
 
 from app.core.database import SessionLocal
 from app.engine import achievements, cosmetics, dilemmas, formulas, infrastructure, staff, upgrades, war_room
@@ -102,6 +107,36 @@ HEALTHY_ERROR_RATE_CEILING = 0.01
 # advance warning window granted by the predictive anomaly detection upgrade
 PRE_ALERT_LEAD_TICKS = 5
 
+def _atomic_action(fn):
+    """A command must commit its gameplay changes, accounting and history together."""
+    @wraps(fn)
+    def run(self, *args, **kwargs):
+        if self._action_db is not None:
+            return fn(self, *args, **kwargs)
+        # Command handlers are synchronous on the main thread. The snapshot thread only
+        # consumes copies. Keep a rollback point for the small mutable live state.
+        excluded = {"_db_write_lock", "_action_db", "_loop_task", "active_websockets", "_revision"}
+        backup = {k: v for k, v in vars(self).items() if k not in excluded}
+        history = {k: list(backup.pop(k)) for k in ("audit_logs", "financial_ledger")}
+        backup = deepcopy(backup, {id(self): self})
+        rng = random.getstate()
+        try:
+            with self._write_unit() as db:
+                result = fn(self, *args, **kwargs)
+                # Even paused actions can affect the scenario, roster and incident state.
+                if result is not False and not (isinstance(result, dict) and result.get("success") is False):
+                    self._merge_snapshot(db, *self._build_snapshot_kwargs()[:-1])
+                return result
+        except Exception:
+            if self._loop_task and fn.__name__ == "reset":
+                self.pause()
+                backup["is_running"] = False
+            vars(self).update(backup, **history)
+            random.setstate(rng)
+            raise
+    return run
+
+
 
 class SimulationEngine:
     """MANAGES THE CRISIS SIMULATION TICK LOOP, STATE EVOLUTION AND PERSISTENCE"""
@@ -112,16 +147,19 @@ class SimulationEngine:
         scenario_id: Optional[str] = None,
         player_id: str = DEFAULT_PLAYER_ID,
         difficulty: str = DEFAULT_DIFFICULTY,
+        *,
+        restore_db: Optional[OrmSession] = None,
     ):
         self.session_id: str = session_id
-        # serializes every DB write against the periodic background-thread snapshot write (see
-        # _run_loop/_persist_snapshot_data) so the two can never interleave their actual commits --
-        # a real threading.Lock (not asyncio.Lock), since the snapshot write runs on a genuine OS
-        # thread via asyncio.to_thread while every other write here runs synchronously on the main
-        # thread; briefly serializing two fast local sqlite writes never blocks simulation logic
-        # itself, only the other write, if one happens to be in flight at the same instant.
-        self._db_write_lock = threading.Lock()
+        self._db_write_lock = threading.RLock()
+        self._action_db = restore_db
+        self._revision = 0
+        self.loop_failed = False
+        self.interview_revision = ""
+        self.run_id = uuid.uuid4().hex
+        self.run_prestige = 0
         self.player_id: str = player_id
+        self.fresh_session = player_id == DEFAULT_PLAYER_ID and scenario_id is None
         self.player_name: str = "VP of Infrastructure"
         self.is_running: bool = False
         self.status: str = "running"
@@ -206,7 +244,6 @@ class SimulationEngine:
         self._resolved_incident_count: int = 0
         self._night_shift_ack_seen: bool = False
         self._first_response_seen: bool = False
-        self._load_career_progress()
 
         # out-of-band ws frames queued during a sync tick, flushed after the regular broadcast
         self._pending_broadcasts: List[Dict[str, Any]] = []
@@ -223,8 +260,15 @@ class SimulationEngine:
         # windows, rng continuity and the audit trail are all resumed; see
         # _try_restore_from_snapshot for exactly what is (and, for genuinely ephemeral state like
         # websocket connections, isn't) restorable.
-        if not self._try_restore_from_snapshot():
-            self._persist_bootstrap()
+        try:
+            if not self._try_restore_from_snapshot(restore_db):
+                if restore_db is not None:
+                    raise ValueError("Checkpoint cannot be resumed")
+                self._load_career_progress()
+                self._persist_bootstrap()
+        finally:
+            # A checkpoint transaction, including SYSTEM_RESTORED, belongs to the caller.
+            self._action_db = None
 
     def _init_default_services(self) -> List[Dict[str, Any]]:
         """INITIALIZE CORE PLATFORM SERVICES WITH TIER TOPOLOGY.
@@ -304,7 +348,7 @@ class SimulationEngine:
 
     # --- persistence -----------------------------------------------------
 
-    def _try_restore_from_snapshot(self) -> bool:
+    def _try_restore_from_snapshot(self, restore_db: Optional[OrmSession] = None) -> bool:
         """REHYDRATE FROM A PRIOR PROCESS'S LAST PERSISTED SNAPSHOT, IF ONE EXISTS AND IS RESUMABLE
 
         Returns True when restoration succeeded and the fresh-bootstrap path should be skipped.
@@ -312,12 +356,14 @@ class SimulationEngine:
         already reached a terminal state (a finished game should not silently "come back"), and
         its schema_version matches what this exact code version knows how to interpret.
         """
-        db = SessionLocal()
+        db = restore_db if restore_db is not None else SessionLocal()
         try:
             row = db.get(GameSession, self.session_id)
-            if row is None or row.status in ("bankrupted", "victory") or row.current_tick <= 0:
+            if row is None:
                 return False
             if row.schema_version != CURRENT_SCHEMA_VERSION:
+                if restore_db is not None:
+                    return False
                 # an incompatible/unknown snapshot shape: refuse explicitly rather than risk
                 # misinterpreting fields that may not exist or mean something different in this
                 # code version. this is NEVER silently converted into a fresh session over the
@@ -332,8 +378,27 @@ class SimulationEngine:
                     compliance_flag=False,
                 )
                 self._quarantine_incompatible_snapshot(db)
+                self.audit_logs.clear()
                 return False
 
+            if row.status in ("bankrupted", "victory"):
+                # _persist_bootstrap archives the outgoing row and its events before replacement.
+                return False
+            self.fresh_session = False
+            self.run_id = row.run_id or self.run_id
+            self.player_id = row.player_id or self.player_id
+            self.run_prestige = row.run_prestige or 0
+            self._load_career_progress()
+            self.next_dilemma_tick = (
+                row.next_dilemma_tick if row.next_dilemma_tick is not None else row.current_tick + self.next_dilemma_tick
+            )
+            runtime = json.loads(row.runtime_json or "{}")
+            self.interview_revision = runtime.get("interview_revision", "")
+            self.throttle_last_tick = runtime.get("throttle_last_tick", {})
+            self.stakeholder_feed = runtime.get("stakeholder_feed", [])
+            self.pending_pre_alerts = runtime.get("pending_pre_alerts", [])
+            self.tick_rate_seconds = runtime.get("tick_rate_seconds", 1.0)
+            self.traffic_factor = formulas.circadian_traffic_factor(row.current_tick)
             self.status = row.status
             self.current_tick = row.current_tick
             self.budget = float(row.budget)
@@ -347,7 +412,6 @@ class SimulationEngine:
             # legacy rows written before this column existed fall back to the previous
             # single-value seed (matches the restored scalar exactly, but drifts on window aging).
             self._sla_window = self._deserialize_sla_window(row.sla_window_json, self.sla_percentage)
-            self.prestige_points = row.prestige_points
             self.quiet_ticks = row.quiet_ticks or 0
             self.difficulty = row.difficulty if row.difficulty in DIFFICULTY_PRESETS else DEFAULT_DIFFICULTY
             self._difficulty_hazard_multiplier = DIFFICULTY_PRESETS[self.difficulty]["hazard_multiplier"]
@@ -406,6 +470,7 @@ class SimulationEngine:
                     self.active_scenario.completed = scenario_state.get("completed", False)
                     self.active_scenario.outcome = scenario_state.get("outcome")
                     self.active_scenario.restore_extra(extra)
+            self._scenario_hazard_multiplier = runtime.get("scenario_hazard_multiplier", self._scenario_hazard_multiplier)
 
             restored_services = db.query(Service).filter(Service.session_id == self.session_id).all()
             restored_incident_rows = (
@@ -413,10 +478,8 @@ class SimulationEngine:
                 .filter(Incident.session_id == self.session_id, Incident.status.in_(("active", "acknowledged")))
                 .all()
             )
-            # worst still-open severity per service, so restored service health is *derived* from
-            # the incident being resumed rather than trusted from a service row that may be
-            # slightly stale (services are only durably persisted once per tick, not immediately
-            # on every status change)
+            # Old v1 snapshots could leave service rows stale after a command. Only those
+            # require guessing the health from severity. New saves persist the exact state.
             open_severity_by_service: Dict[str, str] = {}
             for i in restored_incident_rows:
                 if i.severity == "P1_CRITICAL" or i.service_id not in open_severity_by_service:
@@ -429,7 +492,7 @@ class SimulationEngine:
                         "session_id": s.session_id,
                         "name": s.name,
                         "tier": s.tier,
-                        "status": (
+                        "status": s.status if row.run_id else (
                             "down"
                             if open_severity_by_service.get(s.id) == "P1_CRITICAL"
                             else "degraded"
@@ -466,6 +529,8 @@ class SimulationEngine:
                     "tech_debt_at_creation": i.tech_debt_at_creation,
                     "tech_debt_at_resolution": i.tech_debt_at_resolution,
                     "accrued_surcharge": float(i.accrued_surcharge or 0.0),
+                    "throttled_until_tick": i.throttled_until_tick if i.throttled_until_tick is not None else -1,
+                    "status_page_rank": i.status_page_rank or 0,
                 }
                 for i in restored_incident_rows
             ]
@@ -536,21 +601,6 @@ class SimulationEngine:
                     "resolved": False,
                     "resolved_choice_id": None,
                 }
-                # the frontend only ever learns about a dilemma via this exact DILEMMA_OFFERED
-                # broadcast shape (see _evaluate_cab_dilemma) -- without re-queuing it here, a
-                # resumed dilemma would silently tick toward its (still correctly preserved)
-                # expiry with no way for the player to actually choose. flushed on the very next
-                # tick by the existing flush_pending_broadcasts() call in _run_loop.
-                self._pending_broadcasts.append(
-                    {
-                        "type": "DILEMMA_OFFERED",
-                        "dilemma_id": self.active_dilemma["id"],
-                        "title": self.active_dilemma["title"],
-                        "narrative": self.active_dilemma["narrative"],
-                        "choices": self.active_dilemma["choices"],
-                        "expires_at_tick": self.active_dilemma["expires_at_tick"],
-                    }
-                )
 
             # achievement/objective progress: derived from the full persisted incident history
             # rather than a separately-tracked flag, so it can never silently reset on restart
@@ -560,7 +610,7 @@ class SimulationEngine:
                 i.acknowledged_tick is not None and i.mtta_seconds <= 1 for i in all_incident_rows
             )
             self._night_shift_ack_seen = any(
-                i.acknowledged_tick is not None and (i.acknowledged_tick % 24 >= 22 or i.acknowledged_tick % 24 < 5)
+                i.acknowledged_tick is not None and (formulas.hour_of_day(i.acknowledged_tick) >= 22 or formulas.hour_of_day(i.acknowledged_tick) < 5)
                 for i in all_incident_rows
             )
 
@@ -571,7 +621,7 @@ class SimulationEngine:
                 reversed(
                     db.query(AuditLog)
                     .filter(AuditLog.session_id == self.session_id)
-                    .order_by(AuditLog.tick.desc())
+                    .order_by(AuditLog.timestamp.desc(), AuditLog.id.desc())
                     .limit(1000)
                     .all()
                 )
@@ -606,34 +656,33 @@ class SimulationEngine:
             )
             return True
         finally:
-            db.close()
+            if restore_db is None:
+                db.close()
 
     def _quarantine_incompatible_snapshot(self, db: Any) -> None:
-        """PRESERVE AN INCOMPATIBLE-SCHEMA SESSION'S GENUINELY HISTORICAL ROWS UNDER A DISTINCT,
-        DEAD IDENTIFIER INSTEAD OF LETTING _persist_bootstrap's db.delete(existing) DESTROY THEM
-        AND SILENTLY RECREATE A "FRESH" SESSION OVER THE EXACT SAME session_id.
+        """Move service IDs together with incident and engineer references.
 
-        Only `services` rows are dropped here: they use the game's fixed catalog ids (e.g.
-        "srv-auth") as their bare primary key (not composite with session_id), so they would
-        collide with the fresh bootstrap this quarantine enables regardless of what session_id
-        they're tagged with -- and they hold no session-specific history worth preserving (just a
-        live status/latency/error-rate mirror of a run being abandoned as incompatible).
-
-        Every other session-scoped table (incidents/audit_logs/engineers/purchased_upgrades/
-        dilemma_events/infrastructure_nodes) already has a globally-unique id of its own, so it
-        never collides with anything a fresh bootstrap creates -- only its session_id FOREIGN KEY
-        needs to move to the quarantine id, so it stays correctly, distinctly associated with the
-        abandoned run instead of silently reappearing as if it belonged to the next (unrelated)
-        session that reuses the original session_id.
-
-        Called with the SAME db session _try_restore_from_snapshot already has open, and commits
-        once at the end -- the whole quarantine is one transaction."""
-        quarantine_id = f"{self.session_id}-incompatible-{uuid.uuid4().hex[:8]}"
+        Service.id is globally unique, so leaving bare IDs on quarantined incidents
+        would attach them to fresh services and cascade-delete them on the next reset.
+        """
+        token = uuid.uuid4().hex[:12]
+        quarantine_id = f"{self.session_id[:10]}-incompatible-{token}"
+        for service in db.query(Service).filter_by(session_id=self.session_id).all():
+            old_id = service.id
+            new_id = f"{token}-{old_id}"
+            db.query(Incident).filter_by(session_id=self.session_id, service_id=old_id).update(
+                {"service_id": new_id}, synchronize_session=False
+            )
+            db.query(Engineer).filter_by(session_id=self.session_id, assigned_service_id=old_id).update(
+                {"assigned_service_id": new_id}, synchronize_session=False
+            )
+            service.id = new_id
+            service.session_id = quarantine_id
+        db.flush()
         for model in (Incident, AuditLog, Engineer, PurchasedUpgrade, DilemmaEvent, InfrastructureNode):
             db.query(model).filter(model.session_id == self.session_id).update(
                 {"session_id": quarantine_id}, synchronize_session=False
             )
-        db.query(Service).filter(Service.session_id == self.session_id).delete(synchronize_session=False)
         db.query(GameSession).filter(GameSession.id == self.session_id).update(
             {"id": quarantine_id}, synchronize_session=False
         )
@@ -713,6 +762,18 @@ class SimulationEngine:
         FULL SNAPSHOT AND THE LIGHTWEIGHT OUT-OF-TICK-LOOP UPSERT SO THEY CAN NEVER DRIFT APART"""
         return {
             "id": self.session_id,
+            "player_id": self.player_id,
+            "run_id": self.run_id,
+            "run_prestige": self.run_prestige,
+            "next_dilemma_tick": self.next_dilemma_tick,
+            "runtime_json": json.dumps({
+                "interview_revision": self.interview_revision,
+                "throttle_last_tick": self.throttle_last_tick,
+                "pending_pre_alerts": self.pending_pre_alerts,
+                "stakeholder_feed": self.stakeholder_feed,
+                "scenario_hazard_multiplier": self._scenario_hazard_multiplier,
+                "tick_rate_seconds": self.tick_rate_seconds,
+            }),
             "player_name": self.player_name,
             "budget": self.budget,
             "sla_percentage": self.sla_percentage,
@@ -772,6 +833,8 @@ class SimulationEngine:
             "triage_accuracy": inc.get("triage_accuracy"),
             "tech_debt_at_creation": inc.get("tech_debt_at_creation"),
             "tech_debt_at_resolution": inc.get("tech_debt_at_resolution"),
+            "throttled_until_tick": inc.get("throttled_until_tick"),
+            "status_page_rank": inc.get("status_page_rank", 0),
             "accrued_surcharge": inc.get("accrued_surcharge", 0.0),
         }
 
@@ -790,96 +853,97 @@ class SimulationEngine:
             "xp": int(eng.get("xp", 0)),
         }
 
-    def _persist_session_scalars(self, db: Optional[Any] = None) -> None:
-        """UPSERT JUST THE game_sessions ROW. CHEAP ENOUGH (ONE ROW, ONE TRANSACTION) TO CALL
-        SYNCHRONOUSLY RIGHT AFTER ANY DISCRETE, AUDITED ACTION (SEE _apply_financial_event) --
-        NOT ONLY ONCE PER TICK -- SO A CRASH WHILE THE SIMULATION IS PAUSED CAN NEVER LOSE AN
-        ALREADY-APPLIED ACTION'S SESSION-LEVEL EFFECT (BUDGET, COOLDOWNS, REPUTATION, ETC.)
+    @contextmanager
+    def _write_unit(self, db=None):
+        """Nested synchronous writes join the enclosing action on the simulation thread."""
+        if db is not None or self._action_db is not None:
+            yield db if db is not None else self._action_db
+            return
+        with self._db_write_lock:
+            with SessionLocal.begin() as session:
+                self._action_db = session
+                try:
+                    yield session
+                    changed = bool(session.new or session.dirty or session.deleted)
+                finally:
+                    self._action_db = None
+            # A rejected command or aborted transaction must not invalidate a queued tick.
+            if changed:
+                self._revision += 1
 
-        Pass an existing db session to fold this write into a caller's own shared transaction
-        (see _apply_financial_event) instead of opening/committing/closing its own -- the caller
-        is then responsible for the commit and for holding self._db_write_lock for the whole unit
-        of work."""
-        owns_session = db is None
-        if owns_session:
-            self._db_write_lock.acquire()
-            db = SessionLocal()
-        try:
-            db.merge(GameSession(**self._session_scalars_kwargs()))
-            if owns_session:
-                db.commit()
-        finally:
-            if owns_session:
-                db.close()
-                self._db_write_lock.release()
+    def _persist_session_scalars(self, db: Optional[Any] = None) -> None:
+        with self._write_unit(db) as unit:
+            unit.merge(GameSession(**self._session_scalars_kwargs()))
 
     def _persist_bootstrap(self):
-        """RESET DATABASE STATE FOR A FRESH SIMULATION RUN"""
-        db = SessionLocal()
-        try:
+        """Close the previous run before emitting events from the new one."""
+        with self._write_unit() as db:
             existing = db.get(GameSession, self.session_id)
+            summary = None
             if existing:
-                # cascades to services, incidents, audit logs, upgrades, dilemmas and engineers
+                summary = self._archive_session_ledger()
                 db.delete(existing)
-                db.commit()
+                db.flush()
             db.add(GameSession(**self._session_scalars_kwargs()))
             for srv in self.services:
                 db.add(Service(**self._service_kwargs(srv)))
-            db.commit()
-        finally:
-            db.close()
+            db.flush()
+            if summary:
+                self._log_audit_event("SESSION_ARCHIVED_AND_PURGED", "PLATFORM", summary, True, db=db)
+            if self.active_scenario:
+                self.active_scenario.on_start()
+                self._merge_snapshot(db, *self._build_snapshot_kwargs()[:-1])
 
-    def _archive_session_ledger(self) -> Optional[Dict[str, Any]]:
+    def _archive_session_ledger(self, db: Optional[OrmSession] = None) -> Optional[Dict[str, Any]]:
         """PERSIST A SUMMARY + CONTENT CHECKSUM OF THE CURRENT SESSION'S AUDIT LEDGER INTO
         archived_audit_ledgers (WHICH SURVIVES THE RESET'S CASCADE DELETE) AND RETURN THE DETAILS
         OF THE SESSION_ARCHIVED_AND_PURGED EVENT. RETURNS None WHEN THERE IS NOTHING WORTH
         ARCHIVING (FIRST BOOT: NO TICKS PLAYED AND NO LEDGER ROWS)."""
-        with self._db_write_lock:
-            db = SessionLocal()
-            try:
-                rows = (
-                    db.query(AuditLog)
-                    .filter(AuditLog.session_id == self.session_id)
-                    .order_by(AuditLog.timestamp.asc(), AuditLog.id.asc())
-                    .all()
+        with self._write_unit(db) as db:
+            session = db.get(GameSession, self.session_id)
+            if session is None:
+                return None
+            incident_count = db.query(Incident).filter_by(session_id=self.session_id).count()
+            rows = (
+                db.query(AuditLog)
+                .filter(AuditLog.session_id == self.session_id)
+                .order_by(AuditLog.timestamp.asc(), AuditLog.id.asc())
+                .all()
+            )
+            if not rows and session.current_tick == 0:
+                return None
+            by_type: Dict[str, int] = {}
+            digest = hashlib.sha256()
+            for row in rows:
+                by_type[row.event_type] = by_type.get(row.event_type, 0) + 1
+                digest.update(f"{row.id}|{row.tick}|{row.event_type}|{row.actor}|{row.details_json}".encode("utf-8"))
+            archive_id = f"arc-{uuid.uuid4().hex[:8]}"
+            checksum = digest.hexdigest()
+            summary = {
+                "archive_id": archive_id,
+                "purged_session_id": self.session_id,
+                "final_tick": session.current_tick,
+                "final_status": session.status,
+                "final_budget": round(float(session.budget), 2),
+                "event_count": len(rows),
+                "incident_count": incident_count,
+                "events_by_type": by_type,
+                "ledger_checksum": checksum,
+            }
+            db.add(
+                ArchivedAuditLedger(
+                    id=archive_id,
+                    session_id=self.session_id,
+                    final_tick=session.current_tick,
+                    final_status=session.status,
+                    final_budget=float(session.budget),
+                    event_count=len(rows),
+                    incident_count=incident_count,
+                    ledger_checksum=checksum,
+                    summary_json=json.dumps(summary),
                 )
-                if not rows and self.current_tick == 0:
-                    return None
-                by_type: Dict[str, int] = {}
-                digest = hashlib.sha256()
-                for row in rows:
-                    by_type[row.event_type] = by_type.get(row.event_type, 0) + 1
-                    digest.update(f"{row.id}|{row.tick}|{row.event_type}|{row.actor}|{row.details_json}".encode("utf-8"))
-                archive_id = f"arc-{uuid.uuid4().hex[:8]}"
-                checksum = digest.hexdigest()
-                summary = {
-                    "archive_id": archive_id,
-                    "purged_session_id": self.session_id,
-                    "final_tick": self.current_tick,
-                    "final_status": self.status,
-                    "final_budget": round(self.budget, 2),
-                    "event_count": len(rows),
-                    "incident_count": len(self.incidents),
-                    "events_by_type": by_type,
-                    "ledger_checksum": checksum,
-                }
-                db.add(
-                    ArchivedAuditLedger(
-                        id=archive_id,
-                        session_id=self.session_id,
-                        final_tick=self.current_tick,
-                        final_status=self.status,
-                        final_budget=float(self.budget),
-                        event_count=len(rows),
-                        incident_count=len(self.incidents),
-                        ledger_checksum=checksum,
-                        summary_json=json.dumps(summary),
-                    )
-                )
-                db.commit()
-                return summary
-            finally:
-                db.close()
+            )
+            return summary
 
     def _build_snapshot_kwargs(self):
         """MATERIALIZE session/service/incident/engineer STATE INTO PLAIN, SELF-CONTAINED KWARGS
@@ -894,28 +958,25 @@ class SimulationEngine:
             [self._service_kwargs(s) for s in self.services],
             [self._incident_kwargs(i) for i in self.incidents],
             [self._engineer_kwargs(e) for e in self.engineers],
+            self._revision,
         )
 
-    def _persist_snapshot_data(self, session_kwargs, service_kwargs_list, incident_kwargs_list, engineer_kwargs_list):
-        """UPSERT ALREADY-MATERIALIZED KWARGS DICTS (SEE _build_snapshot_kwargs) INTO THE DATABASE,
-        ALL IN ONE TRANSACTION. SAFE TO RUN ON A BACKGROUND THREAD: NOTHING HERE READS ENGINE STATE
-        ANY MORE, ONLY THE PLAIN COPIES IT WAS HANDED. HOLDS self._db_write_lock FOR THE WHOLE
-        WRITE, SO IT CAN NEVER INTERLEAVE ITS COMMIT WITH A SYNCHRONOUS PER-ACTION WRITE HAPPENING
-        ON THE MAIN THREAD AT THE SAME INSTANT (SEE _run_loop -- THIS RUNS VIA asyncio.to_thread,
-        A REAL OS THREAD, WHILE EVERY OTHER WRITE HERE RUNS SYNCHRONOUSLY ON THE MAIN THREAD)."""
+    @staticmethod
+    def _merge_snapshot(db, session_kwargs, service_kwargs_list, incident_kwargs_list, engineer_kwargs_list):
+        db.flush()
+        db.merge(GameSession(**session_kwargs))
+        for model, rows in ((Service, service_kwargs_list), (Incident, incident_kwargs_list), (Engineer, engineer_kwargs_list)):
+            for kwargs in rows:
+                db.merge(model(**kwargs))
+
+    def _persist_snapshot_data(self, session_kwargs, service_kwargs_list, incident_kwargs_list, engineer_kwargs_list, revision):
+        """A worker delayed behind a newer action must never undo its committed facts."""
         with self._db_write_lock:
-            db = SessionLocal()
-            try:
-                db.merge(GameSession(**session_kwargs))
-                for kwargs in service_kwargs_list:
-                    db.merge(Service(**kwargs))
-                for kwargs in incident_kwargs_list:
-                    db.merge(Incident(**kwargs))
-                for kwargs in engineer_kwargs_list:
-                    db.merge(Engineer(**kwargs))
-                db.commit()
-            finally:
-                db.close()
+            if revision != self._revision:
+                return
+            with SessionLocal.begin() as db:
+                self._merge_snapshot(db, session_kwargs, service_kwargs_list, incident_kwargs_list, engineer_kwargs_list)
+            self._revision += 1
 
     def _persist_snapshot(self):
         """SYNCHRONOUS CONVENIENCE WRAPPER: BUILDS THE KWARGS AND WRITES THEM IMMEDIATELY ON THE
@@ -925,31 +986,12 @@ class SimulationEngine:
         self._persist_snapshot_data(*self._build_snapshot_kwargs())
 
     def _persist_incident(self, inc: Dict[str, Any], db: Optional[Any] = None) -> None:
-        """UPSERT A SINGLE INCIDENT ROW IMMEDIATELY, USED FOR TERMINAL STATE CHANGES AND ANY
-        INVESTIGATION PROGRESS THAT SHOULD SURVIVE A RESTART.
-
-        Pass an existing db session to fold this write into a caller's own shared transaction
-        (e.g. incident row + its corresponding audit event, committed together as one logical
-        unit -- see _trigger_service_failure/acknowledge_incident/submit_triage/apply_mitigation)
-        instead of opening/committing/closing its own. The caller then owns the commit and holds
-        self._db_write_lock for the whole unit of work."""
-        owns_session = db is None
-        if owns_session:
-            self._db_write_lock.acquire()
-            db = SessionLocal()
-        try:
-            db.merge(Incident(**self._incident_kwargs(inc)))
-            if owns_session:
-                db.commit()
-        finally:
-            if owns_session:
-                db.close()
-                self._db_write_lock.release()
+        with self._write_unit(db) as unit:
+            unit.merge(Incident(**self._incident_kwargs(inc)))
 
     def _persist_upgrade_purchase(self, upgrade_id: str, cost: float):
         """RECORD A PERMANENT UPGRADE PURCHASE AS A NEW LEDGER ROW"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             db.add(
                 PurchasedUpgrade(
                     id=f"upg-{uuid.uuid4().hex[:8]}",
@@ -960,9 +1002,6 @@ class SimulationEngine:
                     cost_paid=cost,
                 )
             )
-            db.commit()
-        finally:
-            db.close()
 
     def _persist_dilemma_event(
         self,
@@ -972,8 +1011,7 @@ class SimulationEngine:
         was_auto_resolved: bool,
     ):
         """UPSERT A CAB DILEMMA ROW, USED BOTH ON OFFER AND ON RESOLUTION"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             db.merge(
                 DilemmaEvent(
                     id=dilemma["id"],
@@ -988,39 +1026,20 @@ class SimulationEngine:
                     choices_json=json.dumps(dilemma["choices"]),
                 )
             )
-            db.commit()
-        finally:
-            db.close()
 
     def _persist_engineer(self, eng: Dict[str, Any], db: Optional[Any] = None) -> None:
-        """UPSERT A SINGLE ENGINEER ROW IMMEDIATELY, USED FOR HIRING, SHIFT ROTATION AND STRESS
-        CHANGES THAT SHOULD SURVIVE A RESTART.
-
-        Pass an existing db session to fold this write into a caller's own shared transaction
-        (e.g. a wrong triage guess's incident update + the assigned engineer's stress update,
-        committed together as one logical unit -- see submit_triage) instead of opening/
-        committing/closing its own."""
-        owns_session = db is None
-        if owns_session:
-            self._db_write_lock.acquire()
-            db = SessionLocal()
-        try:
-            db.merge(Engineer(**self._engineer_kwargs(eng)))
-            if owns_session:
-                db.commit()
-        finally:
-            if owns_session:
-                db.close()
-                self._db_write_lock.release()
+        with self._write_unit(db) as unit:
+            unit.merge(Engineer(**self._engineer_kwargs(eng)))
 
     def _load_career_progress(self):
         """REHYDRATE ACHIEVEMENTS, COSMETICS AND PRESTIGE FOR THIS PLAYER FROM PRIOR RUNS"""
-        db = SessionLocal()
+        db = self._action_db if self._action_db is not None else SessionLocal()
         try:
             achievement_rows = db.query(Achievement).filter(Achievement.player_id == self.player_id).all()
             cosmetic_rows = db.query(UnlockedCosmetic).filter(UnlockedCosmetic.player_id == self.player_id).all()
         finally:
-            db.close()
+            if self._action_db is None:
+                db.close()
 
         self.achievements_unlocked = {row.achievement_key for row in achievement_rows}
         self.unlocked_cosmetics = {row.cosmetic_id for row in cosmetic_rows}
@@ -1044,8 +1063,12 @@ class SimulationEngine:
         PERSISTED incidents ROWS RIGHT NOW, RATHER THAN TRUSTING A SEPARATE IN-MEMORY COUNTER THAT
         COULD DRIFT -- THE SAME "COUNT FROM WHAT'S ACTUALLY PERSISTED" PHILOSOPHY THE RESTORE PATH
         ALREADY USES TO RECONSTRUCT _resolved_incident_count AFTER A RESTART."""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
+            # Loading an older slot may reach the end of the same run again.
+            record_id = f"run-{self.run_id}"
+            if db.get(CareerRecord, record_id) is not None:
+                self._persist_session_scalars(db)
+                return
             incidents_total = db.query(Incident).filter(Incident.session_id == self.session_id).count()
             incidents_resolved = (
                 db.query(Incident)
@@ -1055,7 +1078,7 @@ class SimulationEngine:
             objectives = self.active_scenario.objectives() if self.active_scenario else []
             db.add(
                 CareerRecord(
-                    id=f"career-{uuid.uuid4().hex[:8]}",
+                    id=record_id,
                     player_id=self.player_id,
                     scenario_id=self.active_scenario.scenario_id if self.active_scenario else None,
                     difficulty=self.difficulty,
@@ -1067,20 +1090,17 @@ class SimulationEngine:
                     final_reputation=round(self.reputation, 2),
                     incidents_total=incidents_total,
                     incidents_resolved=incidents_resolved,
-                    prestige_earned=self.prestige_points,
+                    prestige_earned=self.run_prestige,
                     recovered_from_snapshot=self._recovered_from_snapshot,
                     scenario_outcome_json=json.dumps(scenario_outcome) if scenario_outcome else None,
                     objectives_json=json.dumps(objectives) if objectives else None,
                 )
             )
-            db.commit()
-        finally:
-            db.close()
+            self._persist_session_scalars(db)
 
     def _persist_infrastructure_node(self, node: Dict[str, Any]):
         """RECORD A PLACED INFRASTRUCTURE NODE AS A NEW LEDGER ROW"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             db.add(
                 InfrastructureNode(
                     id=node["id"],
@@ -1092,25 +1112,17 @@ class SimulationEngine:
                     config_json=node["config_json"],
                 )
             )
-            db.commit()
-        finally:
-            db.close()
 
     def _delete_infrastructure_node(self, node_id: str):
         """PERMANENTLY REMOVE A PLACED INFRASTRUCTURE NODE ROW"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             existing = db.get(InfrastructureNode, node_id)
             if existing:
                 db.delete(existing)
-                db.commit()
-        finally:
-            db.close()
 
     def _persist_achievement(self, achievement_id: str):
         """RECORD AN UNLOCKED ACHIEVEMENT AS A NEW LEDGER ROW"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             db.add(
                 Achievement(
                     id=f"ach-{uuid.uuid4().hex[:8]}",
@@ -1120,14 +1132,10 @@ class SimulationEngine:
                     unlocked_at_tick=self.current_tick,
                 )
             )
-            db.commit()
-        finally:
-            db.close()
 
     def _persist_cosmetic_unlock(self, cosmetic_id: str):
         """RECORD AN UNLOCKED COSMETIC PROP AS A NEW LEDGER ROW"""
-        db = SessionLocal()
-        try:
+        with self._write_unit() as db:
             db.add(
                 UnlockedCosmetic(
                     id=f"cos-{uuid.uuid4().hex[:8]}",
@@ -1137,9 +1145,6 @@ class SimulationEngine:
                     unlocked_at_tick=self.current_tick,
                 )
             )
-            db.commit()
-        finally:
-            db.close()
 
     # --- websocket transport ----------------------------------------------
 
@@ -1155,19 +1160,14 @@ class SimulationEngine:
         self.active_websockets.discard(websocket)
 
     async def _broadcast_json(self, payload: Dict[str, Any]):
-        """FAN OUT AN ARBITRARY JSON PAYLOAD TO EVERY CONNECTED WEBSOCKET CLIENT"""
-        if not self.active_websockets:
-            return
-        message = json.dumps(payload)
-        stale_clients = set()
-        for client in self.active_websockets:
+        """A slow or departing spectator cannot break or indefinitely block the clock."""
+        async def send(client):
             try:
-                await client.send_text(message)
+                await asyncio.wait_for(client.send_json(payload), timeout=1.0)
             except Exception:
-                # capture disconnected sockets during broadcast
-                stale_clients.add(client)
-        for client in stale_clients:
-            self.active_websockets.discard(client)
+                self.disconnect_client(client)
+
+        await asyncio.gather(*(send(client) for client in tuple(self.active_websockets)))
 
     async def broadcast_state(self):
         """BROADCAST CURRENT TELEMETRY STATE TO ALL SUBSCRIBED CLIENTS"""
@@ -1182,13 +1182,16 @@ class SimulationEngine:
         for payload in queued:
             await self._broadcast_json(payload)
 
-    @staticmethod
-    def public_incident(inc: Dict[str, Any]) -> Dict[str, Any]:
+    def public_incident(self, inc: Dict[str, Any]) -> Dict[str, Any]:
         """THE WIRE-SAFE VIEW OF ONE INCIDENT: NO ANSWER KEY (log_lines, root_cause_line_id), AND THE
         ROOT CAUSE NARRATIVE WITHHELD UNTIL ITS INVESTIGATION IS SOLVED"""
         entry = {k: v for k, v in inc.items() if k not in ("log_lines", "root_cause_line_id")}
         if not inc["triage_solved"]:
             entry["root_cause"] = None
+        entry["surcharge_per_tick"] = round(self._incident_surcharge(inc), 2)
+        entry["ticks_to_breach"] = None
+        if inc["status"] == "active":
+            entry["ticks_to_breach"] = max(0, self._breach_threshold(inc) - inc["mtta_seconds"])
         return entry
 
     def public_incidents(self) -> List[Dict[str, Any]]:
@@ -1201,7 +1204,22 @@ class SimulationEngine:
         """COMPOSE SERIALIZABLE STATE PAYLOAD"""
         return {
             "type": "TICK_BROADCAST",
+            "fresh_session": self.fresh_session and not self.audit_logs,
             "session_id": self.session_id,
+            "player_id": self.player_id,
+            "run_id": self.run_id,
+            "operational_income_per_tick": self._operational_income(),
+            "hazard_multiplier": round(self._current_hazard(), 4),
+            "base_failure_probability": (
+                formulas.BASE_FAILURE_PROBABILITY if self.active_scenario else formulas.SANDBOX_BASE_FAILURE_PROBABILITY
+            ),
+            "active_dilemma": {
+                "dilemma_id": self.active_dilemma["id"],
+                "title": self.active_dilemma["title"],
+                "narrative": self.active_dilemma["narrative"],
+                "choices": self.active_dilemma["choices"],
+                "expires_at_tick": self.active_dilemma["expires_at_tick"],
+            } if self.active_dilemma else None,
             "tick": self.current_tick,
             "budget": round(self.budget, 2),
             "sla_percentage": round(self.sla_percentage, 2),
@@ -1231,6 +1249,7 @@ class SimulationEngine:
             "active_scenario": (
                 {
                     "scenario_id": self.active_scenario.scenario_id,
+                    "custom_config": getattr(self.active_scenario, "config", None),
                     "elapsed_ticks": self.active_scenario.elapsed_ticks,
                     "duration_ticks": self.active_scenario.duration_ticks,
                     "completed": self.active_scenario.completed,
@@ -1251,6 +1270,8 @@ class SimulationEngine:
             # terminal states require an explicit reset before resuming
             return
         if not self.is_running:
+            self.fresh_session = False
+            self.loop_failed = False
             self.is_running = True
             self._loop_task = asyncio.create_task(self._run_loop())
 
@@ -1270,17 +1291,28 @@ class SimulationEngine:
         if not self.is_running:
             self.start()
 
-    def reset(self, scenario_id: Optional[str] = None, player_id: Optional[str] = None, difficulty: Optional[str] = None):
+    @_atomic_action
+    def reset(
+        self, scenario_id: Optional[str] = None, player_id: Optional[str] = None,
+        difficulty: Optional[str] = None, custom_config: Optional[Dict[str, Any]] = None,
+    ):
         """RESTART THE SIMULATION FROM A CLEAN STATE, OPTIONALLY INTO A SCRIPTED SCENARIO.
 
         The prior session's governance ledger is archived BEFORE the cascade delete in
         _persist_bootstrap, and a SESSION_ARCHIVED_AND_PURGED event is appended to the fresh
         ledger afterwards, so a manual restart never silently erases audit history."""
         self.pause()
-        archive_summary = self._archive_session_ledger()
+        # The outgoing tick may be waiting in a snapshot worker. Capture its final
+        # counters inside this reset transaction before replacing them in memory.
+        self._persist_session_scalars(self._action_db)
+        self._action_db.flush()
+        self.run_id = uuid.uuid4().hex
+        self.run_prestige = 0
+        self.interview_revision = ""
+        self.fresh_session = False
+        self.tick_rate_seconds = 1.0
         if player_id and player_id != self.player_id:
             self.player_id = player_id
-            self._load_career_progress()
         self.difficulty = difficulty if difficulty in DIFFICULTY_PRESETS else DEFAULT_DIFFICULTY
         self._difficulty_hazard_multiplier = DIFFICULTY_PRESETS[self.difficulty]["hazard_multiplier"]
         self.status = "running"
@@ -1319,14 +1351,15 @@ class SimulationEngine:
 
         self.active_scenario = None
         self._scenario_hazard_multiplier = 1.0
-        if scenario_id:
+        if custom_config is not None:
+            self.active_scenario = CustomScenario(self, custom_config)
+        elif scenario_id:
             # scenario_id is already validated against SCENARIO_REGISTRY at the request-schema
             # layer (SessionResetRequest.scenario_id) before this method is ever called, so
             # scenario_cls is never None here in practice -- the guard stays as defense in depth
             scenario_cls = SCENARIO_REGISTRY.get(scenario_id)
             if scenario_cls:
                 self.active_scenario = scenario_cls(self)
-                self.active_scenario.on_start()
 
         self.infrastructure_nodes = []
 
@@ -1341,8 +1374,6 @@ class SimulationEngine:
         self._recovered_from_snapshot = False
 
         self._persist_bootstrap()
-        if archive_summary is not None:
-            self._log_audit_event("SESSION_ARCHIVED_AND_PURGED", "PLATFORM", archive_summary, True)
         self.start()
 
     async def _run_loop(self):
@@ -1363,6 +1394,10 @@ class SimulationEngine:
         except asyncio.CancelledError:
             # handle cooperative task cancellation on pause
             pass
+        except Exception:
+            self.is_running = False
+            self.loop_failed = True
+            logging.getLogger(__name__).exception("Simulation stopped unexpectedly")
 
     # --- tick evolution -------------------------------------------------
 
@@ -1436,6 +1471,11 @@ class SimulationEngine:
         resolved incident row committed together with this same financial event as one logical
         unit) instead of each opening/committing/closing its own -- the caller then owns the
         commit and holds self._db_write_lock for the whole unit of work."""
+        if audit_event_type and db is None and self._action_db is None:
+            with self._write_unit() as unit:
+                return self._apply_financial_event(
+                    category, amount, reference, audit_event_type, audit_details, actor, compliance_flag, unit
+                )
         self.budget = max(0.0, self.budget + amount)
         self.financial_ledger.append(
             {
@@ -1460,22 +1500,46 @@ class SimulationEngine:
             self._persist_session_scalars(db=db)
         return self.budget
 
+    def _operational_income(self) -> float:
+        """Recurring contracts finance sandbox operations. Scenarios have fixed budgets."""
+        if self.active_scenario or self.budget <= 0:
+            return 0.0
+        bonus = formulas.SANDBOX_SLA_BONUS if self.sla_percentage >= formulas.SANDBOX_BONUS_SLA else 0.0
+        return formulas.SANDBOX_CONTRACT_INCOME + bonus
+
+    def _current_hazard(self) -> float:
+        if self.active_scenario:
+            return self._difficulty_hazard_multiplier * self._scenario_hazard_multiplier
+        return self._difficulty_hazard_multiplier * (0.65 + 0.5 * min(1.0, self.current_tick / 360))
+
+    def _breach_threshold(self, inc: Dict[str, Any]) -> int:
+        assigned = self._engineer_for_service(inc["service_id"])
+        quality = formulas.specialist_quality(assigned, staff.SERVICE_COMPETENCY_MAP, inc["service_id"])
+        return formulas.UNATTENDED_BREACH_TICK + (2 if "apm_tracing" in self.purchased_upgrade_ids else 0) + int(quality >= 0.7)
+
+    def _incident_surcharge(self, inc: Dict[str, Any]) -> float:
+        assigned = self._engineer_for_service(inc["service_id"])
+        quality = formulas.specialist_quality(assigned, staff.SERVICE_COMPETENCY_MAP, inc["service_id"])
+        effective_mttr = inc["mttr_seconds"] * formulas.specialist_burn_multiplier(quality)
+        surcharge = formulas.incident_surcharge(inc["severity"], effective_mttr)
+        surcharge *= formulas.circadian_surcharge_multiplier(self.traffic_factor)
+        if inc.get("throttled_until_tick", -1) >= self.current_tick:
+            surcharge *= formulas.THROTTLE_SURCHARGE_FACTOR
+        return surcharge
+
     def _apply_budget_burn(self):
         """DEDUCT PASSIVE OPERATING BURN AND PER-INCIDENT SURCHARGES AS SEPARATE, CATEGORIZED
         LEDGER ENTRIES -- SPECIALIST-COVERAGE-ADJUSTED"""
+        income = self._operational_income()
+        if income:
+            self._apply_financial_event(category="operational_income", amount=income)
         base_burn = formulas.effective_passive_burn(self.user_happiness)
         if base_burn > 0:
             self._apply_financial_event(category="operational_expense", amount=-base_burn)
         for inc in self.incidents:
             if inc["status"] not in ("active", "acknowledged"):
                 continue
-            assigned = self._engineer_for_service(inc["service_id"])
-            quality = formulas.specialist_quality(assigned, staff.SERVICE_COMPETENCY_MAP, inc["service_id"])
-            effective_mttr = inc["mttr_seconds"] * formulas.specialist_burn_multiplier(quality)
-            surcharge = formulas.incident_surcharge(inc["severity"], effective_mttr)
-            surcharge *= formulas.circadian_surcharge_multiplier(self.traffic_factor)
-            if inc.get("throttled_until_tick", -1) >= self.current_tick:
-                surcharge *= formulas.THROTTLE_SURCHARGE_FACTOR
+            surcharge = self._incident_surcharge(inc)
             self._apply_financial_event(category="incident_surcharge", amount=-surcharge, reference=inc["id"])
             # the real, running total actually charged against this specific incident -- read
             # back verbatim by the postmortem pipeline instead of being reconstructed later
@@ -1503,14 +1567,7 @@ class SimulationEngine:
                 inc["mttr_seconds"] += 1
                 if inc["status"] == "active":
                     inc["mtta_seconds"] += 1
-                    effective_mtta = inc["mtta_seconds"]
-                    if "apm_tracing" in self.purchased_upgrade_ids:
-                        effective_mtta = max(0, effective_mtta - 2)
-                    assigned = self._engineer_for_service(inc["service_id"])
-                    quality = formulas.specialist_quality(assigned, staff.SERVICE_COMPETENCY_MAP, inc["service_id"])
-                    if quality >= 0.7:
-                        effective_mtta = max(0, effective_mtta - 1)
-                    if formulas.is_unattended_breach(effective_mtta):
+                    if inc["mtta_seconds"] >= self._breach_threshold(inc):
                         # "fine_amount" kept alongside the generic "amount" _apply_financial_event
                         # injects: the frontend's floating-text feedback already reads this exact
                         # key from the audit payload
@@ -1557,13 +1614,18 @@ class SimulationEngine:
             multiplier *= effect["multiplier"]
         return multiplier
 
+    def has_incident_capacity(self) -> bool:
+        return len(self.incidents) < MAX_CONCURRENT_INCIDENTS
+
     def _evaluate_random_failures(self):
         """TRIGGER SPONTANEOUS OUTAGES BASED ON TECH DEBT AND TOPOLOGY"""
-        if len(self.incidents) >= MAX_CONCURRENT_INCIDENTS:
+        if not self.has_incident_capacity():
             # throttle simultaneous active alarms to prevent unplayable overwhelm
             return
         temporary_hazard_multiplier = self._active_temporary_hazard_multiplier()
         for srv in self.services:
+            if not self.has_incident_capacity():
+                break
             if srv["status"] != "healthy":
                 continue
             dep_statuses_by_id = {
@@ -1579,7 +1641,8 @@ class SimulationEngine:
             }
             dep_statuses = formulas.apply_queue_decoupling(dep_statuses_by_id, decoupled_ids)
 
-            failure_probability = formulas.cascading_failure_probability(self.tech_debt, dep_statuses)
+            base = formulas.BASE_FAILURE_PROBABILITY if self.active_scenario else formulas.SANDBOX_BASE_FAILURE_PROBABILITY
+            failure_probability = formulas.cascading_failure_probability(self.tech_debt, dep_statuses, base)
             # services with more downstream dependents are more exposed to the same tech debt --
             # the same global debt level is not felt evenly across the topology
             failure_probability *= formulas.tech_debt_exposure_multiplier(
@@ -1597,8 +1660,7 @@ class SimulationEngine:
                 failure_probability *= infrastructure.DB_READ_REPLICA_HAZARD_MULTIPLIER
             if self._infrastructure_nodes_for(srv["id"], "nginx_lb"):
                 failure_probability *= infrastructure.NGINX_LB_HAZARD_MULTIPLIER
-            failure_probability *= getattr(self, "_scenario_hazard_multiplier", 1.0)
-            failure_probability *= getattr(self, "_difficulty_hazard_multiplier", 1.0)
+            failure_probability *= self._current_hazard()
             if self.reputation < REPUTATION_CRISIS_THRESHOLD:
                 # the board is scrutinizing every incident; nervous, corner-cutting reactions
                 # of a low-trust org make the next failure slightly more likely, not less
@@ -1615,6 +1677,7 @@ class SimulationEngine:
                 else:
                     self._trigger_service_failure(srv)
 
+    @_atomic_action
     def _trigger_service_failure(self, srv: Dict[str, Any], root_cause: Optional[str] = None) -> Dict[str, Any]:
         """DEGRADE OR COLLAPSE A SERVICE AND RAISE INCIDENT (root_cause PINS THE NARRATIVE, E.G. FOR THE TUTORIAL)"""
         incident = build_incident(srv, self.current_tick, root_cause=root_cause)
@@ -1638,20 +1701,15 @@ class SimulationEngine:
         # key) entirely. the incident row and its INCIDENT_RAISED audit event are one logical
         # fact ("this incident happened") -- committed together, under one lock hold, so a crash
         # between them can never leave one persisted without the other.
-        with self._db_write_lock:
-            db = SessionLocal()
-            try:
-                self._persist_incident(incident, db=db)
-                self._log_audit_event(
-                    event_type="INCIDENT_RAISED",
-                    actor="AUTOMATED_MONITOR",
-                    details={"service_id": srv["id"], "severity": incident["severity"], "incident_id": incident["id"]},
-                    compliance_flag=True,
-                    db=db,
-                )
-                db.commit()
-            finally:
-                db.close()
+        with self._write_unit() as db:
+            self._persist_incident(incident, db=db)
+            self._log_audit_event(
+                event_type="INCIDENT_RAISED",
+                actor="AUTOMATED_MONITOR",
+                details={"service_id": srv["id"], "severity": incident["severity"], "incident_id": incident["id"]},
+                compliance_flag=True,
+                db=db,
+            )
         return incident
 
     def _queue_pre_alert(self, srv: Dict[str, Any]):
@@ -1667,7 +1725,7 @@ class SimulationEngine:
         for entry in self.pending_pre_alerts:
             if self.current_tick >= entry["fire_at_tick"]:
                 srv = next((s for s in self.services if s["id"] == entry["service_id"]), None)
-                if srv and srv["status"] == "healthy":
+                if srv and srv["status"] == "healthy" and self.has_incident_capacity():
                     self._trigger_service_failure(srv)
             else:
                 still_pending.append(entry)
@@ -1841,6 +1899,7 @@ class SimulationEngine:
         choice = next(c for c in dilemma["choices"] if c["id"] == dilemma["default_choice_id"])
         self._apply_dilemma_choice(choice, auto_resolved=True)
 
+    @_atomic_action
     def resolve_dilemma(self, dilemma_id: str, choice_id: str) -> Dict[str, Any]:
         """APPLY THE PLAYER'S SELECTED CAB DILEMMA OUTCOME"""
         if not self.active_dilemma or self.active_dilemma["id"] != dilemma_id:
@@ -1851,6 +1910,7 @@ class SimulationEngine:
         self._apply_dilemma_choice(choice, auto_resolved=False)
         return {"success": True, "choice_id": choice_id, "budget": self.budget, "tech_debt": self.tech_debt}
 
+    @_atomic_action
     def _apply_dilemma_choice(self, choice: Dict[str, Any], auto_resolved: bool):
         """MUTATE SESSION STATE PER THE CHOSEN TRADE-OFF AND CLOSE OUT THE ACTIVE DILEMMA"""
         dilemma = self.active_dilemma
@@ -1913,7 +1973,8 @@ class SimulationEngine:
 
     def _engineer_for_service(self, service_id: str) -> Optional[Dict[str, Any]]:
         """LOOK UP THE ENGINEER CURRENTLY ASSIGNED TO A GIVEN SERVICE"""
-        return next((e for e in self.engineers if e["assigned_service_id"] == service_id), None)
+        candidates = (e for e in self.engineers if e["assigned_service_id"] == service_id and e["on_call_status"] == "on_duty")
+        return max(candidates, default=None, key=lambda e: formulas.specialist_quality(e, staff.SERVICE_COMPETENCY_MAP, service_id))
 
     def _progress_staff_fatigue(self):
         """ADVANCE PER-ENGINEER STRESS AND STAMINA EACH TICK BASED ON DUTY STATUS AND ALARM STATE"""
@@ -1939,6 +2000,7 @@ class SimulationEngine:
                     gain *= 0.80
                 eng["stress_index"] = formulas.clamp_percentage(eng["stress_index"] + gain)
 
+    @_atomic_action
     def hire_engineer(self, core_competency: str, assigned_service_id: Optional[str]) -> Dict[str, Any]:
         """HIRE A NEW ENGINEER, DEDUCTING A FLAT SIGNING COST FROM RUNWAY BUDGET"""
         if self.budget < formulas.HIRING_COST:
@@ -1962,6 +2024,7 @@ class SimulationEngine:
         )
         return {"success": True, "engineer": engineer, "budget": self.budget}
 
+    @_atomic_action
     def rotate_shift(self, engineer_id: str) -> Dict[str, Any]:
         """TOGGLE AN ENGINEER BETWEEN ON-CALL AND RESTING STATUS"""
         eng = next((e for e in self.engineers if e["id"] == engineer_id), None)
@@ -2013,6 +2076,7 @@ class SimulationEngine:
 
     # --- emergency traffic throttling -------------------------------------
 
+    @_atomic_action
     def throttle_service(self, service_id: str) -> Dict[str, Any]:
         """SHED ~50% OF A FAILING SERVICE'S TRAFFIC: LATENCY AND ERRORS DROP AT ONCE AND THE OPEN
         INCIDENT BLEEDS HALF AS FAST FOR A SHORT WINDOW. NOTHING IS RESOLVED -- A RUNBOOK STILL IS
@@ -2034,7 +2098,7 @@ class SimulationEngine:
             return {"success": False, "error": "Insufficient budget runway"}
 
         srv["latency_ms"] = max(45, int(srv["latency_ms"] * formulas.THROTTLE_LATENCY_FACTOR))
-        srv["error_rate"] = max(0.0001, srv["error_rate"] * formulas.THROTTLE_ERROR_FACTOR)
+        srv["error_rate"] = max(0.0001, round(srv["error_rate"] * formulas.THROTTLE_ERROR_FACTOR, 4))
         inc["throttled_until_tick"] = self.current_tick + formulas.THROTTLE_WINDOW_TICKS
         self.throttle_last_tick[service_id] = self.current_tick
         self.tech_debt = formulas.clamp_tech_debt(self.tech_debt + formulas.THROTTLE_TECH_DEBT_DELTA)
@@ -2077,6 +2141,7 @@ class SimulationEngine:
         if len(self.stakeholder_feed) > war_room.STAKEHOLDER_FEED_LIMIT:
             self.stakeholder_feed = self.stakeholder_feed[-war_room.STAKEHOLDER_FEED_LIMIT :]
 
+    @_atomic_action
     def post_status_update(self, incident_id: str, stage: str) -> Dict[str, Any]:
         """PUBLISH A STATUS-PAGE UPDATE FOR AN OPEN INCIDENT. A TRUTHFUL, FORWARD-MOVING UPDATE
         SOOTHES CUSTOMERS AND ANSWERS PENDING STAKEHOLDERS; ANNOUNCING PROGRESS THAT HAS NOT
@@ -2125,6 +2190,7 @@ class SimulationEngine:
 
     # --- player actions -------------------------------------------------
 
+    @_atomic_action
     def acknowledge_incident(self, incident_id: str) -> bool:
         """ACKNOWLEDGE AN ACTIVE INCIDENT"""
         for inc in self.incidents:
@@ -2132,7 +2198,7 @@ class SimulationEngine:
                 inc["status"] = "acknowledged"
                 inc["acknowledged_tick"] = self.current_tick
 
-                office_hour = self.current_tick % 24
+                office_hour = formulas.hour_of_day(self.current_tick)
                 if office_hour >= 22 or office_hour < 5:
                     self._night_shift_ack_seen = True
                 if inc["mtta_seconds"] <= 1:
@@ -2141,23 +2207,19 @@ class SimulationEngine:
                 # the incident row and its INCIDENT_ACKNOWLEDGED audit event are one logical fact
                 # -- committed together, under one lock hold, so a crash between them can never
                 # leave one persisted without the other
-                with self._db_write_lock:
-                    db = SessionLocal()
-                    try:
-                        self._persist_incident(inc, db=db)
-                        self._log_audit_event(
-                            event_type="INCIDENT_ACKNOWLEDGED",
-                            actor="VP_OF_INFRA",
-                            details={"incident_id": incident_id, "mtta_ticks": inc["mtta_seconds"]},
-                            compliance_flag=True,
-                            db=db,
-                        )
-                        db.commit()
-                    finally:
-                        db.close()
+                with self._write_unit() as db:
+                    self._persist_incident(inc, db=db)
+                    self._log_audit_event(
+                        event_type="INCIDENT_ACKNOWLEDGED",
+                        actor="VP_OF_INFRA",
+                        details={"incident_id": incident_id, "mtta_ticks": inc["mtta_seconds"]},
+                        compliance_flag=True,
+                        db=db,
+                    )
                 return True
         return False
 
+    @_atomic_action
     def submit_triage(self, incident_id: str, line_id: str) -> Dict[str, Any]:
         """CHECK A PLAYER'S ROOT-CAUSE LOG-LINE GUESS AGAINST THE INCIDENT'S RECORDED ANSWER.
 
@@ -2179,51 +2241,48 @@ class SimulationEngine:
         # under one lock hold, so a crash partway through can never leave e.g. the incident row
         # updated with no matching audit event, or the incident updated but the assigned
         # engineer's stress change lost
-        with self._db_write_lock:
-            db = SessionLocal()
-            try:
-                if is_first_attempt:
-                    self._log_audit_event(
-                        event_type="INVESTIGATION_STARTED",
-                        actor="VP_OF_INFRA",
-                        details={"incident_id": incident_id},
-                        compliance_flag=True,
-                        db=db,
+        with self._write_unit() as db:
+            if is_first_attempt:
+                self._log_audit_event(
+                    event_type="INVESTIGATION_STARTED",
+                    actor="VP_OF_INFRA",
+                    details={"incident_id": incident_id},
+                    compliance_flag=True,
+                    db=db,
+                )
+            if correct:
+                wrong_attempts = inc.get("triage_wrong_attempts", 0)
+                accuracy = formulas.triage_accuracy(wrong_attempts)
+                inc["triage_solved"] = True
+                if self.active_scenario:
+                    self.active_scenario.on_incident_progress(inc["service_id"], restored=False)
+                inc["triage_accuracy"] = accuracy
+                self._persist_incident(inc, db=db)
+                self._log_audit_event(
+                    event_type="ROOT_CAUSE_IDENTIFIED",
+                    actor="VP_OF_INFRA",
+                    details={
+                        "incident_id": incident_id,
+                        "line_id": line_id,
+                        "wrong_attempts": wrong_attempts,
+                        "accuracy": round(accuracy, 2),
+                    },
+                    compliance_flag=True,
+                    db=db,
+                )
+            else:
+                # a wrong guess is not free: it erodes the eventual reward (via triage_accuracy
+                # above) and, if a specialist is actually assigned to the service, costs them a
+                # bit of stress for chasing a false lead -- makes "click every line" a losing
+                # strategy without capping attempts or introducing any randomness
+                inc["triage_wrong_attempts"] = inc.get("triage_wrong_attempts", 0) + 1
+                self._persist_incident(inc, db=db)
+                assigned = self._engineer_for_service(inc["service_id"])
+                if assigned:
+                    assigned["stress_index"] = formulas.clamp_percentage(
+                        assigned["stress_index"] + formulas.TRIAGE_WRONG_ATTEMPT_STRESS
                     )
-                if correct:
-                    wrong_attempts = inc.get("triage_wrong_attempts", 0)
-                    accuracy = formulas.triage_accuracy(wrong_attempts)
-                    inc["triage_solved"] = True
-                    inc["triage_accuracy"] = accuracy
-                    self._persist_incident(inc, db=db)
-                    self._log_audit_event(
-                        event_type="ROOT_CAUSE_IDENTIFIED",
-                        actor="VP_OF_INFRA",
-                        details={
-                            "incident_id": incident_id,
-                            "line_id": line_id,
-                            "wrong_attempts": wrong_attempts,
-                            "accuracy": round(accuracy, 2),
-                        },
-                        compliance_flag=True,
-                        db=db,
-                    )
-                else:
-                    # a wrong guess is not free: it erodes the eventual reward (via triage_accuracy
-                    # above) and, if a specialist is actually assigned to the service, costs them a
-                    # bit of stress for chasing a false lead -- makes "click every line" a losing
-                    # strategy without capping attempts or introducing any randomness
-                    inc["triage_wrong_attempts"] = inc.get("triage_wrong_attempts", 0) + 1
-                    self._persist_incident(inc, db=db)
-                    assigned = self._engineer_for_service(inc["service_id"])
-                    if assigned:
-                        assigned["stress_index"] = formulas.clamp_percentage(
-                            assigned["stress_index"] + formulas.TRIAGE_WRONG_ATTEMPT_STRESS
-                        )
-                        self._persist_engineer(assigned, db=db)
-                db.commit()
-            finally:
-                db.close()
+                    self._persist_engineer(assigned, db=db)
         return {"success": True, "correct": correct}
 
     def _service_needs_runbook(self, srv: Dict[str, Any]) -> bool:
@@ -2247,6 +2306,7 @@ class SimulationEngine:
             and srv["id"] in scenario.infected_service_ids
         )
 
+    @_atomic_action
     def apply_mitigation(self, action_id: str, service_id: str) -> Dict[str, Any]:
         """EXECUTE SRE MITIGATION RUNBOOK, HEALING THE SERVICE FULLY WHEN THE CHOSEN RUNBOOK
         ACTUALLY FITS THE INCIDENT'S UNDERLYING CAUSE, OR ONLY PARTIALLY (AND AT AN EXTRA TECH
@@ -2380,7 +2440,7 @@ class SimulationEngine:
             # mismatched pick, without inventing a new penalty or a random reincidence roll.
             srv["status"] = "degraded"
             srv["latency_ms"] = max(45, int(formulas.interpolate_partial_recovery(srv["latency_ms"], 45, effectiveness)))
-            srv["error_rate"] = max(0.0001, formulas.interpolate_partial_recovery(srv["error_rate"], 0.0001, effectiveness))
+            srv["error_rate"] = max(0.0001, round(formulas.interpolate_partial_recovery(srv["error_rate"], 0.0001, effectiveness), 4))
 
         if (
             self.active_scenario
@@ -2403,52 +2463,50 @@ class SimulationEngine:
         # through can never leave e.g. an incident marked resolved with its cost never actually
         # debited, or debited with no matching resolved-incident row.
         resolved_count = 0
-        with self._db_write_lock:
-            db = SessionLocal()
-            try:
-                if fully_resolved:
-                    for inc in self.incidents:
-                        if inc["service_id"] == service_id and inc["status"] in ("active", "acknowledged"):
-                            inc["status"] = "resolved"
-                            inc["resolved_tick"] = self.current_tick
-                            # frozen now, at actual resolution time -- never recomputed later from
-                            # session.tech_debt (self.tech_debt already reflects effective_tdi_delta above)
-                            inc["tech_debt_at_resolution"] = self.tech_debt
-                            self._persist_incident(inc, db=db)
-                            resolved_count += 1
-                    self._resolved_incident_count += resolved_count
-                    if resolved_count:
-                        self._award_engineer_xp(service_id, triage_accuracy, db)
-                    self.incidents = [i for i in self.incidents if i["status"] != "resolved"]
+        with self._write_unit() as db:
+            if fully_resolved:
+                for inc in self.incidents:
+                    if inc["service_id"] == service_id and inc["status"] in ("active", "acknowledged"):
+                        inc["status"] = "resolved"
+                        inc["resolved_tick"] = self.current_tick
+                        # frozen now, at actual resolution time -- never recomputed later from
+                        # session.tech_debt (self.tech_debt already reflects effective_tdi_delta above)
+                        inc["tech_debt_at_resolution"] = self.tech_debt
+                        self._persist_incident(inc, db=db)
+                        resolved_count += 1
+                self._resolved_incident_count += resolved_count
+                if resolved_count:
+                    if self.active_scenario:
+                        self.active_scenario.on_incident_progress(service_id, restored=True)
+                    self._award_engineer_xp(service_id, triage_accuracy, db)
+                self.incidents = [i for i in self.incidents if i["status"] != "resolved"]
 
-                self._apply_financial_event(
-                    category="mitigation_cost",
-                    amount=-effective_cost,
-                    reference=incident_id or service_id,
-                    audit_event_type="RUNBOOK_EXECUTED",
-                    audit_details={
-                        "action": action["name"],
-                        "service_id": service_id,
-                        "incident_id": incident_id,
-                        "cost": effective_cost,
-                        "tech_debt_delta": effective_tdi_delta,
-                        "tech_debt_after": self.tech_debt,
-                        "resolved_incidents": resolved_count,
-                        "cause_category": cause_category,
-                        "effectiveness": round(effectiveness, 2),
-                        "fully_resolved": fully_resolved,
-                    },
-                    db=db,
-                )
-                db.commit()
-            finally:
-                db.close()
+            self._apply_financial_event(
+                category="mitigation_cost",
+                amount=-effective_cost,
+                reference=incident_id or service_id,
+                audit_event_type="RUNBOOK_EXECUTED",
+                audit_details={
+                    "action": action["name"],
+                    "service_id": service_id,
+                    "incident_id": incident_id,
+                    "cost": effective_cost,
+                    "tech_debt_delta": effective_tdi_delta,
+                    "tech_debt_after": self.tech_debt,
+                    "resolved_incidents": resolved_count,
+                    "cause_category": cause_category,
+                    "effectiveness": round(effectiveness, 2),
+                    "fully_resolved": fully_resolved,
+                },
+                db=db,
+            )
 
         return {"success": True, "service": srv, "budget": self.budget, "tech_debt": self.tech_debt}
 
     TUTORIAL_SERVICE_ID = "srv-notify"
     TUTORIAL_ROOT_CAUSE = "Memory leak in connection pooling thread"
 
+    @_atomic_action
     def spawn_tutorial_incident(self) -> Dict[str, Any]:
         """RAISE THE GUIDED TUTORIAL'S DETERMINISTIC P2 INCIDENT ON srv-notify THROUGH THE NORMAL
         INCIDENT PIPELINE (LOG STREAM, AUDIT EVENT, PERSISTENCE). ITS ROOT CAUSE IS A deploy_regression,
@@ -2463,6 +2521,7 @@ class SimulationEngine:
         incident = self._trigger_service_failure(srv, root_cause=self.TUTORIAL_ROOT_CAUSE)
         return {"success": True, "incident": self.public_incident(incident)}
 
+    @_atomic_action
     def purchase_upgrade(self, upgrade_id: str) -> Dict[str, Any]:
         """PURCHASE A PERMANENT UPGRADE, VALIDATING PREREQUISITES AND BUDGET"""
         upgrade = upgrades.find_upgrade(upgrade_id)
@@ -2489,6 +2548,7 @@ class SimulationEngine:
 
     # --- build-mode infrastructure -----------------------------------------
 
+    @_atomic_action
     def place_infrastructure_node(
         self, node_type: str, grid_x: float, grid_y: float, target_service_id: str, producer_service_id: Optional[str] = None
     ) -> Dict[str, Any]:
@@ -2524,6 +2584,7 @@ class SimulationEngine:
         )
         return {"success": True, "node": node, "budget": self.budget}
 
+    @_atomic_action
     def remove_infrastructure_node(self, node_id: str) -> Dict[str, Any]:
         """REMOVE A PLACED INFRASTRUCTURE NODE, NO REFUND"""
         node = next((n for n in self.infrastructure_nodes if n["id"] == node_id), None)
@@ -2552,6 +2613,7 @@ class SimulationEngine:
                 continue
             self.achievements_unlocked.add(achievement_id)
             self.prestige_points += entry["prestige_points"]
+            self.run_prestige += entry["prestige_points"]
             self._persist_achievement(achievement_id)
             self._log_audit_event(
                 event_type="ACHIEVEMENT_UNLOCKED",
@@ -2563,6 +2625,7 @@ class SimulationEngine:
                 {"type": "ACHIEVEMENT_UNLOCKED", "achievement_id": achievement_id, "name": entry["name"], "prestige_points": entry["prestige_points"]}
             )
 
+    @_atomic_action
     def unlock_cosmetic(self, cosmetic_id: str) -> Dict[str, Any]:
         """SPEND PRESTIGE POINTS TO UNLOCK A COSMETIC OFFICE PROP"""
         cosmetic = cosmetics.find_cosmetic(cosmetic_id)
@@ -2585,6 +2648,7 @@ class SimulationEngine:
 
     # --- custom scenario sandbox --------------------------------------------
 
+    @_atomic_action
     def load_custom_scenario(self, config: Dict[str, Any]):
         """ATTACH A DATA-DRIVEN CUSTOM SCENARIO BUILT FROM A PLAYER-SUPPLIED CONFIGURATION"""
         self.active_scenario = CustomScenario(self, config)
@@ -2603,12 +2667,7 @@ class SimulationEngine:
         _apply_financial_event which does this for every audited financial action) instead of
         opening/committing/closing its own."""
         entry = build_audit_entry(self.session_id, self.current_tick, event_type, actor, details, compliance_flag)
-        self.audit_logs.append(entry)
-        owns_session = db is None
-        if owns_session:
-            self._db_write_lock.acquire()
-            db = SessionLocal()
-        try:
+        with self._write_unit(db) as db:
             db.add(
                 AuditLog(
                     id=entry["id"],
@@ -2620,10 +2679,5 @@ class SimulationEngine:
                     compliance_flag=entry["compliance_flag"],
                 )
             )
-            if owns_session:
-                db.commit()
-        finally:
-            if owns_session:
-                db.close()
-                self._db_write_lock.release()
+        self.audit_logs.append(entry)
         return entry

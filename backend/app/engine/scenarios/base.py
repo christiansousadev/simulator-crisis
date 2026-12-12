@@ -28,6 +28,10 @@ class ScenarioEngine(ABC):
         self.completed: bool = False
         self.outcome: Optional[Dict[str, Any]] = None
 
+    def on_incident_progress(self, service_id: str, *, restored: bool) -> None:
+        """Receive a completed investigation or restoration even if the clock is paused."""
+        return None
+
     @abstractmethod
     def on_tick(self) -> None:
         """APPLY SCENARIO-SPECIFIC STATE MUTATIONS FOR THE CURRENT TICK"""

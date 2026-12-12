@@ -33,6 +33,7 @@ import { DifficultyId, ScenarioObjective } from "../../types/game";
 import { deriveRunPrestige, findPreviousBest, isNewPersonalRecord, rankProgress } from "../../utils/careerProgress";
 import { DebriefStageId, planDebrief } from "../../utils/debriefTimeline";
 import { gradeForSla, SlaGrade } from "../../utils/grading";
+import { campaign, campaignLabels } from "../../utils/campaign";
 import { launchScenario } from "../../utils/launchFlow";
 import {
   playDefeatSting,
@@ -174,10 +175,10 @@ export default function PostMatchDebriefModal() {
   }, [done]);
 
   // ---- derived run facts ----------------------------------------------------------------------
-  const daysSurvived = Math.floor(tick / 24) + 1;
+  const daysSurvived = Math.floor(tick / 24);
   const latestRecord = data.records[0];
-  const auditResolved = (recentAudits || []).filter((a) => a.event_type === "INCIDENT_RESOLVED").length;
-  const auditTriggered = (recentAudits || []).filter((a) => a.event_type === "INCIDENT_TRIGGERED").length;
+  const auditResolved = (recentAudits || []).filter((a) => a.event_type === "RUNBOOK_EXECUTED" && a.details?.fully_resolved === true).length;
+  const auditTriggered = (recentAudits || []).filter((a) => a.event_type === "INCIDENT_RAISED").length;
   const fallbackTotal = Math.max(auditTriggered, auditResolved + activeCount);
   const resolvedIncidents = latestRecord?.incidents_resolved ?? auditResolved;
   const totalIncidents = latestRecord?.incidents_total ?? fallbackTotal;
@@ -197,6 +198,7 @@ export default function PostMatchDebriefModal() {
     scenarioId,
     data.scenarios.find((s) => s.scenario_id === scenarioId)?.display_name
   );
+  const nextMission = isVictory && scenarioId !== "custom" ? campaign(data.scenarios).next : undefined;
   const recommended = data.summary?.recommended_challenge;
 
   const newAchievementNames = runAchievements.map((id) => data.achievements.find((a) => a.id === id)?.name ?? id);
@@ -596,7 +598,13 @@ export default function PostMatchDebriefModal() {
                   {t.debrief.selectAnotherScenario}
                 </button>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {recommended && (
+                  {nextMission && nextMission.scenario_id !== scenarioId ? (
+                    <button type="button" disabled={launching}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-300 text-slate-950 hover:bg-cyan-200"
+                      onClick={() => handleLaunch(nextMission.scenario_id, difficulty)}>
+                      {campaignLabels[language][1]} · {scenarioName(t, nextMission.scenario_id)}
+                    </button>
+                  ) : recommended && (
                     <button
                       type="button"
                       onMouseEnter={playUiHoverSound}
@@ -609,6 +617,7 @@ export default function PostMatchDebriefModal() {
                     </button>
                   )}
                   <button
+                    data-testid="play-again"
                     ref={playAgainRef}
                     type="button"
                     onMouseEnter={playUiHoverSound}

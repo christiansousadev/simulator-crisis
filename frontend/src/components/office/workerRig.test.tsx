@@ -11,7 +11,7 @@ import { hopEasing, RosterChoreographer, WalkerView } from "./rosterStage";
 import ServerRack from "./ServerRack";
 import { GESTURE_GAP_MAX_MS, GESTURE_GAP_MIN_MS, nextGestureDelay, pickGesture } from "./useIdleGesture";
 import { buildGraph, frontHeading, headingForMove, isBackHeading } from "./waypointGraph";
-import { gaitFor, headingFromDelta, panicVariantFor, seedOf, startleWaveMs } from "./workerRig";
+import { footAt, strideLength, travelProgress, gaitFor, headingFromDelta, panicVariantFor, seedOf, startleWaveMs } from "./workerRig";
 
 const Worker = (props: Parameters<typeof OfficeWorker>[0]) => (
   <svg>
@@ -28,16 +28,42 @@ afterEach(() => {
 });
 
 describe("gait timing: one --step clock derived from speed", () => {
-  it("walks at 1.5 tiles/s with a 0.33s cycle and runs at 3.2 tiles/s with a 0.2s cycle", () => {
-    expect(gaitFor(1.5, 1000)).toEqual({ gait: "walk", stepS: 0.333 });
-    expect(gaitFor(3.2, 1000)).toEqual({ gait: "run", stepS: 0.2 });
+  it("walks at 1.5 tiles/s and lengthens the stride at 3.2 tiles/s", () => {
+    expect(gaitFor(1.5, 1000)).toEqual({ gait: "walk", stepS: 0.467 });
+    expect(gaitFor(3.2, 1000)).toEqual({ gait: "run", stepS: 0.288 });
   });
 
   it("covers one stride per cycle, so a slower walk takes longer steps in time, clamped to sane bounds", () => {
-    expect(gaitFor(1, 1000).stepS).toBe(0.5);
-    expect(gaitFor(0.1, 1000).stepS).toBe(0.6);
+    expect(gaitFor(1, 1000).stepS).toBe(0.7);
+    expect(gaitFor(0.1, 1000).stepS).toBe(0.85);
     expect(gaitFor(20, 1000).stepS).toBe(0.16);
     expect(gaitFor(0, 1000)).toEqual({ gait: "walk", stepS: 0.33 });
+  });
+});
+
+describe("ground contact", () => {
+  it.each(["walk", "run"] as const)("keeps each planted shoe still in world coordinates at %s speed", (gait) => {
+    const world = footAt(0, gait).along;
+    for (let i = 0; i <= 34; ++i) {
+      const phase = i / 100;
+      const foot = footAt(phase, gait);
+      expect(foot.support).toBe(true);
+      expect(foot.height).toBe(0);
+      expect(phase * strideLength(gait) + foot.along).toBeCloseTo(world);
+    }
+    expect(footAt(1, gait)).toEqual(footAt(0, gait));
+  });
+
+  it("distinguishes double support in a walk from flight in a run", () => {
+    expect([0.02, 0.52].every((u) => footAt(u, "walk").support)).toBe(true);
+    expect([0.45, 0.95].every((u) => footAt(u, "run").height > 0)).toBe(true);
+  });
+
+  it.each(["ease-in", "linear", "ease-out", "ease-in-out"] as const)("travels monotonically from rest to the endpoint for %s", (easing) => {
+    const positions = Array.from({ length: 101 }, (_, i) => travelProgress(i / 100, easing));
+    expect(positions[0]).toBe(0);
+    expect(positions[100]).toBe(1);
+    expect(positions.slice(1).every((p, i) => p > positions[i])).toBe(true);
   });
 });
 
@@ -148,13 +174,31 @@ describe("OfficeWorker rig", () => {
     expect(rigB.style.getPropertyValue("--phase")).not.toBe(phaseA);
   });
 
-  it("enters a walking gait while sliding to a new spot and drops back to still when it arrives", () => {
+  it("actually moves the sprite and articulates the legs before arrival, with no residual motion", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+    const { container, rerender, unmount } = render(<Worker x={1} y={1} transitionMs={1000} />);
+    const sprite = container.querySelector("svg > g") as SVGGElement;
+    const leg = () => sprite.querySelector(".ol-leg-l path")!.getAttribute("d");
+    const start = sprite.style.transform;
+    rerender(<Worker x={2.5} y={1} transitionMs={1000} />);
+    const initialLeg = leg();
+    act(() => { vi.advanceTimersByTime(355); });
+    expect(sprite.style.transform).not.toBe(start);
+    expect(leg()).not.toBe(initialLeg);
+    expect(sprite.style.transform).not.toBe("translate(48px, 56px)");
+    act(() => { vi.advanceTimersByTime(645); });
+    expect(sprite.style.transform).toBe("translate(48px, 56px)");
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("enters a walking gait while moving to a new spot and drops back to still when it arrives", () => {
     vi.useFakeTimers();
     const { container, rerender } = render(<Worker x={1} y={1} transitionMs={1000} />);
     rerender(<Worker x={2.5} y={1} transitionMs={1000} />);
     const rig = () => container.querySelector(".ol-rig") as HTMLElement;
     expect(rig().dataset.gait).toBe("walk");
-    expect(rig().style.getPropertyValue("--step")).toBe("0.333s");
+    expect(rig().style.getPropertyValue("--step")).toBe("0.467s");
     act(() => {
       vi.advanceTimersByTime(1000);
     });

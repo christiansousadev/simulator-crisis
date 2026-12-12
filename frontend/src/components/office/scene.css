@@ -1,0 +1,145 @@
+/* The sky stays on the horizon. The waterfront follows the camera at reduced speed. */
+.office-sky[data-tour="office-canvas"]::before {
+  background:
+    radial-gradient(ellipse 36% 34% at 72% 19%, #fff0cf 0%, transparent 85%),
+    linear-gradient(180deg, #397895, #88ced6 23%, #eff0ce 43%, #447d91 73%, #0d243c);
+}
+.office-sky .office-sky-night {
+  background:
+    radial-gradient(ellipse 40% 32% at 72% 23%, #408095 0%, transparent 85%),
+    linear-gradient(180deg, #061127, #103356 31%, #367487 54%, #173a56 83%, #0c2034);
+}
+.office-sky-night::before {
+  position: absolute;
+  content: "";
+  inset: 0 0 56%;
+  background:
+    radial-gradient(1px 1px at 28% 39%, #e4eeff, transparent) 0 0 / 173px 124px,
+    radial-gradient(1.5px 1.5px at 65% 61%, #fff4dcbb, transparent) 7px 5px / 207px 139px,
+    radial-gradient(1px 1px at 70% 14%, #cfe4efaa, transparent) 0 0 / 78px 96px;
+}
+.office-sky .office-sky-dusk {
+  background: linear-gradient(180deg, #442969 0%, #f68974 26%, #ffd790 39%, transparent 74%);
+}
+.scene-stage {
+  /* Leave gameplay registration stable for pointer and keyboard rack focus. */
+  isolation: isolate;
+}
+.title-stage .scene-stage {
+  animation: office-drift 38s ease-in-out infinite;
+}
+.title-stage .scene-controls {
+  display: none;
+}
+.scene-train {
+  animation: transit 31s -7s linear infinite;
+}
+@keyframes transit {
+  from { transform: translateX(-160px); }
+  to { transform: translateX(1830px); }
+}
+
+.incident-scrim {
+  background: #031221cc;
+}
+.incident-scrim .incident-panel {
+  border-color: #3a697b;
+  background: linear-gradient(145deg, #103345, #0d1e32 48%, #0d1a2e);
+  box-shadow: 0 12px 72px #02122299, inset 0 1px #91e9ff47;
+}
+.incident-panel h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.24;
+}
+.incident-panel > :first-child > div:first-child { flex: 1 1 0; }
+.incident-panel > :first-child > button { flex-shrink: 0; }
+.incident-panel .text-slate-500 {
+  color: #99afc1;
+}
+.incident-panel .incident-actions {
+  background: #112c3e;
+  padding: .8rem 1rem;
+}
+.incident-actions button {
+  padding-inline: .65rem;
+}
+@media (min-width: 1024px) {
+  /* Keep the rack lit in the portion of the scene left of the panel (cameraForInspector). */
+  .incident-scrim.fixed {
+    justify-content: flex-end;
+    background: linear-gradient(90deg, #0412213d 0%, #04122121 35%, #041221ca 100%);
+  }
+  .incident-scrim .incident-panel {
+    width: min(42vw, 544px);
+    max-height: calc(100dvh - 2rem);
+    height: 100%;
+    border-radius: 1.15rem;
+  }
+  .incident-panel.animate-modal-in {
+    animation: inspector-arrival 340ms cubic-bezier(.18,.85,.2,1) both;
+  }
+  .incident-panel.animate-modal-out {
+    animation: inspector-departure 160ms ease-in both;
+  }
+}
+@keyframes inspector-arrival {
+  from { opacity: 0; transform: translate3d(34px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes inspector-departure {
+  to { opacity: 0; transform: translate3d(20px, 0, 0); }
+}
+@media (max-width: 540px) {
+  .incident-scrim.fixed { padding: .5rem; }
+  .incident-scrim .incident-panel { max-height: calc(100dvh - 1rem); }
+  .incident-actions > div { width: 100%; }
+  .incident-actions > div > button { flex-grow: 1; }
+}
+
+.pipeline-flow { animation: node-traffic 1.8s linear infinite; }
+@keyframes node-traffic { to { stroke-dashoffset: -75; } }
+.radar-sweep { animation: sector-scan 5s linear infinite; }
+@keyframes sector-scan { to { transform: rotate(360deg); } }
+.office-sky .hardware-install {
+  animation: mount-equipment .65s cubic-bezier(.24,.67,.31,1) backwards;
+}
+@keyframes mount-equipment {
+  from { opacity: 0; transform: translateY(-28px); }
+  42% { opacity: 1; }
+  70% { transform: translateY(1px); }
+  86% { transform: translateY(-1.4px); }
+  to { transform: translateY(0); }
+}
+.rack-wave {
+  animation: rack-wave .82s cubic-bezier(.2,.71,.34,1) forwards;
+}
+[data-signal="recover"] .rack-wave {
+  animation-duration: 1.44s;
+  animation-delay: .24s;
+  animation-fill-mode: both;
+}
+@keyframes rack-wave {
+  from { transform: scale(.54); opacity: .98; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+.rack-pool { animation: rack-light 1.75s ease-out both; }
+@keyframes rack-light {
+  from { opacity: 0; }
+  16% { opacity: .62; }
+  to { opacity: 0; }
+}
+.office-sky .ol-rack-rattle {
+  animation: chassis-brake 1.3s ease-out both;
+}
+@keyframes chassis-brake {
+  from, to { transform: translateX(0); }
+  12%, 44% { transform: translateX(-.75px); }
+  28%, 56% { transform: translateX(.58px); }
+  66% { transform: translateX(-.32px); }
+  82% { transform: translateX(.2px); }
+}
+.office-sky [data-rack-service-id]:focus-visible {
+  outline: 2px solid #f9ce72;
+  outline-offset: 4px;
+}

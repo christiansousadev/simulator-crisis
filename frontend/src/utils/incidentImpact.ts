@@ -8,7 +8,7 @@ import { Incident, Service } from "../types/game";
 export const REGULATORY_BREACH_TICK = 12;
 
 export function ticksToRegulatoryBreach(incident: Incident): number {
-  return Math.max(0, REGULATORY_BREACH_TICK - incident.mtta_seconds);
+  return incident.ticks_to_breach ?? Math.max(0, REGULATORY_BREACH_TICK - incident.mtta_seconds);
 }
 
 export function isBreachImminent(incident: Incident): boolean {

@@ -27,12 +27,11 @@ import { AuditLogEntry } from "../../types/game";
 import { useDialogSounds } from "../../hooks/useDialogSounds";
 import { usePresence } from "../../hooks/usePresence";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
-import { eventLabel, prettifyActor, ReplayIconKey, replayEventMeta, ReplayTone } from "../../utils/replayEvents";
+import { eventLabel, prettifyActor, replayDelayMs, ReplayIconKey, replayEventMeta, ReplayTone } from "../../utils/replayEvents";
 import { playUiConfirmSound } from "../../utils/sound";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 
 const TITLE_ID = "incident-replay-title";
-const PLAYBACK_INTERVAL_MS = 700;
 
 const ICONS: Record<ReplayIconKey, LucideIcon> = {
   alert: AlertTriangle,
@@ -64,7 +63,7 @@ export default function IncidentReplayModal() {
   const close = useGameStore((s) => s.closeIncidentReplay);
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
   const reduced = useReducedMotion();
-  const [allAudits, setAllAudits] = useState<AuditLogEntry[]>([]);
+  const [allAudits, setAllAudits] = useState<AuditLogEntry[] | null>(null);
   const [visibleCount, setVisibleCount] = useState(1);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState<1 | 2>(1);
@@ -79,6 +78,7 @@ export default function IncidentReplayModal() {
   useEffect(() => {
     if (!incidentId) return;
     let cancelled = false;
+    setAllAudits(null);
     setVisibleCount(1);
     setPlaying(true);
     api
@@ -94,24 +94,24 @@ export default function IncidentReplayModal() {
     };
   }, [incidentId]);
 
-  // correlate ledger rows to this incident the same way the backend's postmortem query does:
-  // a substring match against the serialized details payload
+  // Match the same explicit identifier as the postmortem, including for older short IDs.
   const events = useMemo(() => {
-    if (!heldId) return [];
+    if (!heldId || !allAudits) return [];
     return allAudits
-      .filter((entry) => JSON.stringify(entry.details).includes(heldId))
+      .filter((entry) => entry.details?.incident_id === heldId)
       .sort((a, b) => a.tick - b.tick);
   }, [allAudits, heldId]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !open || !allAudits) return;
     if (visibleCount >= events.length) {
       setPlaying(false);
       return;
     }
-    const timer = setTimeout(() => setVisibleCount((v) => v + 1), PLAYBACK_INTERVAL_MS / speed);
+    const gap = events[visibleCount].tick - events[visibleCount - 1].tick;
+    const timer = setTimeout(() => setVisibleCount((v) => v + 1), replayDelayMs(gap, speed));
     return () => clearTimeout(timer);
-  }, [playing, visibleCount, events.length, speed]);
+  }, [playing, visibleCount, events, speed, open, allAudits]);
 
   useEffect(
     () => () => {
@@ -122,8 +122,8 @@ export default function IncidentReplayModal() {
 
   // follow the newest node while the timeline plays
   useEffect(() => {
-    if (playing) endRef.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
-  }, [visibleCount, playing, reduced]);
+    if (open) endRef.current?.scrollIntoView?.({ block: "nearest", behavior: reduced || !playing ? "auto" : "smooth" });
+  }, [visibleCount, playing, reduced, open]);
 
   if (!heldId) return null;
 
@@ -164,7 +164,7 @@ export default function IncidentReplayModal() {
     <Modal open={open} onClose={close} labelledBy={TITLE_ID} layer="system" size="md">
       <ModalHeader
         id={TITLE_ID}
-        title={t.incidentReplay.title(heldId)}
+        title={t.incidentReplay.title(heldId.length > 14 ? heldId.slice(0, 12) + "…" : heldId)}
         icon={<Film className="w-4 h-4 text-sky-400 shrink-0" />}
         onClose={close}
         closeLabel={t.common.close}
@@ -184,12 +184,13 @@ export default function IncidentReplayModal() {
         </span>
       </div>
 
-      <ModalBody className="px-5 py-4">
-        {events.length === 0 && <p className="text-center text-xs text-slate-500 py-8">{t.incidentReplay.empty}</p>}
+      <ModalBody className="px-5 py-4" aria-busy={allAudits === null}>
+        {allAudits && events.length === 0 && <p className="text-center text-xs text-slate-500 py-8">{t.incidentReplay.empty}</p>}
         <ol aria-label={copy.timelineLabel} className="relative flex flex-col">
           {visibleEvents.map((event, idx) => {
             const meta = replayEventMeta(event.event_type, event.compliance_flag);
             const Icon = ICONS[meta.icon];
+            const gap = idx ? event.tick - events[idx - 1].tick : 0;
             const last = idx === visibleEvents.length - 1 && !finished;
             return (
               <li key={event.id} className="relative flex gap-3 pb-4 last:pb-0 animate-item-in">
@@ -205,7 +206,10 @@ export default function IncidentReplayModal() {
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-xs font-bold text-slate-100">{eventLabel(event.event_type, copy.events)}</span>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-500 shrink-0">T+{event.tick}</span>
+                    <span className="text-[10px] font-mono tabular-nums text-slate-500 shrink-0">
+                      {gap > 1 && <span className="mr-2 text-amber-300">+{gap}t</span>}
+                      T+{event.tick}
+                    </span>
                   </div>
                   <div className="flex items-center gap-2 text-[10px] text-slate-500">
                     <span>
@@ -246,18 +250,20 @@ export default function IncidentReplayModal() {
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={events.length}
-          aria-valuenow={Math.min(visibleCount, events.length)}
-          className="flex-1 min-w-[4rem] h-1.5 rounded-full bg-slate-800 overflow-hidden"
-        >
-          <div
-            className="h-full w-full origin-left bg-sky-500 transition-transform duration-base"
-            style={{ transform: `scaleX(${events.length ? Math.min(1, visibleCount / events.length) : 0})` }}
-          />
-        </div>
+        <input
+          type="range"
+          min={1}
+          max={Math.max(events.length, 1)}
+          value={Math.min(visibleCount, Math.max(events.length, 1))}
+          disabled={events.length < 2}
+          aria-label={copy.timelineLabel}
+          aria-valuetext={copy.eventCount(visibleEvents.length)}
+          className="flex-1 min-w-[4rem] h-5 cursor-pointer accent-sky-400"
+          onChange={(e) => {
+            setPlaying(false);
+            setVisibleCount(Number(e.currentTarget.value));
+          }}
+        />
         <div className="flex items-center gap-1" role="group" aria-label={copy.speed}>
           {([1, 2] as const).map((s) => (
             <button

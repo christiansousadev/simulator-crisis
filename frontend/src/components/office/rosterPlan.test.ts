@@ -64,6 +64,14 @@ describe("assignSeats", () => {
 });
 
 describe("planTargets", () => {
+  it("keeps support staff at a separate desk when two engineers work on a single rack", () => {
+    const roster = [eng("lead", "srv-auth", "on_duty", 1), eng("support", "srv-auth", "on_duty", 2)];
+    const [lead, support] = planTargets(roster, new Set(["srv-auth"]));
+    expect(lead.nodeId).toBe(rackStandNodeId("srv-auth"));
+    expect(support.nodeId).toBe(reserveSeatNodeId(0));
+    expect(support.place).toBe("reserve");
+  });
+
   it("plans a desk, the vault and the lounge", () => {
     const targets = planTargets(
       [

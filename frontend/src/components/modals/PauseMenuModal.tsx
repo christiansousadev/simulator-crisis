@@ -1,3 +1,4 @@
+import SaveMenu from "./SaveMenu";
 import { AlertTriangle, Building2, Compass, DollarSign, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
 import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -143,6 +144,7 @@ export default function PauseMenuModal() {
               ESC
             </span>
           </button>
+          <SaveMenu />
 
           {confirmRestart ? (
             <div role="alertdialog" aria-label={t.flow.restartPrompt} className="flex items-center gap-2 p-2 rounded-xl bg-rose-950/50 border border-rose-500/50">

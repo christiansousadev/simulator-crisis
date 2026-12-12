@@ -272,6 +272,7 @@ interface GameStore {
   scenarioSelectOpen: boolean;
   scenarioBuilderOpen: boolean;
   buildModeActive: boolean;
+  serviceHistory: Record<string, number[]>;
   metricsHistory: MetricsSample[];
   // labelled chips that fly off a kpi meter (kept apart from floatingTexts on purpose)
   kpiEvents: KpiEvent[];
@@ -386,6 +387,7 @@ export const useGameStore = create<GameStore>((set) => ({
   scenarioSelectOpen: false,
   scenarioBuilderOpen: false,
   buildModeActive: false,
+  serviceHistory: {},
   metricsHistory: [],
   kpiEvents: [],
   budgetTrend: 0,
@@ -425,6 +427,7 @@ export const useGameStore = create<GameStore>((set) => ({
 
       // a reset is signaled either by tick regression or by a new session_id from the backend
       const wasReset =
+        (!!state.telemetry.run_id && telemetry.run_id !== state.telemetry.run_id) ||
         telemetry.tick < state.telemetry.tick ||
         (Boolean(state.telemetry.session_id) &&
           Boolean(telemetry.session_id) &&
@@ -435,7 +438,7 @@ export const useGameStore = create<GameStore>((set) => ({
       const nextActiveIds = new Set(telemetry.active_incidents.map((i) => i.id));
 
       // incidents present last frame but missing now just got mitigated/resolved
-      const newlyResolved = state.telemetry.active_incidents.filter((i) => !nextActiveIds.has(i.id));
+      const newlyResolved = wasReset ? [] : state.telemetry.active_incidents.filter((i) => !nextActiveIds.has(i.id));
       const resolvedHistory = wasReset
         ? []
         : newlyResolved.length
@@ -670,7 +673,7 @@ export const useGameStore = create<GameStore>((set) => ({
       // a dilemma outlives its own displayed countdown only until the next tick confirms
       // the server already auto-resolved it; reconcile rather than trust the client timer.
       // a reset always clears it outright -- the backend no longer knows about it either.
-      const activeDilemma = wasReset
+      const activeDilemma = telemetry.active_dilemma !== undefined ? telemetry.active_dilemma : wasReset
         ? null
         : state.activeDilemma && telemetry.tick >= state.activeDilemma.expires_at_tick
         ? null
@@ -689,7 +692,13 @@ export const useGameStore = create<GameStore>((set) => ({
         throughputProxy: healthyCount * NOMINAL_RPS_PER_HEALTHY_SERVICE,
         sla: telemetry.sla_percentage,
       };
-      const metricsHistory = [...state.metricsHistory, sample].slice(-METRICS_HISTORY_LIMIT);
+      // Commands also publish a frame. Replace that tick's sample instead of stretching time.
+      const sameTick = !wasReset && state.metricsHistory[state.metricsHistory.length - 1]?.tick === telemetry.tick;
+      const extend = <T,>(history: T[], value: T) =>
+        [...(wasReset ? [] : sameTick ? history.slice(0, -1) : history), value].slice(-METRICS_HISTORY_LIMIT);
+      const metricsHistory = extend(state.metricsHistory, sample);
+      const serviceHistory = Object.fromEntries(telemetry.services.map((service) =>
+        [service.id, extend(state.serviceHistory[service.id] ?? [], service.latency_ms)]));
 
       // kpi chips, merged per kpi so a burst of changes (5x speed) stays readable
       const nowMs = Date.now();
@@ -742,6 +751,7 @@ export const useGameStore = create<GameStore>((set) => ({
         resolutionSummaries,
         activeDilemma,
         metricsHistory,
+        serviceHistory,
         kpiEvents,
         budgetTrend,
         screenShakeSeq,
@@ -755,6 +765,7 @@ export const useGameStore = create<GameStore>((set) => ({
         ...(wasReset
           ? {
               selectedServiceId: null,
+              runAnimations: [],
               selectedIncident: null,
               postMortem: null,
               triageIncidentId: null,

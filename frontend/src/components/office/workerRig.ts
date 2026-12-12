@@ -1,5 +1,5 @@
 // PURE HELPERS FOR THE OfficeWorker RIG: gait timing, per-sprite variation and one-shot cue replay.
-// Kept free of React so the timing contract (one --step clock per sprite) is unit-testable.
+// No React or frame timers here. The same ground sample drives the root and both contacts.
 
 import type { Heading } from "./waypointGraph";
 
@@ -9,19 +9,18 @@ export type IdleGesture = "look" | "watch" | "stretch" | "sip" | "brew" | "cheer
 
 // above this pace the gait switches from walking to running (walk is 1.5 tiles/s, run 3.2)
 export const RUN_THRESHOLD_TILES_PER_S = 2.4;
-const WALK_STRIDE_TILES = 0.5;
-const RUN_STRIDE_TILES = 0.64;
+const WALK_STRIDE_TILES = 0.7;
+const RUN_STRIDE_TILES = 0.92;
 const MIN_STEP_S = 0.16;
-const MAX_STEP_S = 0.6;
+const MAX_STEP_S = 0.85;
 
 export interface GaitTiming {
   gait: Exclude<Gait, "still">;
-  // length of one full 4-frame gait cycle, in seconds (the --step css variable)
+  // nominal seconds per left-to-left stride, also exposed for effects
   stepS: number;
 }
 
-// GAIT FOR A MOVE OF `distanceTiles` OVER `durationMs`. The cycle length follows the speed so one
-// cycle always covers one stride: the planted foot never slides, at a walk or a sprint.
+// Pick a gait once per leg of a path, not per frame during acceleration.
 export function gaitFor(distanceTiles: number, durationMs: number): GaitTiming {
   const speed = durationMs > 0 ? distanceTiles / (durationMs / 1000) : 0;
   if (speed <= 0) return { gait: "walk", stepS: 0.33 };
@@ -29,6 +28,40 @@ export function gaitFor(distanceTiles: number, durationMs: number): GaitTiming {
   const stride = running ? RUN_STRIDE_TILES : WALK_STRIDE_TILES;
   const stepS = Math.min(MAX_STEP_S, Math.max(MIN_STEP_S, stride / speed));
   return { gait: running ? "run" : "walk", stepS: Math.round(stepS * 1000) / 1000 };
+}
+
+export function strideLength(gait: "walk" | "run"): number {
+  return gait === "run" ? RUN_STRIDE_TILES : WALK_STRIDE_TILES;
+}
+
+// Integrate a velocity ramp at each end of the path. Intermediate edges keep their pace.
+// The short acceleration/braking portions do not make the middle of a long walk a sprint.
+export function travelProgress(t: number, easing: "linear" | "ease-in" | "ease-out" | "ease-in-out"): number {
+  if (t <= 0 || t >= 1 || easing === "linear") return Math.max(0, Math.min(t, 1));
+  const rampIn = easing === "ease-out" ? 0 : 0.19;
+  const rampOut = easing === "ease-in" ? 0 : 0.23;
+  const area = 1 - (rampIn + rampOut) / 2;
+  if (t < rampIn) return t * t / (2 * rampIn * area);
+  if (1 - t < rampOut) return 1 - (1 - t) ** 2 / (2 * rampOut * area);
+  return (t - 0.5 * rampIn) / area;
+}
+
+// A walk spends slightly more than half a cycle in stance (double support).
+// A runner spends less, so there is a short flight between the two contacts.
+// While in stance d(along)/d(distance) = -1, even on an accelerating diagonal.
+export function footAt(phase: number, gait: "walk" | "run") {
+  const u = phase - Math.floor(phase);
+  const running = gait === "run";
+  const support = running ? 0.36 : 0.55;
+  const swing = Math.max(0, (u - support) / (1 - support));
+  const recovery = swing * swing * (3 - 2 * swing);
+  const lift = Math.sin(Math.PI * swing) ** 2;
+  return {
+    along: strideLength(gait) * (support * 0.5 - u + recovery),
+    height: (running ? 4.2 : 2.35) * lift,
+    toe: Math.sin(2 * Math.PI * swing) * (running ? 26 : 15),
+    support: u <= support,
+  };
 }
 
 // STABLE SMALL HASH OF A STRING (FNV-1a), FOR PER-SPRITE VARIATION THAT SURVIVES RE-RENDERS

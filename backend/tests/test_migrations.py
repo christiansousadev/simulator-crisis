@@ -1,8 +1,5 @@
 """integration test for the alembic migration path itself, independent of the api layer"""
 
-import os
-import tempfile
-import uuid
 from pathlib import Path
 
 import pytest
@@ -10,6 +7,7 @@ from sqlalchemy import create_engine, inspect
 
 EXPECTED_TABLES = {
     "game_sessions",
+    "save_slots",
     "services",
     "incidents",
     "audit_logs",
@@ -37,22 +35,11 @@ def _run_upgrade_head():
 
 
 @pytest.fixture()
-def migrated_db_url():
-    # a fresh, uniquely-named file per test avoids windows' brief post-close sqlite file lock
-    # from bleeding between test runs; the temp dir is swept by the os eventually either way
-    db_path = os.path.join(tempfile.gettempdir(), f"incidentzero_pytest_migrations_{uuid.uuid4().hex[:8]}.db")
-    url = f"sqlite:///{db_path}"
-    os.environ["DATABASE_URL"] = url
-
+def migrated_db_url(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'migrations.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
     _run_upgrade_head()
-
-    yield url
-    try:
-        if os.path.exists(db_path):
-            os.remove(db_path)
-    except PermissionError:
-        # harmless: a lingering handle in a temp dir the os cleans up eventually
-        pass
+    return url
 
 
 def test_migration_creates_every_expected_table(migrated_db_url):
@@ -81,9 +68,9 @@ def test_new_columns_present_on_previously_existing_tables(migrated_db_url):
     assert "player_id" in cosmetic_cols
 
     session_cols = {c["name"] for c in inspector.get_columns("game_sessions")}
-    assert "prestige_points" in session_cols
+    assert {"prestige_points", "run_id", "player_id", "runtime_json", "run_prestige", "next_dilemma_tick"} <= session_cols
 
     incident_cols = {c["name"] for c in inspector.get_columns("incidents")}
-    assert "triage_solved" in incident_cols
+    assert {"triage_solved", "throttled_until_tick", "status_page_rank"} <= incident_cols
 
     engine.dispose()

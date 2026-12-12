@@ -62,6 +62,7 @@ export default function AuditTicker() {
               <button
                 type="button"
                 key={inc.id}
+                data-testid="incident-postmortem"
                 onClick={() => handlePostMortem(inc.id)}
                 className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-2 py-1 text-caption font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-300"
               >

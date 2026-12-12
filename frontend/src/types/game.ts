@@ -18,6 +18,8 @@ export interface Service {
 }
 
 export interface Incident {
+  ticks_to_breach?: number;
+  surcharge_per_tick?: number;
   id: string;
   session_id: string;
   service_id: string;
@@ -194,6 +196,7 @@ export interface ScenarioObjective {
 }
 
 export interface ActiveScenario {
+  custom_config?: CustomScenarioConfig;
   scenario_id: ScenarioId | "custom";
   elapsed_ticks: number;
   duration_ticks: number;
@@ -264,7 +267,24 @@ export interface CustomScenarioConfig {
   starting_tech_debt?: number;
 }
 
+export interface SaveSlot {
+  incompatible?: boolean;
+  slot: number;
+  name: string;
+  saved_at: string;
+  tick: number;
+  scenario_id: string | null;
+  difficulty: DifficultyId;
+  budget: number;
+}
+
 export interface TelemetryState {
+  fresh_session?: boolean;
+  run_id?: string;
+  player_id?: string;
+  active_dilemma?: DilemmaOffer | null;
+  operational_income_per_tick?: number;
+  hazard_multiplier?: number;
   type: "TICK_BROADCAST";
   session_id: string;
   tick: number;
@@ -341,6 +361,8 @@ export interface CareerRecord {
   final_sla_percentage: number;
   final_budget: number;
   prestige_earned: number;
+  prestige_legacy?: boolean;
+  legacy_prestige_balance?: number | null;
   recorded_at?: string | null;
   final_tech_debt: number | null;
   final_reputation: number | null;

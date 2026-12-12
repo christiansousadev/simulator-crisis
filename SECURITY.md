@@ -5,26 +5,14 @@ production infrastructure. It intentionally documents its own security posture i
 than glossing over it; the authoritative source is
 [`audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md`, § 5](./audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md#5-security--isolation-boundaries).
 
-_Last reviewed: Outubro 2026, by reading the code and configuration against the statements below. This is a documentation review, not a penetration test._
+_Reviewed on December 12, 2026. This review covers the local application and test configuration._
 
-## Known, accepted design boundaries (not bugs)
+## Deployment boundaries
 
-These are documented, deliberate scope limitations for a local/single-operator deployment, not
-vulnerabilities waiting to be reported:
-
-- **No authentication layer.** Every REST call and WebSocket connection is unauthenticated; there
-  is no per-user identity, bearer token, or session cookie. See Document 01 § 5.3.
-- **Permissive CORS.** `allow_origins=["*"]` combined with `allow_credentials=True`, appropriate
-  for local development, not for a public multi-tenant deployment. See Document 01 § 5.3.
-- **No rate limiting on the general API surface**, aside from a minimal in-process limiter on the
-  LLM-backed AI Auditor interview endpoint specifically (`backend/app/api/v1/audits.py`), added
-  because that endpoint has a real, metered cost behind it if `LLM_API_KEY` is configured.
-- **One shared simulation.** The backend runs a single engine and a single live session
-  (`incidentzero-alpha`). Every client that can reach the API sees the same state frames
-  (including the audit ledger tail and the roster), can issue the same commands, and can
-  re-point career attribution by connecting to `/ws/telemetry?player_id=...`. There is no
-  per-client isolation and no WebSocket origin check. State is also pushed to all connected
-  clients after every successful state-changing command, not only on ticks.
+- The application is designed for a single operator on a trusted host. REST and WebSocket endpoints have no authentication. Keep the API private.
+- The launchers and Compose ports bind locally. Browser requests and WebSockets accept localhost and loopback origins. `CORS_ORIGINS` extends that list with comma-separated origins. Origin checks do not identify the caller. Clients outside a browser can call the API directly.
+- A single engine serves all connected clients. The WebSocket observes the operation and cannot change its owner. Starting or resetting a game associates the browser's local ID. The ID scopes career records and three checkpoint slots. Anyone with API access can issue commands and supply IDs.
+- The interview route has an in-process limiter. Keep the optional provider key out of shared installations.
 - **Optional AI Auditor (LLM) integration.** Disabled until `LLM_API_KEY` is set (the interview
   route is answered by the offline rules auditor meanwhile). When enabled, the incident dossier and the player's messages are
   sent to whatever endpoint `LLM_API_BASE_URL` names, with the key as a Bearer token; there is no
@@ -41,8 +29,7 @@ vulnerabilities waiting to be reported:
   beyond format/length validation — sufficient to stop garbage input, not identity spoofing on
   the global Hall of Fame. See `frontend/src/utils/playerId.ts`.
 
-If you're deploying this beyond local/demo use, address the items above first — narrowing CORS to
-an explicit origin allow-list and adding a real auth layer are the two with the most impact.
+If you're deploying this beyond local/demo use, address the items above first — isolating operators and authenticating every state-changing request are the two with the most impact.
 
 ## Reporting a vulnerability
 

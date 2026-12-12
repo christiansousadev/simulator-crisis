@@ -1,0 +1,36 @@
+{"caso": "economia", "custo_por_tick": 650.0, "modo": "intern", "receita_com_sla_cheio": 475.0, "saldo_maximo": 407000.0, "saldo_sem_cab": 194000.0, "ticks": 720}
+{"caso": "economia", "custo_por_tick": 650.0, "modo": "standard", "receita_com_sla_cheio": 475.0, "saldo_maximo": 337000.0, "saldo_sem_cab": 124000.0, "ticks": 720}
+{"caso": "economia", "custo_por_tick": 650.0, "modo": "chaos", "receita_com_sla_cheio": 475.0, "saldo_maximo": 267000.0, "saldo_sem_cab": 54000.0, "ticks": 720}
+{"caso": "abertura", "incidentes": 2, "ram": 1, "sqlite": 1}
+{"antes": ["srv-auth", "srv-search"], "caso": "retomada_deploy", "depois": ["srv-auth", "srv-search"]}
+{"caso": "metas_deploy", "metas": {"protect_budget": true, "restore_services": true, "triage_both": true}, "recuperacao": {"srv-auth": 0, "srv-search": 4}, "tick": 40}
+{"aceito": true, "afetados": ["srv-notify"], "caso": "isolamento_no_jogo", "isolados": ["srv-notify"]}
+{"apos_ack": "acknowledged", "apos_gravacao_atrasada": "acknowledged", "caso": "ordem_forcada", "eventos_ack": 1}
+{"antes": 7, "caso": "retomada_throttle", "depois": 7, "repeticao_aceita": false, "republicacao_aceita": false}
+{"apos_novo_reset": 1, "apos_reabrir": 1, "caso": "quarentena_snapshot"}
+{"caso": "retomada_tick_zero", "restantes": 1}
+{"abertos": 4, "caso": "limite_forcado", "limite": 4}
+{"ativo": true, "caso": "cab_sem_cliente", "oferta_no_estado": true}
+{"caso": "prazo_cab", "expirou": true, "mesma_oferta": true, "proxima_preservada": true}
+{"caso": "saida_durante_envio", "erro": null, "recebeu": true, "restantes": 1}
+{"caso": "prestigio", "estado": "victory", "final": 45, "ganho_partida": 45, "inicial": 0, "mensal": false, "registros": [45], "rodada": 1}
+{"caso": "prestigio", "estado": "victory", "final": 45, "ganho_partida": 0, "inicial": 45, "mensal": false, "registros": [0, 45], "rodada": 2}
+{"caso": "retomada_terminal", "eventos_antes": 2, "eventos_depois": 1, "novos_arquivos": 1}
+{"antes": "perfil-a", "caso": "observador", "depois": "perfil-a"}
+{"cabecalho_pdf": true, "caso": "dossie", "debito": 2400.0, "total": "2,400.00"}
+{"caso": "arquivo", "eventos": {"INCIDENT_RAISED": 1, "RUNBOOK_EXECUTED": 1, "SESSION_ARCHIVED_AND_PURGED": 1, "TRAFFIC_THROTTLED": 1}, "incidentes": 1}
+{"caso": "janela_antiga", "http": 409, "novo_incidente_aberto": true, "saldo_inalterado": true}
+{"caso": "replay_custom", "configuracao_preservada": true, "dificuldade": "intern", "incidentes": 1, "inicio": 200, "reinicio": 200, "saldo": 24000.0}
+{"caso": "telemetria", "multa_em": 15, "taxa_cobrada": 156.25, "taxa_exibida": 156.25}
+{"caso": "origens", "externa": false, "local": true}
+{"caso": "entrevista", "defesa_na_resposta": true, "veredito": "JUSTIFIED"}
+{"caso": "entrevista", "defesa_na_resposta": false, "veredito": "NON_COMPLIANT"}
+{"caso": "provedor_simulado", "motivo": "provider_unavailable", "origem": "offline", "papeis": ["system", "system", "user", "assistant", "user"]}
+{"caso": "migracao_interrompida", "preservacao": true}
+{"caso": "campanha_persistida", "estado": "victory", "modo": "intern", "resolvidos": 10, "saldo": 250292.5, "semente": 42, "sla": 99.7848, "tick": 720}
+{"atraso_resposta_ticks": 1, "caso": "amostra_campanhas", "media_resolvidos": 15.7, "media_saldo": 245608.39, "media_sla": 99.5575, "media_ticks": 720, "modo": "intern", "partidas": 20, "primeiro_cab": 50, "sementes": [0, 19], "vitorias": 19}
+{"caso": "campanha_persistida", "estado": "victory", "modo": "standard", "resolvidos": 25, "saldo": 144679.58, "semente": 42, "sla": 99.0642, "tick": 720}
+{"atraso_resposta_ticks": 1, "caso": "amostra_campanhas", "media_resolvidos": 29.45, "media_saldo": 146134.04, "media_sla": 99.0579, "media_ticks": 720, "modo": "standard", "partidas": 20, "primeiro_cab": 50, "sementes": [0, 19], "vitorias": 13}
+{"caso": "campanha_persistida", "estado": "victory", "modo": "chaos", "resolvidos": 21, "saldo": 67697.21, "semente": 42, "sla": 99.2931, "tick": 720}
+{"atraso_resposta_ticks": 1, "caso": "amostra_campanhas", "media_resolvidos": 44.4, "media_saldo": 46451.0, "media_sla": 98.1632, "media_ticks": 691.5, "modo": "chaos", "partidas": 20, "primeiro_cab": 50, "sementes": [0, 19], "vitorias": 5}
+{"caso": "sentinela", "dono": "sentinela", "incidentes": 1, "sha256_igual": true, "tick": 42}

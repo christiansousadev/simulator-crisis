@@ -1,24 +1,18 @@
 """the AI auditor interview endpoints: read-only transcript GET, clamped previews, apply-once"""
 
 import json
-import os
-import tempfile
 import uuid
 
 import pytest
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
 
-# same isolated sqlite file as the smoke tests; set before app.core.database is first imported
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{os.path.join(tempfile.gettempdir(), 'incidentzero_pytest.db')}")
-
-from fastapi import HTTPException  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.api.v1 import audits  # noqa: E402
-from app.core.config import settings  # noqa: E402
-from app.core.database import SessionLocal  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.incident import Incident  # noqa: E402
-from app.models.service import Service  # noqa: E402
+from app.api.v1 import audits
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.main import app
+from app.models.incident import Incident
+from app.models.service import Service
 
 
 @pytest.fixture()

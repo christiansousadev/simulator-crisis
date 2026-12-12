@@ -94,13 +94,13 @@ def test_throttle_window_halves_the_incident_surcharge():
 
     before = engine.budget
     engine._apply_budget_burn()
-    unthrottled = before - engine.budget - formulas.effective_passive_burn(engine.user_happiness)
+    unthrottled = before - engine.budget + engine._operational_income() - formulas.effective_passive_burn(engine.user_happiness)
 
     inc["accrued_surcharge"] = 0.0
     inc["throttled_until_tick"] = engine.current_tick + 3
     before = engine.budget
     engine._apply_budget_burn()
-    throttled = before - engine.budget - formulas.effective_passive_burn(engine.user_happiness)
+    throttled = before - engine.budget + engine._operational_income() - formulas.effective_passive_burn(engine.user_happiness)
     assert abs(throttled - unthrottled * formulas.THROTTLE_SURCHARGE_FACTOR) < 0.01
 
 

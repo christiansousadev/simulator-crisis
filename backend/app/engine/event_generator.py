@@ -49,12 +49,12 @@ def cause_category_for_root_cause(root_cause: str) -> str:
 
 def generate_incident_id() -> str:
     """GENERATE A UNIQUE INCIDENT IDENTIFIER"""
-    return f"inc-{uuid.uuid4().hex[:6]}"
+    return f"inc-{uuid.uuid4().hex[:24]}"
 
 
 def generate_audit_id() -> str:
     """GENERATE A UNIQUE AUDIT LOG IDENTIFIER"""
-    return f"aud-{uuid.uuid4().hex[:8]}"
+    return f"aud-{uuid.uuid4().hex[:24]}"
 
 
 def pick_root_cause() -> str:

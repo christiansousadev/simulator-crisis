@@ -9,18 +9,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 # the UI never saw the new state until the loop resumed
 _MUTATING_METHODS = frozenset({"POST", "DELETE"})
 
-# POSTs under /api that never touch engine state: the auditor chat only appends to a transcript row
-_NON_MUTATING_SUFFIXES = ("/interview",)
-
 
 def should_push_after(method: str, path: str, status_code: int) -> bool:
     """DECIDE WHETHER A FINISHED REQUEST WARRANTS A FRESH STATE FRAME -- ONLY A SUCCESSFUL
     (<400) POST/DELETE UNDER /api THAT ACTUALLY MUTATES THE ENGINE; FAILURES CHANGED NOTHING"""
     if method not in _MUTATING_METHODS or status_code >= 400:
         return False
-    if not path.startswith("/api/"):
-        return False
-    return not path.endswith(_NON_MUTATING_SUFFIXES)
+    # Interview turns are now written to the live audit feed, including while paused.
+    return path.startswith("/api/")
 
 
 class PushStateAfterCommandMiddleware:

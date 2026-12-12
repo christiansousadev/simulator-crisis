@@ -114,6 +114,15 @@ describe("engineer desk ambient life", () => {
     expect(getByTestId("desk-chair")).toHaveAttribute("data-state", "in");
   });
 
+  it("fits the lumbar support and armrests only after the ergonomics upgrade", () => {
+    const { getByTestId } = render(desk());
+    expect(getByTestId("desk-chair")).toHaveAttribute("data-model", "standard");
+    const telemetry = useGameStore.getState().telemetry;
+    act(() => useGameStore.setState({ telemetry: { ...telemetry, purchased_upgrades: ["ergonomic_chairs"] } }));
+    expect(getByTestId("desk-chair")).toHaveAttribute("data-model", "ergonomic");
+    act(() => useGameStore.setState({ telemetry }));
+  });
+
   it("keeps a vacant desk's chair tucked in", () => {
     const { getByTestId } = render(desk());
     expect(getByTestId("desk-chair")).toHaveAttribute("data-state", "in");
@@ -188,6 +197,22 @@ describe("run dust", () => {
 });
 
 describe("executives at the metrics tv", () => {
+  it("stages departures and reaches the screen before pointing", () => {
+    vi.useFakeTimers();
+    const { container } = render(<svg><BoardRoom originX={0} originY={0} /></svg>);
+    act(() => setWorld({ services: [svc("srv-auth", "down")] }));
+    act(() => { vi.advanceTimersByTime(250); });
+    const walking = () => container.querySelectorAll('[data-actor="executive"] [data-gait="walk"]');
+    expect(walking()).toHaveLength(1);
+    expect(container.querySelector("[data-action]")).toBeNull();
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(walking()).toHaveLength(2);
+    for (const ms of [1400, 900]) act(() => { vi.advanceTimersByTime(ms); });
+    expect(walking()).toHaveLength(0);
+    expect(container.querySelector('[data-action="point"]')).toHaveAttribute("data-heading", "ne");
+    expect(container.querySelector('[data-action="stomp"]')).not.toBeNull();
+  });
+
   it("on red alert one points at the screen and the other taps a foot, instead of the panic style", () => {
     setWorld({ services: [svc("srv-auth", "down")] });
     const { container } = render(
@@ -216,6 +241,19 @@ describe("executives at the metrics tv", () => {
 });
 
 describe("wanderers on red alert", () => {
+  it("keeps the volley and racket together, interrupting the game when an alert arrives", () => {
+    vi.useFakeTimers();
+    const { container } = render(<svg><BreakRoom originX={0} originY={0} /></svg>);
+    const props = () => container.querySelectorAll(".animate-ball-volley, .ol-paddle");
+    expect(props()).toHaveLength(0);
+    act(() => { vi.advanceTimersByTime(5400); });
+    expect(props()).toHaveLength(0);
+    act(() => { vi.advanceTimersByTime(850); });
+    expect(props()).toHaveLength(2);
+    act(() => setWorld({ services: [svc("srv-auth", "down")] }));
+    expect(props()).toHaveLength(0);
+  });
+
   const Wanderer = () => (
     <svg>
       <WanderingEmployee waypoints={[{ x: 2, y: 2, action: "walk" }]} shirtColor="#111111" hairColor="#222222" />
@@ -224,13 +262,15 @@ describe("wanderers on red alert", () => {
   const sprite = (c: HTMLElement) => c.querySelector("svg > g") as SVGGElement;
 
   it("turn to the vault, crane their head and take one short hesitant step back", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     const { container } = render(<Wanderer />);
     const before = sprite(container).style.transform;
     expect(container.querySelector(".ol-rig")).not.toHaveAttribute("data-wary");
 
     act(() => setWorld({ services: [svc("srv-auth", "down")] }));
+    expect(sprite(container)).toHaveAttribute("data-travel-ms", "500");
+    act(() => { vi.advanceTimersByTime(240); });
     expect(sprite(container).style.transform).not.toBe(before);
-    expect(sprite(container).style.transition).toContain("500ms");
     expect(container.querySelector(".ol-rig")).toHaveAttribute("data-wary");
     // a single short stride, read as a walk rather than a slide
     expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "walk");
@@ -312,7 +352,7 @@ describe("sofa cushion", () => {
       </svg>
     );
     // step the patrol one leg at a time so each arrival effect commits before the next timer
-    for (const ms of [4500, 4500, 1900]) {
+    for (const ms of [4800, 1800, 3200, 1850]) {
       act(() => {
         vi.advanceTimersByTime(ms);
       });

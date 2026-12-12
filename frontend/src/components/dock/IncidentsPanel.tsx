@@ -9,6 +9,7 @@ import { activeDurationTicks, countDependents, isBreachImminent, ticksToRegulato
 import { lifecycleIndex } from "../../utils/incidentLifecycle";
 import { severityTone, sortIncidentsByPriority } from "../../utils/severity";
 import { playStampSound } from "../../utils/sound";
+import { scenarioName } from "../../utils/scenarioName";
 import EmptyState from "../common/EmptyState";
 import IncidentActionButton from "../common/IncidentActionButton";
 import IncidentLifecycleTrack from "../common/IncidentLifecycleTrack";
@@ -157,6 +158,33 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
   );
 });
 
+function ShiftStatus() {
+  const t = useTranslation();
+  const language = useGameStore((s) => s.language);
+  const state = useGameStore((s) => s.telemetry);
+  const labels = {
+    "pt-BR": ["Risco", "Receita por hora", "Progresso"],
+    en: ["Risk", "Hourly income", "Progress"],
+    es: ["Riesgo", "Ingresos por hora", "Progreso"],
+  }[language];
+  const challenge = state.active_scenario;
+  const duration = challenge?.duration_ticks ?? 720;
+  const elapsed = challenge?.elapsed_ticks ?? state.tick;
+  return <div className="shift-status">
+    <div className="flex items-center gap-3">
+      <CheckCircle2 size={28} className="text-emerald-300" />
+      <div><small>{t.hud.incidents.emptyTitle}</small><strong>{t.difficulty[state.difficulty]}</strong></div>
+    </div>
+    <div className="operation">
+      <small>{labels[2]} · {elapsed} / {duration}</small>
+      <strong>{scenarioName(t, challenge?.scenario_id)}</strong>
+      <progress value={elapsed} max={duration} aria-label={labels[2]} />
+    </div>
+    {state.hazard_multiplier !== undefined && <div><small>{labels[0]}</small><strong>{state.hazard_multiplier.toFixed(2)}×</strong></div>}
+    {!challenge && state.operational_income_per_tick !== undefined && <div><small>{labels[1]}</small><strong>+${state.operational_income_per_tick}</strong></div>}
+  </div>;
+}
+
 // PRIORITY LIST OF ACTIVE INCIDENTS, worst severity first then longest-waiting, each card a
 // lifecycle track (New -> Acknowledged -> Investigated -> Mitigating -> Resolved) with exactly the
 // next action on it. Rows enter, re-order and leave with animation; a resolved card is stamped first.
@@ -186,6 +214,7 @@ export default function IncidentsPanel({ readOnly = false }: { readOnly?: boolea
   );
 
   if (items.length === 0) {
+    if (!readOnly) return <ShiftStatus />;
     return <EmptyState icon={CheckCircle2} iconClass="text-emerald-400" title={t.hud.incidents.emptyTitle} hint={t.hud.incidents.emptyHint} />;
   }
 

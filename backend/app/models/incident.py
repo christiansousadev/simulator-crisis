@@ -16,6 +16,8 @@ class Incident(Base):
     root_cause = Column(Text, nullable=False)
     mtta_seconds = Column(Integer, nullable=False, default=0)
     mttr_seconds = Column(Integer, nullable=False, default=0)
+    throttled_until_tick = Column(Integer, nullable=True)
+    status_page_rank = Column(Integer, nullable=False, default=0)
     status = Column(String(20), nullable=False, default="active")
     created_tick = Column(Integer, nullable=False)
     acknowledged_tick = Column(Integer, nullable=True)

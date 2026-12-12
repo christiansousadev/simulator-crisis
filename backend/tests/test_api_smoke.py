@@ -1,19 +1,9 @@
 """integration smoke tests exercising the real fastapi app against an isolated sqlite file"""
 
-import os
-import tempfile
-
 import pytest
+from fastapi.testclient import TestClient
 
-# must be set before app.core.config/database are first imported anywhere in the test run
-_TMP_DB = os.path.join(tempfile.gettempdir(), "incidentzero_pytest.db")
-if os.path.exists(_TMP_DB):
-    os.remove(_TMP_DB)
-os.environ["DATABASE_URL"] = f"sqlite:///{_TMP_DB}"
-
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.main import app  # noqa: E402
+from app.main import app
 
 
 @pytest.fixture()

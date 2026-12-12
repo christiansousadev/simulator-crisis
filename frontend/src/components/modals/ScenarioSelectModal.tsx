@@ -12,10 +12,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
-import { ScenarioIdKey } from "../../i18n/translations";
+import { useFlowStore } from "../../store/useFlowStore";
+import { campaign, campaignLabels, missionCopy } from "../../utils/campaign";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
-import { CareerRecord, DifficultyId, ScenarioCatalogEntry } from "../../types/game";
+import { CareerRecord, DifficultyId, DifficultyPresetInfo, ScenarioCatalogEntry } from "../../types/game";
 import { launchScenario } from "../../utils/launchFlow";
 import { playUiConfirmSound, playUiHoverSound } from "../../utils/sound";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
@@ -29,13 +30,6 @@ const SCENARIO_ICONS: Partial<Record<string, LucideIcon>> = {
   chaos_engineering_drill: AlertTriangle,
 };
 
-// numeric parameters mirror the backend difficulty presets; the words around them are translated
-const DIFFICULTY_CONFIG: Record<DifficultyId, { budget: string; hazard: string; hazardColor: string }> = {
-  intern: { budget: "$320k (+28%)", hazard: "0.7x (-30%)", hazardColor: "text-emerald-400" },
-  standard: { budget: "$250k", hazard: "1.0x", hazardColor: "text-sky-400" },
-  chaos: { budget: "$180k (-28%)", hazard: "1.4x (+40%)", hazardColor: "text-rose-400" },
-};
-
 export default function ScenarioSelectModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.scenarioSelectOpen);
@@ -46,17 +40,24 @@ export default function ScenarioSelectModal() {
   const [sandboxBest, setSandboxBest] = useState<CareerRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [launching, setLaunching] = useState<string | null>(null);
-  const [difficulty, setDifficulty] = useState<DifficultyId>("standard");
+  const difficulty = useFlowStore((s) => s.difficulty);
+  const [rates, setRates] = useState<DifficultyPresetInfo[]>([]);
+  const [selected, setSelected] = useState("sandbox");
+  const language = useGameStore((s) => s.language);
+  const labels = campaignLabels[language];
+  const { ordered, next, wins } = campaign(catalog);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
     setLoading(true);
+    void api.getDifficultyPresets().then((items) => { if (!cancelled) setRates(items); }).catch(() => {});
 
     Promise.all([api.getScenarioCatalog().catch(() => []), api.getCareerRecords("recorded_at", "sandbox").catch(() => [])])
       .then(([entries, sandboxRecords]) => {
         if (cancelled) return;
         setCatalog(entries);
+        setSelected(campaign(entries).next?.scenario_id ?? "sandbox");
         if (sandboxRecords && sandboxRecords.length > 0) {
           const best = sandboxRecords.reduce((prev, curr) => {
             if (curr.outcome === "victory" && prev.outcome !== "victory") return curr;
@@ -92,69 +93,51 @@ export default function ScenarioSelectModal() {
         icon={<Shield className="w-4 h-4 text-sky-400" aria-hidden="true" />}
       />
 
-      {/* difficulty stays pinned; only the scenario grid scrolls */}
-      <div className="px-5 pt-3 pb-3 shrink-0 border-b border-slate-800 bg-slate-900/40">
-        <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-          <h3 id="difficulty-heading" className="text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-            {t.difficulty.label} — {t.flow.difficultyHeading}
-          </h3>
-          <span className="text-[10px] font-mono text-slate-500">{t.flow.difficultyHint}</span>
+      <ModalBody className="p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 id="difficulty-heading" className="font-bold text-slate-200 text-sm">{labels[3]}</h3>
+          <span className="text-xs font-mono text-slate-300">{t.difficulty.budgetDim} · {t.difficulty.incidentRateDim}</span>
         </div>
-
-        <div role="radiogroup" aria-labelledby="difficulty-heading" className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-          {DIFFICULTY_IDS.map((id) => {
-            const cfg = DIFFICULTY_CONFIG[id];
-            const isSelected = difficulty === id;
-            const cascade = id === "intern" ? t.flow.cascadeLow : id === "standard" ? t.flow.cascadeModerate : t.flow.cascadeSevere;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={isSelected}
-                onMouseEnter={playUiHoverSound}
-                onClick={() => {
-                  playUiConfirmSound();
-                  setDifficulty(id);
-                }}
-                className={`p-3 rounded-xl border text-left transition-colors duration-fast ${
-                  isSelected
-                    ? "border-sky-500 bg-sky-500/15 shadow-md shadow-sky-950/40 ring-1 ring-sky-500/50"
-                    : "border-slate-800 bg-slate-800/40 hover:border-slate-700 hover:bg-slate-800/70"
-                }`}
-              >
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className={`text-xs font-bold uppercase ${isSelected ? "text-sky-300" : "text-slate-300"}`}>{t.difficulty[id]}</span>
-                </div>
-                <div className="grid grid-cols-3 gap-1 text-[10px] font-mono">
-                  <div>
-                    <span className="text-slate-500 block text-[9px]">{t.difficulty.budgetDim}</span>
-                    <span className="font-semibold text-slate-200">{cfg.budget}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block text-[9px]">{t.difficulty.incidentRateDim}</span>
-                    <span className={`font-semibold ${cfg.hazardColor}`}>{cfg.hazard}</span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block text-[9px]">{t.difficulty.cascadeDim}</span>
-                    <span className="font-semibold text-slate-300">{cascade}</span>
-                  </div>
-                </div>
-              </button>
-            );
+        <div role="radiogroup" aria-labelledby="difficulty-heading" className="grid grid-cols-3 gap-2.5 mb-4">
+          {DIFFICULTY_IDS.map((id, index) => {
+            const cfg = rates.find((item) => item.id === id);
+            return <button key={id} type="button" role="radio" data-testid={`difficulty-${id}`} aria-checked={difficulty === id}
+              onMouseEnter={playUiHoverSound}
+              onClick={() => { playUiConfirmSound(); useFlowStore.setState({ difficulty: id }); }}
+              className={`level level-${id}`}>
+              <span className="flex items-center justify-between gap-1 flex-wrap text-sm font-bold">
+                {t.difficulty[id]}
+                <span className="flex gap-1">{[0, 1, 2].map((i) => <Flame key={i} size={15} className={i <= index ? "" : "opacity-20"} fill="currentColor" />)}</span>
+              </span>
+              <span className="block mt-1.5 text-slate-200 text-xs font-mono">
+                {cfg ? `$${cfg.starting_budget / 1000}k · ${cfg.hazard_multiplier.toFixed(1)}×` : labels[6 + index]}
+              </span>
+            </button>;
           })}
         </div>
-      </div>
-
-      <ModalBody className="p-5">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <ScenarioCard
+        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
+          <div className="space-y-1.5" data-testid="campaign-list">
+            <div className="flex items-center justify-between py-1 text-sm font-bold text-cyan-200">
+              {labels[0]} <span className="text-xs font-normal">{labels[4]} {wins} / {ordered.length}</span>
+            </div>
+            {ordered.map((entry, index) => <button type="button" key={entry.scenario_id} onClick={() => setSelected(entry.scenario_id)}
+              aria-pressed={selected === entry.scenario_id} className="chapter" data-testid={`chapter-${entry.scenario_id}`}>
+              <span className="font-mono text-sky-300">0{index + 1}</span>
+              <span className="flex-1">{t.scenarios.names[entry.scenario_id] ?? entry.display_name}</span>
+              {entry.unlocked === false ? <Lock size={14} className="text-amber-300"/> : entry.best_record?.outcome === "victory" ?
+                <span className="text-emerald-300">✓</span> : entry === next ? <Target size={15} aria-label={labels[1]} /> : null}
+            </button>)}
+            {!loading && !ordered.length && <p role="alert" className="text-sm text-amber-300">{labels[5]}</p>}
+            <button className="chapter" type="button" aria-pressed={selected === "sandbox"} onClick={() => setSelected("sandbox")} data-testid="chapter-sandbox">
+              <Globe2 size={16} className="text-emerald-300"/>{sandboxName}
+            </button>
+          </div>
+          {selected === "sandbox" && <ScenarioCard
             name={sandboxName}
             description={t.scenarios.sandboxDescription}
             durationLabel={t.flow.durationLabel(720, 30)}
             objectives={t.flow.sandboxObjectives}
-            specialConditions={t.flow.sandboxConditions}
+            specialConditions={[labels[2]]}
             icon={Globe2}
             unlocked
             unlockRequirement={null}
@@ -170,17 +153,11 @@ export default function ScenarioSelectModal() {
             launching={launching === "sandbox"}
             busy={launching !== null}
             onLaunch={() => handleLaunch(undefined, sandboxName)}
-          />
+          />}
 
-          {catalog.map((entry) => {
-            const key = entry.scenario_id as ScenarioIdKey;
-            const name = t.scenarios.names[key] ?? entry.display_name;
-            // our own translation wins over the backend's English copy where we have one
-            const description = t.scenarios.descriptions[key] || entry.description || "";
-            const objectives =
-              entry.objectives && entry.objectives.length > 0
-                ? entry.objectives
-                : [t.scenarios.victoryRequirements[key] || t.flow.surviveWindow];
+          {ordered.filter((entry) => entry.scenario_id === selected).map((entry) => {
+            const name = t.scenarios.names[entry.scenario_id] ?? entry.display_name;
+            const { description, objectives, unlock } = missionCopy(entry, language);
             return (
               <ScenarioCard
                 key={entry.scenario_id}
@@ -188,10 +165,10 @@ export default function ScenarioSelectModal() {
                 description={description}
                 durationLabel={t.flow.durationLabel(entry.duration_ticks, Math.ceil(entry.duration_ticks / 24))}
                 objectives={objectives}
-                specialConditions={entry.special_conditions ?? []}
+                specialConditions={[]}
                 icon={SCENARIO_ICONS[entry.scenario_id] ?? Zap}
                 unlocked={entry.unlocked !== false}
-                unlockRequirement={entry.unlock_requirement ?? null}
+                unlockRequirement={unlock}
                 bestRecord={
                   entry.best_record
                     ? {
@@ -270,7 +247,7 @@ function ScenarioCard({
   const t = useTranslation();
   return (
     <div
-      className={`rounded-2xl border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
+      className={`mission-detail rounded-2xl border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
         unlocked
           ? "border-slate-800 bg-slate-800/40 hover:border-sky-500/50 hover:bg-slate-800/60"
           : "border-slate-800/60 bg-slate-900/60 opacity-75"
@@ -352,7 +329,7 @@ function ScenarioCard({
         </div>
       )}
 
-      <button
+      <button data-testid="launch-mission"
         type="button"
         onClick={onLaunch}
         onMouseEnter={playUiHoverSound}
@@ -360,7 +337,7 @@ function ScenarioCard({
         aria-label={unlocked ? `${t.scenarios.launch}: ${name}` : `${t.scenarios.locked}: ${name}`}
         className={`mt-auto px-4 py-2 rounded-xl text-xs font-bold transition-colors duration-fast flex items-center justify-center gap-2 ${
           unlocked
-            ? "bg-sky-500 hover:bg-sky-400 text-white shadow-md shadow-sky-950/40 disabled:opacity-60"
+            ? "bg-cyan-300 hover:bg-cyan-200 text-slate-950 shadow-md shadow-sky-950/40 disabled:opacity-60"
             : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
         }`}
       >

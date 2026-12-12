@@ -37,19 +37,18 @@ export default memo(function ErrorBudgetMeter({ remainingRatio, frozen }: ErrorB
       band={band}
       className="w-[9rem]"
     >
+      {frozen ? (
+        <span title={t.hud.topbar.freezeTitle}
+          className="w-20 shrink-0 rounded text-center bg-rose-500/20 py-1 text-micro font-bold uppercase leading-none tracking-wide text-rose-300 animate-badge-bump">
+          {t.hud.topbar.freeze}
+        </span>
+      ) : (
       <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">
         <div className={`h-full rounded-full transition-[width] duration-slow ease-out-expo ${tone.bar}`} style={{ width: `${pct}%` }} />
       </div>
+      )}
       <span className={`min-w-[2.2rem] text-sm font-bold tabular-nums transition-colors duration-slow ${tone.text}`}>{shownPct.toFixed(0)}%</span>
       <DeltaTag value={Math.round(pct)} format={(r) => `${r > 0 ? "+" : ""}${r.toFixed(1)}% / tick`} />
-      {frozen && (
-        <span
-          title={t.hud.topbar.freezeTitle}
-          className="absolute -top-0.5 right-0 rounded bg-rose-500/20 px-1.5 py-0.5 text-micro font-bold uppercase leading-none tracking-wide text-rose-300 animate-badge-bump"
-        >
-          {t.hud.topbar.freeze}
-        </span>
-      )}
     </MeterShell>
   );
 });

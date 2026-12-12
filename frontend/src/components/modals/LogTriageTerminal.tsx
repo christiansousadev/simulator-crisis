@@ -191,7 +191,7 @@ export default function LogTriageTerminal() {
   // SLA bleeding: live accrual for this incident
   const elapsed = liveIncident ? activeDurationTicks(liveIncident, currentTick) : 0;
   const accrued = useAnimatedNumber(liveIncident ? accruedSurcharge(liveIncident, elapsed) : 0);
-  const rate = liveIncident ? surchargePerTick(liveIncident.severity, elapsed) : 0;
+  const rate = liveIncident ? liveIncident.surcharge_per_tick ?? surchargePerTick(liveIncident.severity, elapsed) : 0;
   const rateCeiling = liveIncident ? surchargePerTick(liveIncident.severity, 0) * 3 : 1;
   const bleedFill = Math.max(0.05, Math.min(1, rate / rateCeiling));
 

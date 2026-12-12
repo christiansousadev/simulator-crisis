@@ -1,6 +1,7 @@
 import { CheckCircle2, Circle, Clock, Flame, Rocket } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
+import { missionCopy } from "../../utils/campaign";
 import { ScenarioIdKey } from "../../i18n/translations";
 import { translateDifficulty, translateObjective } from "../../i18n/dynamicContent";
 import { usePresence } from "../../hooks/usePresence";
@@ -39,7 +40,10 @@ export default function ScenarioBriefingModal() {
     : isCustom
     ? t.flow.customDescription
     : key
-    ? t.scenarios.descriptions[key]
+    ? t.scenarios.descriptions[key] || missionCopy({
+        scenario_id: key, display_name: name ?? "", duration_ticks: scenario?.duration_ticks ?? 0,
+        description: scenario?.objectives[0]?.description,
+      }, language).description
     : undefined;
   const title = name ?? t.scenarios.briefingContext;
 
@@ -108,6 +112,7 @@ export default function ScenarioBriefingModal() {
 
       <ModalFooter>
         <button
+          data-testid="begin-shift"
           ref={beginRef}
           type="button"
           onClick={handleBegin}

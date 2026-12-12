@@ -9,6 +9,7 @@ from app.api.v1 import (
     incidents,
     infrastructure,
     mitigations,
+    saves,
     scenarios,
     services,
     sessions,
@@ -22,6 +23,7 @@ api_router = APIRouter()
 
 # aggregate every domain router under the main application
 api_router.include_router(sessions.router)
+api_router.include_router(saves.router)
 api_router.include_router(services.router)
 api_router.include_router(incidents.router)
 api_router.include_router(mitigations.router)

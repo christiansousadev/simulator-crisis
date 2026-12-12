@@ -11,6 +11,7 @@ from app.models.engineer import Engineer
 from app.models.incident import Incident
 from app.models.infrastructure import InfrastructureNode
 from app.models.mitigation import MitigationAction
+from app.models.save_slot import SaveSlot
 from app.models.service import Service
 from app.models.session import GameSession
 from app.models.upgrade import PurchasedUpgrade
@@ -19,6 +20,7 @@ __all__ = [
     "Base",
     "GameSession",
     "Service",
+    "SaveSlot",
     "Incident",
     "MitigationAction",
     "AuditLog",

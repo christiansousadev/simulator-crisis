@@ -28,7 +28,7 @@ class CustomScenario(ScenarioEngine):
                 continue
             self._fired.add(index)
             srv = next((s for s in self.engine.services if s["id"] == injection["service_id"]), None)
-            if srv and srv["status"] == "healthy":
+            if srv and srv["status"] == "healthy" and self.engine.has_incident_capacity():
                 self.engine._trigger_service_failure(srv)
 
     def on_start(self) -> None:

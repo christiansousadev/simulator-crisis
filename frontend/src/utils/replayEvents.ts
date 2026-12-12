@@ -65,3 +65,10 @@ export function eventLabel(eventType: string, names: Record<string, string>): st
 export function prettifyActor(actor: string): string {
   return actor.replace(/_/g, " ");
 }
+
+// Keep simultaneous ledger entries close together. Compress long periods of inactivity
+// without obscuring them, since the timeline also shows the real tick interval.
+export function replayDelayMs(deltaTicks: number, speed: 1 | 2): number {
+  const delay = deltaTicks > 0 ? Math.min(1900, 610 + 320 * Math.log2(deltaTicks)) : 190;
+  return Math.round(delay / speed);
+}

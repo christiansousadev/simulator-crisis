@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Escala, deslocamento e trabalho no rack
+
+Em `rosterPlan.ts`, o primeiro profissional elegível por ordem de contratação ocupa o rack. Outro profissional do mesmo serviço presta apoio de sua mesa quando há assento. Descanso e folga levam à copa. A posição desenhada muda ao longo da rota sem alterar a atribuição do serviço no servidor.
+
+`rosterStage.ts` espaça as entradas pela recepção, separa chegadas a um mesmo ponto e varia o ritmo por pessoa. Em alerta vermelho, a equipe já admitida que segue para um rack acelera. O laptop acompanha a mão durante a corrida, a caneca da copa aparece na chegada e a cadeira volta para a mesa ao sentar. Os testes em `rosterPlan.test.ts` e `rosterStage.test.ts` cobrem destino, ocupação e mudança para movimento reduzido durante o trajeto.
+
+---
+
 ## 1. System Objective
 
 Replace the implicit, undifferentiated notion of "an operator acts on the system" with a roster of individually simulated **engineers**, each with independent stress and stamina state, a core competency mapping to the existing service topology, and an on-call/off-duty rotation.
@@ -333,7 +341,7 @@ The scene no longer fakes occupants: **a desk shows a quiet "vacant" marker unti
 - `waypointGraph.ts`: a corridor graph with A* pathfinding, authored along the aisles, hallways and doorways so a sprite never clips through furniture (a unit test samples every edge against the furniture footprints).
 - `rosterStage.ts` + `RosterDirector.tsx`: `RosterDirector` re-plans only when roster membership, duty status or the set of worked services changes (never on a plain tick) and feeds `RosterChoreographer`, which advances each sprite hop by hop on plain JS timers (so walking continues while the simulation is paused). **A new hire (hired within the last 2 ticks) enters at the reception door, pauses at the reception desk (about 1.1 s) and then walks to its desk**; everyone else is placed directly at their target. Reduced motion teleports instead of walking.
 
-Mood, glow and pose come from live telemetry through `deriveWorkerMood`. Because rotation sends an engineer to the lounge for `resting` and then `off_duty`, the sprite stays in the lounge until the player rotates them back on duty, at which point they walk back to the desk. `WanderingEmployee` remains in use only for the decorative ambient staff.
+Mood, glow and pose come from live telemetry through `deriveWorkerMood`. Because rotation sends an engineer to the lounge for `resting` and then `off_duty`, the sprite stays in the lounge until the player rotates them back on duty, at which point they walk back to the desk. `WanderingEmployee` controls the lounge pair and corridor patrol.
 
 ### 4.3.2 Hire Flow — Service Assignment
 

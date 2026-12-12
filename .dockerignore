@@ -1,0 +1,17 @@
+# Root context for backend/Dockerfile. Keep database files, audit history and local tools out.
+**
+!backend/
+!backend/requirements.txt
+!backend/alembic.ini
+!backend/pyproject.toml
+!backend/alembic/
+!backend/alembic/**
+!backend/app/
+!backend/app/**
+!audits/
+!audits/templates/
+!audits/templates/post_mortem_template.md
+**/__pycache__/
+**/*.pyc
+**/*.db*
+**/.env*

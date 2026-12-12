@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { hopDurationMs } from "./waypointGraph";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import BoardroomMetricsDisplay from "./BoardroomMetricsDisplay";
 import { GroundShadow } from "./OfficeProps";
@@ -11,8 +13,66 @@ interface BoardRoomProps {
   originY: number;
 }
 
-// how long the executives take to cross the room; they sit back down only once they have arrived
-const EXEC_WALK_MS = 1400;
+// The aisle runs along the front of the boardroom table. The executive closest
+// to the exit leads on the way out. The other leads on the return trip.
+function Executive({ originX, originY, action, redAlert }: BoardRoomProps & { action: "point" | "stomp"; redAlert: boolean }) {
+  const reduced = useReducedMotion();
+  const pointer = action === "point";
+  const seat = { x: pointer ? 0.52 : 1.22, y: 1.42 };
+  const aisle = { x: pointer ? 2.52 : 2.76, y: 1.9 };
+  const tv = { x: pointer ? 2.8 : 3.45, y: pointer ? 0.88 : 0.82 };
+  const [leg, setLeg] = useState(() => ({
+    position: redAlert ? tv : seat,
+    destination: redAlert ? "tv" : "seat",
+    duration: 0,
+    turning: false,
+  }));
+  const { destination, position } = leg;
+  const settled = destination === "seat" || destination === "tv";
+  const goal = redAlert ? "tv" : "seat";
+
+  useEffect(() => {
+    if (goal === destination) return;
+    const target = { x: redAlert ? tv.x : seat.x, y: redAlert ? tv.y : seat.y };
+    if (reduced) {
+      setLeg({ position: target, destination: goal, duration: 0, turning: false });
+      return;
+    }
+    const speed = redAlert ? 1.86 : 1.36;
+    const pause = settled ? (pointer === redAlert ? 470 : 140) : leg.duration;
+    const timer = setTimeout(() => {
+      if (settled) {
+        const bend = { x: aisle.x, y: aisle.y };
+        setLeg({ position: bend, destination: "aisle", duration: hopDurationMs(position, bend, speed), turning: true });
+      } else if (destination === "aisle") {
+        setLeg({ position: target, destination: "approach-" + goal, duration: hopDurationMs(position, target, speed), turning: false });
+      } else {
+        // Finish the current leg if the alert changed on the way back.
+        setLeg({ position, destination: destination.slice("approach-".length), duration: 0, turning: false });
+      }
+    }, pause);
+    return () => clearTimeout(timer);
+  }, [goal, redAlert, destination, reduced, leg.duration, position, pointer, settled, aisle.x, aisle.y, tv.x, tv.y, seat.x, seat.y]);
+
+  return (
+    <OfficeWorker
+      actor="executive"
+      x={originX + position.x}
+      y={originY + position.y}
+      z={destination === "seat" ? 0.24 : 0}
+      shirtColor={pointer ? "#1f2937" : "#374151"}
+      hairColor={pointer ? "#1c1917" : "#4a2e19"}
+      role="executive"
+      seated={destination === "seat"}
+      heading={destination === "tv" ? "ne" : destination === "seat" ? "se" : undefined}
+      transitionMs={leg.duration || 210}
+      transitionEasing={leg.turning ? "ease-in" : "ease-out"}
+      mood={destination === "tv" && redAlert ? "panic" : "idle"}
+      alarmed={redAlert}
+      action={destination === "tv" && redAlert ? action : undefined}
+    />
+  );
+}
 
 // rolling whiteboard geometry: the board box is 0.52 wide, 0.04 deep and 0.46 tall from z=0.04,
 // so its viewer-facing plane sits at y + 0.04 and spans ~16.6 x 25.8 screen px
@@ -56,16 +116,6 @@ function C4Sketch({ x, y, z, redAlert }: { x: number; y: number; z: number; redA
 export default function BoardRoom({ originX, originY }: BoardRoomProps) {
   // on red alert the executives get up and stand at the metrics tv
   const redAlert = useRedAlert();
-  const [seatedBack, setSeatedBack] = useState(!redAlert);
-  useEffect(() => {
-    if (redAlert) {
-      setSeatedBack(false);
-      return;
-    }
-    const timer = setTimeout(() => setSeatedBack(true), EXEC_WALK_MS);
-    return () => clearTimeout(timer);
-  }, [redAlert]);
-
   return (
     <g>
       {/* Architectural glass rolling whiteboard */}
@@ -105,34 +155,8 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
       <IsoBox x={originX + 2.5} y={originY + 0.55} z={0.16} w={0.2} d={0.24} h={0.06} fillLeft="#18181b" fillRight="#0f172a" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} highlightTop />
       <IsoBox x={originX + 2.64} y={originY + 0.55} z={0.22} w={0.06} d={0.24} h={0.26} fillLeft="#0f172a" fillRight="#18181b" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} />
 
-      <OfficeWorker
-        x={redAlert ? originX + 2.95 : originX + 0.52}
-        y={redAlert ? originY + 0.75 : originY + 1.35}
-        z={redAlert || !seatedBack ? 0 : 0.24}
-        shirtColor="#1f2937"
-        hairColor="#1c1917"
-        role="executive"
-        seated={!redAlert && seatedBack}
-        facing="right"
-        transitionMs={EXEC_WALK_MS}
-        mood={redAlert ? "panic" : "idle"}
-        // at the tv: one jabs a finger at the failing graph...
-        action={redAlert ? "point" : undefined}
-      />
-      <OfficeWorker
-        x={redAlert ? originX + 3.3 : originX + 1.22}
-        y={redAlert ? originY + 0.95 : originY + 1.35}
-        z={redAlert || !seatedBack ? 0 : 0.24}
-        shirtColor="#374151"
-        hairColor="#4a2e19"
-        role="executive"
-        seated={!redAlert && seatedBack}
-        facing="right"
-        transitionMs={EXEC_WALK_MS}
-        mood={redAlert ? "panic" : "idle"}
-        // ...the other taps a foot, hands on hips
-        action={redAlert ? "stomp" : undefined}
-      />
+      <Executive originX={originX} originY={originY} action="point" redAlert={redAlert} />
+      <Executive originX={originX} originY={originY} action="stomp" redAlert={redAlert} />
 
       {/* standing visitor with a briefcase */}
       <OfficeWorker x={originX + 1.7} y={originY + 1.5} shirtColor="#111827" hairColor="#1c1917" role="executive" mood="idle" />

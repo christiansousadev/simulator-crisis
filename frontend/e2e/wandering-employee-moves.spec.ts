@@ -5,7 +5,7 @@ import { enterOffice, resetSession, withCleanLocalStorage } from "./helpers";
 // corridor patroller) stood frozen at its first waypoint for the entire session: the patrol
 // interval closed over the reactive `user_happiness` value, which drifts on nearly every tick
 // broadcast, so the interval was torn down and recreated before its dwellMs could ever elapse.
-// WanderingEmployee's cycle is a plain client-side setInterval, independent of whether the
+// WanderingEmployee's cycle uses client-side visit timers, independent of whether the
 // backend simulation is ticking -- so this only needs a connected session, not an unpaused one.
 test.beforeEach(async ({ page, request }) => {
   await resetSession(request, { difficulty: "intern", pause: true });
@@ -15,11 +15,22 @@ test.beforeEach(async ({ page, request }) => {
 test("at least one ambient office employee actually walks between waypoints", async ({ page }) => {
   await enterOffice(page);
 
-  const walking = page.locator(".animate-walk-cycle-left, .animate-walk-cycle-right");
-
-  // the shortest configured dwell is 4.5s (BreakRoom's employeeA); give a generous margin for
-  // the walk transition on top of that before concluding nothing ever moved
-  await expect(async () => {
-    expect(await walking.count()).toBeGreaterThan(0);
-  }).toPass({ timeout: 12_000, intervals: [500] });
+  const patrol = page.locator('g[data-actor="patrol"]').first();
+  await expect(patrol).toBeAttached();
+  // Local coordinates exclude camera drift and zoom. Require measurable travel and
+  // an articulated knee during a walk on this very sprite, even in a paused session.
+  const sample = () => patrol.evaluate((actor) => {
+    const matrix = new DOMMatrixReadOnly(getComputedStyle(actor).transform);
+    return {
+      x: matrix.e, y: matrix.f,
+      gait: actor.querySelector(".ol-rig")?.getAttribute("data-gait"),
+      leg: actor.querySelector(".ol-leg-l path")?.getAttribute("d"),
+    };
+  });
+  const start = await sample();
+  await expect.poll(async () => {
+    const frame = await sample();
+    if (frame.gait !== "walk" || !frame.leg || frame.leg === start.leg) return 0;
+    return Math.hypot(frame.x - start.x, frame.y - start.y);
+  }, { timeout: 12_000, intervals: [160] }).toBeGreaterThan(8);
 });

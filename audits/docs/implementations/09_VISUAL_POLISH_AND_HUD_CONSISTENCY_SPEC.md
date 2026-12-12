@@ -10,6 +10,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Consistência dos indicadores e dos alertas
+
+`Topbar.tsx` consome saldo, SLA e orçamento de erro separadamente. Um congelamento pode aparecer enquanto o SLA ainda está acima do limite de sanção. Na revisão visual, compare os valores com a telemetria do mesmo tick e verifique os controles com texto longo em português e inglês.
+
+Há dois sinais de urgência na cena. `utils/defcon.ts` considera a situação agregada para o nível de ameaça e a corrida da equipe. `hooks/useRedAlert.ts` ativa a reação dos executivos e dos figurantes quando há violação de SLA ou um serviço crítico fora do ar. Um único P1 pode gerar reações diferentes nesses dois mecanismos.
+
+---
+
 ## 1. System Objective
 
 Keep one coherent look and one set of feedback rules across the HUD, the dialogs and the office diorama: a dark "tactical war room" register, named layers and motion tokens instead of ad hoc values, and transient feedback that is readable, keyboard-reachable and switchable off. This document records the visual decisions; IZ-IMPL-10 records the mechanisms.
@@ -36,7 +44,7 @@ The dark register (`bg-slate-900`, `border-slate-700`, `slate-100/300` text tier
 - **Fills.** Reputation, Error Budget and the other bar meters animate width with `transition-[width] duration-slow ease-out-expo` (tokens, not one-off values); `ShieldGauge` keeps its discrete 16-segment design.
 - **Numbers.** `CreditCounter.tsx` uses `useAnimatedNumber(budget)` (`hooks/useAnimatedNumber.ts`): an ease-out-cubic tween whose default duration is about 95% of one tick of game time (clamped 120–1000 ms, from `tick_rate_seconds`), so the number is always gliding toward the next value at 1x and still finishes at 5x; reduced motion shows the value immediately. The text node stays a single `$212,450` string.
 - **Cash in the HUD.** Cash is part of the **primary** status cluster (DEFCON, SLA, Error Budget, Cash share one elevated container in `Topbar.tsx`, `data-tour="topbar-kpis"`). Next to it a calm "−650/tick" trend (`budgetTrend` in the store) replaces a per-tick chip; real spends and audited cash movements fly off the counter as KPI chips (`KpiChips.tsx`, `utils/kpiEvents.ts`). Red is reserved for the low-runway alarm (`LOW_RUNWAY_THRESHOLD = 20000`).
-- **Secondary indicators.** Tech Debt, Morale and Reputation are inline at ≥ 1720 px and otherwise live in an "Indicators" `HudPopover` whose trigger shows three status dots, so a red value is visible without opening it. Only one copy is ever mounted.
+- **Secondary indicators.** Tech Debt, Morale and Reputation are inline at ≥ 2160 px and otherwise live in an "Indicators" `HudPopover` whose trigger shows three status dots, so a red value is visible without opening it. Only one copy is ever mounted.
 
 > **Superseded:** the earlier note that cash was a "secondary metric" with responsive folding, and the plain `transition-all duration-500` fills.
 
@@ -98,7 +106,7 @@ A few components also set their own `active:scale-95` (camera panel buttons, `In
 
 ## 10. Tactical War Room & High-Tech Visual Overhaul (as implemented)
 
-1. **Bottom dock.** `BottomDock.tsx` hosts seven tabs (Incidents, Directives, Compliance on the bar; Upgrades, Roster, Achievements, Metrics behind a "More" `HudPopover` portalled to `<body>` so the strip's `overflow` cannot clip it). Hotkeys I, M, C, U, R, A, G and D (collapse) are shown as `kbd` chips and exposed through `aria-keyshortcuts`. A 1 px cyan indicator slides under the active tab (transform only, no animation on first placement). The panel animates open/closed through a `grid-template-rows` 0fr↔1fr transition and stays mounted until the collapse ends (`usePresenceFlag`, 340 ms); the active panel enters with `animate-panel-in`. The dock publishes its own height as `--dock-height` so the toast stack always sits right above it.
+1. **Bottom dock.** `BottomDock.tsx` hosts eight tabs (Incidents, Directives, Compliance on the bar and Upgrades, Roster, Achievements, Metrics, War Room behind a "More" `HudPopover` portalled to `<body>` so the strip's `overflow` cannot clip it). Hotkeys I, M, C, U, R, A, G, W and D (collapse) are shown as `kbd` chips and exposed through `aria-keyshortcuts`. A 1 px cyan indicator slides under the active tab (transform only, no animation on first placement). The panel animates open/closed through a `grid-template-rows` 0fr↔1fr transition and stays mounted until the collapse ends (`usePresenceFlag`, 340 ms); the active panel enters with `animate-panel-in`. The dock publishes its own height as `--dock-height` so the toast stack always sits right above it.
    - **Badges** (`hooks/useDockBadges.ts`): open incidents, stressed engineers, affordable upgrades, unseen achievements. A badge **bumps once** when its count changes (`useChangeSeq` + `animate-badge-bump`); it no longer pulses forever. The "More" button sums the hidden tabs' badges.
    - The pre-existing note that cards use `slate-900/80` with per-severity glow still holds for `IncidentsPanel`.
 2. **Structural 3D foundation.** `FoundationBlock` and `MasterGroundShadow` in `IsometricOffice.tsx` (concrete pedestal below the floor plus a soft contact shadow). Part of `StaticFloor`, which is `memo`ed.
@@ -133,7 +141,7 @@ A few components also set their own `active:scale-95` (camera panel buttons, `In
     - High-tech dark glass button capsules with interactive corner targeting chevrons on hover and monospace status banners.
     - Floor stencil sector designations (`FloorSignage`) with bracket pips and dotted accent underlines.
 12. **Status and severity tokens.** `StatusPill.tsx` and `utils/severity.ts` give canonical colours (P1 rose, P2 amber, P3 sky, P4 slate).
-13. **Accessibility and reduced motion.** `index.css` switches animation **off** (`animation: none`, not a 0.01 ms clamp) when the OS asks for reduced motion or when the in-game Motion setting is `on`; `App.tsx` also skips the screen-shake classes. See IZ-IMPL-10 §4.
+13. **Accessibility and reduced motion.** `index.css` switches animation **off** (`animation: none`, not a 0.01 ms clamp) when the OS asks for reduced motion or when the in-game Motion setting is `on`; `useSceneShake` limits camera shake to the office SVG and honours the motion preference. See IZ-IMPL-10 §4.
 14. **Match end.** `PostMatchDebriefModal.tsx` with a staged reveal planned by `utils/debriefTimeline.ts`.
 
 ---

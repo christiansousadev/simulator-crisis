@@ -1,4 +1,4 @@
-.PHONY: backend-install backend frontend-install frontend dev start docker-up docker-down lint test build e2e check
+.PHONY: backend-install backend frontend-install frontend dev start docker-up docker-down lint test build e2e test-production check
 
 # the venv layout differs per OS: Scripts/ on Windows (Git Bash), bin/ everywhere else
 VENV_BIN := $(shell if [ -d backend/.venv/Scripts ]; then echo Scripts; elif [ -d backend/.venv/bin ]; then echo bin; elif [ "$$OS" = "Windows_NT" ]; then echo Scripts; else echo bin; fi)
@@ -6,11 +6,11 @@ PY := .venv/$(VENV_BIN)/python
 
 # install backend deps into a local venv
 backend-install:
-	cd backend && python -m venv .venv && $(PY) -m pip install -r requirements.txt
+	cd backend && python -m venv .venv && $(PY) -m pip install -r requirements-dev.txt
 
 # run the fastapi dev server
 backend:
-	cd backend && $(PY) -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+	cd backend && $(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 # install frontend deps (reproducible, from package-lock.json)
 frontend-install:
@@ -22,7 +22,7 @@ frontend:
 
 # run backend and frontend concurrently (posix shells; falls back to :8010 when :8000 is busy)
 dev:
-	./start.sh
+	bash ./start.sh
 
 start: dev
 
@@ -40,17 +40,22 @@ lint:
 
 # run both test suites with coverage -- the same checks CI runs
 test:
-	cd backend && $(PY) -m pytest tests/ -v --cov=app --cov-report=term-missing
-	cd frontend && npx tsc --noEmit && npm run test:coverage
+	cd backend && $(PY) -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=74
+	cd frontend && npx tsc --noEmit && npm run test:coverage -- --maxWorkers=4 --minWorkers=1 \
+		--coverage.thresholds.lines=57 --coverage.thresholds.statements=57 \
+		--coverage.thresholds.functions=47 --coverage.thresholds.branches=78
 
 # production build of the frontend (typecheck + vite build)
 build:
 	cd frontend && npm run build
 
-# real-browser end-to-end suite: starts its own backend (:8000) and vite (:5173) -- stop other
-# servers on those ports first, and run `npx playwright install chromium` once
+# Install Chromium once via npx playwright install chromium in frontend.
+# The browser suites own disposable game storage and dedicated loopback ports.
 e2e:
 	cd frontend && npm run test:e2e
 
-# every gate CI runs, in one command (lint, typecheck, unit tests, build, e2e)
-check: lint test build e2e
+test-production:
+	cd frontend && npm run test:production
+
+# The container image smoke test runs separately in CI.
+check: lint test build e2e test-production

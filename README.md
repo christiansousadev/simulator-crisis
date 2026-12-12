@@ -18,11 +18,36 @@ The core gameplay loop mirrors production incident lifecycle:
 
 ---
 
+## Playing this build
+
+**New Game** opens a six-mission campaign. The target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
+
+| Level | Initial cash | Risk factor |
+| --- | ---: | ---: |
+| Intern | $320,000 | 0.7× |
+| Standard | $250,000 | 1.0× |
+| Chaos | $180,000 | 1.4× |
+
+To win in sandbox mode, survive at least 720 hours and reach an SLA of 99% or higher. Risk rises from 65% to 115% of the selected multiplier over the first 15 days. Earn $400 per hour plus $75 at 99.9% SLA or better. The dock shows progress, risk and gross income. Acknowledge your first alert, check the logs, run a mitigation and open the post-mortem in the ledger.
+
+Select the company name in the top-right corner to create or switch local profiles. Browser storage holds the company names and IDs. Keep this storage to retain access to their records.
+
+**Esc → Saved games** stores three named checkpoints per local profile after the first hour. Loading keeps the clock paused. Resume from the speed controls. Career balance, achievements and cosmetics are permanent. Each run counts once towards the leaderboard. The server has one live operation. Starting another replaces unsaved progress.
+
+Use the button with three colored dots in the top bar to check tech debt, morale and reputation. At viewport widths of 2160 pixels and above, the top bar shows these values directly.
+
+**Settings** controls graphics quality, panel text size, sparks, camera shake, reduced motion and sound. Characters match their footfalls to distance traveled, turn and gesture as they work. The camera moves to an incident and returns to its previous framing when you close the inspector.
+
+[Validation report, December 12, 2026](audits/2026-12-12/VALIDACAO.md) · [Full gallery](docs/screenshots/README.md)
+
+
 ## Screenshots
 
 ![IncidentZero title screen and mission briefing](./docs/screenshots/title-screen.png)
 
 ![The war room: isometric office, live HUD, and active simulation](./docs/screenshots/office-hud.png)
+
+![Campaign and difficulty](./docs/screenshots/campaign.png)
 
 <table>
 <tr>
@@ -31,7 +56,7 @@ The core gameplay loop mirrors production incident lifecycle:
 <td width="33%"><img src="./docs/screenshots/log-triage.png" alt="Log Triage investigation via CRT terminal drawer"></td>
 </tr>
 <tr>
-<td align="center"><sub>Incident Detail (Tri-Block)</sub></td>
+<td align="center"><sub>Incident Detail (Inspector)</sub></td>
 <td align="center"><sub>Runbook Mitigations</sub></td>
 <td align="center"><sub>CRT Log Triage</sub></td>
 </tr>
@@ -88,7 +113,7 @@ The core gameplay loop mirrors production incident lifecycle:
 
 ### 5. Scripted Scenarios & Game Modes
 - **Sandbox Mode:** Unconstrained freeform simulation with customizable difficulty presets (Intern / Standard / Chaos).
-- **Black Friday Rush:** Extreme consumer traffic spikes under tight SLA constraints; only capacity runbooks are allowed against overload.
+- **Black Friday Rush:** Extreme consumer traffic spikes under tight SLA constraints; keep the SLA above the mission floor.
 - **Chaos Engineering Drill:** Random automated failure injections; win by finishing with zero regulatory breach flags.
 - **Ransomware Infiltration:** Lateral movement from a compromised edge service; quarantine infected nodes before the master database falls.
 - **DDoS Global Attack:** Multi-wave traffic flood; keep the API gateway above 80% uptime and payment incidents short.
@@ -172,10 +197,10 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for complete technical blueprints, math
 .\start.ps1
 
 # macOS / Linux / Git Bash
-./start.sh
+bash start.sh
 ```
 
-Both scripts verify prerequisites, set up the backend virtual environment, install Python and Node dependencies, and concurrently launch the FastAPI and Vite development servers. If port 8000 is busy the backend automatically moves to 8010 and the frontend is pointed at it; the scripts print the API and UI URLs on start (`./start.sh <backend_port> <frontend_port>` / `.\start.ps1 -Port <n> -FrontendPort <n>` choose ports explicitly).
+Both scripts verify prerequisites, set up the backend virtual environment, install Python and Node dependencies, and concurrently launch the FastAPI and Vite development servers. If port 8000 is busy the backend automatically moves to 8010 and the frontend is pointed at it; the scripts print the API and UI URLs on start (`bash start.sh <backend_port> <frontend_port>` / `.\start.ps1 -Port <n> -FrontendPort <n>` choose ports explicitly).
 
 ### Option B — Docker Compose
 
@@ -193,7 +218,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\activate        # Windows
 # source .venv/bin/activate     # Linux / macOS
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 uvicorn app.main:app --reload --port 8000
 ```
 *Database migrations run automatically on startup via Alembic.*
@@ -201,7 +226,7 @@ uvicorn app.main:app --reload --port 8000
 **Frontend Terminal**
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -220,7 +245,7 @@ Schema evolution is fully automated via Alembic:
   cd backend
   alembic revision --autogenerate -m "describe schema change"
   ```
-- If an existing database lacks an `alembic_version` table (legacy database pre-Alembic), the backend aborts with a clear prompt to remove the outdated database file.
+- On migration failure, keep the database and back it up before troubleshooting. Check the configured path, permissions and Alembic revision.
 
 ---
 
@@ -240,25 +265,28 @@ npm run test:coverage  # Vitest test coverage
 npm run build          # Production bundle build
 
 # End-to-End Suite — from frontend/ with backend virtualenv available
+npx playwright install chromium
+npm run test:production
 npm run test:e2e       # Playwright E2E suite driving live servers and WebSocket
 
-# Everything CI runs, in one command — from the repo root
+# Local quality checks from the repository root
 make check             # lint + tsc + unit tests + build + e2e (also: make lint | test | build | e2e)
 ```
 
 The Playwright test suite (`frontend/e2e/`) verifies real browser interactions against live backend and WebSocket instances without mocking. CI executes all linting, unit tests, type checks, and E2E suites on every pull request (`.github/workflows/ci.yml`).
 
-The 26 official screenshots in `docs/screenshots/` (13 English, 13 Portuguese) are regenerated by `npx playwright test capture-screenshots.spec.ts` from `frontend/`. Set `E2E_FRONTEND_PORT` / `E2E_BACKEND_PORT` if the default ports are taken. The spec hires two engineers first, so the office is staffed in every shot.
+Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. Set `UPDATE_SCREENSHOTS=1` before `npm run test:e2e -- capture-screenshots` to refresh all 32 repository screenshots. Normal runs only write to Playwright output.
 
 ---
 
 ## Key API Endpoints
 
-The backend provides 39 REST endpoints across 14 domain routers in addition to the live WebSocket stream. Explore the interactive documentation at `http://localhost:8000/docs`.
+The backend provides 42 REST endpoints across 15 domain routers in addition to the live WebSocket stream. Explore the interactive documentation at `http://localhost:8000/docs`.
 
 | Router | Base Path | Description |
 |---|---|---|
 | Sessions | `/api/session/*`, `/api/health` | Simulation lifecycle (start/pause/reset), speed control, state snapshots |
+| Checkpoints | `/api/saves` | List, save and restore three checkpoints per local player |
 | Services | `/api/services`, `/api/services/{id}/throttle` | Service mesh topology and health status; emergency traffic throttling |
 | Incidents | `/api/incidents/*` | Incident streams, acknowledgment, investigation, log triage, public status-page updates |
 | Mitigations | `/api/mitigations/*` | Runbook mitigation catalog and execution |

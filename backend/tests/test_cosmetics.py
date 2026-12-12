@@ -2,37 +2,21 @@
 
 Every engine here gets its own random player_id, so the permanent UnlockedCosmetic ledger rows one
 test writes can never leak into another test's career rehydration (the rows are keyed by player and
-deliberately survive session resets). The DATABASE_URL / migration preamble mirrors
-test_engine_features.py so this module also runs standalone.
+deliberately survive session resets).
 """
 
 import asyncio
-import os
-import tempfile
 import uuid
-from pathlib import Path
 
-_TEST_DB = os.path.join(tempfile.gettempdir(), "incidentzero_pytest_cosmetics.db")
-if "DATABASE_URL" not in os.environ and os.path.exists(_TEST_DB):
-    os.remove(_TEST_DB)
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_TEST_DB}")
+import pytest
+from fastapi.testclient import TestClient
 
-from alembic.config import Config  # noqa: E402
-
-from alembic import command  # noqa: E402
-
-_backend_root = Path(__file__).resolve().parents[1]
-command.upgrade(Config(str(_backend_root / "alembic.ini")), "head")
-
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.core.database import SessionLocal  # noqa: E402
-from app.engine import cosmetics  # noqa: E402
-from app.engine.simulator import SimulationEngine  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.cosmetic import UnlockedCosmetic  # noqa: E402
-from app.models.session import GameSession  # noqa: E402
+from app.core.database import SessionLocal
+from app.engine import cosmetics
+from app.engine.simulator import SimulationEngine
+from app.main import app
+from app.models.cosmetic import UnlockedCosmetic
+from app.models.session import GameSession
 
 SESSION_ID = "incidentzero-alpha"
 # the frontend ships localized copy and reskin art for exactly these ids (CosmeticIdKey,

@@ -21,6 +21,12 @@ class GameSession(Base):
     # aligned with SimulationEngine's own standard-difficulty starting values so the two never
     # silently drift apart if a future code path ever does insert a bare row
     id = Column(String(36), primary_key=True)
+    # Additive extensions to v1. Existing saves remain readable with default values.
+    player_id = Column(String(64), nullable=False, default="local-player")
+    run_id = Column(String(36), nullable=True)
+    next_dilemma_tick = Column(Integer, nullable=True)
+    run_prestige = Column(Integer, nullable=False, default=0)
+    runtime_json = Column(Text, nullable=True)
     player_name = Column(String(100), nullable=False, default="VP of Infrastructure")
     budget = Column(Numeric(12, 2), nullable=False, default=250000.00)
     sla_percentage = Column(Numeric(5, 2), nullable=False, default=100.00)

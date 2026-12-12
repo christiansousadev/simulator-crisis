@@ -113,7 +113,7 @@ export default function FloatingCombatText() {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{ bottom: "calc(var(--dock-height, 17.5rem) + 0.75rem)" }}
-      className="pointer-events-none fixed left-1/2 z-toast flex w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center gap-1.5"
+      className="pointer-events-none fixed left-1/2 z-toast game-toasts flex w-[min(30rem,calc(100vw-2rem))] -translate-x-1/2 flex-col items-center gap-1.5"
     >
       {texts.map((item) => (
         <Toast key={item.id} item={item} paused={hovered} onDismiss={onDismiss} dismissLabel={t.hud.toast.dismiss} />

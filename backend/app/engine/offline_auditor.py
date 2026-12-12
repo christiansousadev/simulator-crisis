@@ -33,7 +33,10 @@ def find_findings(context: Dict[str, Any]) -> List[Tuple[str, str, float]]:
     """(code, question, fine weight) for every governance concern in the dossier, worst first"""
     findings: List[Tuple[str, str, float]] = []
     mtta = context.get("mtta_ticks")
-    if isinstance(mtta, (int, float)) and formulas.is_unattended_breach(int(mtta)):
+    if isinstance(mtta, (int, float)) and (
+        context.get("compliance_status") == "Flagged"
+        or ("compliance_status" not in context and formulas.is_unattended_breach(int(mtta)))
+    ):
         findings.append((
             "UNATTENDED",
             f"The alert sat unacknowledged for {int(mtta)} ticks, past the {formulas.UNATTENDED_BREACH_TICK}-tick "
@@ -113,7 +116,8 @@ def respond(context: Dict[str, Any], transcript: List[Dict[str, str]]) -> Dict[s
             -CREDIT_CLEAN_RECORD,
         )
 
-    answers = player_turns[: len(asked)] or player_turns[-1:]
+    # Turn zero starts the interview. Each subsequent answer follows its question.
+    answers = player_turns[1 : len(asked) + 1]
     defended = sum(1 for a in answers if _is_defended(a))
     if defended == len(answers):
         return _reply(

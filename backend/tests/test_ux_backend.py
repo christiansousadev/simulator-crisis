@@ -2,38 +2,26 @@
 runbook guards, the third-party outage rework, the tutorial incident, health version and the
 `failed` objective flag. same isolated-db bootstrapping as test_engine_features.py."""
 
-import os
-import tempfile
-from pathlib import Path
 from unittest.mock import patch
 
-_TEST_DB = os.path.join(tempfile.gettempdir(), "incidentzero_pytest_engine.db")
-os.environ.setdefault("DATABASE_URL", f"sqlite:///{_TEST_DB}")
+import pytest
+from fastapi.testclient import TestClient
 
-from alembic.config import Config  # noqa: E402
-
-from alembic import command  # noqa: E402
-
-command.upgrade(Config(str(Path(__file__).resolve().parents[1] / "alembic.ini")), "head")
-
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-
-from app.core.database import SessionLocal  # noqa: E402
-from app.core.state_push import should_push_after  # noqa: E402
-from app.core.version import get_app_version  # noqa: E402
-from app.engine.scenarios.black_friday_rush import BlackFridayRushScenario  # noqa: E402
-from app.engine.scenarios.chaos_engineering_drill import ChaosEngineeringDrillScenario  # noqa: E402
-from app.engine.scenarios.ddos_global import DdosGlobalScenario  # noqa: E402
-from app.engine.scenarios.deployment_rollback import DeploymentRollbackScenario  # noqa: E402
-from app.engine.scenarios.ransomware_infiltration import RansomwareInfiltrationScenario  # noqa: E402
-from app.engine.scenarios.third_party_outage import ThirdPartyOutageScenario  # noqa: E402
-from app.engine.simulator import SimulationEngine  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.achievement import Achievement  # noqa: E402
-from app.models.career import CareerRecord  # noqa: E402
-from app.models.incident import Incident  # noqa: E402
-from app.models.session import GameSession  # noqa: E402
+from app.core.database import SessionLocal
+from app.core.state_push import should_push_after
+from app.core.version import get_app_version
+from app.engine.scenarios.black_friday_rush import BlackFridayRushScenario
+from app.engine.scenarios.chaos_engineering_drill import ChaosEngineeringDrillScenario
+from app.engine.scenarios.ddos_global import DdosGlobalScenario
+from app.engine.scenarios.deployment_rollback import DeploymentRollbackScenario
+from app.engine.scenarios.ransomware_infiltration import RansomwareInfiltrationScenario
+from app.engine.scenarios.third_party_outage import ThirdPartyOutageScenario
+from app.engine.simulator import SimulationEngine
+from app.main import app
+from app.models.achievement import Achievement
+from app.models.career import CareerRecord
+from app.models.incident import Incident
+from app.models.session import GameSession
 
 SESSION_ID = "incidentzero-alpha"
 
@@ -83,7 +71,7 @@ def test_should_push_after_only_for_successful_mutating_api_commands():
     assert not should_push_after("POST", "/api/mitigations/execute", 400)
     assert not should_push_after("POST", "/api/incidents/inc-1/triage", 404)
     assert not should_push_after("GET", "/api/session/state", 200)
-    assert not should_push_after("POST", "/api/audits/postmortem/inc-1/interview", 200)
+    assert should_push_after("POST", "/api/audits/postmortem/inc-1/interview", 200)
     assert not should_push_after("POST", "/somewhere/else", 200)
 
 
@@ -215,11 +203,12 @@ def test_runbook_requires_an_open_incident_on_a_healthy_service():
 
 
 def test_runbook_still_works_on_scenario_degraded_services_without_an_incident():
-    # deployment rollback pre-degrades auth/search with no incident row
+    # Deployment now creates a diagnosable regression for each affected service.
     engine = _fresh_engine()
     engine.active_scenario = DeploymentRollbackScenario(engine)
     engine.active_scenario.on_start()
-    assert _service(engine, "srv-auth")["status"] == "degraded" and not engine.incidents
+    assert _service(engine, "srv-auth")["status"] == "degraded"
+    assert {i["service_id"] for i in engine.incidents} == {"srv-auth", "srv-search"}
     assert engine.apply_mitigation("rollback", "srv-auth")["success"] is True
     assert _service(engine, "srv-auth")["status"] == "healthy"
 
@@ -227,6 +216,7 @@ def test_runbook_still_works_on_scenario_degraded_services_without_an_incident()
     engine = _fresh_engine()
     engine.active_scenario = BlackFridayRushScenario(engine)
     _service(engine, "srv-search")["latency_ms"] = 900
+    assert not engine.incidents
     assert engine.apply_mitigation("scale_replicas", "srv-search")["success"] is True
     assert _service(engine, "srv-search")["latency_ms"] < 100
 

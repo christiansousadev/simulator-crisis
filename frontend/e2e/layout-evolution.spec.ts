@@ -1,11 +1,27 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { BACKEND_URL } from "../playwright.config";
 import { enterOffice, resetSession, withCleanLocalStorage } from "./helpers";
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page, request, locale }) => {
   await resetSession(request, { difficulty: "intern", pause: true });
-  await withCleanLocalStorage(page);
+  await withCleanLocalStorage(page, locale === "pt-BR" ? "pt-BR" : "en");
 });
+
+async function checkHeader(page: Page) {
+  const layout = await page.evaluate(() => {
+    const header = document.querySelector("header")!;
+    const groups = Array.from(header.children).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, right: r.right, overflow: el.scrollWidth - el.clientWidth };
+    });
+    return { groups, headerOverflow: header.scrollWidth - header.clientWidth, pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  });
+  expect(layout.headerOverflow).toBeLessThanOrEqual(0);
+  expect(layout.pageOverflow).toBeLessThanOrEqual(0);
+  for (const group of layout.groups) expect(group.overflow, JSON.stringify(layout.groups)).toBeLessThanOrEqual(0);
+  for (let i = 1; i < layout.groups.length; i++) expect(layout.groups[i].left).toBeGreaterThanOrEqual(layout.groups[i - 1].right - 0.5);
+  await expect(page.locator('[data-tour="topbar-kpis"]')).toBeVisible();
+}
 
 // the HUD must keep every critical meter on screen at common laptop sizes: nothing may overflow its
 // container and the three header groups must never overlap each other
@@ -18,19 +34,7 @@ for (const size of [
   test(`topbar groups neither overflow nor overlap at ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await enterOffice(page);
-    const layout = await page.evaluate(() => {
-      const header = document.querySelector("header")!;
-      const groups = Array.from(header.children).map((el) => {
-        const r = el.getBoundingClientRect();
-        return { left: r.left, right: r.right, overflow: el.scrollWidth - el.clientWidth };
-      });
-      return { groups, headerOverflow: header.scrollWidth - header.clientWidth, pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth };
-    });
-    expect(layout.headerOverflow).toBeLessThanOrEqual(0);
-    expect(layout.pageOverflow).toBeLessThanOrEqual(0);
-    for (const group of layout.groups) expect(group.overflow).toBeLessThanOrEqual(0);
-    for (let i = 1; i < layout.groups.length; i++) expect(layout.groups[i].left).toBeGreaterThanOrEqual(layout.groups[i - 1].right - 0.5);
-    await expect(page.locator('[data-tour="topbar-kpis"]')).toBeVisible();
+    await checkHeader(page);
   });
 }
 
@@ -102,3 +106,23 @@ test("the rack radial menu offers a quick acknowledge and an emergency throttle"
     })
     .toBe("acknowledged");
 });
+// Test live resizing through every change of HUD density, including the expanded meters.
+for (const locale of ["pt-BR", "en-US"]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+    test("header stays readable at desktop breakpoints", async ({ page }) => {
+      await page.goto("/");
+      await page.getByTestId("title-primary").click();
+      await page.getByTestId("title-screen").waitFor({ state: "detached" });
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator("header")).toContainText(locale === "pt-BR" ? "Dia 1" : "Day 1");
+      for (const width of [1280, 1366, 1400, 1440, 1536, 1600, 1720, 1800, 1920, 2160, 1440]) {
+        await test.step(String(width) + "px", async () => {
+          await page.setViewportSize({ width, height: 900 });
+          await expect(page.locator("header [data-kpi]")).toHaveCount(width >= 2160 ? 6 : 3);
+          await checkHeader(page);
+        });
+      }
+    });
+  });
+}

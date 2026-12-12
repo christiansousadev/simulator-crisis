@@ -8,6 +8,14 @@
 
 ---
 
+## Revisão de 12/12/2026 — Precisão da triagem e recompensa
+
+Os registros do incidente vêm de `GET /api/incidents/{incident_id}/logs` e a resposta é avaliada em `POST /api/incidents/{incident_id}/triage`. Em `formulas.triage_accuracy`, cada tentativa errada anterior à confirmação reduz a precisão em 0,22, até o piso de 0,15.
+
+No modo livre, uma confirmação após um erro produz precisão de 0,78. O fator de desconto no próximo procedimento aplicável é de 39% sobre o custo elegível. O bônus de eficácia chega a 0,117 antes do limite final. Compare `ROOT_CAUSE_IDENTIFIED` e `RUNBOOK_EXECUTED` no mesmo incidente para validar o efeito.
+
+---
+
 ## 1. System Objective
 
 Transform root-cause identification from a passive flavor narrative into an active investigation mechanic:
