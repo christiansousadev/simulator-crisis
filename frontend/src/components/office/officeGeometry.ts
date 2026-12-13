@@ -15,6 +15,16 @@ export const BOARDROOM_ORIGIN: GridPoint = { x: 0.5, y: 9.0 };
 export const BREAKROOM_ORIGIN: GridPoint = { x: 8.2, y: 9.0 };
 export const RECEPTION_ORIGIN: GridPoint = { x: 17.0, y: 11.2 };
 
+// EAST WING (2026-12 visual rebuild): the executive suite, the network operations / crisis centre and
+// the cafe terrace sit beyond a glass partition at x = EAST_WING_X. Their fit-out grows with the company.
+export const EAST_WING_X = 23.0;
+export const EXECUTIVE_ORIGIN: GridPoint = { x: 23.5, y: 0.5 };
+export const EXECUTIVE_SIZE = { width: 5.5, depth: 4.2 };
+export const NOC_ORIGIN: GridPoint = { x: 23.5, y: 5.3 };
+export const NOC_SIZE = { width: 5.5, depth: 4.6 };
+export const CAFE_ORIGIN: GridPoint = { x: 23.5, y: 10.5 };
+export const CAFE_SIZE = { width: 5.5, depth: 3.6 };
+
 export const SERVER_ROOM_SIZE = { width: 7.4, depth: 3.6 };
 export const ENGINEERING_SIZE = { width: 12.0, depth: 7.5 };
 export const BOARDROOM_SIZE = { width: 7.0, depth: 4.5 };
@@ -23,14 +33,30 @@ export const RECEPTION_MAT_ORIGIN = { x: RECEPTION_ORIGIN.x - 0.3, y: RECEPTION_
 export const RECEPTION_MAT_SIZE = { width: 2.6, depth: 2.4 };
 
 // single continuous floor bounds, covering every zone plus generous walkway space
-export const FLOOR = { minX: -0.5, minY: -0.5, maxX: 22.5, maxY: 14.5 };
-export const WALL_HEIGHT = 2.8;
+export const FLOOR = { minX: -0.5, minY: -0.5, maxX: 29.5, maxY: 14.5 };
+// ~3.7 m: an open-plan ceiling. The old 2.8 (5 m) dwarfed every person on the floor.
+export const WALL_HEIGHT = 2.1;
 
-// the world is drawn on a ~23 x 15 grid in the minimap
-export const MAP_GRID = { width: 23, depth: 15 };
+// the world is drawn on a 30 x 15 grid in the minimap (grid origin at FLOOR.minX / minY + 0.5)
+export const MAP_GRID = { width: 30, depth: 15 };
 
 // fixed zoom/pan anchor, roughly the visual centre of the whole floor plan
-export const CAMERA_ORIGIN = project(11, 7, 0);
+export const CAMERA_ORIGIN = project(14.5, 7, 0);
+
+// ---- WORLD SCALE CONTRACT -------------------------------------------------------------------
+// One horizontal grid tile is ~1.3 m; one z unit (Z_SCALE = 56 user units) is ~1.78 m. Every piece
+// of furniture and every character is authored against these numbers so people, desks and racks
+// read at believable relative sizes. See docs/art-direction/ART_DIRECTION.md.
+export const METERS_PER_TILE = 1.3;
+export const METERS_PER_Z = 1.78;
+// an average adult (1.72 m): the character rig is authored for this height in user units
+export const PERSON_HEIGHT_UNITS = 54;
+export const DESK_TOP_Z = 0.42;
+export const RACK_HEIGHT_Z = 1.25;
+export const DOOR_HEIGHT_Z = 1.2;
+export const COUNTER_TOP_Z = 0.52;
+export const TABLE_TOP_Z = 0.42;
+export const SOFA_SEAT_Z = 0.2;
 
 // the vault's sliding glass door sits at this offset from the server room origin (ServerRoom.tsx)
 export const SERVER_DOOR_OFFSET: GridPoint = { x: 3.4, y: 3.55 };
@@ -51,22 +77,29 @@ export function rackOrigin(index: number): GridPoint {
 // engineering bay desks: two rows of assigned desks plus a third row of reserve desks. the slots are
 // relative to ENGINEERING_ORIGIN, same numbers EngineeringFloor draws with
 export const DESK_ORDER = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"] as const;
+// desks are grouped into benches (pods) instead of a uniform grid: a three-seat bench along the
+// window, a two-seat pod beside the team huddle space and the three-seat reserve bench
 export const DESK_SLOTS: GridPoint[] = [
-  { x: 0, y: 0 },
-  { x: 2.5, y: 0 },
-  { x: 5.0, y: 0 },
-  { x: 1.2, y: 2.6 },
-  { x: 3.7, y: 2.6 },
+  { x: 0.3, y: 0 },
+  { x: 1.5, y: 0 },
+  { x: 2.7, y: 0 },
+  { x: 5.0, y: 2.6 },
+  { x: 6.2, y: 2.6 },
 ];
 export const RESERVE_SLOTS: GridPoint[] = [
-  { x: 0, y: 5.1 },
-  { x: 2.5, y: 5.1 },
-  { x: 5.0, y: 5.1 },
+  { x: 1.0, y: 5.1 },
+  { x: 2.2, y: 5.1 },
+  { x: 3.4, y: 5.1 },
 ];
+// the open area of the engineering bay left free by the pods: team huddle (whiteboard, standing table)
+export const HUDDLE_ORIGIN: GridPoint = { x: 10.1, y: 2.9 };
+export const HUDDLE_SIZE = { width: 4.2, depth: 1.5 };
 
-// the seated sprite sits on the chair just in front of the desk surface
-export const SEAT_OFFSET: GridPoint = { x: 0.5, y: 0.72 };
-export const SEAT_Z = 0.24;
+// the seated sprite's pelvis rests on the chair seat in front of the desk; the knees reach under the
+// desk edge (y + 0.55) and the forearms rest on the keyboard at DESK_KEYBOARD_OFFSET
+export const SEAT_OFFSET: GridPoint = { x: 0.5, y: 0.8 };
+export const SEAT_Z = 0.25;
+export const DESK_KEYBOARD_OFFSET: GridPoint = { x: 0.5, y: 0.45 };
 
 export function deskOrigin(slot: GridPoint): GridPoint {
   return { x: ENGINEERING_ORIGIN.x + slot.x, y: ENGINEERING_ORIGIN.y + slot.y };
@@ -129,6 +162,54 @@ export function walkBlockers(): Rect[] {
   // glass divider between the server vault corridor and the engineering bay, minus its doorway
   rects.push({ label: "bay-glass-north", x0: 9.15, y0: 0.4, x1: 9.25, y1: 1.7 });
   rects.push({ label: "bay-glass-south", x0: 9.15, y0: 2.9, x1: 9.25, y1: 4.2 });
+  // ---- 2026-12 furniture pass (environment art): data centre fit-out, huddle space, bay dressing ----
+  const s = SERVER_ROOM_ORIGIN;
+  rects.push(box("crac-west", s.x + 0.2, s.y + 0.1, 0.62, 0.5));
+  rects.push(box("crac-east", s.x + 6.5, s.y + 0.1, 0.62, 0.5));
+  rects.push(box("fire-suppression", s.x + 1.15, s.y + 0.25, 0.42, 0.3));
+  [1, 3].forEach((slot) => rects.push(box(`in-row-cooler-${slot}`, rackOrigin(slot).x + 0.75, rackOrigin(slot).y, 0.35, 0.55)));
+  rects.push(box("vault-monitor", s.x + 6.95, s.y + 2.7, 0.3, 0.2));
+  const h = HUDDLE_ORIGIN;
+  rects.push(box("huddle-whiteboard", h.x + 0.3, h.y, 1.1, 0.3));
+  rects.push(box("huddle-table", h.x + 1.85, h.y + 0.5, 0.9, 0.5));
+  rects.push(box("huddle-planning-wall", h.x + 3.05, h.y - 0.02, 1.05, 0.25));
+  const e = ENGINEERING_ORIGIN;
+  rects.push(box("bay-credenza", e.x + 0.9, e.y - 0.92, 4.95, 0.3));
+  rects.push(box("pod-planter", e.x + 7.4, e.y + 2.65, 0.28, 0.55));
+  rects.push(box("boardroom-table", BOARDROOM_ORIGIN.x + 0.55, BOARDROOM_ORIGIN.y + 0.62, 1.95, 0.62));
+  rects.push(box("kitchen-run", b.x + 2.95, b.y + 0.16, 2.32, 0.38));
+  rects.push(box("kitchen-fridge", b.x + 5.3, b.y + 0.15, 0.42, 0.4));
+  rects.push(box("breakfast-bar", b.x + 2.92, b.y + 0.85, 1.31, 0.34));
+  rects.push(box("lounge-bookshelf", b.x + 3.35, b.y + 1.55, 1.1, 0.26));
+  rects.push(box("vending-machine", b.x + 4.7, b.y + 1.45, 0.4, 0.36));
+  rects.push(box("lounge-low-table", b.x + 4.1, b.y + 2.55, 0.5, 0.4));
+  rects.push(box("plant", b.x + 5.35, b.y + 3.4, 0.3, 0.3));
+  rects.push(box("plant", r.x + 1.25, r.y - 0.45, 0.3, 0.3));
+  // east wing: glass partition at EAST_WING_X minus its hallway doorway (y 7.85-8.95), the glass walls
+  // between the three rooms minus their doors, and the furniture footprints of each room
+  rects.push({ label: "east-partition-north", x0: EAST_WING_X - 0.05, y0: FLOOR.minY, x1: EAST_WING_X + 0.05, y1: 7.85 });
+  rects.push({ label: "east-partition-south", x0: EAST_WING_X - 0.05, y0: 8.95, x1: EAST_WING_X + 0.05, y1: FLOOR.maxY });
+  for (const wy of [NOC_ORIGIN.y - 0.3, CAFE_ORIGIN.y - 0.3]) {
+    rects.push({ label: "east-glass", x0: EAST_WING_X, y0: wy - 0.03, x1: EAST_WING_X + 0.55, y1: wy + 0.07 });
+    rects.push({ label: "east-glass", x0: EAST_WING_X + 1.45, y0: wy - 0.03, x1: FLOOR.maxX, y1: wy + 0.07 });
+  }
+  const ex = EXECUTIVE_ORIGIN;
+  rects.push(box("exec-desk", ex.x + 2.1, ex.y + 0.75, 1.5, 0.68));
+  rects.push(box("exec-credenza", ex.x + 1.8, FLOOR.minY + 0.08, 2.2, 0.3));
+  rects.push(box("exec-library", EAST_WING_X + 0.06, ex.y + 0.1, 0.3, 3.0));
+  rects.push(box("exec-low-table", ex.x + 3.65, ex.y + 3.25, 0.8, 0.42));
+  rects.push(box("plant", EAST_WING_X + 0.1, ex.y + 3.3, 0.3, 0.3));
+  rects.push(box("plant", ex.x + 5.0, ex.y + 1.2, 0.3, 0.3));
+  const n = NOC_ORIGIN;
+  rects.push(box("noc-video-wall", n.x + 1.0, n.y - 0.07, 4.0, 0.4));
+  rects.push(box("noc-console", n.x + 1.9, n.y + 1.6, 2.4, 0.9));
+  rects.push(box("noc-crisis-table", n.x + 4.3, n.y + 3.5, 0.95, 0.75));
+  const c = CAFE_ORIGIN;
+  rects.push(box("cafe-back-bar", c.x + 0.7, c.y - 0.22, 2.4, 0.22));
+  rects.push(box("cafe-bar", c.x + 0.67, c.y + 0.17, 2.46, 0.48));
+  rects.push(box("cafe-arcade", c.x + 3.75, c.y - 0.2, 0.42, 0.4));
+  rects.push(box("cafe-game-table", c.x + 0.6, c.y + 2.2, 0.6, 0.6));
+  rects.push(box("cafe-low-table", c.x + 3.45, c.y + 2.05, 0.5, 0.4));
   return rects;
 }
 
