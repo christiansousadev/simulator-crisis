@@ -136,11 +136,12 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 
 ## Tactical War Room & Game Feel
 
-- **Living Isometric Office:** SVG isometric diorama with a spring-damped camera (zoom toward the cursor, drag with inertia, arrow/`+`/`-`/`Home` keys), a "Center on Crisis" flight to the worst failing rack, and a minimap with a draggable viewport frame.
-- **Continuous Light:** Sky and office lighting follow the game hour smoothly, and DEFCON drives the mood: an amber pool at DEFCON 4, slow amber beacons at 3, and a staged red alert (flicker, beacons, sweep) at 2 or worse.
+- **Living Isometric Office:** A 30×15-tile company in a city block: reception, data center, engineering benches and huddle space, boardroom, breakroom, and an east wing with the executive suite, a NOC that grows from construction site to full video wall, and a café. Furniture follows a real-world scale contract, chairs are layered so people sit *in* them, and upgrades and headcount visibly grow the office.
+- **Light With a Job:** Seven smoothly blended phases (late night, dawn, morning, noon, afternoon, sunset, night) with sun-driven floor shafts, interior light pools and window reflections; a living skyline with lit windows, distant traffic, clouds and occasional rain. Incidents light only the affected equipment — a strong red pulse and beacon for P1, amber for P2, a subtle glow for P3/P4 — and fade back after resolution; there is no full-screen red tint.
 - **Racks That React:** Healthy, degraded and down racks change tint, LED pattern and effects with staged transitions, a one-shot failure shake, and a recovery sequence (scan bar, LEDs turning green, a "RESTORED" chip, pixel confetti). Fans strain when degraded and wind down when a rack goes down, and value chips rise from where they were earned: `+SLA` off a restored rack, `-$` off a rack under a runbook, `+XP` off the engineer's desk.
 - **A Real Team on the Floor:** Desks stay vacant until you hire. New engineers walk in from reception to their desk, run to the server room when their service has an incident, and head to the lounge when resting.
-- **Characters With Weight:** Pixel-art staff on a layered rig: a floor shadow, four isometric headings with a back view, one step clock for legs, arm swing and bob, breathing, typing in bursts, and idle gestures (look around, check the watch, sip from the desk mug, pull an espresso). An incident sweeps the floor with a startle and a "!" balloon; runs kick up dust; executives point at the metrics TV; bystanders take a hesitant step back. A click squashes and stretches desks, racks and staff.
+- **Characters With Weight:** Every person is a procedurally animated, articulated 2.5D character: a 3D skeleton (two-bone IK arms and legs) projected through the office projection, so they turn continuously and face any direction. Feet are planted in world space (no sliding), the pelvis bob comes from leg reach, and walks and runs have anticipation, arm counter-swing, lean and braking. Looks are deterministic per person (height, build, skin, face, hair, facial hair, glasses, role wardrobe, accessories). They type on the real keyboard, glance between monitors, sip coffee, inspect racks (lean, crouch, laptop), talk and present, show expressions (brows, eyes, mouth, blinks), startle when an alarm fires, stop to look at their failing rack, rush there, and cheer when it recovers.
+- **Camera Framed by People:** Strategic, operational (default, ~65 px people at 1600×1000) and detailed (~110 px) views computed from the window size; `Z` cycles them, `O` frames the whole office, double-click a person to follow them, any manual input takes back control, and a new P1 can glide the idle camera to the failing rack. The minimap shows every person live.
 - **Ambient Life:** The vault door slides open as people cross it, empty chairs are left pushed back, vacant desks run a screensaver, desk lamps flicker on at dusk, plants rustle as someone runs past, and the sofa cushion sinks under whoever lounges. Screen shake moves only the office scene, never the HUD.
 - **Readable HUD:** Numbers count smoothly toward their new value, spends fly off the cash counter as labelled chips ("-$1,800 · Rollback"), the passive burn shows as a calm trend, meters flash when they cross a band, and runbook cooldowns sweep smoothly and flash when ready.
 - **Lists With Memory:** Incidents sort by urgency and carry a New → Acknowledged → Investigated → Mitigating → Resolved track with the next action always visible; new ledger rows highlight; resolved cards stamp before they collapse.
@@ -161,6 +162,7 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | `B` | Build mode |
 | `?` `H` | Open the SRE Academy (help) |
 | Arrows, `+` `-`, `Home` | Pan, zoom and reset the camera |
+| `Z` / `O` / `F` | Cycle zoom level / frame the whole office / stop following a person |
 | `Esc` | Close the top-most dialog, or open the pause menu |
 
 Shortcuts stay quiet while a dialog is open.
@@ -308,6 +310,8 @@ The backend provides 42 REST endpoints across 15 domain routers in addition to t
 
 For comprehensive technical specifications and architecture blueprints, refer to:
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, mathematical models, and database schema.
+- [`docs/art-direction/`](./docs/art-direction/) — Art direction and world scale contract, graphics architecture ADR, character animation system, asset origins.
+- [`audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md`](./audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md) — Visual rebuild audit: diagnosis, decisions, before/after, performance measurements, tests, limitations.
 - [`audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md`](./audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md) — Core engine data flows and WebSocket protocol.
 - [`audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md`](./audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md) — Rolling SLA window, MTTA/MTTR, and financial formulas.
 - [`audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md`](./audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md) — Audit logging, SOX-404 / SOC2 controls, and AI interview safety.

@@ -6,6 +6,18 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### December 13, 2026 — visual rebuild
+
+- Replaced the rectangle "block" sprites with procedurally animated, articulated 2.5D characters: a 3D skeleton projected through the office projection, two-bone IK, world-space foot locking, layered state machine, gestures, expressions and deterministic modular appearance per person. Added a dev-only `/character-lab` page.
+- Rebuilt the camera around on-screen character size (strategic / operational / detailed), with follow mode, `Z`/`O`/`F` keys, viewport-driven limits, a live minimap of people and an optional glide to a new P1.
+- Rebuilt the office to a real-world scale contract (lower walls, desk/seat/counter/rack heights, layered chairs), regrouped desks into benches with a huddle space, and added the east wing (executive suite, NOC that grows with monitoring upgrades, café).
+- Grounded the building in a city block (plaza, streets, parking, traffic), rebuilt the skyline, added seven lighting phases and deterministic rain days, and replaced the full-screen red alert with light local to the affected equipment, scaled by severity.
+- Tied crisis behaviour to real events: startle, a beat looking at the failing rack, rushing with a laptop, inspecting the rack, cheering on recovery.
+- New game UI design system and restyled screens, seeded character portraits, graphics quality selector (Auto / Economy / Medium / High / Ultra) and an Auto governor.
+- Performance work: one shared animation clock with culling and LOD, static background layer, stepped LED loops, tier-gated decorative animation, throttled lighting publication. Measurements are in `audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md`.
+- Fixed: keyboard focus could scroll the office container out of alignment with the HUD; topbar overflow between 1400 and 2160 px.
+- Docs: `docs/art-direction/` (art direction, graphics ADR, animation system, assets) and the visual rebuild audit with before/after evidence.
+
 ### December 12, 2026
 
 - Added a campaign selection screen, a six-mission progression view, three named checkpoints and explicit paused restoration.

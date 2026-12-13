@@ -1,5 +1,7 @@
 # UX Interaction and Motion Layer — Implementation Specification
 
+> **Atualização (13/12/2026):** a reconstrução visual substituiu o rig de sprites, o `useWorkerMotion.ts` e as animações CSS dos funcionários pelo sistema de personagens articulados em `frontend/src/components/office/characters/` (esqueleto 3D projetado, IK, pés travados no mundo, relógio de animação compartilhado), e a iluminação de incidente passou a ser local ao equipamento. As partes desta especificação sobre o rig antigo são históricas; o comportamento atual está em [`docs/art-direction/ANIMATION_SYSTEM.md`](../../../docs/art-direction/ANIMATION_SYSTEM.md), [`GRAPHICS_ARCHITECTURE.md`](../../../docs/art-direction/GRAPHICS_ARCHITECTURE.md) e na [auditoria da reconstrução visual](../../reports/VISUAL_REBUILD_2026-12_AUDIT.md).
+
 **Document ID:** IZ-IMPL-10
 **Classification:** Technical Specification / Frontend Interaction, Motion and Feedback Layer
 **Status:** Implementado (código verificado; áudio não ouvido, FPS não medido, Playwright não re-executado nesta revisão)

@@ -1,10 +1,12 @@
 # Day/Night Cycle and Dynamic Office Visuals — Implementation Specification
 
+> **Atualização (13/12/2026):** a reconstrução visual substituiu o rig de sprites, o `useWorkerMotion.ts` e as animações CSS dos funcionários pelo sistema de personagens articulados em `frontend/src/components/office/characters/` (esqueleto 3D projetado, IK, pés travados no mundo, relógio de animação compartilhado), e a iluminação de incidente passou a ser local ao equipamento. As partes desta especificação sobre o rig antigo são históricas; o comportamento atual está em [`docs/art-direction/ANIMATION_SYSTEM.md`](../../../docs/art-direction/ANIMATION_SYSTEM.md), [`GRAPHICS_ARCHITECTURE.md`](../../../docs/art-direction/GRAPHICS_ARCHITECTURE.md) e na [auditoria da reconstrução visual](../../reports/VISUAL_REBUILD_2026-12_AUDIT.md).
+
 **Document ID:** IZ-IMPL-05  
 **Classification:** Technical Specification / Office Presentation Layer  
 **Status:** Implementado (revisado para a implementação atual; sem medição de FPS)  
 **Last Updated:** Outubro 2026  
-**Source of Truth:** `frontend/src/utils/officeClock.ts`, `frontend/src/components/office/lighting.ts`, `lightingBus.ts`, `LightingDriver.tsx`, `AmbientLight.tsx`, `SkyLayers.tsx`, `SkylineBackdrop.tsx`, `EmergencyFx.tsx`, `frontend/src/utils/defcon.ts`, `frontend/src/components/office/waypointGraph.ts`, `rosterPlan.ts`, `rosterStage.ts`, `RosterDirector.tsx`, `RosterWalkers.tsx`, `PathfindingEmployee.tsx`, `WanderingEmployee.tsx`, `officeGeometry.ts`, `useWorkerMotion.ts`
+**Source of Truth:** `frontend/src/utils/officeClock.ts`, `frontend/src/components/office/lighting.ts`, `lightingBus.ts`, `LightingDriver.tsx`, `AmbientLight.tsx`, `SkyLayers.tsx`, `SkylineBackdrop.tsx`, `EmergencyFx.tsx`, `frontend/src/utils/defcon.ts`, `frontend/src/components/office/waypointGraph.ts`, `rosterPlan.ts`, `rosterStage.ts`, `RosterDirector.tsx`, `RosterWalkers.tsx`, `PathfindingEmployee.tsx`, `WanderingEmployee.tsx`, `officeGeometry.ts`, `characters/` (animator, rig, renderer, animation clock)
 
 > **Revision note.** This document was rewritten against the code as it stands after the UX overhaul. The first version described a six-phase `feColorMatrix` grade, a `dimmed` wall prop and a `PathfindingEmployee` that was specified but not yet used. None of that is how the app works today; those designs survive only as short **Superseded** notes. Companion document for the shared motion/interaction rules: `10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md` (IZ-IMPL-10).
 

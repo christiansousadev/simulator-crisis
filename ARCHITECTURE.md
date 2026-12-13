@@ -87,7 +87,8 @@ simulator-crisis/
         ├── utils/             # audioEngine/musicEngine/sound, modalStack, kpi bands, DEFCON, office clock ...
         └── components/
             ├── layout/        # Topbar, BottomDock, CorporateNewsTicker, ScreenTransition
-            ├── office/        # isometric SVG scene, camera, lighting, engineers, build mode
+            ├── office/        # isometric SVG scene, camera, lighting, rooms, build mode
+            │   └── characters/  # procedural articulated characters: rig, animator, appearance, clock
             ├── dock/          # incidents, directives (runbooks), compliance ticker, upgrades tree, roster, achievements, metrics
             ├── modals/        # title, scenario select/builder/briefing, incident detail, triage, post-mortem, CAB, debrief ...
             ├── common/        # meters, Modal, toasts, floating combat text, shared widgets
@@ -230,7 +231,18 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 
 ### Rendering and interaction
 
-The service timeline stores one sample per simulated hour. Run changes clear the timeline. Active dilemmas, breach deadlines and surcharge rates come from the engine. Workers use a distance-driven pose with independent arm and leg phases, arrival timing and a separate contact shadow. The scene and camera share one SVG view box. Visual preferences also reach dialogs rendered outside the React root.
+The service timeline stores one sample per simulated hour. Run changes clear the timeline. Active dilemmas, breach deadlines and surcharge rates come from the engine. Visual preferences also reach dialogs rendered outside the React root.
+
+### 5.2 Graphics layer (December 2026 rebuild)
+
+The authoritative decision record is [`docs/art-direction/GRAPHICS_ARCHITECTURE.md`](./docs/art-direction/GRAPHICS_ARCHITECTURE.md); art direction and the world scale contract are in [`ART_DIRECTION.md`](./docs/art-direction/ART_DIRECTION.md), the character animation system in [`ANIMATION_SYSTEM.md`](./docs/art-direction/ANIMATION_SYSTEM.md).
+
+- **Renderer:** SVG, kept on purpose so people stay painter-interleaved with chairs, desks and racks. The scene is two stacked SVGs sharing one viewBox and camera: a static background (exterior, floor, walls, partitions) and the animated foreground (furniture, racks, people, lighting overlays).
+- **Characters:** `office/characters/` — a 3D skeleton projected through `isoMath.project` (two-bone IK, world-space foot locking), a layered visual state machine (activity, locomotion, gestures, reactions, emotion), deterministic modular appearance per id, and a per-frame attribute painter. `OfficeWorker` is the adapter and keeps its props API. Animations interpret telemetry-derived inputs only; they never write simulation state.
+- **Clock:** `characters/animationClock.ts` is the single requestAnimationFrame for all characters, with delta time, per-character update rates (culling and level of detail from the camera), frame statistics (`window.__IZ_FRAME_STATS__`) and the Auto quality governor.
+- **Camera:** framings are defined by on-screen person height (`cameraMath.zoomLevelScales`): strategic (whole floor), operational (~65 px at 1600×1000) and detailed (~110 px); limits follow the viewport; follow mode uses `characters/actorRegistry.ts`.
+- **Graphics tiers:** `store/useGraphicsStore.ts` (Auto, Economy, Medium, High, Ultra) budgets animation rates, detail thresholds, traffic, weather, decorative loops and the lighting publish rate.
+- **Lighting:** `lighting.ts` + `LightingDriver` publish CSS variables to registered scopes at a tier-dependent rate; incident light is local to the affected equipment (`EmergencyFx`).
 
 ## 7. QUALITY GATES & OPERATIONS
 
