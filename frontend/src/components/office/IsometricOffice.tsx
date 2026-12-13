@@ -1,12 +1,15 @@
-import { Crosshair, Hammer } from "lucide-react";
+import { Crosshair, Eye, Hammer, Map as MapIcon, Maximize, UserRoundSearch, Users, X } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
+import { cameraStrings } from "../../i18n/cameraStrings";
+import { FOCUS_ACTOR_EVENT, getActor } from "./characters/actorRegistry";
 import { api } from "../../services/api";
 import { TRANSLATIONS } from "../../i18n/translations";
 import { isReducedMotionNow } from "../../hooks/useReducedMotion";
 import { usePresenceFlag } from "../../hooks/usePresence";
 import { useSceneShake } from "../../hooks/useSceneShake";
 import { useGameStore } from "../../store/useGameStore";
+import { useGraphicsStore } from "../../store/useGraphicsStore";
 import { IncidentSeverity, InfrastructureNodeType } from "../../types/game";
 import { selectDefconLevel } from "../../utils/defcon";
 import { highestSeverity } from "../../utils/severity";
@@ -28,9 +31,11 @@ import {
   ServerRoomTiles,
   WalkwayGuide,
 } from "./FloorDecals";
-import GlassWall from "./GlassWall";
+import GlassWall, { EastWingPartition } from "./GlassWall";
+import ExecutiveSuite from "./ExecutiveSuite";
+import NocRoom from "./NocRoom";
+import CafeLounge from "./CafeLounge";
 import InfrastructureNodeSprite from "./InfrastructureNodeSprite";
-import IsoBox from "./IsoBox";
 import LightingDriver from "./LightingDriver";
 import NodeInspector from "./NodeInspector";
 import OperationsWall from "./OperationsWall";
@@ -46,12 +51,13 @@ import ReceptionLobby from "./ReceptionLobby";
 import ServerRoom, { rackGridPosition } from "./ServerRoom";
 import SkyLayers from "./SkyLayers";
 import SkylineBackdrop from "./SkylineBackdrop";
+import ExteriorGrounds, { ExteriorForeground } from "./ExteriorGrounds";
 import WanderingEmployee from "./WanderingEmployee";
 import "./scene.css";
 import { cameraForInspector, VIEWBOX } from "./cameraMath";
-import { CameraController } from "./cameraController";
+import { CameraController, type CameraState } from "./cameraController";
+import type { ZoomLevel } from "./cameraMath";
 import { project } from "./isoMath";
-import { useLightScope } from "./lightingBus";
 import { clearOfficeHover, handleOfficeHover, handleOfficeLeave } from "./officeHover";
 import {
   BOARDROOM_ORIGIN,
@@ -94,7 +100,6 @@ const BOARDROOM_RUG = { originX: BOARDROOM_ORIGIN.x + 0.3, originY: BOARDROOM_OR
 const BREAKROOM_TILES = { width: 3.6, depth: 2.2 };
 
 function ParquetFloor() {
-  const scope = useLightScope();
   const bounds = { x: FLOOR.minX, y: FLOOR.minY, width: FLOOR.maxX - FLOOR.minX, height: FLOOR.maxY - FLOOR.minY };
   return (
     <g transform="matrix(32 16 -32 16 0 -1)" pointerEvents="none">
@@ -105,11 +110,6 @@ function ParquetFloor() {
           <path d="M0 .5h6M0 1h6M0 1.5h6M0 0h6M1 0v.5M5 .5V1M2 1v.5M4 1.5V2" stroke="#563f38" opacity=".33" strokeWidth=".022" />
           <path d="M.3 .15h.5m.4 .1h2m.1 .48h1.5M.5 .85h1M2.5 1.4H5M.2 1.7h2.5" stroke="#ffdfaa" strokeWidth=".036" opacity=".4" />
         </pattern>
-        <linearGradient id="window-light" x2="0" y2="1">
-          <stop stopColor="#fff7ca" stopOpacity=".55" />
-          <stop offset=".55" stopColor="#fff2ca" stopOpacity=".28" />
-          <stop offset="1" stopColor="#ffebad" stopOpacity="0" />
-        </linearGradient>
         <linearGradient id="oak-glaze" x1="0" y1="0" x2=".67" y2="1">
           <stop stopColor="#222d42" stopOpacity=".52" />
           <stop offset=".39" stopColor="#ffe3ab" stopOpacity=".28" />
@@ -119,15 +119,15 @@ function ParquetFloor() {
       </defs>
       <rect {...bounds} fill="url(#oak-boards)" />
       <rect {...bounds} fill="url(#oak-glaze)" />
-      <rect x="9.55" y=".14" width="6.85" height="7.1" rx=".18" fill="#2b4957" />
-      <rect x="9.68" y=".27" width="6.59" height="6.84" rx=".12" fill="#426475" stroke="#75a2a7" strokeWidth=".03" />
-      <path d="M9.77 2.5h6.42M9.77 5.08h6.42" stroke="#88a5ae" strokeWidth=".03" strokeDasharray=".2 .09" opacity=".66" />
-      <g ref={scope} style={{ opacity: "calc(.78 - .78 * var(--night))" }}>
-        {Array.from({ length: 18 }, (_, i) => (
-          <path key={i} d={`M${0.73 + i * 1.15} -.47h1.04l1.1 9h-1.04z`} fill="url(#window-light)" />
-        ))}
-      </g>
-      <path d="M-.5 14.5H22.5V-.5" fill="none" stroke="#ffda9a" strokeWidth=".06" />
+      {/* engineering bay: warm grey-teal felt carpet tiles under the desk pods, with a quarter-turn tile pattern */}
+      <pattern id="felt-tiles" width="1" height="1" patternUnits="userSpaceOnUse">
+        <rect width="1" height="1" fill="#6b8584" />
+        <path d="M0 0h.5v.5H0zM.5 .5h.5v.5H.5z" fill="#728d8b" />
+        <path d="M0 .5h1M.5 0v1" stroke="#5d7574" strokeWidth=".012" opacity=".6" />
+      </pattern>
+      <rect x="9.75" y=".2" width="12.1" height="7.75" rx=".14" fill="#4f6564" />
+      <rect x="9.85" y=".3" width="11.9" height="7.55" rx=".1" fill="url(#felt-tiles)" stroke="#9db8b4" strokeWidth=".025" />
+      <path d={`M${FLOOR.minX} ${FLOOR.maxY}H${FLOOR.maxX}V${FLOOR.minY}`} fill="none" stroke="#ffda9a" strokeWidth=".06" />
     </g>
   );
 }
@@ -153,68 +153,6 @@ function EquipmentShadows() {
   );
 }
 
-// structural pedestal beneath the whole floor plan: a solid concrete slab dropping straight down
-// from ground level, so the office reads as an architectural cutaway diorama sitting on real mass
-// instead of a sheet of paper floating in the void
-const FOUNDATION_DEPTH = 0.65;
-const FOUNDATION_COLOR = "#1e293b";
-const FOUNDATION_DIVIDER_COUNT_X = 11;
-const FOUNDATION_DIVIDER_COUNT_Y = 7;
-
-function FoundationBlock() {
-  const width = FLOOR.maxX - FLOOR.minX;
-  const depth = FLOOR.maxY - FLOOR.minY;
-
-  const a = project(FLOOR.minX, FLOOR.maxY, -0.15);
-  const b = project(FLOOR.maxX, FLOOR.maxY, -0.15);
-  const c = project(FLOOR.maxX, FLOOR.minY, -0.15);
-  const trim = `M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}`;
-
-  // vertical support-beam lines on the two visible faces, simulating cast concrete pilasters
-  let rightLines = "";
-  for (let i = 1; i < FOUNDATION_DIVIDER_COUNT_X; i++) {
-    const gx = FLOOR.minX + (width * i) / FOUNDATION_DIVIDER_COUNT_X;
-    const top = project(gx, FLOOR.maxY, 0);
-    const bottom = project(gx, FLOOR.maxY, -FOUNDATION_DEPTH);
-    rightLines += `M${top.x},${top.y}L${bottom.x},${bottom.y}`;
-  }
-  let leftLines = "";
-  for (let i = 1; i < FOUNDATION_DIVIDER_COUNT_Y; i++) {
-    const gy = FLOOR.minY + (depth * i) / FOUNDATION_DIVIDER_COUNT_Y;
-    const top = project(FLOOR.maxX, gy, 0);
-    const bottom = project(FLOOR.maxX, gy, -FOUNDATION_DEPTH);
-    leftLines += `M${top.x},${top.y}L${bottom.x},${bottom.y}`;
-  }
-
-  return (
-    <g>
-      <IsoBox
-        x={FLOOR.minX}
-        y={FLOOR.minY}
-        z={-FOUNDATION_DEPTH}
-        w={width}
-        d={depth}
-        h={FOUNDATION_DEPTH}
-        color={FOUNDATION_COLOR}
-        topFactor={0.9}
-        rightFactor={0.6}
-        leftFactor={0.42}
-      />
-      <path d={rightLines} stroke="rgba(0,0,0,0.35)" strokeWidth={0.8} fill="none" />
-      <path d={leftLines} stroke="rgba(0,0,0,0.3)" strokeWidth={0.8} fill="none" />
-      <path d={trim} stroke="#46748a" strokeWidth="1.8" opacity=".65" fill="none" />
-      <path d={trim} stroke="#8ddfe5" strokeWidth="2.2" strokeDasharray="12 44" fill="none" />
-      <path d={trim} transform="translate(0 20)" stroke="#3b596c" strokeWidth="2" strokeDasharray="3 4 3 4 3 65" fill="none" />
-    </g>
-  );
-}
-
-// broad, soft contact shadow beneath the entire diorama, grounding it with real physical weight
-function MasterGroundShadow() {
-  const center = project((FLOOR.minX + FLOOR.maxX) / 2, (FLOOR.minY + FLOOR.maxY) / 2, -FOUNDATION_DEPTH - 0.01);
-  return <ellipse cx={center.x} cy={center.y + 40} rx={560} ry={170} fill="url(#groundShadowGradient)" opacity={0.9} />;
-}
-
 // ---- static layers --------------------------------------------------------------------------
 // Everything below renders once (no props, nothing subscribed) and is skipped by every parent
 // re-render. The old single component rebuilt ~1000 polygons on every telemetry tick. Layer order
@@ -225,8 +163,6 @@ const StaticFloor = memo(function StaticFloor() {
     <>
       {/* structural diorama base: a broad soft shadow plus a solid concrete pedestal dropping
           below the floor, so the whole complex reads as an architectural cutaway model */}
-      <MasterGroundShadow />
-      <FoundationBlock />
       <PerimeterWalls minX={FLOOR.minX} minY={FLOOR.minY} maxX={FLOOR.maxX} maxY={FLOOR.maxY} height={WALL_HEIGHT} />
       <ParquetFloor />
 
@@ -296,6 +232,11 @@ const StaticRooms = memo(function StaticRooms() {
     <>
       <BoardRoom originX={BOARDROOM_ORIGIN.x} originY={BOARDROOM_ORIGIN.y} />
       <BreakRoom originX={BREAKROOM_ORIGIN.x} originY={BREAKROOM_ORIGIN.y} />
+      {/* east wing: partition first, then the rooms back to front (each draws its own north glass) */}
+      <EastWingPartition />
+      <ExecutiveSuite />
+      <NocRoom />
+      <CafeLounge />
     </>
   );
 });
@@ -442,13 +383,20 @@ export default function IsometricOffice() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneHostRef = useRef<HTMLDivElement>(null);
   const rigRef = useRef<SVGGElement>(null);
+  const backRigRef = useRef<SVGGElement>(null);
   const sceneSvgRef = useRef<SVGSVGElement>(null);
-  // crisis shakes move the scene only; the HUD around the office stays readable
-  useSceneShake(sceneSvgRef);
+  const sceneLayersRef = useRef<HTMLDivElement>(null);
+  // crisis shakes move the scene only (both layers); the HUD around the office stays readable
+  useSceneShake(sceneLayersRef);
   const controllerRef = useRef<CameraController | null>(null);
   const skylineElRef = useRef<HTMLDivElement | null>(null);
   const preFocusCameraRef = useRef<ReturnType<CameraController["getTarget"]> | null>(null);
 
+  const language = useGameStore((s) => s.language);
+  const gfxTier = useGraphicsStore((s) => s.tier);
+  const cam = cameraStrings(language);
+  const [cameraState, setCameraState] = useState<CameraState>({ level: "operational", following: false });
+  const [followName, setFollowName] = useState<string | null>(null);
   const [armedNodeType, setArmedNodeType] = useState<InfrastructureNodeType | null>(null);
   const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
 
@@ -457,13 +405,19 @@ export default function IsometricOffice() {
     const container = containerRef.current;
     const sceneHost = sceneHostRef.current;
     const rig = rigRef.current;
+    const backRig = backRigRef.current;
     if (!container || !sceneHost || !rig) return;
     const controller = new CameraController({
       container,
       sceneHost,
       rig,
+      extraRigs: backRig ? [backRig] : [],
       isReducedMotion: isReducedMotionNow,
       onDragStart: clearOfficeHover,
+      onStateChange: (state) => {
+        setCameraState(state);
+        if (!state.following) setFollowName(null);
+      },
     });
     controller.attach();
     controller.setSkyline(skylineElRef.current);
@@ -542,6 +496,46 @@ export default function IsometricOffice() {
   }, []);
 
   const handleResetView = useCallback(() => controllerRef.current?.reset(), []);
+  const handleFrameOffice = useCallback(() => controllerRef.current?.frameOffice(), []);
+  const handleZoomLevel = useCallback((level: ZoomLevel) => controllerRef.current?.zoomToLevel(level), []);
+  const handleStopFollow = useCallback(() => controllerRef.current?.stopFollow(), []);
+
+  // CONTEXTUAL FOCUS ON A NEW P1: when a critical incident opens and the player has left the camera
+  // alone for a while, glide to the affected rack at the operational framing. Manual input wins:
+  // a player who is panning or zooming is never yanked away, and a follow is never interrupted.
+  useEffect(() => {
+    const seen = new Set(useGameStore.getState().telemetry.active_incidents.map((i) => i.id));
+    return useGameStore.subscribe((state) => {
+      for (const incident of state.telemetry.active_incidents) {
+        if (seen.has(incident.id)) continue;
+        seen.add(incident.id);
+        const controller = controllerRef.current;
+        if (incident.severity !== "P1_CRITICAL" || !controller) continue;
+        if (state.selectedIncident || controller.isFollowing() || controller.idleMs() < 8000) continue;
+        const target = rackWorldPoint(incident.service_id);
+        if (target) controller.flyToWorld(target, Math.max(controller.getTarget().scale, controller.getLevels().operational));
+      }
+    });
+  }, []);
+
+  // double-clicking a person (or a roster card) asks the camera to follow them
+  useEffect(() => {
+    const onFocus = (evt: Event) => {
+      const id = (evt as CustomEvent<{ id: string }>).detail?.id;
+      const actor = id ? getActor(id) : undefined;
+      if (!actor) return;
+      setFollowName(actor.label);
+      controllerRef.current?.follow(() => {
+        const live = getActor(actor.id);
+        if (!live) return null;
+        const p = live.position();
+        // frame the chest, not the feet
+        return project(p.x, p.y, p.z + 0.55);
+      });
+    };
+    window.addEventListener(FOCUS_ACTOR_EVENT, onFocus);
+    return () => window.removeEventListener(FOCUS_ACTOR_EVENT, onFocus);
+  }, []);
 
   // remembers the framing the player had right before the incident detail modal auto-focused the
   // camera on a specific rack, so closing it can fly back to exactly where they were
@@ -623,6 +617,7 @@ export default function IsometricOffice() {
     <div
       ref={containerRef}
       data-tour="office-canvas"
+      data-gfx-tier={gfxTier}
       className="relative flex-1 office-sky overflow-hidden"
       onClick={handleCanvasClick}
       onContextMenu={(e) => e.preventDefault()}
@@ -631,7 +626,26 @@ export default function IsometricOffice() {
       <SkyLayers />
       <SkylineBackdrop onElement={setSkylineEl} />
       <div ref={sceneHostRef} className="absolute inset-0 z-10 scene-stage">
-        <svg ref={sceneSvgRef} data-testid="office-scene-svg" viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className="relative z-10 w-full h-full" shapeRendering="geometricPrecision" preserveAspectRatio="xMidYMid meet">
+        <div ref={sceneLayersRef} className="absolute inset-0">
+        {/* STATIC BACKGROUND LAYER: exterior, floor, walls, shadows and partitions live in their own
+            composited svg, so the animated foreground (LEDs, people, screens) never forces the
+            expensive floor patterns and the city block to re-rasterize. Same viewBox, same camera. */}
+        <svg data-testid="office-scene-background" aria-hidden viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className="absolute inset-0 w-full h-full scene-layer" shapeRendering="geometricPrecision" preserveAspectRatio="xMidYMid meet" pointerEvents="none">
+          <g
+            ref={backRigRef}
+            style={{
+              transform: "translate(0px, 0px) scale(1)",
+              transformOrigin: `${CAMERA_ORIGIN.x}px ${CAMERA_ORIGIN.y}px`,
+            }}
+          >
+            <ExteriorGrounds />
+            <StaticFloor />
+            <FloorPools />
+            <EquipmentShadows />
+            <StaticDecor />
+          </g>
+        </svg>
+        <svg ref={sceneSvgRef} data-testid="office-scene-svg" viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className="relative z-10 w-full h-full scene-layer" shapeRendering="geometricPrecision" preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="groundShadowGradient" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="rgba(15,23,42,0.32)" />
@@ -654,14 +668,11 @@ export default function IsometricOffice() {
               transformOrigin: `${CAMERA_ORIGIN.x}px ${CAMERA_ORIGIN.y}px`,
             }}
           >
-            <StaticFloor />
-            <FloorPools />
-            <EquipmentShadows />
-            <StaticDecor />
             <NetworkLayer />
             <StaticProps />
             <RackLayer onSelect={handleServiceSelect} onFocusService={handleFocusService} />
             <StaticRooms />
+            <ExteriorForeground />
 
             {/* day / night / DEFCON lighting: darkness over the floor and walls, then the emissive
                 lights (monitors, rack LEDs, beacons) drawn on top so they cut through it */}
@@ -669,6 +680,7 @@ export default function IsometricOffice() {
             <EmissiveLayer />
           </g>
         </svg>
+        </div>
       </div>
 
       <div className="scene-controls contents">
@@ -747,6 +759,66 @@ export default function IsometricOffice() {
             {t.buildMode.toggle}
           </button>
         </div>
+
+        {/* framing: three zoom levels defined by on-screen character size, plus "whole office" */}
+        <div
+          data-camera-ignore
+          role="group"
+          aria-label={cam.zoomGroup}
+          data-testid="camera-levels"
+          className="absolute top-14 left-3 z-30 flex items-center gap-0.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/80 backdrop-blur-md shadow-lg"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {(
+            [
+              ["strategic", MapIcon, cam.strategic],
+              ["operational", Users, cam.operational],
+              ["detailed", Eye, cam.detailed],
+            ] as const
+          ).map(([level, Icon, label]) => (
+            <button
+              key={level}
+              type="button"
+              data-testid={`camera-level-${level}`}
+              aria-pressed={cameraState.level === level}
+              title={label}
+              aria-label={label}
+              onClick={() => handleZoomLevel(level)}
+              className={`p-1.5 rounded transition-colors ${
+                cameraState.level === level ? "bg-sky-500/20 text-sky-200" : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/70"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+            </button>
+          ))}
+          <span className="w-px h-4 bg-slate-700/70 mx-0.5" aria-hidden />
+          <button
+            type="button"
+            data-testid="camera-frame-office"
+            title={cam.frameOffice}
+            aria-label={cam.frameOffice}
+            onClick={handleFrameOffice}
+            className="p-1.5 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800/70"
+          >
+            <Maximize className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {cameraState.following && followName && (
+          <div
+            data-camera-ignore
+            role="status"
+            data-testid="camera-follow-chip"
+            className="absolute top-14 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full border border-sky-500/40 bg-slate-950/85 backdrop-blur-md text-xs text-sky-100 shadow-lg animate-slide-down-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <UserRoundSearch className="w-3.5 h-3.5 text-sky-300" />
+            <span className="font-semibold">{cam.following(followName)}</span>
+            <button type="button" onClick={handleStopFollow} title={cam.stopFollow} aria-label={cam.stopFollow} className="p-1 rounded-full hover:bg-slate-800 text-slate-300">
+              <X className="w-3 h-3" />
+            </button>
+          </div>
+        )}
 
         {buildModeActive && (
           <div data-camera-ignore onClick={(e) => e.stopPropagation()}>
