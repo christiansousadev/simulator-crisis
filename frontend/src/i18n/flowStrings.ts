@@ -120,6 +120,18 @@ export interface FlowStrings {
   achievementsProgress: (count: number, total: number) => string;
   ticksUnit: (n: number) => string;
   comparisonLoading: string;
+  // Phase 9 UI pass: title lockup, graphics quality, character cards, reward feedback
+  titleKicker: string;
+  tagline: string;
+  campaignHint: string;
+  graphicsQuality: string;
+  graphicsQualityHint: string;
+  graphicsOptions: Record<"auto" | "low" | "medium" | "high" | "ultra", string>;
+  graphicsAutoTier: (tier: string) => string;
+  effectsSection: string;
+  rewardUnlocked: string;
+  upgradeInstalled: string;
+  teamMood: (stamina: number, stress: number) => string;
 }
 
 const clock = (day: number, time: string) => `${day} · ${time}`;
@@ -248,4 +260,15 @@ export const flowEn: FlowStrings = {
   achievementsProgress: (count, total) => `${count} / ${total} achievements unlocked`,
   ticksUnit: (n) => `${n} ticks`,
   comparisonLoading: "Loading your history…",
+  titleKicker: "An IT operations management game",
+  tagline: "Lead your team. Contain the crisis. Keep the city online.",
+  campaignHint: "Campaign",
+  graphicsQuality: "Graphics quality",
+  graphicsQualityHint: "Only changes how the office is drawn, never the simulation. Auto measures your frame rate and picks a level.",
+  graphicsOptions: { auto: "Auto", low: "Economy", medium: "Medium", high: "High", ultra: "Ultra" },
+  graphicsAutoTier: (tier) => `Auto is using: ${tier}`,
+  effectsSection: "Effects",
+  rewardUnlocked: "Unlocked!",
+  upgradeInstalled: "Upgrade installed",
+  teamMood: (stamina, stress) => `Stamina ${stamina}, stress ${stress}`,
 };

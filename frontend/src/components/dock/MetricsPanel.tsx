@@ -9,16 +9,16 @@ import LiveSparkline from "../common/LiveSparkline";
 type Tone = "emerald" | "cyan" | "amber" | "rose";
 
 const BADGE_TONE: Record<Tone, string> = {
-  emerald: "bg-emerald-500/15 text-emerald-300",
-  cyan: "bg-cyan-500/15 text-cyan-300",
-  amber: "bg-amber-500/15 text-amber-300",
-  rose: "bg-rose-500/15 text-rose-300",
+  emerald: "bg-ok-500/15 text-ok-300",
+  cyan: "bg-info-500/15 text-info-300",
+  amber: "bg-warn-500/15 text-warn-300",
+  rose: "bg-crit-500/15 text-crit-300",
 };
 const VALUE_TONE: Record<Tone, string> = {
-  emerald: "text-emerald-300",
-  cyan: "text-cyan-300",
-  amber: "text-amber-300",
-  rose: "text-rose-300",
+  emerald: "text-ok-300",
+  cyan: "text-info-300",
+  amber: "text-warn-300",
+  rose: "text-crit-300",
 };
 
 interface MetricCardProps {
@@ -33,13 +33,13 @@ interface MetricCardProps {
 
 const MetricCard = memo(function MetricCard({ label, value, sublabel, tone, data, min, max }: MetricCardProps) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-slate-800/80 bg-slate-900/80 p-3">
+    <div className="flex flex-col gap-2 rounded-xl border border-ink-800/80 bg-ink-900/80 p-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-heading text-xs font-bold uppercase tracking-widest text-slate-300">{label}</span>
+        <span className="iz-label text-ink-300">{label}</span>
         <span className={`rounded px-1.5 py-0.5 text-micro font-semibold transition-colors duration-slow ${BADGE_TONE[tone]}`}>{sublabel}</span>
       </div>
-      <span className={`font-mono text-2xl font-black tabular-nums transition-colors duration-slow ${VALUE_TONE[tone]}`}>{value}</span>
-      <div className="rounded-lg border border-slate-800/50 bg-slate-950/60 p-1.5">
+      <span className={`font-num text-2xl font-black tabular-nums transition-colors duration-slow ${VALUE_TONE[tone]}`}>{value}</span>
+      <div className="rounded-lg border border-ink-800/50 bg-ink-950/60 p-1.5">
         <LiveSparkline data={data} tone={tone} height={48} showArea min={min} max={max} />
       </div>
     </div>
@@ -50,21 +50,21 @@ const ServiceRow = memo(function ServiceRow({ svc }: { svc: Service }) {
   const t = useTranslation();
   const statusColor =
     svc.status === "healthy"
-      ? "text-emerald-300 bg-emerald-500/10 border-emerald-500/30"
+      ? "text-ok-300 bg-ok-500/10 border-ok-500/30"
       : svc.status === "degraded"
-      ? "text-amber-300 bg-amber-500/10 border-amber-500/30"
-      : "text-rose-300 bg-rose-500/10 border-rose-500/30";
+      ? "text-warn-300 bg-warn-500/10 border-warn-500/30"
+      : "text-crit-300 bg-crit-500/10 border-crit-500/30";
   return (
     <div className="grid grid-cols-[1fr_5.5rem_4.5rem_4.5rem] items-center gap-2 px-3 py-2 text-xs">
       <div className="min-w-0 truncate">
-        <span className="font-semibold text-slate-100">{svc.name}</span>
-        <span className="ml-2 font-mono text-micro text-slate-400">{svc.id}</span>
+        <span className="font-semibold text-ink-100">{svc.name}</span>
+        <span className="ml-2 font-num text-micro text-ink-400">{svc.id}</span>
       </div>
       <span className={`rounded-full border px-1.5 py-0.5 text-center text-micro font-bold uppercase ${statusColor}`}>{t.status[svc.status]}</span>
-      <span className="text-right font-mono tabular-nums text-slate-200">{svc.latency_ms}ms</span>
+      <span className="text-right font-num tabular-nums text-ink-200">{svc.latency_ms}ms</span>
       <span
-        className={`text-right font-mono tabular-nums ${
-          svc.error_rate > 0.05 ? "text-rose-300" : svc.error_rate > 0.01 ? "text-amber-300" : "text-emerald-300"
+        className={`text-right font-num tabular-nums ${
+          svc.error_rate > 0.05 ? "text-crit-300" : svc.error_rate > 0.01 ? "text-warn-300" : "text-ok-300"
         }`}
       >
         {(svc.error_rate * 100).toFixed(1)}%
@@ -137,12 +137,12 @@ export default function MetricsPanel() {
           />
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-slate-800/80 bg-slate-900/80">
-          <div className="flex items-center justify-between border-b border-slate-800/60 px-3 py-2">
-            <span className="font-heading text-xs font-bold uppercase tracking-widest text-slate-300">{m.liveTelemetry}</span>
-            <span className="font-mono text-micro text-slate-400">{m.tick(tick)}</span>
+        <div className="overflow-hidden rounded-xl border border-ink-800/80 bg-ink-900/80">
+          <div className="flex items-center justify-between border-b border-ink-800/60 px-3 py-2">
+            <span className="iz-label text-ink-300">{m.liveTelemetry}</span>
+            <span className="font-num text-micro text-ink-400">{m.tick(tick)}</span>
           </div>
-          <div className="divide-y divide-slate-800/40">
+          <div className="divide-y divide-ink-800/40">
             {services.map((svc) => (
               <ServiceRow key={svc.id} svc={svc} />
             ))}

@@ -50,7 +50,7 @@ export default memo(function DeltaTag({ value, format = DEFAULT_FORMAT, threshol
       className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center ${className}`}
       title={rate !== 0 ? format(rate) : undefined}
     >
-      {rate !== 0 && <Icon className={`h-3 w-3 ${good ? "text-emerald-400" : "text-rose-400"}`} aria-label={format(rate)} />}
+      {rate !== 0 && <Icon className={`h-3 w-3 ${good ? "text-ok-400" : "text-crit-400"}`} aria-label={format(rate)} />}
     </span>
   );
 });

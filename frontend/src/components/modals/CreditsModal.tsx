@@ -26,23 +26,23 @@ export default function CreditsModal() {
   const content = (
     <div className="flex flex-col items-center gap-8 px-8 py-10 text-center">
       <div className="flex flex-col items-center gap-2">
-        <div className="p-3 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-400">
+        <div className="iz-icon-tile iz-icon-tile-lg text-info-400">
           <Building2 className="w-8 h-8" aria-hidden="true" />
         </div>
-        <p className="font-heading font-black text-3xl tracking-wider text-white">IncidentZero Corp.</p>
-        <p className="text-xs font-mono text-slate-400">{t.titleScreen.tagline}</p>
+        <p className="font-display font-black text-3xl tracking-wider text-white">IncidentZero Corp.</p>
+        <p className="text-xs font-num text-ink-400">{t.titleScreen.tagline}</p>
       </div>
       {sections.map((section) => (
         <div key={section.heading} className="flex flex-col gap-2">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-sky-400">{section.heading}</h3>
+          <h3 className="iz-label text-info-400">{section.heading}</h3>
           {section.lines.map((line) => (
-            <p key={line} className="text-sm text-slate-300 leading-relaxed max-w-xs mx-auto">
+            <p key={line} className="text-sm text-ink-300 leading-relaxed max-w-xs mx-auto">
               {line}
             </p>
           ))}
         </div>
       ))}
-      <p className="text-[11px] font-mono text-slate-500">v{FRONTEND_VERSION}</p>
+      <p className="text-[11px] font-num text-ink-500">v{FRONTEND_VERSION}</p>
     </div>
   );
 
@@ -69,11 +69,11 @@ export default function CreditsModal() {
         </div>
       )}
       <ModalFooter className="justify-between">
-        <span className="text-[11px] text-slate-500">{reduced ? "" : t.flow.creditsHoverHint}</span>
+        <span className="text-[11px] text-ink-500">{reduced ? "" : t.flow.creditsHoverHint}</span>
         <button
           type="button"
           onClick={close}
-          className="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition-colors duration-fast"
+          className="iz-btn iz-btn-primary px-4 py-1.5 text-xs"
         >
           {t.common.close}
         </button>

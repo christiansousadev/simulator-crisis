@@ -90,13 +90,13 @@ export default function ScenarioSelectModal() {
         title={t.scenarios.selectModeTitle}
         onClose={closeScenarioSelect}
         closeLabel={t.common.close}
-        icon={<Shield className="w-4 h-4 text-sky-400" aria-hidden="true" />}
+        icon={<span className="iz-icon-tile text-brand-400"><Shield className="w-4 h-4" aria-hidden="true" /></span>}
       />
 
       <ModalBody className="p-5">
         <div className="flex items-center justify-between mb-3">
-          <h3 id="difficulty-heading" className="font-bold text-slate-200 text-sm">{labels[3]}</h3>
-          <span className="text-xs font-mono text-slate-300">{t.difficulty.budgetDim} · {t.difficulty.incidentRateDim}</span>
+          <h3 id="difficulty-heading" className="iz-label !text-ink-200">{labels[3]}</h3>
+          <span className="text-xs text-ink-400">{t.difficulty.budgetDim} · {t.difficulty.incidentRateDim}</span>
         </div>
         <div role="radiogroup" aria-labelledby="difficulty-heading" className="grid grid-cols-3 gap-2.5 mb-4">
           {DIFFICULTY_IDS.map((id, index) => {
@@ -109,7 +109,7 @@ export default function ScenarioSelectModal() {
                 {t.difficulty[id]}
                 <span className="flex gap-1">{[0, 1, 2].map((i) => <Flame key={i} size={15} className={i <= index ? "" : "opacity-20"} fill="currentColor" />)}</span>
               </span>
-              <span className="block mt-1.5 text-slate-200 text-xs font-mono">
+              <span className="block mt-1.5 text-ink-300 text-xs font-semibold tabular-nums">
                 {cfg ? `$${cfg.starting_budget / 1000}k · ${cfg.hazard_multiplier.toFixed(1)}×` : labels[6 + index]}
               </span>
             </button>;
@@ -117,19 +117,20 @@ export default function ScenarioSelectModal() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
           <div className="space-y-1.5" data-testid="campaign-list">
-            <div className="flex items-center justify-between py-1 text-sm font-bold text-cyan-200">
-              {labels[0]} <span className="text-xs font-normal">{labels[4]} {wins} / {ordered.length}</span>
+            <div className="flex items-center justify-between py-1">
+              <span className="iz-label !text-ink-200">{labels[0]}</span>
+              <span className="iz-chip text-brand-300 tabular-nums">{labels[4]} {wins} / {ordered.length}</span>
             </div>
             {ordered.map((entry, index) => <button type="button" key={entry.scenario_id} onClick={() => setSelected(entry.scenario_id)}
               aria-pressed={selected === entry.scenario_id} className="chapter" data-testid={`chapter-${entry.scenario_id}`}>
-              <span className="font-mono text-sky-300">0{index + 1}</span>
+              <span className="chapter-num" aria-hidden={entry.unlocked === false || undefined}>{index + 1}</span>
               <span className="flex-1">{t.scenarios.names[entry.scenario_id] ?? entry.display_name}</span>
-              {entry.unlocked === false ? <Lock size={14} className="text-amber-300"/> : entry.best_record?.outcome === "victory" ?
-                <span className="text-emerald-300">✓</span> : entry === next ? <Target size={15} aria-label={labels[1]} /> : null}
+              {entry.unlocked === false ? <Lock size={14} className="text-warn-300"/> : entry.best_record?.outcome === "victory" ?
+                <span className="text-ok-300">✓</span> : entry === next ? <Target size={15} aria-label={labels[1]} /> : null}
             </button>)}
-            {!loading && !ordered.length && <p role="alert" className="text-sm text-amber-300">{labels[5]}</p>}
+            {!loading && !ordered.length && <p role="alert" className="text-sm text-warn-300">{labels[5]}</p>}
             <button className="chapter" type="button" aria-pressed={selected === "sandbox"} onClick={() => setSelected("sandbox")} data-testid="chapter-sandbox">
-              <Globe2 size={16} className="text-emerald-300"/>{sandboxName}
+              <span className="chapter-num !text-ok-300"><Globe2 size={14} aria-hidden="true" /></span>{sandboxName}
             </button>
           </div>
           {selected === "sandbox" && <ScenarioCard
@@ -187,7 +188,7 @@ export default function ScenarioSelectModal() {
 
           {loading && catalog.length === 0 && (
             <>
-              <div aria-hidden="true" className="h-56 rounded-2xl border border-slate-800 bg-slate-800/30 animate-pulse" />
+              <div aria-hidden="true" className="h-56 iz-card animate-pulse" />
               <div className="col-span-full flex justify-center">
                 <Spinner label={t.flow.loading} />
               </div>
@@ -200,14 +201,14 @@ export default function ScenarioSelectModal() {
         <button
           type="button"
           onClick={openScenarioBuilder}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-dashed border-slate-700 text-slate-400 hover:text-slate-200 text-xs font-semibold hover:bg-slate-800 transition-colors duration-fast"
+          className="iz-btn iz-btn-ghost border-dashed !border-ink-600/70"
         >
           <Beaker className="w-3.5 h-3.5" aria-hidden="true" />
           {t.scenarioBuilder.openBuilder}
         </button>
 
-        <span className="text-[11px] text-slate-500 font-mono">
-          {t.flow.activeDifficulty}: <strong className="text-slate-300 font-bold uppercase">{t.difficulty[difficulty]}</strong>
+        <span className="text-[11px] text-ink-400">
+          {t.flow.activeDifficulty}: <strong className="text-ink-300 font-bold uppercase">{t.difficulty[difficulty]}</strong>
         </span>
       </ModalFooter>
     </Modal>
@@ -247,38 +248,32 @@ function ScenarioCard({
   const t = useTranslation();
   return (
     <div
-      className={`mission-detail rounded-2xl border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
-        unlocked
-          ? "border-slate-800 bg-slate-800/40 hover:border-sky-500/50 hover:bg-slate-800/60"
-          : "border-slate-800/60 bg-slate-900/60 opacity-75"
+      className={`mission-detail rounded-[14px] border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
+        unlocked ? "border-ink-600/60" : "border-ink-700/60 opacity-80"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div
-            className={`p-2 rounded-xl border ${
-              unlocked ? "border-sky-500/30 bg-sky-500/10 text-sky-400" : "border-slate-700 bg-slate-800 text-slate-500"
-            }`}
-          >
+          <span className={`iz-icon-tile iz-icon-tile-lg ${unlocked ? "text-brand-400" : "text-ink-500"}`}>
             <Icon className="w-5 h-5" aria-hidden="true" />
-          </div>
+          </span>
           <div>
-            <h3 className="text-sm font-bold font-heading text-white">{name}</h3>
-            <span className="text-[10px] text-slate-400 font-mono">{durationLabel}</span>
+            <h3 className="iz-title text-lg leading-tight">{name}</h3>
+            <span className="text-[11px] font-semibold text-ink-400 tabular-nums">{durationLabel}</span>
           </div>
         </div>
 
         {!unlocked ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-amber-500/30 bg-amber-950/30 text-amber-400 flex items-center gap-1">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-warn-500/30 bg-warn-950/30 text-warn-400 flex items-center gap-1">
             <Lock className="w-3 h-3" aria-hidden="true" />
             {t.scenarios.locked}
           </span>
         ) : bestRecord ? (
           <span
-            className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border ${
+            className={`px-2 py-0.5 rounded-full text-[9px] font-num font-bold border ${
               bestRecord.outcome === "victory"
-                ? "border-emerald-500/30 bg-emerald-950/30 text-emerald-300"
-                : "border-slate-700 bg-slate-800 text-slate-400"
+                ? "border-ok-500/30 bg-ok-950/30 text-ok-300"
+                : "border-ink-700 bg-ink-800 text-ink-400"
             }`}
           >
             {t.flow.bestLabel(bestRecord.sla, bestRecord.difficulty)}
@@ -286,18 +281,18 @@ function ScenarioCard({
         ) : null}
       </div>
 
-      <p className="text-xs text-slate-300 leading-relaxed">{description}</p>
+      <p className="text-xs text-ink-300 leading-relaxed">{description}</p>
 
       {objectives.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-2.5 flex flex-col gap-1.5">
-          <span className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-            <Target className="w-3 h-3 text-sky-400" aria-hidden="true" />
+        <div className="iz-well p-3 flex flex-col gap-1.5">
+          <span className="iz-label flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
             {t.scenarios.objectives}
           </span>
-          <ul className="flex flex-col gap-1 text-[11px] text-slate-300">
+          <ul className="flex flex-col gap-1 text-xs text-ink-200">
             {objectives.map((obj) => (
               <li key={obj} className="flex items-start gap-1.5">
-                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-sky-400 shrink-0" />
+                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-info-400 shrink-0" />
                 <span>{obj}</span>
               </li>
             ))}
@@ -306,15 +301,15 @@ function ScenarioCard({
       )}
 
       {specialConditions.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-2.5 flex flex-col gap-1.5">
-          <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-400/90 flex items-center gap-1">
-            <AlertTriangle className="w-3 h-3 text-amber-400" aria-hidden="true" />
+        <div className="iz-well p-3 flex flex-col gap-1.5">
+          <span className="iz-label !text-warn-300 flex items-center gap-1.5">
+            <AlertTriangle className="w-3 h-3 text-warn-400" aria-hidden="true" />
             {t.scenarios.specialConditions}
           </span>
-          <ul className="flex flex-col gap-1 text-[10px] text-slate-400">
+          <ul className="flex flex-col gap-1 text-[11px] text-ink-300">
             {specialConditions.map((cond) => (
               <li key={cond} className="flex items-start gap-1.5">
-                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-amber-400 shrink-0" />
+                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-warn-400 shrink-0" />
                 <span>{cond}</span>
               </li>
             ))}
@@ -323,7 +318,7 @@ function ScenarioCard({
       )}
 
       {!unlocked && unlockRequirement && (
-        <div className="text-[10px] text-amber-300/90 border border-amber-500/20 bg-amber-950/20 p-2 rounded-lg flex items-center gap-1.5">
+        <div className="text-[10px] text-warn-300/90 border border-warn-500/20 bg-warn-950/20 p-2 rounded-lg flex items-center gap-1.5">
           <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>{unlockRequirement}</span>
         </div>
@@ -335,11 +330,7 @@ function ScenarioCard({
         onMouseEnter={playUiHoverSound}
         disabled={!unlocked || busy}
         aria-label={unlocked ? `${t.scenarios.launch}: ${name}` : `${t.scenarios.locked}: ${name}`}
-        className={`mt-auto px-4 py-2 rounded-xl text-xs font-bold transition-colors duration-fast flex items-center justify-center gap-2 ${
-          unlocked
-            ? "bg-cyan-300 hover:bg-cyan-200 text-slate-950 shadow-md shadow-sky-950/40 disabled:opacity-60"
-            : "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
-        }`}
+        className={`iz-btn mt-auto !py-2.5 !text-sm ${unlocked ? "iz-btn-primary" : "iz-btn-secondary"}`}
       >
         {unlocked ? (launching ? t.flow.launching : t.scenarios.launch) : t.scenarios.locked}
       </button>

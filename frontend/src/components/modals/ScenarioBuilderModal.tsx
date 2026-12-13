@@ -35,10 +35,10 @@ function SliderField({ label, value, display, min, max, step, onChange, error, h
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-xs text-slate-300">
+        <label htmlFor={id} className="text-xs text-ink-300">
           {label}
         </label>
-        <output htmlFor={id} className="font-mono text-sm font-bold text-sky-300">
+        <output htmlFor={id} className="font-num text-sm font-bold text-info-300">
           {display}
         </output>
       </div>
@@ -52,14 +52,14 @@ function SliderField({ label, value, display, min, max, step, onChange, error, h
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-err` : undefined}
         onChange={(e) => onChange(Number.parseFloat(e.target.value))}
-        className="w-full accent-sky-500"
+        className="w-full accent-info-500"
       />
       {error ? (
-        <p id={`${id}-err`} role="alert" className="text-[11px] text-rose-400">
+        <p id={`${id}-err`} role="alert" className="text-[11px] text-crit-400">
           {error}
         </p>
       ) : (
-        hint && <p className="text-[11px] text-slate-500">{hint}</p>
+        hint && <p className="text-[11px] text-ink-500">{hint}</p>
       )}
     </div>
   );
@@ -83,25 +83,25 @@ function OptionalSliderField({ value, display, defaultText, seed, toggleLabel, o
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         {/* with a custom value the slider below carries the label itself */}
-        <span className="text-xs text-slate-300">{useDefault ? slider.label : ""}</span>
-        <label htmlFor={toggleId} className="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+        <span className="text-xs text-ink-300">{useDefault ? slider.label : ""}</span>
+        <label htmlFor={toggleId} className="flex items-center gap-1.5 text-[11px] text-ink-400 cursor-pointer">
           <input
             id={toggleId}
             type="checkbox"
             checked={useDefault}
             onChange={(e) => onToggle(e.target.checked ? undefined : seed)}
-            className="accent-sky-500"
+            className="accent-info-500"
           />
           {toggleLabel}
         </label>
       </div>
-      {useDefault ? <p className="font-mono text-sm text-slate-400">{defaultText}</p> : <SliderField {...slider} value={value} display={display(value)} />}
+      {useDefault ? <p className="font-num text-sm text-ink-400">{defaultText}</p> : <SliderField {...slider} value={value} display={display(value)} />}
     </div>
   );
 }
 
 function Field({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-3.5">{children}</div>;
+  return <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-3.5">{children}</div>;
 }
 
 // CUSTOM CHAOS SANDBOX BUILDER: DURATION, HAZARD, BUDGET FLOOR AND SCHEDULED CHAOS INJECTIONS
@@ -249,9 +249,9 @@ export default function ScenarioBuilderModal() {
 
         <Field>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-slate-300">
+            <span className="text-xs text-ink-300">
               {t.scenarioBuilder.chaosInjections}{" "}
-              <span className="font-mono text-slate-500">
+              <span className="font-num text-ink-500">
                 ({config.chaos_injections.length}/{CONFIG_LIMITS.maxInjections})
               </span>
             </span>
@@ -259,20 +259,20 @@ export default function ScenarioBuilderModal() {
               type="button"
               onClick={addInjection}
               disabled={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections}
-              className="flex items-center gap-1 text-[11px] font-bold text-sky-400 hover:text-sky-300 disabled:opacity-40"
+              className="flex items-center gap-1 text-[11px] font-bold text-info-400 hover:text-info-300 disabled:opacity-40"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               {t.scenarioBuilder.addInjection}
             </button>
           </div>
-          {config.chaos_injections.length === 0 && <p className="text-[11px] text-slate-500">{t.flow.noInjections}</p>}
+          {config.chaos_injections.length === 0 && <p className="text-[11px] text-ink-500">{t.flow.noInjections}</p>}
           <ul className="flex flex-col gap-2">
             {config.chaos_injections.map((inj, i) => {
               const tickBad = has("injectionTick", i);
               return (
                 <li key={i} className="flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-mono text-slate-400 w-16 shrink-0">
+                    <span className="text-[11px] font-num text-ink-400 w-16 shrink-0">
                       {t.flow.atTick(inj.at_tick)}
                     </span>
                     <input
@@ -284,13 +284,13 @@ export default function ScenarioBuilderModal() {
                       aria-label={`${t.flow.injectionTime} ${i + 1}`}
                       aria-invalid={tickBad}
                       onChange={(e) => updateInjection(i, { at_tick: Number.parseInt(e.target.value, 10) })}
-                      className="flex-1 min-w-0 accent-sky-500"
+                      className="flex-1 min-w-0 accent-info-500"
                     />
                     <select
                       value={inj.service_id}
                       aria-label={`${t.flow.injectionTarget} ${i + 1}`}
                       onChange={(e) => updateInjection(i, { service_id: e.target.value })}
-                      className="bg-slate-800 border border-slate-700 rounded-md px-2 py-1 text-white text-xs"
+                      className="bg-ink-800 border border-ink-700 rounded-md px-2 py-1 text-white text-xs"
                     >
                       {SERVICE_IDS.map((id) => (
                         <option key={id} value={id}>
@@ -302,13 +302,13 @@ export default function ScenarioBuilderModal() {
                       type="button"
                       onClick={() => removeInjection(i)}
                       aria-label={`${t.flow.removeInjection} ${i + 1}`}
-                      className="p-1 text-rose-400 hover:text-rose-300"
+                      className="p-1 text-crit-400 hover:text-crit-300"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                   {tickBad && (
-                    <p role="alert" className="text-[11px] text-rose-400 pl-[4.5rem]">
+                    <p role="alert" className="text-[11px] text-crit-400 pl-[4.5rem]">
                       {t.flow.errInjectionTick(config.duration_ticks)}
                     </p>
                   )}
@@ -323,9 +323,9 @@ export default function ScenarioBuilderModal() {
             <button
               type="button"
               onClick={handleExport}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-600 text-slate-300 text-xs font-bold hover:bg-slate-800"
+              className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-ink-600 text-ink-300 text-xs font-bold hover:bg-ink-800"
             >
-              {copied ? <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" /> : <Clipboard className="w-3.5 h-3.5" aria-hidden="true" />}
+              {copied ? <ClipboardCheck className="w-3.5 h-3.5 text-ok-400" aria-hidden="true" /> : <Clipboard className="w-3.5 h-3.5" aria-hidden="true" />}
               {copied ? t.flow.copied : t.scenarioBuilder.exportCode}
             </button>
             <div className="flex items-center gap-2">
@@ -334,13 +334,13 @@ export default function ScenarioBuilderModal() {
                 onChange={(e) => setImportCode(e.target.value)}
                 aria-label={t.scenarioBuilder.importCode}
                 placeholder={t.scenarioBuilder.importPlaceholder}
-                className="flex-1 min-w-0 bg-slate-800 border border-slate-700 rounded-md px-2 py-1.5 text-white text-xs"
+                className="flex-1 min-w-0 bg-ink-800 border border-ink-700 rounded-md px-2 py-1.5 text-white text-xs"
               />
               <button
                 type="button"
                 onClick={handleImport}
                 disabled={importCode.trim() === ""}
-                className="px-3 py-1.5 rounded-md border border-slate-600 text-slate-300 text-xs font-bold hover:bg-slate-800 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-md border border-ink-600 text-ink-300 text-xs font-bold hover:bg-ink-800 disabled:opacity-40"
               >
                 {t.scenarioBuilder.importCode}
               </button>
@@ -350,14 +350,14 @@ export default function ScenarioBuilderModal() {
       </ModalBody>
 
       <ModalFooter className="justify-between">
-        <span role="status" className={`text-[11px] ${errors.length > 0 ? "text-rose-400" : "text-slate-500"}`}>
+        <span role="status" className={`text-[11px] ${errors.length > 0 ? "text-crit-400" : "text-ink-500"}`}>
           {errors.length > 0 ? t.flow.fixErrors(errors.length) : t.flow.configValid}
         </span>
         <button
           type="button"
           onClick={handleTest}
           disabled={errors.length > 0 || busy}
-          className="px-5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:bg-slate-700 disabled:text-slate-400 text-white text-sm font-bold transition-colors duration-fast"
+          className="iz-btn iz-btn-primary px-5 py-2 text-sm"
         >
           {t.scenarioBuilder.testScenario}
         </button>

@@ -27,16 +27,16 @@ export default function TutorialOffer({ open }: { open: boolean }) {
       <ModalHeader
         id="tutorial-offer-title"
         title={t.onboarding.offerTitle}
-        icon={<GraduationCap className="w-5 h-5 text-cyan-300" />}
+        icon={<GraduationCap className="w-5 h-5 text-info-300" />}
       />
       <ModalBody className="px-5 py-4">
-        <p className="text-sm leading-relaxed text-slate-300">{t.onboarding.offerBody}</p>
+        <p className="text-sm leading-relaxed text-ink-300">{t.onboarding.offerBody}</p>
       </ModalBody>
       <ModalFooter>
         <button
           type="button"
           onClick={skip}
-          className="px-3 py-1.5 rounded-md text-xs font-bold text-slate-300 border border-slate-600 hover:bg-slate-800 transition-colors duration-fast"
+          className="px-3 py-1.5 rounded-md text-xs font-bold text-ink-300 border border-ink-600 hover:bg-ink-800 transition-colors duration-fast"
         >
           {t.onboarding.offerSkip}
         </button>
@@ -44,7 +44,7 @@ export default function TutorialOffer({ open }: { open: boolean }) {
           ref={startRef}
           type="button"
           onClick={start}
-          className="px-4 py-1.5 rounded-md text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-colors duration-fast"
+          className="iz-btn iz-btn-primary px-4 py-1.5 text-xs"
         >
           {t.onboarding.offerStart}
         </button>

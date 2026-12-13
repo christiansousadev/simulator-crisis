@@ -25,34 +25,34 @@ export default function AcademyModal() {
       <ModalHeader
         id={TITLE_ID}
         title={copy.title}
-        icon={<GraduationCap className="h-5 w-5 text-cyan-300" aria-hidden />}
+        icon={<GraduationCap className="h-5 w-5 text-info-300" aria-hidden />}
         onClose={close}
         closeLabel={copy.close}
       />
       <ModalBody className="space-y-3 px-5 py-4">
-        <p className="text-sm leading-relaxed text-slate-300">{copy.intro}</p>
-        <p className="text-caption font-semibold uppercase tracking-wider text-slate-400">{copy.progress(done.length, TUTORIAL_MODULES.length)}</p>
+        <p className="text-sm leading-relaxed text-ink-300">{copy.intro}</p>
+        <p className="iz-label">{copy.progress(done.length, TUTORIAL_MODULES.length)}</p>
         <ol className="grid gap-2 sm:grid-cols-2">
           {TUTORIAL_MODULES.map((module, i) => {
             const completed = done.includes(module);
             const info = copy.modules[i];
             return (
-              <li key={module} className={`flex flex-col gap-2 rounded-lg border p-3 ${completed ? "border-emerald-500/40 bg-emerald-500/5" : "border-slate-700 bg-slate-800/40"}`}>
+              <li key={module} className={`flex flex-col gap-2 rounded-lg border p-3 ${completed ? "border-ok-500/40 bg-ok-500/5" : "border-ink-700 bg-ink-800/40"}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-micro font-bold uppercase tracking-wider text-cyan-300">
+                    <p className="iz-label text-info-300">
                       {copy.moduleLabel(module)} · {moduleRange(module).count}
                     </p>
-                    <h3 className="font-heading text-base font-bold text-white">{info.title}</h3>
+                    <h3 className="font-display text-base font-bold text-white">{info.title}</h3>
                   </div>
                   {completed && (
-                    <span className="flex shrink-0 items-center gap-1 text-micro font-bold text-emerald-300">
+                    <span className="flex shrink-0 items-center gap-1 text-micro font-bold text-ok-300">
                       <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
                       {copy.done}
                     </span>
                   )}
                 </div>
-                <p className="flex-1 text-caption leading-relaxed text-slate-300">{info.summary}</p>
+                <p className="flex-1 text-caption leading-relaxed text-ink-300">{info.summary}</p>
                 <button
                   ref={module === 1 ? firstRef : undefined}
                   type="button"
@@ -61,7 +61,7 @@ export default function AcademyModal() {
                     openOnboarding(module);
                   }}
                   aria-label={`${completed ? copy.replay : copy.start}: ${copy.moduleLabel(module)} — ${info.title}`}
-                  className="self-start rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 transition-colors duration-fast hover:bg-cyan-400"
+                  className="iz-btn iz-btn-primary self-start px-3 py-1.5 text-xs"
                 >
                   {completed ? copy.replay : copy.start}
                 </button>
@@ -77,7 +77,7 @@ export default function AcademyModal() {
             close();
             openGlossary();
           }}
-          className="flex items-center gap-1.5 rounded-md border border-slate-600 px-3 py-1.5 text-xs font-bold text-slate-200 transition-colors duration-fast hover:bg-slate-800"
+          className="flex items-center gap-1.5 rounded-md border border-ink-600 px-3 py-1.5 text-xs font-bold text-ink-200 transition-colors duration-fast hover:bg-ink-800"
         >
           <BookOpen className="h-3.5 w-3.5" aria-hidden />
           {copy.glossary}

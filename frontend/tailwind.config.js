@@ -1,4 +1,14 @@
 /** @type {import('tailwindcss').Config} */
+
+// UI DESIGN TOKENS (Phase 9). Every HUD/menu colour is a CSS variable defined once in index.css
+// (`--ink-900: 25 28 43`), exposed here as a scale so opacity modifiers (`bg-ink-900/80`) still work.
+//   ink   warm navy-ink neutrals (panels, text)    ok    healthy teal
+//   warn  warning amber                             crit  critical coral
+//   info  info sky (selection, focus, links)        brand sunflower call-to-action
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const scale = (name) =>
+  Object.fromEntries([...SHADES.map((n) => [n, `rgb(var(--${name}-${n}) / <alpha-value>)`]), ["DEFAULT", `rgb(var(--${name}-400) / <alpha-value>)`]]);
+
 export default {
   content: [
     "./index.html",
@@ -7,6 +17,26 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      colors: {
+        ink: scale("ink"),
+        ok: scale("ok"),
+        warn: scale("warn"),
+        crit: scale("crit"),
+        info: scale("info"),
+        brand: scale("brand"),
+      },
+      borderRadius: {
+        // panels 12px, controls 10px, chips 8px (art direction: 10-14px)
+        panel: "0.75rem",
+        control: "0.625rem",
+        chip: "0.5rem",
+      },
+      boxShadow: {
+        // warm-ink glass: a 1px inner top highlight plus a soft drop
+        glass: "inset 0 1px 0 rgb(255 247 235 / 0.07), 0 12px 32px -12px rgb(6 7 14 / 0.75)",
+        pop: "inset 0 1px 0 rgb(255 247 235 / 0.09), 0 18px 48px -14px rgb(6 7 14 / 0.85), 0 0 0 1px rgb(var(--ink-600) / 0.55)",
+        lift: "0 6px 18px -6px rgb(6 7 14 / 0.7)",
+      },
       // custom breakpoint gating the topbar kpi labels, narrower than the default xl (1280px)
       screens: {
         hd: "1400px",
@@ -40,8 +70,42 @@ export default {
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
         heading: ["Rajdhani", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        // HUD/menu display face (titles, big numerals): Inter heavy, tight tracking
+        display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       keyframes: {
+        // one-shot resource-counter feedback: the number lifts and settles when it changes
+        "count-up": {
+          "0%": { transform: "translateY(0)" },
+          "30%": { transform: "translateY(-2px) scale(1.06)" },
+          "100%": { transform: "translateY(0) scale(1)" },
+        },
+        "toast-in": {
+          "0%": { transform: "translateX(24px) scale(0.98)", opacity: "0" },
+          "100%": { transform: "translateX(0) scale(1)", opacity: "1" },
+        },
+        "toast-out": {
+          "0%": { transform: "translateX(0)", opacity: "1" },
+          "100%": { transform: "translateX(24px)", opacity: "0" },
+        },
+        // short reward flourish (achievement / upgrade purchased): pop, then a light sweep
+        "reward-pop": {
+          "0%": { transform: "scale(0.6) rotate(-8deg)", opacity: "0" },
+          "55%": { transform: "scale(1.12) rotate(3deg)", opacity: "1" },
+          "100%": { transform: "scale(1) rotate(0)", opacity: "1" },
+        },
+        "reward-sheen": {
+          "0%": { transform: "translateX(-120%) skewX(-18deg)" },
+          "100%": { transform: "translateX(220%) skewX(-18deg)" },
+        },
+        "reward-ring": {
+          "0%": { transform: "scale(0.6)", opacity: "0.8" },
+          "100%": { transform: "scale(1.9)", opacity: "0" },
+        },
+        "meter-sheen": {
+          "0%": { transform: "translateX(-100%)" },
+          "100%": { transform: "translateX(100%)" },
+        },
         // exits mirror the entrances; used with usePresence so a closing dialog stays mounted
         "modal-out": {
           "0%": { transform: "scale(1)", opacity: "1" },
@@ -256,6 +320,13 @@ export default {
         },
       },
       animation: {
+        "count-up": "count-up 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
+        "toast-in": "toast-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "toast-out": "toast-out 0.22s ease-in forwards",
+        "reward-pop": "reward-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "reward-sheen": "reward-sheen 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both",
+        "reward-ring": "reward-ring 0.8s ease-out both",
+        "meter-sheen": "meter-sheen 0.9s ease-out",
         "modal-out": "modal-out 0.16s ease-in forwards",
         "backdrop-out": "backdrop-out 0.16s ease-in forwards",
         "panel-in": "panel-in 0.2s cubic-bezier(0.22, 1, 0.36, 1)",
@@ -304,5 +375,7 @@ export default {
       },
     },
   },
+  // tone classes built from kpiBands at runtime (utils/kpiBands.ts -> components/common/tone.ts)
+  safelist: [{ pattern: /^(text|bg|border)-(ok|warn|crit|info)-(300|400|500)$/ }],
   plugins: [],
 }

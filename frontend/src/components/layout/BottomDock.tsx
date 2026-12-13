@@ -41,7 +41,7 @@ function Hotkey({ children, className = "" }: { children: string; className?: st
   return (
     <kbd
       aria-hidden
-      className={`hidden rounded border border-slate-700 bg-slate-900 px-1 font-mono text-micro font-normal leading-4 text-slate-400 md:inline-block ${className}`}
+      className={`iz-kbd hidden md:inline-block ${className}`}
     >
       {children}
     </kbd>
@@ -58,7 +58,7 @@ function Badge({ count, label, tone, className = "" }: { count: number; label: s
       key={seq}
       role="img"
       aria-label={label}
-      className={`flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-micro font-black leading-none text-white tabular-nums ${tone} ${
+      className={`flex h-[1.05rem] min-w-[1.05rem] items-center justify-center rounded-full px-1 text-micro font-black leading-none text-white tabular-nums ring-2 ring-ink-900 ${tone} ${
         seq > 0 ? "animate-badge-bump" : ""
       } ${className}`}
     >
@@ -67,10 +67,10 @@ function Badge({ count, label, tone, className = "" }: { count: number; label: s
   );
 }
 
-const TAB_BASE =
-  "relative flex shrink-0 items-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 font-heading text-sm font-semibold tracking-wide transition-colors duration-base sm:px-3";
-const TAB_ACTIVE = "bg-cyan-950/60 text-cyan-300";
-const TAB_IDLE = "text-slate-300 hover:bg-slate-900/60 hover:text-slate-100";
+// dock tabs: rounded "drawer handles"; the active one is lifted (see .hud-dock-tab in game.css)
+const TAB_BASE = "hud-dock-tab";
+const TAB_ACTIVE = "";
+const TAB_IDLE = "";
 
 function DockPanel({ tab }: { tab: DockTab }) {
   switch (tab) {
@@ -116,14 +116,14 @@ export default memo(function BottomDock() {
 
   const allTabs: TabDef[] = useMemo(
     () => [
-      { id: "incidents", label: t.incidents.header, icon: AlertTriangle, hotkey: "I", badge: badges.incidents, badgeLabel: t.hud.dock.badge.incidents(badges.incidents), badgeTone: "bg-rose-600" },
+      { id: "incidents", label: t.incidents.header, icon: AlertTriangle, hotkey: "I", badge: badges.incidents, badgeLabel: t.hud.dock.badge.incidents(badges.incidents), badgeTone: "bg-crit-500" },
       { id: "directives", label: t.mitigations.header, icon: Wrench, hotkey: "M", badge: 0, badgeLabel: "", badgeTone: "" },
       { id: "compliance", label: t.ledger.header, icon: ScrollText, hotkey: "C", badge: 0, badgeLabel: "", badgeTone: "" },
-      { id: "upgrades", label: t.upgrades.header, icon: TrendingUp, hotkey: "U", badge: activeTab === "upgrades" ? 0 : badges.upgrades, badgeLabel: t.hud.dock.badge.upgrades(badges.upgrades), badgeTone: "bg-emerald-600" },
-      { id: "roster", label: t.staff.header, icon: Users, hotkey: "R", badge: badges.roster, badgeLabel: t.hud.dock.badge.roster(badges.roster), badgeTone: "bg-amber-600" },
-      { id: "achievements", label: t.achievements.header, icon: Trophy, hotkey: "A", badge: badges.achievements, badgeLabel: t.hud.dock.badge.achievements(badges.achievements), badgeTone: "bg-yellow-600" },
+      { id: "upgrades", label: t.upgrades.header, icon: TrendingUp, hotkey: "U", badge: activeTab === "upgrades" ? 0 : badges.upgrades, badgeLabel: t.hud.dock.badge.upgrades(badges.upgrades), badgeTone: "bg-ok-500" },
+      { id: "roster", label: t.staff.header, icon: Users, hotkey: "R", badge: badges.roster, badgeLabel: t.hud.dock.badge.roster(badges.roster), badgeTone: "bg-warn-600" },
+      { id: "achievements", label: t.achievements.header, icon: Trophy, hotkey: "A", badge: badges.achievements, badgeLabel: t.hud.dock.badge.achievements(badges.achievements), badgeTone: "bg-brand-500" },
       { id: "metrics", label: t.hud.dock.metrics, icon: BarChart2, hotkey: "G", badge: 0, badgeLabel: "", badgeTone: "" },
-      { id: "warroom", label: t.evolution.warRoom.header, icon: MessageSquareWarning, hotkey: "W", badge: activeTab === "warroom" ? 0 : badges.warroom, badgeLabel: `${t.evolution.warRoom.header}: ${badges.warroom}`, badgeTone: "bg-amber-600" },
+      { id: "warroom", label: t.evolution.warRoom.header, icon: MessageSquareWarning, hotkey: "W", badge: activeTab === "warroom" ? 0 : badges.warroom, badgeLabel: `${t.evolution.warRoom.header}: ${badges.warroom}`, badgeTone: "bg-warn-600" },
     ],
     [t, badges, activeTab]
   );
@@ -182,9 +182,9 @@ export default memo(function BottomDock() {
     <footer
       ref={footerRef}
       data-tour="bottom-dock"
-      className="panel-shadow flex flex-col border-t border-slate-800 bg-slate-950/90 text-slate-200 backdrop-blur-md"
+      className="hud-dock flex flex-col text-ink-200"
     >
-      <div className="flex h-10 shrink-0 items-center justify-between gap-1 border-b border-slate-800/80 px-2">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-1 border-b border-ink-950/60 px-2 shadow-[0_1px_0_rgb(var(--ink-600)/0.25)]">
         <div ref={stripRef} role="group" aria-label={t.hud.dock.tabsLabel} className="no-scrollbar relative flex min-w-0 items-center gap-1 overflow-x-auto">
           {primaryTabs.map((tab) => {
             const Icon = tab.icon;
@@ -202,7 +202,7 @@ export default memo(function BottomDock() {
                 aria-keyshortcuts={tab.hotkey}
                 className={`${TAB_BASE} ${active ? TAB_ACTIVE : TAB_IDLE}`}
               >
-                <Icon className="h-3.5 w-3.5" aria-hidden />
+                <Icon className="h-4 w-4" aria-hidden />
                 <span className="hidden sm:inline">{tab.label}</span>
                 <Hotkey>{tab.hotkey}</Hotkey>
                 <Badge count={tab.badge} label={tab.badgeLabel} tone={tab.badgeTone} className="absolute -right-1 -top-1" />
@@ -219,18 +219,19 @@ export default memo(function BottomDock() {
             aria-expanded={moreOpen}
             aria-haspopup="menu"
             aria-label={t.hud.dock.moreAria}
+            data-active={activeIsInMore}
             className={`${TAB_BASE} ${activeIsInMore ? TAB_ACTIVE : TAB_IDLE}`}
           >
-            <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+            <MoreHorizontal className="h-4 w-4" aria-hidden />
             <span className="hidden sm:inline">{t.common.more}</span>
             <ChevronDown className={`h-3 w-3 transition-transform duration-base ${moreOpen ? "rotate-180" : ""}`} aria-hidden />
-            <Badge count={moreBadge} label={moreTabs.filter((tab) => tab.badge > 0).map((tab) => tab.badgeLabel).join(", ")} tone="bg-slate-500" className="absolute -right-1 -top-1" />
+            <Badge count={moreBadge} label={moreTabs.filter((tab) => tab.badge > 0).map((tab) => tab.badgeLabel).join(", ")} tone="bg-ink-500" className="absolute -right-1 -top-1" />
           </button>
 
           {indicator && (
             <span
               aria-hidden
-              className={`pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left rounded-full bg-cyan-400 ${
+              className={`pointer-events-none absolute bottom-0 left-0 h-[2px] w-px origin-left rounded-full bg-info-400 shadow-[0_0_8px_rgb(var(--info-400)/0.7)] ${
                 animateIndicator ? "transition-[transform,opacity] duration-slow ease-out-expo" : "transition-none"
               } ${collapsed ? "opacity-40" : "opacity-100"}`}
               style={{ transform: `translateX(${indicator.x}px) scaleX(${indicator.w})` }}
@@ -245,7 +246,7 @@ export default memo(function BottomDock() {
             onClick={() => pinDockTab(null)}
             title={t.evolution.dock.unpin}
             aria-label={t.evolution.dock.unpin}
-            className="flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-950/40 px-1.5 py-1 text-caption font-semibold text-cyan-300 transition-colors hover:bg-cyan-950/70"
+            className="iz-chip !py-1 text-info-300 transition-colors hover:brightness-125"
           >
             <PinOff className="h-3.5 w-3.5" aria-hidden />
             <span className="hidden hd:inline">{t.evolution.dock.pinnedLabel(tabLabels[pinnedTab])}</span>
@@ -256,7 +257,7 @@ export default memo(function BottomDock() {
             onClick={() => pinDockTab(activeTab)}
             title={t.evolution.dock.pin}
             aria-label={t.evolution.dock.pin}
-            className="flex items-center rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-900/60 hover:text-slate-100"
+            className="iz-icon-btn text-ink-400"
           >
             <Pin className="h-3.5 w-3.5" aria-hidden />
           </button>
@@ -266,7 +267,7 @@ export default memo(function BottomDock() {
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
           aria-keyshortcuts="D"
-          className="flex shrink-0 items-center gap-1 rounded-md p-1.5 text-slate-300 transition-colors hover:bg-slate-900/60 hover:text-slate-100"
+          className="iz-icon-btn shrink-0 gap-1"
           title={collapsed ? `${t.common.expandDock} [D]` : `${t.common.collapseDock} [D]`}
           aria-label={collapsed ? t.common.expandDock : t.common.collapseDock}
         >
@@ -283,7 +284,7 @@ export default memo(function BottomDock() {
         placement="top-start"
         id="dock-more-menu"
         label={t.hud.dock.moreMenu}
-        className="w-52 overflow-hidden"
+        className="w-56 overflow-hidden p-1"
       >
         {moreTabs.map((tab) => {
           const Icon = tab.icon;
@@ -295,12 +296,12 @@ export default memo(function BottomDock() {
               onClick={() => handleSelectTab(tab.id)}
               aria-keyshortcuts={tab.hotkey}
               aria-current={active ? "true" : undefined}
-              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-sm font-semibold transition-colors ${
-                active ? "bg-cyan-950/60 text-cyan-300" : "text-slate-200 hover:bg-slate-900/60"
+              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm font-bold transition-colors ${
+                active ? "bg-info-500/15 text-info-200" : "text-ink-200 hover:bg-ink-700/60 hover:text-ink-50"
               }`}
             >
-              <span className="flex items-center gap-2 font-heading tracking-wide">
-                <Icon className="h-3.5 w-3.5" aria-hidden />
+              <span className="flex items-center gap-2">
+                <Icon className="h-4 w-4" aria-hidden />
                 {tab.label}
               </span>
               <span className="flex items-center gap-1.5">
@@ -318,7 +319,7 @@ export default memo(function BottomDock() {
           {panelMounted && (
             <div className={`${activeTab === "incidents" && !pinnedTab ? quiet ? "h-24" : "h-44" : PANEL_HEIGHT} flex transition-[height] duration-300 ease-out`}>
               {pinnedTab && pinnedTab !== activeTab && (
-                <div key={`pin-${pinnedTab}`} className="min-w-0 flex-1 basis-0 overflow-hidden border-r border-cyan-500/20 animate-panel-in">
+                <div key={`pin-${pinnedTab}`} className="min-w-0 flex-1 basis-0 overflow-hidden border-r border-ink-600/40 animate-panel-in">
                   <DockPanel tab={pinnedTab} />
                 </div>
               )}

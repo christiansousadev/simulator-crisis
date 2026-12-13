@@ -42,22 +42,22 @@ export default memo(function ObjectiveTracker() {
       ref={ref}
       role="status"
       aria-label={t.objectiveTracker.header}
-      className="absolute right-3 top-3 z-hud flex max-w-[13rem] flex-col gap-1 rounded-lg border border-slate-800/80 bg-slate-950/80 p-2.5 shadow-lg backdrop-blur-md"
+      className="iz-pop absolute right-3 top-3 z-hud flex max-w-[14rem] flex-col gap-1.5 p-3"
     >
-      <div className="mb-0.5 flex items-center gap-1.5 font-heading text-xs font-bold uppercase tracking-wider text-slate-300">
-        <Target className="h-3 w-3 text-sky-400" aria-hidden />
+      <div className="iz-label mb-0.5 flex items-center gap-1.5 !text-ink-200">
+        <Target className="h-3.5 w-3.5 text-brand-400" aria-hidden />
         {t.objectiveTracker.header}
       </div>
       {objectives.map((o) => (
         <div key={o.id} className="flex items-start gap-1.5 text-caption leading-tight">
           {o.done ? (
-            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-400" aria-label={t.objectiveTracker.done} />
+            <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-ok-400" aria-label={t.objectiveTracker.done} />
           ) : o.failed ? (
-            <XCircle className="mt-0.5 h-3 w-3 shrink-0 text-rose-400" aria-hidden />
+            <XCircle className="mt-0.5 h-3 w-3 shrink-0 text-crit-400" aria-hidden />
           ) : (
-            <Circle className="mt-0.5 h-3 w-3 shrink-0 text-slate-500" aria-label={t.objectiveTracker.pending} />
+            <Circle className="mt-0.5 h-3 w-3 shrink-0 text-ink-500" aria-label={t.objectiveTracker.pending} />
           )}
-          <span className={o.done ? "text-slate-400 line-through" : o.failed ? "text-rose-300" : "text-slate-200"}>
+          <span className={o.done ? "text-ink-400 line-through" : o.failed ? "text-crit-300" : "text-ink-200"}>
             {translateObjective(o.id, o.description, language)}
           </span>
         </div>

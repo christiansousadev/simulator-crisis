@@ -50,9 +50,9 @@ export default memo(function IncidentActionButton({ incident, onFocusService, co
           stop(e);
           void acknowledge(incident);
         }}
-        className={`${BASE} ${size} bg-amber-400 text-slate-950 shadow-[0_0_10px_rgba(245,158,11,0.25)] hover:bg-amber-300 ${className}`}
+        className={`${BASE} ${size} bg-warn-400 text-ink-950 shadow-[0_0_10px_rgba(245,158,11,0.25)] hover:bg-warn-300 ${className}`}
       >
-        {pending ? <Spinner size="sm" className="text-slate-900" /> : <Check className="h-3 w-3" aria-hidden />}
+        {pending ? <Spinner size="sm" className="text-ink-900" /> : <Check className="h-3 w-3" aria-hidden />}
         {pending ? t.hud.incidents.acknowledging : t.hud.incidents.next.acknowledge}
       </button>
     );
@@ -71,7 +71,7 @@ export default memo(function IncidentActionButton({ incident, onFocusService, co
           onFocusService?.(incident.service_id);
           openTriageTerminal(incident.id);
         }}
-        className={`${BASE} ${size} bg-sky-400 text-slate-950 hover:bg-sky-300 ${className}`}
+        className={`${BASE} ${size} bg-info-400 text-ink-950 hover:bg-info-300 ${className}`}
       >
         <Terminal className="h-3 w-3" aria-hidden />
         {t.hud.incidents.next.investigate}
@@ -89,7 +89,7 @@ export default memo(function IncidentActionButton({ incident, onFocusService, co
         onFocusService?.(incident.service_id);
         setDockTab("directives");
       }}
-      className={`${BASE} ${size} bg-cyan-400 text-slate-950 hover:bg-cyan-300 ${className}`}
+      className={`${BASE} ${size} bg-info-400 text-ink-950 hover:bg-info-300 ${className}`}
     >
       <Wrench className="h-3 w-3" aria-hidden />
       {t.hud.incidents.next.chooseRunbook}

@@ -53,7 +53,7 @@ export default function Modal({
   role = "dialog",
   layer = "dialog",
   size = "md",
-  backdropClass = "bg-slate-950/75 backdrop-blur-sm",
+  backdropClass = "iz-scrim",
   panelClass = "",
   closeOnBackdrop = true,
   docked = false,
@@ -140,7 +140,7 @@ export default function Modal({
         aria-label={labelledBy ? undefined : title}
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} flex flex-col rounded-xl border border-slate-700 bg-slate-900 shadow-2xl outline-none overflow-hidden ${
+        className={`${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} iz-dialog flex flex-col outline-none overflow-hidden ${
           closing ? "animate-modal-out" : "animate-modal-in"
         } ${panelClass}`}
       >
@@ -170,10 +170,10 @@ export function ModalHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex items-center justify-between gap-3 px-5 py-3 border-b border-slate-700 bg-slate-800/60 shrink-0 ${className}`}>
+    <div className={`iz-dialog-header flex items-center justify-between gap-3 px-5 py-3.5 shrink-0 ${className}`}>
       <div className="flex items-center gap-2.5 min-w-0">
         {icon}
-        <h2 id={id} className="text-base font-bold font-heading tracking-wide text-white truncate">
+        <h2 id={id} className="iz-title text-[1.0625rem] leading-tight truncate">
           {title}
         </h2>
         {children}
@@ -183,7 +183,7 @@ export function ModalHeader({
           type="button"
           onClick={onClose}
           aria-label={closeLabel}
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/70 transition-colors duration-fast"
+          className="iz-icon-btn -mr-1.5 rounded-full text-ink-400"
         >
           <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -206,7 +206,7 @@ export function ModalBody({ children, className = "", ...rest }: HTMLAttributes<
 
 export function ModalFooter({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-700 bg-slate-800/40 shrink-0 ${className}`}>
+    <div className={`iz-dialog-footer flex items-center justify-end gap-2 px-5 py-3 shrink-0 ${className}`}>
       {children}
     </div>
   );

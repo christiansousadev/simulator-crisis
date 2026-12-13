@@ -1,54 +1,91 @@
 /* The city stays live behind the opening credits. Pan the set independently of the game camera. */
-.title-stage { pointer-events:none; background:#071523 }
+.title-stage { pointer-events:none; background:rgb(var(--ink-950)) }
 .title-stage .scene-stage { translate:17% 4%; scale:1.04 }
 .title-stage :is([data-camera-ignore], .scene-controls, .scene-hint, button, [role=toolbar]) { display:none !important }
+
+/* ---- title screen (Phase 9): warm dusk veil over the live office, logo lockup, chunky menu ---- */
 .game-cover {
   --gutter:clamp(1.4rem,6vw,8rem);
   padding:clamp(1.2rem,5vh,4rem) var(--gutter);
-  background:linear-gradient(90deg,#050e1c 0%,#061222f7 21%,#07172ad6 31%,#07193221 57%,transparent 79%),
-    linear-gradient(0deg,#05101efc 0%,#09172e55 18%,transparent 40%,transparent 75%,#05152ac9);
+  background:
+    radial-gradient(ellipse 55% 60% at 8% 38%, rgb(var(--brand-500) / .10), transparent 70%),
+    linear-gradient(90deg, rgb(var(--ink-950)) 0%, rgb(var(--ink-950) / .96) 20%, rgb(var(--ink-900) / .82) 32%, rgb(var(--ink-900) / .18) 58%, transparent 78%),
+    linear-gradient(0deg, rgb(var(--ink-950) / .98) 0%, rgb(var(--ink-950) / .4) 18%, transparent 40%, transparent 78%, rgb(var(--ink-950) / .75));
 }
 .cover-mast { display:flex; align-items:center; justify-content:space-between; gap:16px; flex:none }
 .cover-main { margin-block:auto; padding-block:24px; }
-.cover-main h1 { font-size:clamp(3.25rem,6.4vw,8rem); font-family:system-ui,sans-serif; font-weight:800;
-  letter-spacing:-.047em; line-height:1.08; padding-bottom:.19em; text-shadow:0 6px 42px #05172a80 }
-.cover-main h1 span { color:#67e8f9 }
-.cover-main p { font-size:clamp(.87rem,1.08vw,1.25rem); max-width:32em; text-wrap:balance }
-.cover-main nav { width:min(100%,25.5rem) }
-.menu-launch { background:linear-gradient(102deg,#fbbf56,#ffda83); box-shadow:0 6px 36px #ffb54021 }
-.menu-choice { border:1px solid #a6dff82e; background:linear-gradient(115deg,#102642ed,#11223bd6); backdrop-filter:blur(10px) }
-.cover-main nav button { transition:transform .26s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s }
-.cover-main nav button:is(:hover,:focus-visible) { transform:translateX(6px); border-color:#71e3ff; box-shadow:0 4px 24px #4accfe1e }
-.cover-main nav button:active { transform:scale(.985) }
-.cover-main .menu-launch:hover { box-shadow:0 0 32px #ffd47848 }
+.cover-kicker { display:inline-flex; align-items:center; gap:.55rem; margin-bottom:.9rem; padding:.3rem .75rem .3rem .35rem;
+  border-radius:999px; background:rgb(var(--ink-800) / .75); border:1px solid rgb(var(--ink-600) / .6);
+  box-shadow:inset 0 1px 0 rgb(255 247 235 / .07); color:rgb(var(--ink-200)); font-size:11px; font-weight:700;
+  letter-spacing:.12em; text-transform:uppercase }
+.cover-kicker i { width:1.35rem; height:1.35rem; border-radius:999px; display:grid; place-items:center; font-style:normal;
+  background:linear-gradient(160deg, rgb(var(--brand-300)), rgb(var(--brand-500))); color:rgb(var(--ink-950)) }
+.cover-main h1 { font-size:clamp(3.25rem,6.6vw,8.25rem); font-family:Inter,system-ui,sans-serif; font-weight:800;
+  letter-spacing:-.055em; line-height:1; padding-bottom:.14em; color:rgb(var(--ink-50));
+  text-shadow:0 2px 0 rgb(var(--ink-950) / .5), 0 10px 48px rgb(var(--ink-950) / .7) }
+.cover-main h1 span { background:linear-gradient(175deg, rgb(var(--brand-200)) 8%, rgb(var(--brand-400)) 52%, rgb(var(--crit-400)) 115%);
+  -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:none;
+  filter:drop-shadow(0 6px 24px rgb(var(--brand-500) / .25)) }
+.cover-main p { font-size:clamp(.92rem,1.1vw,1.25rem); max-width:32em; text-wrap:balance; color:rgb(var(--ink-200)) }
+.cover-main nav { width:min(100%,26rem) }
+/* menu buttons: tactile, with a darker bottom lip, lifting a little on hover */
+.menu-launch { color:rgb(var(--ink-950)); background:linear-gradient(180deg, rgb(var(--brand-300)), rgb(var(--brand-500)));
+  border:1px solid rgb(var(--brand-700) / .55); border-bottom:4px solid rgb(var(--brand-700) / .9);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55), 0 10px 32px -10px rgb(var(--brand-500) / .6) }
+.menu-choice { color:rgb(var(--ink-50)); border:1px solid rgb(var(--ink-600) / .7); border-bottom:3px solid rgb(var(--ink-950) / .75);
+  background:linear-gradient(180deg, rgb(var(--ink-700) / .92), rgb(var(--ink-800) / .94));
+  box-shadow:inset 0 1px 0 rgb(255 247 235 / .09), 0 8px 24px -12px rgb(6 7 14 / .8) }
+.menu-icon { display:inline-grid; place-items:center; width:2rem; height:2rem; border-radius:.65rem; flex:none;
+  background:rgb(var(--ink-950) / .35); box-shadow:inset 0 1px 0 rgb(255 247 235 / .08) }
+.menu-launch .menu-icon { background:rgb(var(--ink-950) / .12); box-shadow:inset 0 1px 0 rgb(255 255 255 / .3) }
+.cover-main nav button { transition:transform .22s cubic-bezier(.16,1,.3,1),box-shadow .22s,border-color .22s,filter .2s }
+.cover-main nav button:is(:hover,:focus-visible) { transform:translateY(-2px) }
+.cover-main nav .menu-choice:is(:hover,:focus-visible) { border-color:rgb(var(--ink-400) / .7); filter:brightness(1.08) }
+.cover-main nav .menu-launch:is(:hover,:focus-visible) { filter:brightness(1.05); box-shadow:inset 0 1px 0 rgb(255 255 255 / .55), 0 14px 40px -10px rgb(var(--brand-500) / .75) }
+.cover-main nav button:active { transform:translateY(1px) }
+.cover-run { background:rgb(var(--ink-950) / .82); color:rgb(var(--ink-100)); border-radius:.7rem }
 @media(max-height:760px) {
   .game-cover { padding-block:18px }
   .cover-main { padding-block:14px }
   .cover-main h1 { font-size:clamp(2.8rem,5.5vw,4.6rem) }
-  .cover-main nav button { padding-block:10px }
+  .cover-main nav button { padding-block:9px }
   .cover-main p { margin-bottom:16px }
+  .cover-kicker { margin-bottom:.5rem }
 }
 @media(max-width:800px) {
-  .game-cover { background:linear-gradient(90deg,#05101ff7,#041125ac) }
+  .game-cover { background:linear-gradient(90deg, rgb(var(--ink-950) / .97), rgb(var(--ink-950) / .7)) }
   .cover-main h1 { font-size:clamp(2.5rem,11vw,5rem) }
   .cover-main p { max-width:25em }
 }
 @media(prefers-reduced-motion:reduce) { .cover-main nav button { transform:none!important } }
 html[data-reduce-motion="on"] .cover-main nav button { transform:none!important }
 
-.level { padding:14px; font-weight:600; text-align:left; background:#0a1528; border:1px solid #304059; border-radius:12px;
-  transition:background .2s,transform .24s,border-color .2s }
-.level-intern { color:#52e5b0 }
-.level-standard { color:#65dbff }
-.level-chaos { color:#ff909b }
-.level[aria-checked=true] { border-color:currentColor; background:color-mix(in srgb,currentColor 12%,#08142a) }
+/* ---- campaign select: difficulty cards, chapter list, mission card ---- */
+.level { padding:14px; font-weight:600; text-align:left; border-radius:12px;
+  background:linear-gradient(180deg, rgb(var(--ink-800) / .9), rgb(var(--ink-900) / .9));
+  border:1px solid rgb(var(--ink-600) / .55); box-shadow:inset 0 1px 0 rgb(255 247 235 / .06);
+  transition:background .2s,transform .24s,border-color .2s,box-shadow .2s }
+.level-intern { color:rgb(var(--ok-300)) }
+.level-standard { color:rgb(var(--info-300)) }
+.level-chaos { color:rgb(var(--crit-300)) }
+.level[aria-checked=true] { border-color:currentColor;
+  background:linear-gradient(180deg, color-mix(in srgb,currentColor 16%,rgb(var(--ink-800))), color-mix(in srgb,currentColor 6%,rgb(var(--ink-900))));
+  box-shadow:inset 0 1px 0 rgb(255 247 235 / .08), 0 0 0 3px color-mix(in srgb,currentColor 18%,transparent) }
 .level:hover { transform:translateY(-2px); border-color:currentColor }
-.chapter { display:flex; align-items:center; width:100%; gap:10px; border-radius:9px; padding:11px 12px; font-size:13px;
-  font-weight:600; text-align:left; color:#c6d4e4; background:#0b1526; border:1px solid transparent; transition:background .2s,border-color .2s }
-.chapter:hover { background:#15263c }
-.chapter[aria-pressed=true] { border-color:#45cbfa77; background:linear-gradient(100deg,#134564,#123247); color:white }
-.mission-detail { background:radial-gradient(ellipse 95% 65% at 90% 0%,#1468864a,transparent),#0c192b }
-.mission-detail h3 { font-size:18px }
+.chapter { display:flex; align-items:center; width:100%; gap:10px; border-radius:10px; padding:9px 12px 9px 9px; font-size:13px;
+  font-weight:700; text-align:left; color:rgb(var(--ink-200)); background:rgb(var(--ink-800) / .55); border:1px solid transparent;
+  transition:background .2s,border-color .2s }
+.chapter:hover { background:rgb(var(--ink-700) / .7) }
+.chapter[aria-pressed=true] { border-color:rgb(var(--brand-400) / .6); color:rgb(var(--ink-50));
+  background:linear-gradient(100deg, rgb(var(--brand-500) / .16), rgb(var(--ink-700) / .6)) }
+.chapter-num { display:inline-grid; place-items:center; flex:none; width:1.6rem; height:1.6rem; border-radius:999px; font-size:12px;
+  font-weight:800; color:rgb(var(--ink-200)); background:rgb(var(--ink-950) / .5); box-shadow:inset 0 0 0 1px rgb(var(--ink-600) / .6);
+  font-variant-numeric:tabular-nums }
+.chapter[aria-pressed=true] .chapter-num { color:rgb(var(--ink-950)); background:linear-gradient(160deg, rgb(var(--brand-300)), rgb(var(--brand-500))); box-shadow:none }
+.mission-detail { background:
+    radial-gradient(ellipse 90% 60% at 100% 0%, rgb(var(--brand-500) / .10), transparent),
+    linear-gradient(180deg, rgb(var(--ink-800) / .85), rgb(var(--ink-900) / .9));
+  box-shadow:inset 0 1px 0 rgb(255 247 235 / .07) }
 .mission-detail p,.mission-detail li { font-size:13px; line-height:1.5 }
 body:has([aria-modal="true"]) .game-toasts { bottom:1rem!important }
 
@@ -60,9 +97,82 @@ html[data-quality="eco"] :is(.menu-choice,[role=dialog],.incident-scrim,footer) 
 html[data-quality="eco"] .scene-stage svg [filter] { filter:none }
 html[data-large-text="true"] :is([role=dialog],[data-dock-panel]) :is(.text-xs,.text-caption,.text-micro,[class*="text-["]) { font-size:14px; line-height:1.35 }
 .shift-status { display:flex; align-items:center; justify-content:center; gap:clamp(12px,3vw,44px); height:100%;
-  padding:12px 18px; overflow:auto; background:radial-gradient(ellipse 48% 260% at 32% 0%,#0d2636,#050d1c) }
-.shift-status strong { display:block; color:#e2efff; font-size:14px; font-weight:700; margin-top:4px }
-.shift-status small { font-size:11px; text-transform:uppercase; letter-spacing:.07em; color:#a8bcd2 }
+  padding:12px 18px; overflow:auto; background:radial-gradient(ellipse 48% 260% at 32% 0%, rgb(var(--ok-500) / .08), transparent) }
+.shift-status strong { display:block; color:rgb(var(--ink-50)); font-size:15px; font-weight:800; letter-spacing:-.01em; margin-top:3px; font-variant-numeric:tabular-nums }
+.shift-status small { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.09em; color:rgb(var(--ink-400)) }
 .shift-status .operation { min-width:12rem; width:28%; max-width:24rem }
-.shift-status progress { width:100%; height:.4rem; accent-color:#56ded1; margin-top:8px; display:block }
+.shift-status progress { width:100%; height:.5rem; margin-top:8px; display:block; appearance:none; border:0; border-radius:999px; overflow:hidden;
+  background:rgb(var(--ink-950) / .7); box-shadow:inset 0 1px 2px rgb(0 0 0 / .45) }
+.shift-status progress::-webkit-progress-bar { background:transparent }
+.shift-status progress::-webkit-progress-value { border-radius:999px; background:linear-gradient(180deg, rgb(var(--brand-300)), rgb(var(--brand-500))); transition:width .6s cubic-bezier(.22,1,.36,1) }
+.shift-status progress::-moz-progress-bar { border-radius:999px; background:rgb(var(--brand-400)) }
 @media(max-width:750px) { .shift-status { justify-content:start } }
+
+/* ==== Phase 9 HUD chrome ======================================================================= */
+/* top bar: a warm-ink strip with a faint top light; the KPI and control groups sit on it as glass pods */
+.hud-topbar {
+  background: linear-gradient(180deg, rgb(var(--ink-800)) 0%, rgb(var(--ink-900)) 100%);
+  border-bottom: 1px solid rgb(var(--ink-950) / 0.9);
+  box-shadow: inset 0 1px 0 rgb(255 247 235 / 0.06), inset 0 -1px 0 rgb(var(--ink-600) / 0.35), 0 6px 20px -8px rgb(6 7 14 / 0.8);
+}
+.hud-emblem {
+  background: linear-gradient(160deg, rgb(var(--brand-300)), rgb(var(--brand-500)) 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 0 rgb(var(--brand-700) / 0.45), 0 4px 12px -4px rgb(var(--brand-500) / 0.6);
+}
+/* news strip under the top bar */
+.hud-ticker {
+  background: linear-gradient(180deg, rgb(var(--ink-900) / 0.97), rgb(var(--ink-900) / 0.9));
+  border-bottom: 1px solid rgb(var(--ink-950) / 0.8);
+}
+/* bottom dock */
+.hud-dock {
+  background: linear-gradient(180deg, rgb(var(--ink-800) / 0.97), rgb(var(--ink-900) / 0.98) 44px);
+  border-top: 1px solid rgb(var(--ink-950) / 0.9);
+  box-shadow: inset 0 1px 0 rgb(255 247 235 / 0.07), 0 -8px 24px -10px rgb(6 7 14 / 0.7);
+}
+.hud-dock-tab {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 0.625rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: rgb(var(--ink-300));
+  transition: background-color 0.18s, color 0.18s;
+}
+.hud-dock-tab:hover { color: rgb(var(--ink-50)); background: rgb(var(--ink-700) / 0.55); }
+.hud-dock-tab[aria-pressed="true"],
+.hud-dock-tab[data-active="true"] {
+  color: rgb(var(--ink-50));
+  background: linear-gradient(180deg, rgb(var(--ink-600) / 0.7), rgb(var(--ink-700) / 0.7));
+  box-shadow: inset 0 1px 0 rgb(255 247 235 / 0.1);
+}
+.hud-dock-tab[aria-pressed="true"] > svg:first-child,
+.hud-dock-tab[data-active="true"] > svg:first-child { color: rgb(var(--info-300)); }
+
+/* incident inspector: the office scene styles it (scene.css); keep its layout, swap in the ink glass */
+.incident-scrim .incident-panel.iz-dialog {
+  border-color: rgb(var(--ink-600) / 0.7);
+  background:
+    radial-gradient(ellipse 70% 140px at 20% 0%, rgb(var(--crit-500) / 0.08), transparent),
+    linear-gradient(180deg, rgb(var(--ink-800)), rgb(var(--ink-900)) 180px);
+  box-shadow: inset 0 1px 0 rgb(255 247 235 / 0.09), 0 24px 72px -12px rgb(6 7 14 / 0.9);
+}
+.incident-scrim.fixed { background-color: rgb(var(--ink-950) / 0.55); }
+.incident-panel.iz-dialog .incident-actions { background: rgb(var(--ink-950) / 0.4); }
+
+/* log triage: still a terminal, but a well-made one -- warm black glass, a teal phosphor glow from
+   the top, faint scanlines (static, no animation) and the same rounded frame as every dialog */
+.iz-dialog.iz-terminal {
+  border: 1px solid rgb(var(--ok-500) / .45);
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / .018) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 80% 160px at 50% 0%, rgb(var(--ok-400) / .12), transparent),
+    linear-gradient(180deg, #0c1214, #07090c);
+  box-shadow: inset 0 1px 0 rgb(var(--ok-300) / .15), 0 0 0 1px rgb(0 0 0 / .5), 0 24px 64px -16px rgb(0 0 0 / .9), 0 0 48px -12px rgb(var(--ok-500) / .25);
+}
+.iz-dialog.iz-terminal .iz-dialog-header,
+.iz-dialog.iz-terminal .iz-dialog-footer { border-color: rgb(var(--ok-500) / .25); }

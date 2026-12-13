@@ -17,17 +17,17 @@ const LedgerRow = memo(function LedgerRow({ audit }: { audit: AuditLogEntry }) {
     <div
       // the untouched record stays one hover away for anyone who wants the raw data
       title={`${t.hud.ledger.raw}: ${JSON.stringify(audit.details)}`}
-      className="flex items-center gap-2.5 rounded border border-slate-800/70 bg-slate-900/60 px-2 py-1 text-caption text-slate-300"
+      className="flex items-center gap-2.5 rounded border border-ink-800/70 bg-ink-900/60 px-2 py-1 text-caption text-ink-300"
     >
       {ok ? (
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-label={t.hud.ledger.compliant} />
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-ok-400" aria-label={t.hud.ledger.compliant} />
       ) : (
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-400" aria-label={t.hud.ledger.flagged} />
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-crit-400" aria-label={t.hud.ledger.flagged} />
       )}
-      <span className="w-14 shrink-0 font-mono tabular-nums text-slate-400">{audit.timestamp.substring(11, 19)}</span>
-      <span className={`shrink-0 font-semibold ${ok ? "text-slate-100" : "text-rose-300"}`}>{auditEventName(audit.event_type, t)}</span>
-      {detail && <span className="min-w-0 flex-1 truncate font-mono text-slate-300">{detail}</span>}
-      <span className="ml-auto hidden shrink-0 font-mono text-micro uppercase text-sky-300 sm:inline">{audit.actor}</span>
+      <span className="w-14 shrink-0 font-num tabular-nums text-ink-400">{audit.timestamp.substring(11, 19)}</span>
+      <span className={`shrink-0 font-semibold ${ok ? "text-ink-100" : "text-crit-300"}`}>{auditEventName(audit.event_type, t)}</span>
+      {detail && <span className="min-w-0 flex-1 truncate font-num text-ink-300">{detail}</span>}
+      <span className="ml-auto hidden shrink-0 font-num text-micro uppercase text-info-300 sm:inline">{audit.actor}</span>
     </div>
   );
 });
@@ -55,8 +55,8 @@ export default function AuditTicker() {
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto p-2">
       {resolvedHistory.length > 0 && (
-        <div className="border-b border-slate-800 pb-2">
-          <p className="mb-1.5 font-heading text-xs font-bold uppercase tracking-wider text-slate-300">{t.ledger.generatePostmortem}</p>
+        <div className="border-b border-ink-800 pb-2">
+          <p className="iz-label mb-1.5 text-ink-300">{t.ledger.generatePostmortem}</p>
           <div className="flex flex-wrap gap-1.5">
             {resolvedHistory.map((inc) => (
               <button
@@ -64,7 +64,7 @@ export default function AuditTicker() {
                 key={inc.id}
                 data-testid="incident-postmortem"
                 onClick={() => handlePostMortem(inc.id)}
-                className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-2 py-1 text-caption font-medium text-slate-300 transition-colors hover:border-sky-500/50 hover:text-sky-300"
+                className="flex items-center gap-1 rounded-md border border-ink-700 bg-ink-900/80 px-2 py-1 text-caption font-medium text-ink-300 transition-colors hover:border-info-500/50 hover:text-info-300"
               >
                 <FileText className="h-3 w-3" aria-hidden />
                 {inc.id}

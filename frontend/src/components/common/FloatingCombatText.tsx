@@ -4,13 +4,13 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useTranslation } from "../../i18n/useTranslation";
 import { FloatingText, FloatingTextTone, useGameStore } from "../../store/useGameStore";
 
-// arcade combat-text look: dark glass chip per tone, colored glow standing in for a crt bloom
+// notification card: warm-ink glass with one accent per tone (the icon tile and the left edge)
 const TONE_STYLES: Record<FloatingTextTone, string> = {
-  danger: "bg-slate-950/90 border-rose-500/60 text-rose-300 shadow-[0_0_15px_rgba(244,63,94,0.35)]",
-  warning: "bg-slate-950/90 border-amber-500/60 text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.35)]",
-  success: "bg-slate-950/90 border-emerald-500/60 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.35)]",
-  info: "bg-slate-950/90 border-sky-500/60 text-sky-300 shadow-[0_0_15px_rgba(14,165,233,0.35)]",
-  gold: "bg-slate-950/90 border-yellow-400/70 text-yellow-300 shadow-[0_0_20px_rgba(234,179,8,0.45)]",
+  danger: "text-crit-300",
+  warning: "text-warn-300",
+  success: "text-ok-300",
+  info: "text-info-300",
+  gold: "text-brand-300",
 };
 
 const TONE_ICON: Record<FloatingTextTone, LucideIcon> = {
@@ -82,12 +82,14 @@ const Toast = memo(function Toast({
       data-tone={item.tone}
       onClick={() => onDismiss(item.id)}
       aria-label={`${item.text} (${dismissLabel})`}
-      className={`pointer-events-auto flex max-w-full items-center gap-2 rounded border px-3 py-1.5 text-left font-mono text-xs font-bold tracking-wide ${
-        item.text.length > LONG_TEXT_CHARS ? "" : "uppercase tracking-wider"
-      } ${TONE_STYLES[item.tone]} ${leaving ? "animate-item-out" : "animate-slide-up-in"}`}
+      className={`iz-pop pointer-events-auto flex max-w-full items-center gap-2.5 !border-l-[3px] !border-l-current py-1.5 pl-1.5 pr-3.5 text-left ${
+        item.text.length > LONG_TEXT_CHARS ? "text-xs" : "text-[13px]"
+      } font-bold ${TONE_STYLES[item.tone]} ${leaving ? "animate-item-out" : "animate-slide-up-in"}`}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="min-w-0 break-words">{item.text}</span>
+      <span className={`iz-icon-tile iz-icon-tile-sm ${item.tone === "gold" ? "animate-reward-pop" : ""}`}>
+        <Icon className="h-3.5 w-3.5" aria-hidden />
+      </span>
+      <span className="min-w-0 break-words text-ink-50">{item.text}</span>
     </button>
   );
 });

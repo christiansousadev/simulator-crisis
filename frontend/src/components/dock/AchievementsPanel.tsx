@@ -15,20 +15,23 @@ const AchievementCard = memo(function AchievementCard({ entry, unlocked }: { ent
   return (
     <div
       title={entry.description}
-      className={`flex h-full flex-col gap-0.5 rounded-lg border p-2 transition-colors duration-slow ${
-        unlocked ? "border-amber-500/40 bg-amber-950/20" : "border-slate-800 bg-slate-900/60"
+      className={`iz-card flex h-full items-start gap-2 p-2 transition-colors duration-slow ${
+        unlocked ? "!border-brand-400/50 !bg-brand-950/30" : ""
       }`}
     >
-      <div className="flex items-center gap-1">
-        {unlocked ? (
-          <Trophy className="h-3 w-3 shrink-0 text-amber-300" aria-label={t.hud.achievements.unlocked} />
-        ) : (
-          <Lock className="h-3 w-3 shrink-0 text-slate-400" aria-label={t.hud.achievements.locked} />
-        )}
-        <span className={`truncate text-caption font-bold ${unlocked ? "text-slate-100" : "text-slate-300"}`}>{entry.name}</span>
+      {/* medal: gold and lit once earned, a quiet locked tile before */}
+      <span
+        className={`iz-icon-tile !h-8 !w-8 !rounded-full ${unlocked ? "text-brand-300" : "text-ink-500"}`}
+        role="img"
+        aria-label={unlocked ? t.hud.achievements.unlocked : t.hud.achievements.locked}
+      >
+        {unlocked ? <Trophy className="h-4 w-4" aria-hidden /> : <Lock className="h-3.5 w-3.5" aria-hidden />}
+      </span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className={`truncate text-caption font-extrabold ${unlocked ? "text-ink-50" : "text-ink-300"}`}>{entry.name}</span>
+        <span className="line-clamp-2 text-micro leading-tight text-ink-400">{entry.description}</span>
+        <span className={`text-micro font-bold tabular-nums ${unlocked ? "text-brand-300" : "text-ink-500"}`}>{t.hud.achievements.points(entry.prestige_points)}</span>
       </div>
-      <span className="line-clamp-2 text-micro leading-tight text-slate-300">{entry.description}</span>
-      <span className={`text-micro font-bold ${unlocked ? "text-amber-300" : "text-slate-400"}`}>{t.hud.achievements.points(entry.prestige_points)}</span>
     </div>
   );
 });
@@ -65,7 +68,7 @@ export default function AchievementsPanel() {
               <button
                 type="button"
                 onClick={achievements.reload}
-                className="rounded-md border border-slate-600 px-2.5 py-1 text-caption font-bold text-slate-200 transition-colors hover:bg-slate-800"
+                className="iz-btn iz-btn-secondary"
               >
                 {t.hud.common.retry}
               </button>
@@ -86,12 +89,12 @@ export default function AchievementsPanel() {
         )}
       </div>
 
-      <div className="flex w-52 shrink-0 flex-col gap-1.5 overflow-y-auto border-l border-slate-800 p-2">
-        <div className="flex items-center justify-between font-heading text-xs font-bold uppercase tracking-wider text-slate-300">
-          <span>{t.achievements.prestigePoints}</span>
-          <span className="tabular-nums text-amber-300">{prestigePoints}</span>
+      <div className="flex w-56 shrink-0 flex-col gap-1.5 overflow-y-auto border-l border-ink-700/60 bg-ink-950/25 p-2">
+        <div className="iz-card flex items-center justify-between gap-2 px-2.5 py-2">
+          <span className="iz-label">{t.achievements.prestigePoints}</span>
+          <span className="iz-num text-lg leading-none text-brand-300">{prestigePoints}</span>
         </div>
-        <p className="font-heading text-micro font-semibold uppercase tracking-wider text-slate-400">{t.hud.achievements.cosmetics}</p>
+        <p className="iz-label mt-1 px-0.5">{t.hud.achievements.cosmetics}</p>
         {!cosmetics.data && !cosmetics.error && <Spinner size="sm" label={t.hud.common.loading} />}
         {(cosmetics.data ?? []).map((c) => {
           const owned = unlockedCosmetics.includes(c.id);
@@ -101,13 +104,13 @@ export default function AchievementsPanel() {
               key={c.id}
               onClick={() => handleUnlockCosmetic(c.id)}
               disabled={owned || prestigePoints < c.prestige_cost}
-              className="flex items-center justify-between gap-1 rounded-md border border-slate-700 bg-slate-900/80 px-2 py-1.5 text-left transition-colors hover:bg-slate-800/80 disabled:cursor-not-allowed disabled:border-slate-800 disabled:text-slate-400"
+              className="iz-card iz-card-interactive flex items-center justify-between gap-1 px-2 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink-800/70"
             >
-              <span className="flex min-w-0 items-center gap-1 truncate text-caption font-bold text-slate-100">
-                <Gift className="h-3 w-3 shrink-0 text-slate-300" aria-hidden />
+              <span className="flex min-w-0 items-center gap-1 truncate text-caption font-bold text-ink-100">
+                <Gift className="h-3 w-3 shrink-0 text-ink-300" aria-hidden />
                 {c.name}
               </span>
-              <span className="shrink-0 text-micro font-bold text-amber-300">{owned ? t.achievements.owned : c.prestige_cost}</span>
+              <span className={`iz-chip shrink-0 !px-1.5 !py-0 !text-micro ${owned ? "text-ok-300" : "text-brand-300"}`}>{owned ? t.achievements.owned : c.prestige_cost}</span>
             </button>
           );
         })}

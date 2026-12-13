@@ -1,11 +1,12 @@
 import { useMemo } from "react";
-import { Award, Building2, ChevronDown, Gamepad2, Gauge, HelpCircle, Network, Pause, Play, Settings } from "lucide-react";
+import { Award, Building2, ChevronDown, Gamepad2, Gauge, HelpCircle, Moon, Network, Pause, Play, Settings, Sun } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
-import { moraleBand, reputationBand, techDebtBand, toneFor } from "../../utils/kpiBands";
+import { moraleBand, reputationBand, techDebtBand } from "../../utils/kpiBands";
+import { hudTone } from "../common/tone";
 import { getDayNumber, getHourOfDay } from "../../utils/officeClock";
 import CreditCounter from "../common/CreditCounter";
 import { companies } from "../../utils/playerId";
@@ -30,9 +31,13 @@ const OfficeClock = memo(function OfficeClock() {
   const tick = useGameStore((s) => s.telemetry.tick);
   const factor = useGameStore((s) => s.telemetry.traffic_factor ?? 1);
   const load = factor > 1 ? "peak" : factor < 1 ? "night" : "normal";
-  const tone = load === "peak" ? "text-amber-300" : load === "night" ? "text-sky-300" : "text-slate-400";
+  const tone = load === "peak" ? "text-warn-300" : load === "night" ? "text-info-300" : "text-ink-400";
+  const hour = getHourOfDay(tick);
+  const daytime = hour >= 7 && hour < 19;
+  const DayIcon = daytime ? Sun : Moon;
   return (
-    <p className="text-caption leading-tight text-slate-400 tabular-nums">
+    <p className="flex items-center gap-1 text-caption font-semibold leading-tight text-ink-300 tabular-nums">
+      <DayIcon className={`h-3 w-3 shrink-0 ${daytime ? "text-brand-400" : "text-info-300"}`} aria-hidden />
       {formatOfficeClock(tick, t.common.day)}
       <span className={`ml-1.5 hidden min-[1600px]:inline ${tone}`} title={t.evolution.traffic.hint(factor.toFixed(1))}>
         · {t.evolution.traffic[load]}
@@ -45,8 +50,8 @@ const ConnectionPill = memo(function ConnectionPill() {
   const t = useTranslation();
   const connected = useGameStore((s) => s.connected);
   return (
-    <div role="status" aria-label={connected ? t.topbar.live : t.topbar.reconnecting} title={connected ? t.topbar.live : t.topbar.reconnecting} className="flex shrink-0 items-center gap-1.5 rounded-md bg-slate-800 px-2 py-1 text-caption font-medium sm:px-2.5">
-      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${connected ? "bg-emerald-400" : "bg-rose-400 animate-pulse"}`} />
+    <div role="status" aria-label={connected ? t.topbar.live : t.topbar.reconnecting} title={connected ? t.topbar.live : t.topbar.reconnecting} className={`iz-chip shrink-0 ${connected ? "text-ok-300" : "text-crit-300"}`}>
+      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${connected ? "bg-ok-400" : "bg-crit-400 animate-pulse"}`} />
       <span className="hidden min-[1720px]:inline">{connected ? t.topbar.live : t.topbar.reconnecting}</span>
     </div>
   );
@@ -95,9 +100,9 @@ const SecondaryPopover = memo(function SecondaryPopover() {
   const mBand = useGameStore((s) => moraleBand(s.telemetry.user_happiness));
   const rBand = useGameStore((s) => reputationBand(s.telemetry.reputation));
   const dots = [
-    toneFor("techDebt", tdBand).dot,
-    toneFor("morale", mBand).dot,
-    toneFor("reputation", rBand).dot,
+    hudTone("techDebt", tdBand).dot,
+    hudTone("morale", mBand).dot,
+    hudTone("reputation", rBand).dot,
   ];
 
   return (
@@ -109,14 +114,14 @@ const SecondaryPopover = memo(function SecondaryPopover() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={t.hud.topbar.indicatorsAria}
-        className={`flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-caption font-semibold transition-colors ${
+        className={`flex items-center gap-1.5 rounded-[10px] border px-2 py-2 text-caption font-semibold transition-colors ${
           open
-            ? "border-sky-500/40 bg-sky-950/40 text-sky-200"
-            : "border-slate-700/60 bg-slate-800/40 text-slate-300 hover:text-slate-100"
+            ? "border-info-400/50 bg-info-500/15 text-info-100"
+            : "border-ink-600/50 bg-ink-800/70 text-ink-300 shadow-glass hover:text-ink-50"
         }`}
       >
         <Gauge className="h-3.5 w-3.5" aria-hidden />
-        <span className="hidden font-heading uppercase tracking-wider min-[1800px]:inline">{t.hud.topbar.indicators}</span>
+        <span className="iz-label hidden !text-inherit min-[1800px]:inline">{t.hud.topbar.indicators}</span>
         <span className="flex items-center gap-0.5" aria-hidden>
           {dots.map((dot, i) => (
             <span key={i} className={`h-1.5 w-1.5 rounded-full transition-colors duration-slow ${dot}`} />
@@ -146,7 +151,7 @@ export function formatPrestigeBadge(points: number): string {
   return String(Math.max(0, Math.floor(points)));
 }
 
-const ICON_BUTTON = "rounded-md p-1.5 text-slate-300 transition-colors hover:bg-slate-700 hover:text-white";
+const ICON_BUTTON = "iz-icon-btn";
 
 // HALL OF FAME TRIGGER WITH A PRESTIGE BALANCE BADGE. Subscribes to prestige_points alone, so a
 // telemetry tick only re-renders this button when the balance actually moves; the badge is keyed on
@@ -162,7 +167,7 @@ export const HallOfFameButton = memo(function HallOfFameButton() {
     <button
       type="button"
       onClick={openHallOfFame}
-      className={`relative ${ICON_BUTTON} ${hasPrestige ? "!text-amber-300" : ""}`}
+      className={`relative ${ICON_BUTTON} ${hasPrestige ? "!text-brand-300" : ""}`}
       title={label}
       aria-label={label}
     >
@@ -172,7 +177,7 @@ export const HallOfFameButton = memo(function HallOfFameButton() {
           key={points}
           data-testid="prestige-badge"
           aria-hidden
-          className="pointer-events-none absolute -right-1.5 -top-1.5 min-w-[1.1rem] rounded-full border border-amber-300/70 bg-amber-500 px-1 text-center font-mono text-[9px] font-extrabold leading-[14px] text-slate-950 shadow-[0_0_6px_rgba(245,158,11,0.55)] tabular-nums animate-badge-bump"
+          className="pointer-events-none absolute -right-1.5 -top-1.5 min-w-[1.1rem] rounded-full border border-brand-200/80 bg-brand-400 px-1 text-center font-num text-[9px] font-extrabold leading-[14px] text-ink-950 shadow-lift tabular-nums animate-badge-bump"
         >
           {formatPrestigeBadge(points)}
         </span>
@@ -203,19 +208,19 @@ const SpeedControls = memo(function SpeedControls() {
   };
 
   return (
-    <div className="flex items-center gap-1 rounded-lg bg-slate-800 p-1">
+    <div className="iz-glass flex items-center gap-1 !rounded-[12px] p-1">
       {/* opens the tactical pause menu (a different thing from the pause toggle right of it) */}
       <button
         type="button"
         onClick={openPauseMenu}
         aria-keyshortcuts="Escape"
         title={t.hud.topbar.menuTitle}
-        className="flex items-center gap-1 rounded px-2 py-1 font-heading text-xs font-bold uppercase tracking-wider text-slate-300 transition-colors hover:bg-slate-700 hover:text-white"
+        className="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-extrabold uppercase tracking-[0.08em] text-ink-200 transition-colors hover:bg-ink-700/80 hover:text-ink-50"
       >
         <span>{t.hud.topbar.menu}</span>
-        <kbd className="hidden rounded border border-slate-700 bg-slate-900 px-1 font-mono text-micro font-normal text-slate-400 min-[1800px]:inline">Esc</kbd>
+        <kbd className="iz-kbd hidden min-[1800px]:inline-block">Esc</kbd>
       </button>
-      <div className="my-auto h-5 w-px bg-slate-700" />
+      <div className="my-auto h-5 w-px bg-ink-600/60" />
       {/* the single pause/resume control; while paused it names the state itself, so there is no
           separate "PAUSED" badge repeating it */}
       <button
@@ -224,8 +229,8 @@ const SpeedControls = memo(function SpeedControls() {
         aria-pressed={!isRunning}
         aria-keyshortcuts="Space"
         title={isRunning ? t.hud.topbar.pauseTitle : t.hud.topbar.resumeTitle}
-        className={`flex items-center gap-1 rounded-md p-1.5 transition-colors ${
-          !isRunning ? "bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/50" : "text-slate-300 hover:bg-slate-700"
+        className={`flex items-center gap-1 rounded-lg p-1.5 transition-colors ${
+          !isRunning ? "bg-warn-400/20 text-warn-200 ring-1 ring-inset ring-warn-400/60" : "text-ink-300 hover:bg-ink-700/80 hover:text-ink-50"
         }`}
       >
         {isRunning ? <Pause className="h-4 w-4" aria-hidden /> : <Play className="h-4 w-4" aria-hidden />}
@@ -239,8 +244,10 @@ const SpeedControls = memo(function SpeedControls() {
           aria-pressed={isRunning && multiplier === x}
           aria-keyshortcuts={String(x)}
           title={t.hud.topbar.speedTitle(x)}
-          className={`flex items-center gap-0.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
-            isRunning && multiplier === x ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/60" : "text-slate-300 hover:bg-slate-700"
+          className={`flex items-center gap-0.5 rounded-lg px-2.5 py-1 text-xs font-extrabold tabular-nums transition-colors ${
+            isRunning && multiplier === x
+              ? "bg-gradient-to-b from-ok-300 to-ok-500 text-ink-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]"
+              : "text-ink-300 hover:bg-ink-700/80 hover:text-ink-50"
           }`}
         >
           {x}x
@@ -267,45 +274,46 @@ export default function Topbar() {
   const iconButton = ICON_BUTTON;
 
   return (
-    <header className="relative z-20 flex h-16 items-center justify-between gap-2 bg-slate-900 px-2 text-slate-100 panel-shadow sm:gap-3 sm:px-5">
+    <header className="hud-topbar relative z-20 flex h-16 items-center justify-between gap-2 px-2 text-ink-100 sm:gap-3 sm:px-4">
       {/* company identity */}
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <div className="shrink-0 rounded-lg border border-sky-500/30 bg-sky-500/15 p-2 text-sky-400">
-          <Building2 className="h-5 w-5" aria-hidden />
+        {/* company emblem: the one sunflower badge in the HUD, the player's flag */}
+        <div className="hud-emblem grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-ink-950">
+          <Building2 className="h-5 w-5" strokeWidth={2.25} aria-hidden />
         </div>
         {/* the company name only appears once there is room for it next to the full KPI cluster */}
         <div className="hidden md:block">
-          <h1 className="hidden font-heading min-[1600px]:block text-base font-bold leading-tight tracking-wide truncate max-w-[11rem]" title={company}>{company}</h1>
+          <h1 className="iz-title hidden min-[1600px]:block text-[0.9375rem] leading-tight truncate max-w-[11rem]" title={company}>{company}</h1>
           <OfficeClock />
         </div>
-        <div className="mx-1 hidden h-8 w-px bg-slate-700 min-[1600px]:block" />
+        <div className="mx-1 hidden h-8 w-px bg-ink-600/50 min-[1600px]:block" />
         <ConnectionPill />
       </div>
 
       {/* status cluster: the critical ops metrics (threat level, sla, error budget, and cash) share one
           elevated container, every piece fixed-width so nothing re-centers when a label changes */}
-      <div className="mx-auto flex min-w-0 shrink items-center justify-center gap-2 sm:gap-3" data-tour="topbar-kpis" role="group" aria-label={t.hud.topbar.kpiCluster}>
-        <div className="flex shrink-0 items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-800/50 px-2 py-1 min-[1720px]:gap-3 min-[1720px]:px-3">
+      <div className="mx-auto flex min-w-0 shrink items-center justify-center gap-2" data-tour="topbar-kpis" role="group" aria-label={t.hud.topbar.kpiCluster}>
+        <div className="iz-glass flex shrink-0 items-center gap-1.5 !rounded-[14px] px-1.5 py-1.5 min-[1720px]:gap-2.5 min-[1720px]:px-2.5">
           <DefconMeter />
-          <div className="h-9 w-px bg-slate-700" />
+          <div className="h-8 w-px bg-ink-600/45" />
           <ConnectedShield />
-          <div className="h-9 w-px bg-slate-700" />
+          <div className="h-8 w-px bg-ink-600/45" />
           <ConnectedErrorBudget />
-          <div className="h-9 w-px bg-slate-700" />
+          <div className="h-8 w-px bg-ink-600/45" />
           <ConnectedCash />
         </div>
-        {wide ? <SecondaryMeters className="flex shrink items-center gap-3" /> : <SecondaryPopover />}
+        {wide ? <SecondaryMeters className="flex shrink items-center gap-1" /> : <SecondaryPopover />}
       </div>
 
       {/* meta controls and simulation speed, kept as their own group so they never share visual
           weight with the metrics above */}
       <div className="relative z-10 flex shrink-0 items-center gap-2">
-        <div className="flex items-center gap-1 rounded-lg bg-slate-800 p-1">
+        <div className="iz-glass flex items-center gap-0.5 !rounded-[12px] p-1">
           <button
             type="button"
             onClick={toggleStageView}
             aria-pressed={stageView === "graph"}
-            className={`${iconButton} ${stageView === "graph" ? "bg-cyan-950/60 !text-cyan-300" : ""}`}
+            className={`${iconButton} ${stageView === "graph" ? "bg-info-500/20 !text-info-200" : ""}`}
             title={stageView === "graph" ? t.evolution.stage.showOffice : t.evolution.stage.showGraph}
             aria-label={stageView === "graph" ? t.evolution.stage.showOffice : t.evolution.stage.showGraph}
           >

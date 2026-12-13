@@ -56,30 +56,30 @@ const ResolutionCard = memo(function ResolutionCard({
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`flex flex-col gap-1 rounded border bg-slate-950/90 px-3 py-2 ${tone.ring} ${
+      className={`iz-pop flex flex-col gap-1 !border-l-[3px] px-3 py-2 ${tone.ring} ${
         leaving ? "pointer-events-none animate-item-out" : "pointer-events-auto animate-slide-up-in"
       }`}
     >
-      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-emerald-400">
+      <div className="iz-label flex items-center gap-1.5 text-ok-400">
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{t.resolutionSummary.header(summary.serviceId)}</span>
         <button
           type="button"
           onClick={() => setLeaving(true)}
           aria-label={t.hud.resolution.dismiss}
-          className="shrink-0 text-slate-500 transition-colors hover:text-slate-200"
+          className="shrink-0 text-ink-500 transition-colors hover:text-ink-200"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </button>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-caption text-slate-400">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-num text-caption text-ink-400">
         <span>{t.resolutionSummary.mtta(summary.mttaSeconds)}</span>
         <span>{t.resolutionSummary.mttr(summary.mttrSeconds)}</span>
-        <span className={summary.cost === null ? "text-slate-400" : "text-amber-300"}>
+        <span className={summary.cost === null ? "text-ink-400" : "text-warn-300"}>
           {summary.cost === null ? t.resolutionSummary.costUnknown : t.resolutionSummary.cost(summary.cost.toLocaleString())}
         </span>
         {summary.techDebtDelta !== null && summary.techDebtDelta !== undefined && (
-          <span className={summary.techDebtDelta > 0 ? "text-amber-300" : "text-emerald-300"}>
+          <span className={summary.techDebtDelta > 0 ? "text-warn-300" : "text-ok-300"}>
             {t.resolutionSummary.techDebt(summary.techDebtDelta)}
           </span>
         )}
@@ -87,7 +87,7 @@ const ResolutionCard = memo(function ResolutionCard({
       <button
         type="button"
         onClick={() => onPostMortem(summary.incidentId)}
-        className="flex items-center gap-1 self-start text-caption font-semibold text-sky-300 transition-colors hover:text-sky-200"
+        className="flex items-center gap-1 self-start text-caption font-semibold text-info-300 transition-colors hover:text-info-200"
       >
         <FileText className="h-3 w-3" aria-hidden />
         {t.resolutionSummary.viewPostmortem}

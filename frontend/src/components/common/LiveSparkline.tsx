@@ -14,10 +14,10 @@ interface LiveSparklineProps {
 }
 
 const TONE_COLORS: Record<string, string> = {
-  cyan: "#38bdf8",
-  rose: "#f43f5e",
-  amber: "#f59e0b",
-  emerald: "#10b981",
+  cyan: "#58c0f6",
+  rose: "#fb7a62",
+  amber: "#fbad34",
+  emerald: "#3fcaa8",
 };
 
 export default function LiveSparkline({
@@ -32,7 +32,7 @@ export default function LiveSparkline({
   min,
   max,
 }: LiveSparklineProps) {
-  const effectiveColor = color || TONE_COLORS[tone] || "#38bdf8";
+  const effectiveColor = color || TONE_COLORS[tone] || "#58c0f6";
   const internalWidth = 120;
   const internalHeight = 36;
 

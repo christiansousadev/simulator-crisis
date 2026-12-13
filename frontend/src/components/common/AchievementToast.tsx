@@ -31,17 +31,22 @@ export default function AchievementToast() {
         role="status"
         aria-live="polite"
         onClick={dismiss}
-        className={`pointer-events-auto flex items-center gap-3 rounded-xl border-2 border-amber-400 bg-slate-900 px-4 py-3 text-left shadow-2xl ${
+        className={`iz-pop pointer-events-auto relative flex items-center gap-3.5 overflow-hidden !rounded-2xl !border-brand-400/70 py-3 pl-3 pr-5 text-left ${
           closing ? "animate-item-out" : "animate-pop-in"
         }`}
       >
-        <span className="rounded-full bg-amber-400/20 p-2 text-amber-300">
-          <Trophy className="h-5 w-5" aria-hidden />
+        {/* one light sweep across the card: the reward flourish (off with reduced motion) */}
+        <span aria-hidden className="motion-only pointer-events-none absolute inset-y-0 left-0 w-1/3 animate-reward-sheen bg-gradient-to-r from-transparent via-brand-200/25 to-transparent" />
+        <span className="relative">
+          <span aria-hidden className="motion-only absolute inset-0 rounded-full ring-2 ring-brand-300 animate-reward-ring" />
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-b from-brand-300 to-brand-500 text-ink-950 shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_6px_18px_-6px_rgb(var(--brand-500)/0.8)] animate-reward-pop">
+            <Trophy className="h-6 w-6" strokeWidth={2.25} aria-hidden />
+          </span>
         </span>
-        <span className="block">
-          <span className="block font-heading text-xs font-bold uppercase tracking-wider text-amber-300">{t.achievements.unlockedToast}</span>
-          <span className="block text-sm font-bold text-white">{data.name}</span>
-          <span className="block text-caption text-slate-400">
+        <span className="relative block">
+          <span className="iz-label block !text-brand-300">{t.achievements.unlockedToast}</span>
+          <span className="iz-title block text-base leading-tight">{data.name}</span>
+          <span className="mt-0.5 inline-flex items-center gap-1 text-caption font-bold tabular-nums text-brand-200">
             +{data.prestigePoints} {t.achievements.prestigePoints}
           </span>
         </span>

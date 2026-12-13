@@ -36,15 +36,15 @@ export default function CorporateNewsTicker() {
   }, [recentAudits]);
 
   const headline = headlineAudit ? t.newsTicker.eventHeadlines[headlineAudit.event_type] : undefined;
-  const shell = "flex h-8 shrink-0 items-center justify-between gap-2 border-b border-slate-800 bg-slate-900 px-3";
+  const shell = "hud-ticker flex h-8 shrink-0 items-center justify-between gap-2 px-3";
 
   // no recognizable ledger activity yet: a single quiet flavor line, purely ambient
   if (!headlineAudit || !headline) {
     return (
       <div className={shell} role="status" aria-label={t.hud.ticker.region}>
         <div className="flex min-w-0 items-center gap-2">
-          <Radio className="h-3 w-3 shrink-0 text-slate-500" aria-hidden />
-          <span className="truncate text-caption text-slate-400">{t.newsTicker.flavorLines[0]}</span>
+          <Radio className="h-3 w-3 shrink-0 text-ink-500" aria-hidden />
+          <span className="truncate text-caption text-ink-400">{t.newsTicker.flavorLines[0]}</span>
         </div>
       </div>
     );
@@ -58,10 +58,10 @@ export default function CorporateNewsTicker() {
   return (
     <div className={shell} role="status" aria-label={t.hud.ticker.region}>
       <div className="flex min-w-0 items-center gap-2">
-        <Radio className={`h-3 w-3 shrink-0 ${isCritical ? "text-rose-400" : "text-slate-500"}`} aria-hidden />
+        <Radio className={`h-3 w-3 shrink-0 ${isCritical ? "text-crit-400" : "text-ink-500"}`} aria-hidden />
         <p className="min-w-0 truncate text-caption leading-none">
-          <span className={`font-bold ${isCritical ? "text-rose-300" : "text-slate-200"}`}>{headline}</span>
-          {consequence && <span className="text-slate-400"> — {consequence}</span>}
+          <span className={`font-bold ${isCritical ? "text-crit-300" : "text-ink-200"}`}>{headline}</span>
+          {consequence && <span className="text-ink-400"> — {consequence}</span>}
         </p>
       </div>
 
@@ -73,7 +73,7 @@ export default function CorporateNewsTicker() {
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
             aria-haspopup="dialog"
-            className="flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-micro font-bold text-slate-300 transition-colors hover:text-slate-100"
+            className="flex items-center gap-1 rounded-md border border-ink-700 bg-ink-800/60 px-2 py-0.5 text-micro font-bold text-ink-300 transition-colors hover:text-ink-100"
           >
             {t.newsTicker.moreEvents(otherCount)}
             <ChevronDown className={`h-3 w-3 transition-transform duration-base ${expanded ? "rotate-180" : ""}`} aria-hidden />
@@ -88,9 +88,9 @@ export default function CorporateNewsTicker() {
             className="flex w-64 flex-col gap-1 p-2"
           >
             {otherEntries.map(([type, count]) => (
-              <div key={type} className="flex items-center justify-between gap-2 px-1.5 py-1 text-caption text-slate-300">
+              <div key={type} className="flex items-center justify-between gap-2 px-1.5 py-1 text-caption text-ink-300">
                 <span className="truncate">{t.newsTicker.eventHeadlines[type] ?? t.hud.ledger.events[type] ?? type}</span>
-                <span className="shrink-0 font-bold tabular-nums text-slate-100">×{count}</span>
+                <span className="shrink-0 font-bold tabular-nums text-ink-100">×{count}</span>
               </div>
             ))}
           </HudPopover>

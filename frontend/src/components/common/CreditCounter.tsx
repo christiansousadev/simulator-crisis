@@ -3,9 +3,10 @@ import { memo } from "react";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
-import { budgetBand, toneFor } from "../../utils/kpiBands";
+import { budgetBand } from "../../utils/kpiBands";
 import { formatBurnRate } from "../../utils/kpiEvents";
 import MeterShell from "./MeterShell";
+import { hudTone } from "./tone";
 
 interface CreditCounterProps {
   budget: number;
@@ -21,16 +22,16 @@ export default memo(function CreditCounter({ budget }: CreditCounterProps) {
   const trend = useGameStore((s) => s.budgetTrend);
   const band = budgetBand(budget);
   // red is reserved for the alarm (low runway); a healthy balance reads as plain cash green
-  const tone = band === 0 ? toneFor("budget", 0) : toneFor("budget", 2);
+  const tone = band === 0 ? hudTone("budget", 0) : hudTone("budget", 2);
   const rate = Math.round(trend);
 
   return (
     <MeterShell kpi="budget" icon={DollarSign} iconClass={tone.text} label={t.topbar.runway} band={band} tour="cash-counter">
-      <span className={`text-base font-bold tabular-nums transition-colors duration-slow ${tone.text}`}>
+      <span className={`iz-num text-[1.0625rem] leading-none transition-colors duration-slow ${tone.text}`}>
         ${Math.round(displayBudget).toLocaleString(undefined, { maximumFractionDigits: 0 })}
       </span>
       <span
-        className={`hidden min-w-[4.25rem] text-caption font-semibold tabular-nums min-[1536px]:inline ${rate < 0 ? "text-slate-400" : "text-emerald-400"}`}
+        className={`hidden min-w-[4.25rem] text-caption font-semibold tabular-nums min-[1536px]:inline ${rate < 0 ? "text-ink-400" : "text-ok-400"}`}
         title={rate !== 0 ? t.hud.topbar.burnTitle(formatBurnRate(rate, "")) : undefined}
       >
         {rate !== 0 ? formatBurnRate(rate, t.hud.topbar.burnSuffix) : ""}

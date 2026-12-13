@@ -5,12 +5,12 @@ import { Translations } from "../../i18n/translations";
 import { useGameStore } from "../../store/useGameStore";
 import { DefconLevel, selectDefconLevel } from "../../utils/defcon";
 
-const LEVEL_STYLE: Record<DefconLevel, { text: string; ring: string; pulse: boolean; glitch: boolean }> = {
-  5: { text: "text-emerald-400", ring: "border-emerald-500/50 bg-emerald-500/10", pulse: false, glitch: false },
-  4: { text: "text-sky-400", ring: "border-sky-500/50 bg-sky-500/10", pulse: false, glitch: false },
-  3: { text: "text-amber-400", ring: "border-amber-500/50 bg-amber-500/10", pulse: false, glitch: false },
-  2: { text: "text-rose-400", ring: "border-rose-500/60 bg-rose-500/10", pulse: true, glitch: false },
-  1: { text: "text-rose-300", ring: "border-rose-400 bg-rose-600/20", pulse: true, glitch: true },
+const LEVEL_STYLE: Record<DefconLevel, { text: string; tile: string; pulse: boolean; glitch: boolean }> = {
+  5: { text: "text-ok-300", tile: "text-ok-400", pulse: false, glitch: false },
+  4: { text: "text-info-300", tile: "text-info-400", pulse: false, glitch: false },
+  3: { text: "text-warn-300", tile: "text-warn-400", pulse: false, glitch: false },
+  2: { text: "text-crit-300", tile: "text-crit-400", pulse: true, glitch: false },
+  1: { text: "text-crit-200", tile: "text-crit-400", pulse: true, glitch: true },
 };
 
 function levelLabel(t: Translations, level: DefconLevel): string {
@@ -42,21 +42,20 @@ export default memo(function DefconMeter() {
     <div
       role="status"
       title={`${t.defcon.label} ${level} :: ${levelLabel(t, level)}`}
-      className={`flex w-[5.75rem] hd:w-[8rem] shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border px-1.5 py-1 transition-colors duration-slow ${style.ring} ${style.text} ${
-        style.pulse ? "animate-pulse" : ""
-      }`}
+      className={`flex w-auto hd:w-[7rem] min-[1720px]:w-[8rem] shrink-0 items-center gap-2 transition-colors duration-slow ${style.text}`}
     >
-      <span className="font-heading text-micro font-bold uppercase leading-none tracking-widest opacity-80">{t.defcon.label}</span>
-      <span
-        key={changeSeq}
-        className={`rounded font-heading text-lg font-extrabold leading-none tabular-nums ${
-          changeSeq > 0 ? "animate-slide-down-in" : ""
-        } ${style.glitch ? "animate-defcon-glitch" : ""}`}
-      >
-        {level}
+      {/* the threat level as a big numeral in a framed tile (tinted from currentColor) */}
+      <span className={`iz-icon-tile !h-8 !w-8 hd:!h-9 hd:!w-9 shrink-0 ${style.tile} ${style.pulse ? "animate-pulse" : ""}`}>
+        <span
+          key={changeSeq}
+          className={`iz-num text-xl leading-none ${changeSeq > 0 ? "animate-slide-down-in" : ""} ${style.glitch ? "animate-defcon-glitch" : ""}`}
+        >
+          {level}
+        </span>
       </span>
-      <span className="hidden w-full truncate text-center text-micro font-semibold uppercase leading-none tracking-wide opacity-90 hd:block">
-        {levelLabel(t, level)}
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="iz-label !leading-none">{t.defcon.label}</span>
+        <span className="hidden truncate text-caption font-bold leading-none hd:block">{levelLabel(t, level)}</span>
       </span>
     </div>
   );

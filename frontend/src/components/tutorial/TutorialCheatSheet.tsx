@@ -8,19 +8,19 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
   const copy = t.tutorial.cheatSheet;
 
   return (
-    <section className={`text-slate-200 ${className}`} aria-label={copy.title}>
-      <h3 className="text-sm font-bold font-heading tracking-wide text-white">{copy.title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-slate-400">{copy.intro}</p>
+    <section className={`text-ink-200 ${className}`} aria-label={copy.title}>
+      <h3 className="text-sm font-bold font-display tracking-wide text-white">{copy.title}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-ink-400">{copy.intro}</p>
 
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[420px] border-separate border-spacing-1 text-center text-xs">
           <thead>
             <tr>
-              <th scope="col" className="px-2 py-1 text-left text-[10px] font-bold uppercase tracking-wide text-slate-500">
+              <th scope="col" className="px-2 py-1 text-left text-[10px] font-bold uppercase tracking-wide text-ink-500">
                 {copy.runbookHeader}
               </th>
               {CAUSE_ORDER.map((cause) => (
-                <th key={cause} scope="col" className="px-1 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400 leading-tight">
+                <th key={cause} scope="col" className="px-1 py-1 text-[10px] font-bold uppercase tracking-wide text-ink-400 leading-tight">
                   {copy.causes[cause]}
                 </th>
               ))}
@@ -29,7 +29,7 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
           <tbody>
             {RUNBOOK_ORDER.map((runbook) => (
               <tr key={runbook}>
-                <th scope="row" className="px-2 py-1.5 text-left text-xs font-bold text-slate-200">
+                <th scope="row" className="px-2 py-1.5 text-left text-xs font-bold text-ink-200">
                   {t.mitigations.actions[runbook].name}
                 </th>
                 {CAUSE_ORDER.map((cause) => {
@@ -38,10 +38,10 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
                   return (
                     <td
                       key={cause}
-                      className={`rounded-md px-1 py-1.5 font-mono font-bold tabular-nums ${
+                      className={`rounded-md px-1 py-1.5 font-num font-bold tabular-nums ${
                         full
-                          ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-                          : "bg-slate-800/70 text-slate-400 border border-slate-700/60"
+                          ? "bg-ok-500/20 text-ok-300 border border-ok-500/40"
+                          : "bg-ink-800/70 text-ink-400 border border-ink-700/60"
                       }`}
                     >
                       {Math.round(value * 100)}%
@@ -54,17 +54,17 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-400">
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-emerald-500/40 border border-emerald-500/60" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-ok-500/40 border border-ok-500/60" aria-hidden="true" />
           {copy.legendFull}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-slate-700 border border-slate-600" aria-hidden="true" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-ink-700 border border-ink-600" aria-hidden="true" />
           {copy.legendPartial}
         </span>
       </div>
-      <p className="mt-2 text-[11px] italic text-slate-500">{copy.tip}</p>
+      <p className="mt-2 text-[11px] italic text-ink-500">{copy.tip}</p>
     </section>
   );
 }

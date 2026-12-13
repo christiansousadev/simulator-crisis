@@ -1,4 +1,4 @@
-import { Check, CornerDownRight, Lock } from "lucide-react";
+import { Check, CornerDownRight, Lock, Sparkles } from "lucide-react";
 import { memo, useMemo } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { UpgradeCategoryKey } from "../../i18n/translations";
@@ -7,12 +7,15 @@ import { useGameStore } from "../../store/useGameStore";
 import { claimLocalSpend } from "../../utils/localSpendClaims";
 import { playCashSound, playClickSound, playErrorSound } from "../../utils/sound";
 import { runExclusive, usePendingActions } from "../../hooks/useAsyncAction";
+import { useChangeSeq } from "../../hooks/useChangeSeq";
+import { IconTile } from "../common/ui";
 import { UpgradeDef, UPGRADES } from "./upgradeCatalog";
 
+// one accent per branch, shown as the branch dot and its header colour
 const CATEGORY_COLOR: Record<UpgradeCategoryKey, string> = {
-  observability: "text-cyan-300 border-cyan-500/40 bg-cyan-950/20",
-  resilience: "text-violet-300 border-violet-500/40 bg-violet-950/20",
-  facility: "text-amber-300 border-amber-500/40 bg-amber-950/20",
+  observability: "text-info-300",
+  resilience: "text-violet-300",
+  facility: "text-brand-300",
 };
 
 const CATEGORY_GROUPS: UpgradeCategoryKey[] = ["observability", "resilience", "facility"];
@@ -48,6 +51,9 @@ const UpgradeCard = memo(function UpgradeCard({ upg, budget, purchasedUpgrades, 
   const affordable = budget >= upg.cost;
   const disabled = owned || !prereqMet || !affordable || pending;
   const price = `−$${upg.cost.toLocaleString()}`;
+  // purchase confirmation: the card plays one short reward flourish the moment it becomes owned
+  const ownedSeq = useChangeSeq(owned);
+  const justBought = owned && ownedSeq > 0;
 
   return (
     <button
@@ -56,44 +62,52 @@ const UpgradeCard = memo(function UpgradeCard({ upg, budget, purchasedUpgrades, 
       disabled={disabled}
       aria-busy={pending}
       title={owned ? copy.description : t.hud.upgrades.buyTitle(copy.name, price)}
-      className={`group w-full rounded-xl border p-2.5 text-left transition-[background-color,border-color,box-shadow] duration-base disabled:cursor-not-allowed ${
+      className={`iz-card group relative w-full overflow-hidden p-2.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-base disabled:cursor-not-allowed ${
         owned
-          ? "border-emerald-500/40 bg-emerald-950/20 shadow-[0_0_12px_rgba(16,185,129,0.12)]"
+          ? "!border-ok-500/50 !bg-ok-950/35"
           : !prereqMet
-          ? "border-slate-800 bg-slate-900/40"
+          ? "opacity-70"
           : !affordable
-          ? "border-slate-800 bg-slate-900/60"
-          : "border-slate-600 bg-slate-900/80 hover:border-cyan-500/50 hover:bg-slate-800/80 hover:shadow-lg"
+          ? ""
+          : "!border-ink-500/70 hover:-translate-y-px hover:!border-brand-400/60 hover:shadow-lift"
       }`}
     >
-      <span className="mb-1.5 flex items-center gap-1.5">
-        <span
-          className={`rounded-lg border p-1.5 ${
-            owned ? "border-emerald-500/30 bg-emerald-950/40 text-emerald-300" : "border-slate-700 bg-slate-950/50 text-slate-200"
-          }`}
-        >
-          <Icon className="h-3 w-3" aria-hidden />
+      {justBought && (
+        <span key={ownedSeq} aria-hidden className="motion-only pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+          <span className="absolute inset-y-0 left-0 w-1/3 animate-reward-sheen bg-gradient-to-r from-transparent via-white/25 to-transparent" />
         </span>
-        <span className={`truncate text-xs font-bold leading-tight ${prereqMet ? "text-slate-100" : "text-slate-400"}`}>{copy.name}</span>
+      )}
+      <span className="mb-1.5 flex items-center gap-2">
+        <span key={justBought ? ownedSeq : 0} className={`relative ${justBought ? "animate-reward-pop" : ""}`}>
+          <IconTile icon={owned ? Check : Icon} tone={owned ? "ok" : prereqMet ? "brand" : "ink"} size="sm" />
+          {justBought && <span aria-hidden className="motion-only absolute inset-0 rounded-lg ring-2 ring-ok-300 animate-reward-ring" />}
+        </span>
+        <span className={`truncate text-[13px] font-extrabold leading-tight ${prereqMet ? "text-ink-50" : "text-ink-400"}`}>{copy.name}</span>
+        {justBought && (
+          <span className="iz-chip ml-auto shrink-0 text-ok-300 animate-pop-in">
+            <Sparkles className="h-3 w-3" aria-hidden />
+            {t.flow.upgradeInstalled}
+          </span>
+        )}
       </span>
 
-      <span className="mb-2 block line-clamp-2 text-caption leading-tight text-slate-300">{copy.description}</span>
+      <span className="mb-2 block line-clamp-2 text-caption leading-tight text-ink-300">{copy.description}</span>
 
       <span className="flex items-center justify-between gap-2 text-caption font-bold tabular-nums">
         {owned ? (
-          <span className="flex items-center gap-1 text-emerald-300">
+          <span className="flex items-center gap-1 text-ok-300">
             <Check className="h-3 w-3" aria-hidden /> {t.upgrades.owned}
           </span>
         ) : !prereqMet ? (
-          <span className="flex min-w-0 items-center gap-1 text-slate-300">
+          <span className="flex min-w-0 items-center gap-1 text-ink-300">
             <Lock className="h-3 w-3 shrink-0" aria-hidden />
             <span className="truncate">{t.hud.upgrades.requires(prereqName ?? "")}</span>
           </span>
         ) : (
           <>
             {/* prices are a plain neutral: red is kept for alarms, a cost is not one */}
-            <span className="text-slate-100">{price}</span>
-            {!affordable && <span className="text-amber-300">{t.hud.upgrades.shortBy(`$${(upg.cost - budget).toLocaleString()}`)}</span>}
+            <span className={`iz-chip ${affordable ? "text-brand-300" : "text-ink-400"}`}>{price}</span>
+            {!affordable && <span className="text-warn-300">{t.hud.upgrades.shortBy(`$${(upg.cost - budget).toLocaleString()}`)}</span>}
           </>
         )}
       </span>
@@ -143,9 +157,8 @@ export default function UpgradesTreePanel() {
 
             return (
               <section key={cat}>
-                <h3
-                  className={`mb-2 w-fit rounded border px-2 py-0.5 font-heading text-xs font-bold uppercase tracking-widest ${CATEGORY_COLOR[cat]}`}
-                >
+                <h3 className={`iz-label mb-2 flex items-center gap-2 !text-inherit ${CATEGORY_COLOR[cat]}`}>
+                  <span aria-hidden className="h-2 w-2 rounded-full bg-current shadow-[0_0_8px_currentColor]" />
                   {t.upgrades.categories[cat]}
                 </h3>
 
@@ -162,8 +175,8 @@ export default function UpgradesTreePanel() {
                           onPurchase={handlePurchase}
                         />
                         {children.length > 0 && (
-                          <div className="ml-4 flex flex-col items-stretch gap-1 border-l-2 border-dashed border-slate-700 pl-3">
-                            <span className="mb-0.5 flex items-center gap-1 text-micro text-slate-400">
+                          <div className="ml-4 flex flex-col items-stretch gap-1 border-l-2 border-dashed border-ink-600/70 pl-3">
+                            <span className="mb-0.5 flex items-center gap-1 text-micro text-ink-400">
                               <CornerDownRight className="h-3 w-3" aria-hidden />
                               {t.hud.upgrades.nextTier}
                             </span>

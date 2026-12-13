@@ -58,7 +58,7 @@ export default function HudPopover({ open, onClose, anchorRef, placement, id, la
       role="dialog"
       aria-label={label}
       style={{ left: pos?.left ?? 0, top: pos?.top, bottom: pos?.bottom, visibility: pos ? "visible" : "hidden" }}
-      className={`fixed z-dialog rounded-lg border border-slate-700 bg-slate-950/95 shadow-xl backdrop-blur-md animate-panel-in ${className}`}
+      className={`iz-pop fixed z-dialog animate-panel-in ${className}`}
     >
       {children}
     </div>,

@@ -56,10 +56,10 @@ export default memo(function WarRoomPanel() {
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 gap-px bg-slate-800/60 md:grid-cols-2">
-      <section aria-label={copy.header} className="flex min-h-0 flex-col bg-slate-950/90">
-        <h3 className="flex shrink-0 items-center gap-2 border-b border-slate-800 px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-slate-300">
-          <MessageSquareWarning className="h-3.5 w-3.5 text-amber-400" aria-hidden />
+    <div className="grid h-full min-h-0 grid-cols-1 gap-px bg-ink-800/60 md:grid-cols-2">
+      <section aria-label={copy.header} className="flex min-h-0 flex-col bg-ink-950/90">
+        <h3 className="flex shrink-0 items-center gap-2 border-b border-ink-800 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ink-300">
+          <MessageSquareWarning className="h-3.5 w-3.5 text-warn-400" aria-hidden />
           {copy.header}
         </h3>
         {messages.length === 0 ? (
@@ -69,18 +69,18 @@ export default memo(function WarRoomPanel() {
             {messages.map((m) => {
               const open = openIds.has(m.incident_id);
               return (
-                <li key={m.id} className={`rounded-md border px-2.5 py-1.5 text-caption ${m.answered || !open ? "border-slate-800 bg-slate-900/40 text-slate-400" : "border-amber-500/40 bg-amber-500/5 text-slate-100"}`}>
-                  <div className="mb-0.5 flex items-center justify-between gap-2 text-micro uppercase tracking-wide">
-                    <span className="font-bold text-amber-300">{copy.senders[m.sender]}</span>
-                    <span className="flex items-center gap-1.5 text-slate-500">
+                <li key={m.id} className={`rounded-md border px-2.5 py-1.5 text-caption ${m.answered || !open ? "border-ink-800 bg-ink-900/40 text-ink-400" : "border-warn-500/40 bg-warn-500/5 text-ink-100"}`}>
+                  <div className="iz-label mb-0.5 flex items-center justify-between gap-2">
+                    <span className="font-bold text-warn-300">{copy.senders[m.sender]}</span>
+                    <span className="flex items-center gap-1.5 text-ink-500">
                       {copy.tickLabel(m.tick)}
                       {m.answered ? (
-                        <span className="flex items-center gap-0.5 text-emerald-400">
+                        <span className="flex items-center gap-0.5 text-ok-400">
                           <CheckCircle2 className="h-3 w-3" aria-hidden />
                           {copy.answered}
                         </span>
                       ) : open ? (
-                        <span className="text-amber-400">{copy.unanswered}</span>
+                        <span className="text-warn-400">{copy.unanswered}</span>
                       ) : null}
                     </span>
                   </div>
@@ -92,26 +92,26 @@ export default memo(function WarRoomPanel() {
         )}
       </section>
 
-      <section aria-label={copy.statusPage} className="flex min-h-0 flex-col bg-slate-950/90">
-        <h3 className="flex shrink-0 items-center gap-2 border-b border-slate-800 px-3 py-1.5 font-heading text-xs font-bold uppercase tracking-wider text-slate-300">
-          <Megaphone className="h-3.5 w-3.5 text-cyan-400" aria-hidden />
+      <section aria-label={copy.statusPage} className="flex min-h-0 flex-col bg-ink-950/90">
+        <h3 className="flex shrink-0 items-center gap-2 border-b border-ink-800 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ink-300">
+          <Megaphone className="h-3.5 w-3.5 text-info-400" aria-hidden />
           {copy.statusPage}
         </h3>
-        <p className="shrink-0 px-3 pt-2 text-micro text-slate-500">{copy.statusHint}</p>
+        <p className="shrink-0 px-3 pt-2 text-micro text-ink-500">{copy.statusHint}</p>
         {publicIncidents.length === 0 ? (
-          <EmptyState icon={CheckCircle2} iconClass="text-emerald-400" title={copy.noOpenIncidents} />
+          <EmptyState icon={CheckCircle2} iconClass="text-ok-400" title={copy.noOpenIncidents} />
         ) : (
           <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
             {publicIncidents.map((incident) => {
               const rank = incident.status_page_rank ?? 0;
               const silent = rank === 0 && tick - incident.created_tick > SILENCE_GRACE_TICKS;
               return (
-                <li key={incident.id} className="rounded-md border border-slate-800 bg-slate-900/50 p-2">
+                <li key={incident.id} className="rounded-md border border-ink-800 bg-ink-900/50 p-2">
                   <div className="mb-1.5 flex items-center gap-2 text-caption">
                     <SeverityBadge severity={incident.severity} />
-                    <span className="truncate font-semibold text-slate-200">{serviceName(incident.service_id)}</span>
+                    <span className="truncate font-semibold text-ink-200">{serviceName(incident.service_id)}</span>
                   </div>
-                  {silent && <p className="mb-1.5 text-micro font-semibold text-rose-300">{copy.silenceWarning}</p>}
+                  {silent && <p className="mb-1.5 text-micro font-semibold text-crit-300">{copy.silenceWarning}</p>}
                   <div className="flex flex-wrap gap-1.5">
                     {STAGES.map((stage, index) => {
                       const done = rank > index;
@@ -125,8 +125,8 @@ export default memo(function WarRoomPanel() {
                           aria-label={done ? `${copy.stages[stage]} — ${copy.posted}` : copy.postAction(copy.stages[stage])}
                           className={`rounded-md border px-2 py-1 text-caption font-semibold transition-colors ${
                             done
-                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                              : "border-cyan-500/40 text-cyan-200 hover:bg-cyan-950/50 disabled:opacity-50"
+                              ? "border-ok-500/40 bg-ok-500/10 text-ok-300"
+                              : "border-info-500/40 text-info-200 hover:bg-info-950/50 disabled:opacity-50"
                           } ${busy === key ? "animate-pulse" : ""}`}
                         >
                           {done ? "✓ " : ""}

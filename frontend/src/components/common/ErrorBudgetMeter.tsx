@@ -2,9 +2,11 @@ import { Gauge, Snowflake } from "lucide-react";
 import { memo } from "react";
 import { useAnimatedNumber } from "../../hooks/useAnimatedNumber";
 import { useTranslation } from "../../i18n/useTranslation";
-import { errorBudgetBand, toneFor } from "../../utils/kpiBands";
+import { errorBudgetBand } from "../../utils/kpiBands";
 import DeltaTag from "./DeltaTag";
 import MeterShell from "./MeterShell";
+import { hudTone } from "./tone";
+import { ProgressBar } from "./ui";
 
 interface ErrorBudgetMeterProps {
   remainingRatio: number;
@@ -24,7 +26,7 @@ export default memo(function ErrorBudgetMeter({ remainingRatio, frozen }: ErrorB
   const t = useTranslation();
   const clamped = safeRatio(remainingRatio);
   const band = errorBudgetBand(clamped);
-  const tone = toneFor("errorBudget", band);
+  const tone = hudTone("errorBudget", band);
   const pct = clamped * 100;
   const shownPct = useAnimatedNumber(pct);
 
@@ -32,22 +34,20 @@ export default memo(function ErrorBudgetMeter({ remainingRatio, frozen }: ErrorB
     <MeterShell
       kpi="errorBudget"
       icon={frozen ? Snowflake : Gauge}
-      iconClass={frozen ? "text-rose-400" : tone.text}
+      iconClass={frozen ? "text-crit-400" : tone.text}
       label={t.errorBudget.label}
       band={band}
-      className="w-[9rem]"
+      className="w-[7.25rem] hd:w-[8.75rem] min-[1720px]:w-[9rem]"
     >
       {frozen ? (
         <span title={t.hud.topbar.freezeTitle}
-          className="w-20 shrink-0 rounded text-center bg-rose-500/20 py-1 text-micro font-bold uppercase leading-none tracking-wide text-rose-300 animate-badge-bump">
+          className="w-14 hd:w-20 shrink-0 rounded-full text-center bg-crit-500/20 py-1 text-micro font-bold uppercase leading-none tracking-wide text-crit-300 animate-badge-bump">
           {t.hud.topbar.freeze}
         </span>
       ) : (
-      <div className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-slate-700">
-        <div className={`h-full rounded-full transition-[width] duration-slow ease-out-expo ${tone.bar}`} style={{ width: `${pct}%` }} />
-      </div>
+      <ProgressBar value={pct} barClass={tone.bar} className="w-12 hd:w-20 shrink-0" />
       )}
-      <span className={`min-w-[2.2rem] text-sm font-bold tabular-nums transition-colors duration-slow ${tone.text}`}>{shownPct.toFixed(0)}%</span>
+      <span className={`min-w-[2.2rem] iz-num text-[0.9375rem] leading-none transition-colors duration-slow ${tone.text}`}>{shownPct.toFixed(0)}%</span>
       <DeltaTag value={Math.round(pct)} format={(r) => `${r > 0 ? "+" : ""}${r.toFixed(1)}% / tick`} />
     </MeterShell>
   );

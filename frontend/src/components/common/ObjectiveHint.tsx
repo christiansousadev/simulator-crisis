@@ -33,17 +33,19 @@ export default function ObjectiveHint() {
   return (
     <div
       role="status"
-      className="absolute bottom-3 left-3 z-20 flex max-w-xs items-center gap-2 rounded-lg border border-amber-400/40 bg-slate-900/90 px-3 py-2 shadow-lg backdrop-blur animate-pop-in"
+      className="iz-pop absolute bottom-3 left-3 z-20 flex max-w-xs items-center gap-2.5 py-2 pl-2 pr-3 animate-toast-in"
     >
-      <Lightbulb className="h-4 w-4 shrink-0 text-amber-400" aria-hidden />
-      <p className="flex-1 text-caption leading-tight text-amber-100">
+      <span className="iz-icon-tile shrink-0 text-brand-300" aria-hidden>
+        <Lightbulb className="h-4 w-4" />
+      </span>
+      <p className="flex-1 text-xs font-semibold leading-snug text-ink-100">
         {t.objectiveHints[objectiveKey as keyof typeof t.objectiveHints]}
       </p>
       <button
         type="button"
         onClick={() => setDismissed(objectiveKey)}
         aria-label={t.hud.common.dismiss}
-        className="shrink-0 text-slate-400 transition-colors hover:text-slate-200"
+        className="iz-icon-btn shrink-0 !p-1 text-ink-400"
       >
         <X className="h-3.5 w-3.5" aria-hidden />
       </button>

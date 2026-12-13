@@ -81,13 +81,13 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
   const breachSoon = isBreachImminent(inc);
   const titleBlock = (
     <>
-      <span className="block truncate text-xs font-semibold text-slate-100">{serviceName}</span>
-      <span className="block truncate text-xs text-slate-400">{title}</span>
+      <span className="block truncate text-xs font-semibold text-ink-100">{serviceName}</span>
+      <span className="block truncate text-xs text-ink-400">{title}</span>
     </>
   );
 
   return (
-    <div data-tour="incident-card" className="relative h-full rounded-lg bg-slate-900/80 shadow-md">
+    <div data-tour="incident-card" className="relative h-full rounded-lg bg-ink-900/80 shadow-md">
       <div
         // the severity tone owns the border and tint; hover only brightens, so a P1/P2 card never
         // loses its severity colour to a generic hover border
@@ -107,15 +107,15 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
               onClick={() => onOpen(inc)}
               aria-label={t.hud.incidents.openCard(serviceName, title)}
               data-stretched="true"
-              className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-sky-400"
+              className="min-w-0 flex-1 text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-info-400"
             >
               {titleBlock}
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-2 text-caption text-slate-400">
-          <span className="font-mono tabular-nums">{t.incidents.activeFor(activeDurationTicks(inc, currentTick))}</span>
+        <div className="flex flex-wrap items-center gap-x-2 text-caption text-ink-400">
+          <span className="font-num tabular-nums">{t.incidents.activeFor(activeDurationTicks(inc, currentTick))}</span>
           <span aria-hidden>·</span>
           <span>{service?.tier === "critical" ? t.incidents.impactTier.critical : t.incidents.impactTier.standard}</span>
           {dependents > 0 && (
@@ -128,12 +128,12 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
 
         <IncidentLifecycleTrack index={lifecycleIndex(inc, isMitigating)} />
 
-        <div className="relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-slate-800/70 pt-1.5">
+        <div className="relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-ink-800/70 pt-1.5">
           <div className="flex min-w-0 items-center gap-1.5">
             {inc.status === "active" && (
               <span
-                className={`flex shrink-0 items-center gap-0.5 font-mono text-caption tabular-nums ${
-                  breachSoon ? "font-bold text-rose-300" : "text-slate-400"
+                className={`flex shrink-0 items-center gap-0.5 font-num text-caption tabular-nums ${
+                  breachSoon ? "font-bold text-crit-300" : "text-ink-400"
                 }`}
               >
                 <TimerReset className="h-3 w-3" aria-hidden />
@@ -141,14 +141,14 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
               </span>
             )}
             {/* technical id, kept as a secondary footnote */}
-            <span className="truncate font-mono text-micro text-slate-500">#{inc.id}</span>
+            <span className="truncate font-num text-micro text-ink-500">#{inc.id}</span>
           </div>
           {!ghost && !readOnly && <IncidentActionButton incident={inc} />}
         </div>
 
         {ghost && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-slate-950/60">
-            <span className="rounded border-2 border-emerald-400 px-3 py-0.5 font-heading text-lg font-extrabold uppercase tracking-[0.2em] text-emerald-300 animate-stamp-in">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg bg-ink-950/60">
+            <span className="rounded border-2 border-ok-400 px-3 py-0.5 font-display text-lg font-extrabold uppercase tracking-[0.2em] text-ok-300 animate-stamp-in">
               [{t.hud.incidents.resolvedStamp}: T+{inc.mttr_seconds}]
             </span>
           </div>
@@ -172,7 +172,7 @@ function ShiftStatus() {
   const elapsed = challenge?.elapsed_ticks ?? state.tick;
   return <div className="shift-status">
     <div className="flex items-center gap-3">
-      <CheckCircle2 size={28} className="text-emerald-300" />
+      <span className="iz-icon-tile iz-icon-tile-lg !rounded-full text-ok-300"><CheckCircle2 size={22} aria-hidden /></span>
       <div><small>{t.hud.incidents.emptyTitle}</small><strong>{t.difficulty[state.difficulty]}</strong></div>
     </div>
     <div className="operation">
@@ -215,7 +215,7 @@ export default function IncidentsPanel({ readOnly = false }: { readOnly?: boolea
 
   if (items.length === 0) {
     if (!readOnly) return <ShiftStatus />;
-    return <EmptyState icon={CheckCircle2} iconClass="text-emerald-400" title={t.hud.incidents.emptyTitle} hint={t.hud.incidents.emptyHint} />;
+    return <EmptyState icon={CheckCircle2} iconClass="text-ok-400" title={t.hud.incidents.emptyTitle} hint={t.hud.incidents.emptyHint} />;
   }
 
   return (

@@ -13,8 +13,8 @@ export default function LanguageSwitcher() {
   const setLanguage = useGameStore((s) => s.setLanguage);
 
   return (
-    <div role="group" aria-label={t.hud.language.label} className="flex items-center gap-0.5 rounded-lg bg-slate-800 p-0.5">
-      <Globe className="mx-1 h-3.5 w-3.5 text-slate-400" aria-hidden />
+    <div role="group" aria-label={t.hud.language.label} className="flex items-center gap-0.5 rounded-lg bg-ink-800 p-0.5">
+      <Globe className="mx-1 h-3.5 w-3.5 text-ink-400" aria-hidden />
       {SUPPORTED_LANGUAGES.map((lang) => (
         <button
           key={lang}
@@ -23,7 +23,7 @@ export default function LanguageSwitcher() {
           aria-pressed={language === lang}
           onClick={() => setLanguage(lang)}
           className={`rounded-md px-2 py-1 text-caption font-bold transition-colors ${
-            language === lang ? "bg-sky-500/20 text-sky-300" : "text-slate-400 hover:bg-slate-700 hover:text-slate-200"
+            language === lang ? "bg-info-500/20 text-info-300" : "text-ink-400 hover:bg-ink-700 hover:text-ink-200"
           }`}
         >
           {CODE[lang]}

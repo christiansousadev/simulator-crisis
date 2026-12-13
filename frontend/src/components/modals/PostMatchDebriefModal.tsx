@@ -51,10 +51,10 @@ import { scenarioName } from "../../utils/scenarioName";
 
 // grade colours for the dark panel (the shared GRADE_TONE targets the old white letter paper)
 const GRADE_DARK_TONE: Record<SlaGrade, string> = {
-  S: "text-sky-300",
-  A: "text-emerald-300",
-  B: "text-amber-300",
-  C: "text-rose-300",
+  S: "text-info-300",
+  A: "text-ok-300",
+  B: "text-warn-300",
+  C: "text-crit-300",
 };
 
 const METRIC_COUNT = 5;
@@ -67,9 +67,9 @@ function CountUp({ value, active, skipped, format }: { value: number; active: bo
 
 function SectionSkeleton({ label }: { label: string }) {
   return (
-    <div aria-busy="true" className="rounded-xl border border-slate-800 bg-slate-800/20 p-4">
-      <div className="h-3 w-1/3 rounded bg-slate-700/60 animate-pulse" />
-      <div className="mt-3 h-8 rounded bg-slate-700/40 animate-pulse" />
+    <div aria-busy="true" className="rounded-xl border border-ink-800 bg-ink-800/20 p-4">
+      <div className="h-3 w-1/3 rounded bg-ink-700/60 animate-pulse" />
+      <div className="mt-3 h-8 rounded bg-ink-700/40 animate-pulse" />
       <span className="sr-only">{label}</span>
     </div>
   );
@@ -213,15 +213,15 @@ export default function PostMatchDebriefModal() {
   };
 
   const tones = isVictory
-    ? { icon: "bg-emerald-500/20 border-emerald-400 text-emerald-400", chip: "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" }
+    ? { icon: "bg-ok-500/20 border-ok-400 text-ok-400", chip: "border-ok-500/40 bg-ok-500/10 text-ok-300" }
     : isScenarioDefeat
-    ? { icon: "bg-amber-500/20 border-amber-400 text-amber-400", chip: "border-amber-500/40 bg-amber-500/10 text-amber-300" }
-    : { icon: "bg-rose-500/20 border-rose-500 text-rose-400", chip: "border-rose-500/40 bg-rose-500/10 text-rose-300" };
+    ? { icon: "bg-warn-500/20 border-warn-400 text-warn-400", chip: "border-warn-500/40 bg-warn-500/10 text-warn-300" }
+    : { icon: "bg-crit-500/20 border-crit-500 text-crit-400", chip: "border-crit-500/40 bg-crit-500/10 text-crit-300" };
   const bannerBg = isVictory
-    ? "bg-gradient-to-r from-emerald-950/80 via-slate-900 to-sky-950/60 border-emerald-500/40"
+    ? "bg-gradient-to-r from-ok-950/80 via-ink-900 to-info-950/60 border-ok-500/40"
     : isScenarioDefeat
-    ? "bg-gradient-to-r from-amber-950/80 via-slate-900 to-rose-950/60 border-amber-500/40"
-    : "bg-gradient-to-r from-rose-950/80 via-slate-900 to-slate-950 border-rose-600/40";
+    ? "bg-gradient-to-r from-warn-950/80 via-ink-900 to-crit-950/60 border-warn-500/40"
+    : "bg-gradient-to-r from-crit-950/80 via-ink-900 to-ink-950 border-crit-600/40";
 
   const reveal = (id: DebriefStageId, extra = "") => (has(id) ? extra : "invisible");
   const tileClass = () => (has("metrics") ? "animate-item-in" : "invisible");
@@ -231,13 +231,13 @@ export default function PostMatchDebriefModal() {
   const resultStamp = isVictory ? t.flow.stampCertified : isScenarioDefeat ? t.debrief.stampBreached : t.debrief.stampLiquidated;
 
   const metric = (label: string, content: ReactNode, index: number, extra = "") => (
-    <div className={`p-3 rounded-xl border border-slate-800 bg-slate-800/40 flex flex-col ${tileClass()} ${extra}`} style={tileStyle(index)}>
-      <span className="text-[10px] font-semibold text-slate-400 uppercase">{label}</span>
-      <span className="text-base font-bold font-mono mt-0.5">{content}</span>
+    <div className={`p-3 rounded-xl border border-ink-800 bg-ink-800/40 flex flex-col ${tileClass()} ${extra}`} style={tileStyle(index)}>
+      <span className="text-[10px] font-semibold text-ink-400 uppercase">{label}</span>
+      <span className="iz-num text-lg leading-tight mt-0.5">{content}</span>
     </div>
   );
 
-  const slaTone = finalSla >= 99.9 ? "text-emerald-400" : finalSla >= 99.0 ? "text-sky-400" : "text-rose-400";
+  const slaTone = finalSla >= 99.9 ? "text-ok-400" : finalSla >= 99.0 ? "text-info-400" : "text-crit-400";
   const rpAfter = runPrestige ? rankProgress(runPrestige.after) : null;
   const rpBefore = runPrestige ? rankProgress(runPrestige.before) : null;
   const barBase = rpAfter && rpBefore ? (rpAfter.tier === rpBefore.tier ? rpBefore.fraction : 0) : 0;
@@ -253,7 +253,7 @@ export default function PostMatchDebriefModal() {
         size="xl"
         closeOnBackdrop={false}
         backdropClass={`transition-[background-color,backdrop-filter] duration-700 ${
-          has("backdrop") ? "bg-slate-950/85 backdrop-blur-md backdrop-saturate-50" : "bg-slate-950/30 backdrop-blur-none backdrop-saturate-100"
+          has("backdrop") ? "bg-ink-950/85 backdrop-blur-md backdrop-saturate-50" : "bg-ink-950/30 backdrop-blur-none backdrop-saturate-100"
         }`}
       >
         {/* any click skips the staged reveal */}
@@ -275,12 +275,12 @@ export default function PostMatchDebriefModal() {
                   <span className={`text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full border ${tones.chip}`}>
                     {title}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400 border border-slate-700 px-2 py-0.5 rounded-md bg-slate-800">
+                  <span className="text-[10px] font-num text-ink-400 border border-ink-700 px-2 py-0.5 rounded-md bg-ink-800">
                     {translateDifficulty(difficulty, language)}
                   </span>
                 </div>
-                <h1 className="text-xl md:text-2xl font-black font-heading text-white mt-1 truncate">{scenarioTitle}</h1>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <h1 className="iz-title text-xl md:text-2xl mt-1 truncate">{scenarioTitle}</h1>
+                <p className="text-xs text-ink-300 mt-0.5">
                   {isVictory ? t.debrief.subtitleVictory : isScenarioDefeat ? t.debrief.subtitleDefeat : t.debrief.subtitleLiquidation}
                 </p>
               </div>
@@ -291,22 +291,22 @@ export default function PostMatchDebriefModal() {
               <div
                 aria-hidden="true"
                 className={`flex items-center gap-1.5 rounded-lg border-4 px-3 py-1 ${
-                  isVictory ? "border-emerald-500 text-emerald-300 bg-emerald-950/30" : "border-rose-500 text-rose-400 bg-rose-950/30"
+                  isVictory ? "border-ok-500 text-ok-300 bg-ok-950/30" : "border-crit-500 text-crit-400 bg-crit-950/30"
                 } ${has("stamp") ? "animate-stamp-in" : "invisible"}`}
               >
                 <Stamp className="w-4 h-4" />
-                <span className="font-extrabold text-xs tracking-wider uppercase">{resultStamp}</span>
+                <span className="iz-label">{resultStamp}</span>
               </div>
               {/* grade seal */}
               <div
-                className={`w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center bg-slate-900/60 ${GRADE_DARK_TONE[grade]} ${
+                className={`w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center bg-ink-900/60 ${GRADE_DARK_TONE[grade]} ${
                   has("grade") ? "animate-stamp-in" : "invisible"
                 }`}
                 style={{ borderColor: "currentColor" }}
               >
                 <Award className="w-4 h-4" aria-hidden="true" />
                 <span className="font-black text-2xl leading-none">{grade}</span>
-                <span className="text-[8px] uppercase font-bold text-slate-400">{t.debrief.auditGrade}</span>
+                <span className="text-[8px] uppercase font-bold text-ink-400">{t.debrief.auditGrade}</span>
               </div>
             </div>
           </div>
@@ -314,8 +314,8 @@ export default function PostMatchDebriefModal() {
           {/* body: the single scroll area */}
           <div className="flex-1 min-h-0 overflow-y-auto p-5 md:p-6 flex flex-col gap-5">
             <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2">
-                <Zap className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <h3 className="iz-label mb-3 flex items-center gap-2">
+                <Zap className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
                 {t.debrief.runSummary}
               </h3>
               <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
@@ -323,7 +323,7 @@ export default function PostMatchDebriefModal() {
                   t.debrief.survivalDuration,
                   <span className="text-white">
                     <CountUp value={tick} active={has("metrics")} skipped={skipped} format={(n) => t.flow.ticksUnit(Math.round(n))} />{" "}
-                    <span className="text-xs text-slate-400 font-normal">({daysSurvived}d)</span>
+                    <span className="text-xs text-ink-400 font-normal">({daysSurvived}d)</span>
                   </span>,
                   0
                 )}
@@ -336,16 +336,16 @@ export default function PostMatchDebriefModal() {
                 )}
                 {metric(
                   t.debrief.remainingBudget,
-                  <span className={finalBudget > 0 ? "text-slate-100" : "text-rose-400"}>
+                  <span className={finalBudget > 0 ? "text-ink-100" : "text-crit-400"}>
                     <CountUp value={Math.max(0, finalBudget)} active={has("metrics")} skipped={skipped} format={(n) => `$${Math.round(n).toLocaleString()}`} />
                   </span>,
                   2
                 )}
                 {metric(
                   `${t.debrief.techDebt} / ${t.debrief.reputation}`,
-                  <span className="text-slate-100">
+                  <span className="text-ink-100">
                     TDI <CountUp value={finalTechDebt} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} /> ·{" "}
-                    <span className="text-xs text-sky-400">
+                    <span className="text-xs text-info-400">
                       <CountUp value={finalReputation} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} />
                     </span>
                   </span>,
@@ -353,9 +353,9 @@ export default function PostMatchDebriefModal() {
                 )}
                 {metric(
                   t.debrief.incidentsResolved,
-                  <span className="text-emerald-400">
+                  <span className="text-ok-400">
                     <CountUp value={resolvedIncidents} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} />
-                    {totalIncidents !== null && <span className="text-xs text-slate-400 font-normal"> / {totalIncidents}</span>}
+                    {totalIncidents !== null && <span className="text-xs text-ink-400 font-normal"> / {totalIncidents}</span>}
                   </span>,
                   4,
                   "col-span-2 md:col-span-1"
@@ -364,13 +364,13 @@ export default function PostMatchDebriefModal() {
             </div>
 
             {objectiveList.length > 0 && (
-              <div className={`rounded-xl border border-slate-800 bg-slate-800/30 p-4 ${reveal("objectives")}`}>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5 flex items-center justify-between">
+              <div className={`rounded-xl border border-ink-800 bg-ink-800/30 p-4 ${reveal("objectives")}`}>
+                <h3 className="iz-label text-ink-300 mb-2.5 flex items-center justify-between">
                   <span className="flex items-center gap-2">
-                    <Target className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                    <Target className="w-3.5 h-3.5 text-warn-400" aria-hidden="true" />
                     {t.debrief.scenarioObjectives}
                   </span>
-                  <span className="text-[10px] font-mono text-slate-400">
+                  <span className="text-[10px] font-num text-ink-400">
                     {t.debrief.completedCount(objectiveList.filter((o) => o.done).length, objectiveList.length)}
                   </span>
                 </h3>
@@ -380,14 +380,14 @@ export default function PostMatchDebriefModal() {
                       key={obj.id}
                       style={{ animationDelay: `${i * 140}ms` }}
                       className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs font-medium ${has("objectives") ? "animate-item-in" : ""} ${
-                        obj.done ? "border-emerald-500/30 bg-emerald-950/20 text-emerald-200" : "border-rose-500/30 bg-rose-950/20 text-rose-300"
+                        obj.done ? "border-ok-500/30 bg-ok-950/20 text-ok-200" : "border-crit-500/30 bg-crit-950/20 text-crit-300"
                       }`}
                     >
                       <span
                         className={has("objectives") ? "animate-badge-bump" : ""}
                         style={{ animationDelay: `${i * 140 + 180}ms` }}
                       >
-                        {obj.done ? <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />}
+                        {obj.done ? <CheckCircle2 className="w-4 h-4 text-ok-400 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 text-crit-400 shrink-0" aria-hidden="true" />}
                       </span>
                       <span className="flex-1">{translateObjective(obj.id, obj.description, language)}</span>
                     </li>
@@ -402,15 +402,15 @@ export default function PostMatchDebriefModal() {
             ) : data.loading ? (
               <SectionSkeleton label={t.flow.comparisonLoading} />
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 animate-item-in">
+              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
                 <div className="flex items-center justify-between mb-2 gap-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                  <h3 className="iz-label text-ink-300 flex items-center gap-2">
+                    <ShieldCheck className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
                     {t.debrief.comparisonHeader}
                   </h3>
                   {isNewRecord && (
-                    <span className="flow-record-glint px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 border border-amber-400 text-amber-300 flex items-center gap-1">
-                      <Flame className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                    <span className="flow-record-glint px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-warn-500/20 border border-warn-400 text-warn-300 flex items-center gap-1">
+                      <Flame className="w-3 h-3 text-warn-400" aria-hidden="true" />
                       {t.flow.newRecord}
                     </span>
                   )}
@@ -418,44 +418,44 @@ export default function PostMatchDebriefModal() {
 
                 {previousBest ? (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">
-                    <div className="p-2.5 rounded-lg border border-slate-700/60 bg-slate-900/60">
-                      <span className="text-[10px] text-slate-400 uppercase block">{t.debrief.slaVsPriorBest}</span>
-                      <div className="flex items-center gap-1.5 mt-0.5 font-mono text-xs">
+                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
+                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.slaVsPriorBest}</span>
+                      <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
                         <span className="font-bold text-white">{finalSla.toFixed(2)}%</span>
-                        <span className="text-slate-500 text-[10px]">vs {previousBest.final_sla_percentage.toFixed(2)}%</span>
+                        <span className="text-ink-500 text-[10px]">vs {previousBest.final_sla_percentage.toFixed(2)}%</span>
                         {slaDelta !== null && Math.abs(slaDelta) >= 0.005 && (
-                          <span className={`text-[10px] font-bold flex items-center ${slaDelta > 0 ? "text-emerald-400" : "text-rose-400"}`}>
+                          <span className={`text-[10px] font-bold flex items-center ${slaDelta > 0 ? "text-ok-400" : "text-crit-400"}`}>
                             {slaDelta > 0 ? <TrendingUp className="w-3 h-3 mr-0.5" aria-hidden="true" /> : <TrendingDown className="w-3 h-3 mr-0.5" aria-hidden="true" />}
                             {slaDelta > 0 ? `+${slaDelta.toFixed(2)}%` : `${slaDelta.toFixed(2)}%`}
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-lg border border-slate-700/60 bg-slate-900/60">
-                      <span className="text-[10px] text-slate-400 uppercase block">{t.debrief.survivalVsPriorBest}</span>
-                      <div className="flex items-center gap-1.5 mt-0.5 font-mono text-xs">
+                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
+                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.survivalVsPriorBest}</span>
+                      <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
                         <span className="font-bold text-white">{daysSurvived}d</span>
-                        <span className="text-slate-500 text-[10px]">vs {previousBest.days_survived}d</span>
+                        <span className="text-ink-500 text-[10px]">vs {previousBest.days_survived}d</span>
                         {daysSurvived !== previousBest.days_survived && (
-                          <span className={`text-[10px] font-bold ${daysSurvived > previousBest.days_survived ? "text-emerald-400" : "text-rose-400"}`}>
+                          <span className={`text-[10px] font-bold ${daysSurvived > previousBest.days_survived ? "text-ok-400" : "text-crit-400"}`}>
                             {daysSurvived > previousBest.days_survived ? "+" : ""}
                             {daysSurvived - previousBest.days_survived}d
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-lg border border-slate-700/60 bg-slate-900/60">
-                      <span className="text-[10px] text-slate-400 uppercase block">{t.debrief.priorOutcome}</span>
+                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
+                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.priorOutcome}</span>
                       <div className="flex items-center gap-1.5 mt-0.5 text-xs font-semibold">
-                        <span className={previousBest.outcome === "victory" ? "text-emerald-400" : "text-rose-400"}>
+                        <span className={previousBest.outcome === "victory" ? "text-ok-400" : "text-crit-400"}>
                           {translateOutcome(previousBest.outcome, language)}
                         </span>
-                        <span className="text-slate-500 text-[10px]">({translateDifficulty(previousBest.difficulty ?? "standard", language)})</span>
+                        <span className="text-ink-500 text-[10px]">({translateDifficulty(previousBest.difficulty ?? "standard", language)})</span>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 italic py-1">{t.debrief.firstRunRecord}</p>
+                  <p className="text-xs text-ink-400 italic py-1">{t.debrief.firstRunRecord}</p>
                 )}
               </div>
             )}
@@ -466,14 +466,14 @@ export default function PostMatchDebriefModal() {
             ) : data.loading ? (
               <SectionSkeleton label={t.flow.loading} />
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 animate-item-in">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
+                <h3 className="iz-label text-ink-300 mb-2 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2">
-                    <Award className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                    <Award className="w-3.5 h-3.5 text-warn-400" aria-hidden="true" />
                     {t.debrief.careerProgression}
                   </span>
                   {data.summary && (
-                    <span className="text-xs font-bold text-amber-400 border border-amber-500/30 bg-amber-950/30 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-warn-400 border border-warn-500/30 bg-warn-950/30 px-2 py-0.5 rounded-full">
                       {translateOperatorRank(data.summary.operator_rank_key, data.summary.operator_rank, language)}
                     </span>
                   )}
@@ -481,11 +481,11 @@ export default function PostMatchDebriefModal() {
 
                 {runPrestige && rpAfter ? (
                   <div className="flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between text-xs font-mono">
-                      <span className="font-bold text-amber-300">
+                    <div className="flex items-baseline justify-between text-xs font-num">
+                      <span className="font-bold text-warn-300">
                         <CountUp value={runPrestige.earned} active={has("prestige")} skipped={skipped} format={(n) => t.flow.prestigeEarnedRun(Math.round(n))} />
                       </span>
-                      <span className="text-slate-400">
+                      <span className="text-ink-400">
                         {runPrestige.after}
                         {rpAfter.next !== null ? ` / ${rpAfter.next}` : ""} pts
                       </span>
@@ -495,30 +495,30 @@ export default function PostMatchDebriefModal() {
                       aria-valuemin={0}
                       aria-valuemax={rpAfter.next ?? runPrestige.after}
                       aria-valuenow={runPrestige.after}
-                      className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-800"
+                      className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink-800"
                     >
-                      <div className="absolute inset-y-0 left-0 bg-amber-700/80" style={{ width: `${barBase * 100}%` }} />
+                      <div className="absolute inset-y-0 left-0 bg-warn-700/80" style={{ width: `${barBase * 100}%` }} />
                       <div
-                        className="flow-bar-fill absolute inset-y-0 bg-gradient-to-r from-amber-400 to-yellow-300"
+                        className="flow-bar-fill absolute inset-y-0 bg-gradient-to-r from-warn-400 to-yellow-300"
                         style={{ left: `${barBase * 100}%`, width: `${barGain * 100}%`, animationDelay: "250ms" }}
                       />
                     </div>
-                    <p className="text-[11px] text-slate-500">{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
+                    <p className="text-[11px] text-ink-500">{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400">{t.flow.prestigeUnavailable}</p>
+                  <p className="text-xs text-ink-400">{t.flow.prestigeUnavailable}</p>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-mono text-slate-300">
+                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-num text-ink-300">
                   <span>
-                    <span className="text-slate-500">{t.debrief.totalRunsLabel}</span> <b className="text-white">{data.summary?.total_runs ?? 1}</b>
+                    <span className="text-ink-500">{t.debrief.totalRunsLabel}</span> <b className="text-white">{data.summary?.total_runs ?? 1}</b>
                   </span>
                   <span>
-                    <span className="text-slate-500">{t.debrief.victoriesLabel}</span> <b className="text-emerald-400">{data.summary?.victories ?? (isVictory ? 1 : 0)}</b>
+                    <span className="text-ink-500">{t.debrief.victoriesLabel}</span> <b className="text-ok-400">{data.summary?.victories ?? (isVictory ? 1 : 0)}</b>
                   </span>
                   <span>
-                    <span className="text-slate-500">{t.debrief.lifetimePrestigeLabel}</span>{" "}
-                    <b className="text-amber-400">{data.summary?.lifetime_prestige ?? lifetimeFromTelemetry} pts</b>
+                    <span className="text-ink-500">{t.debrief.lifetimePrestigeLabel}</span>{" "}
+                    <b className="text-warn-400">{data.summary?.lifetime_prestige ?? lifetimeFromTelemetry} pts</b>
                   </span>
                 </div>
               </div>
@@ -528,22 +528,22 @@ export default function PostMatchDebriefModal() {
             {!has("achievements") ? (
               <div className="invisible h-16" aria-hidden="true" />
             ) : (
-              <div className="rounded-xl border border-slate-800 bg-slate-800/30 p-4 animate-item-in">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
+                <h3 className="iz-label text-ink-300 mb-2 flex items-center justify-between gap-2">
                   <span>{t.flow.newAchievementsHeader}</span>
-                  {totalAchievements > 0 && <span className="text-[10px] font-mono text-slate-400">{t.flow.achievementsProgress(unlockedCount, totalAchievements)}</span>}
+                  {totalAchievements > 0 && <span className="text-[10px] font-num text-ink-400">{t.flow.achievementsProgress(unlockedCount, totalAchievements)}</span>}
                 </h3>
                 {newAchievementNames.length > 0 ? (
                   <ul className="flex flex-wrap gap-2">
                     {newAchievementNames.map((name) => (
-                      <li key={name} className="flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 text-xs font-semibold text-amber-200">
-                        <Award className="w-3 h-3 text-amber-400" aria-hidden="true" />
+                      <li key={name} className="flex items-center gap-1.5 rounded-full border border-warn-500/40 bg-warn-950/30 px-2.5 py-1 text-xs font-semibold text-warn-200">
+                        <Award className="w-3 h-3 text-warn-400" aria-hidden="true" />
                         {name}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-slate-500">{t.flow.noNewAchievements}</p>
+                  <p className="text-xs text-ink-500">{t.flow.noNewAchievements}</p>
                 )}
                 <button
                   type="button"
@@ -551,7 +551,7 @@ export default function PostMatchDebriefModal() {
                     playUiConfirmSound();
                     openHallOfFame();
                   }}
-                  className="mt-3 text-xs text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1"
+                  className="mt-3 text-xs text-info-400 hover:text-info-300 font-bold flex items-center gap-1"
                 >
                   {t.debrief.viewCareerRecord}
                   <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -562,20 +562,20 @@ export default function PostMatchDebriefModal() {
             {done && recommended && (() => {
               const copy = translateNextChallenge(recommended, language);
               return (
-                <div className="rounded-xl border border-sky-500/40 bg-sky-950/20 p-4 flex flex-col gap-2 animate-item-in">
+                <div className="rounded-xl border border-info-500/40 bg-info-950/20 p-4 flex flex-col gap-2 animate-item-in">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                    <span className="iz-label text-info-400 flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5" aria-hidden="true" />
                       {t.debrief.nextChallengeHeader}
                     </span>
-                    <span className="text-[10px] font-mono border border-sky-500/30 px-2 py-0.5 rounded text-sky-300 bg-sky-900/40">
+                    <span className="text-[10px] font-num border border-info-500/30 px-2 py-0.5 rounded text-info-300 bg-info-900/40">
                       {translateDifficulty(recommended.difficulty, language)}
                     </span>
                   </div>
                   <h4 className="text-sm font-bold text-white">{copy.title}</h4>
-                  <p className="text-xs text-slate-300 leading-relaxed">{copy.description}</p>
+                  <p className="text-xs text-ink-300 leading-relaxed">{copy.description}</p>
                   {recommended.target_achievement_name && (
-                    <div className="text-[11px] text-amber-300/90 font-medium">{t.debrief.targetGoal(recommended.target_achievement_name)}</div>
+                    <div className="text-[11px] text-warn-300/90 font-medium">{t.debrief.targetGoal(recommended.target_achievement_name)}</div>
                   )}
                 </div>
               );
@@ -583,7 +583,7 @@ export default function PostMatchDebriefModal() {
           </div>
 
           {/* actions: pinned, revealed last */}
-          <div className="px-5 py-4 border-t border-slate-800 bg-slate-900/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-4 border-t border-ink-800 bg-ink-900/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
             {done ? (
               <>
                 <button
@@ -593,14 +593,14 @@ export default function PostMatchDebriefModal() {
                     playUiConfirmSound();
                     openScenarioSelect();
                   }}
-                  className="px-4 py-2 rounded-xl border border-slate-700 hover:border-slate-500 bg-slate-800 text-xs font-bold text-slate-300 hover:text-white transition-colors duration-fast"
+                  className="px-4 py-2 rounded-xl border border-ink-700 hover:border-ink-500 bg-ink-800 text-xs font-bold text-ink-300 hover:text-white transition-colors duration-fast"
                 >
                   {t.debrief.selectAnotherScenario}
                 </button>
                 <div className="flex items-center gap-2 flex-wrap">
                   {nextMission && nextMission.scenario_id !== scenarioId ? (
                     <button type="button" disabled={launching}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-300 text-slate-950 hover:bg-cyan-200"
+                      className="iz-btn iz-btn-secondary !py-2"
                       onClick={() => handleLaunch(nextMission.scenario_id, difficulty)}>
                       {campaignLabels[language][1]} · {scenarioName(t, nextMission.scenario_id)}
                     </button>
@@ -610,7 +610,7 @@ export default function PostMatchDebriefModal() {
                       onMouseEnter={playUiHoverSound}
                       onClick={() => handleLaunch(recommended.scenario_id, recommended.difficulty)}
                       disabled={launching}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-sky-500 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 transition-colors duration-fast flex items-center gap-1.5 disabled:opacity-60"
+                      className="iz-btn iz-btn-secondary !py-2"
                     >
                       {t.debrief.acceptChallenge}
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -623,9 +623,7 @@ export default function PostMatchDebriefModal() {
                     onMouseEnter={playUiHoverSound}
                     onClick={() => handleLaunch(scenarioId, difficulty)}
                     disabled={launching}
-                    className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-colors duration-fast flex items-center gap-2 shadow-lg disabled:opacity-60 ${
-                      isVictory ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-950/50" : "bg-slate-700 hover:bg-slate-600 shadow-slate-950/50"
-                    }`}
+                    className="iz-btn iz-btn-primary !px-5 !py-2"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                     {t.debrief.playAgain}
@@ -633,7 +631,7 @@ export default function PostMatchDebriefModal() {
                 </div>
               </>
             ) : (
-              <p className="text-[11px] text-slate-500 mx-auto" aria-hidden="true">
+              <p className="text-[11px] text-ink-500 mx-auto" aria-hidden="true">
                 {t.flow.skipHint}
               </p>
             )}

@@ -162,7 +162,7 @@ export default function TutorialOverlay() {
 
       <div ref={arrowRef} aria-hidden="true" className="absolute left-0 top-0 pointer-events-none" style={{ opacity: 0, width: ARROW_SIZE, height: ARROW_SIZE }}>
         <div className="animate-bounce">
-          <svg viewBox="0 0 20 20" width={ARROW_SIZE} height={ARROW_SIZE} className={engine.success ? "text-emerald-400" : "text-cyan-300"}>
+          <svg viewBox="0 0 20 20" width={ARROW_SIZE} height={ARROW_SIZE} className={engine.success ? "text-ok-400" : "text-info-300"}>
             <path d="M3 5 L10 16 L17 5 Z" fill="currentColor" stroke="rgba(2,6,23,0.7)" strokeWidth="1" strokeLinejoin="round" />
           </svg>
         </div>

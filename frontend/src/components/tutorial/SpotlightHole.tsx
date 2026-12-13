@@ -117,8 +117,8 @@ export default function SpotlightHole({ specs, union, serviceId, incidentId, dim
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const ringTone = success ? "border-emerald-400 shadow-[0_0_24px_rgba(52,211,153,0.55)]" : "border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.45)]";
-  const pulseTone = success ? "border-emerald-400" : "border-cyan-400";
+  const ringTone = success ? "border-ok-400 shadow-[0_0_24px_rgba(52,211,153,0.55)]" : "border-info-400 shadow-[0_0_20px_rgba(34,211,238,0.45)]";
+  const pulseTone = success ? "border-ok-400" : "border-info-400";
 
   return (
     <>

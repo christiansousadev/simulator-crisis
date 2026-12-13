@@ -31,18 +31,18 @@ export default memo(function IncidentLifecycleTrack({ index, className = "" }: I
             <span
               className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors duration-slow ${
                 done || resolved
-                  ? "border-emerald-400 bg-emerald-400 text-slate-950"
+                  ? "border-ok-400 bg-ok-400 text-ink-950"
                   : current
-                  ? "border-amber-300 bg-amber-300/20 text-amber-200"
-                  : "border-slate-700 bg-slate-900 text-transparent"
+                  ? "border-warn-300 bg-warn-300/20 text-warn-200"
+                  : "border-ink-700 bg-ink-900 text-transparent"
               }`}
             >
               {done || resolved ? <Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden /> : <span className="h-1 w-1 rounded-full bg-current" />}
               <span className="sr-only">{labels[step]}</span>
             </span>
-            {current && <span className="truncate text-micro font-bold uppercase tracking-wide text-slate-200">{labels[step]}</span>}
+            {current && <span className="iz-label truncate text-ink-200">{labels[step]}</span>}
             {i < LIFECYCLE_STEPS.length - 1 && (
-              <span className={`h-px w-2.5 shrink-0 transition-colors duration-slow ${done ? "bg-emerald-400/70" : "bg-slate-700"}`} aria-hidden />
+              <span className={`h-px w-2.5 shrink-0 transition-colors duration-slow ${done ? "bg-ok-400/70" : "bg-ink-700"}`} aria-hidden />
             )}
           </li>
         );

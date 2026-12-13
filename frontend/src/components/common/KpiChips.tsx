@@ -24,14 +24,14 @@ function ensureKpiReaper() {
   });
 }
 
-const GOOD = "border-emerald-500/50 text-emerald-300";
-const BAD = "border-rose-500/50 text-rose-300";
+const GOOD = "border-ok-500/50 text-ok-300";
+const BAD = "border-crit-500/50 text-crit-300";
 
 const Chip = memo(function Chip({ event }: { event: KpiEvent }) {
   const good = kpiEventIsGood(event.kpi, event.amount);
   return (
     <span
-      className={`inline-flex w-max items-center whitespace-nowrap rounded border bg-slate-950/95 px-1.5 py-0.5 text-caption font-bold tabular-nums shadow-lg animate-kpi-chip-fly ${
+      className={`inline-flex w-max items-center whitespace-nowrap rounded border bg-ink-950/95 px-1.5 py-0.5 text-caption font-bold tabular-nums shadow-lg animate-kpi-chip-fly ${
         good ? GOOD : BAD
       }`}
     >

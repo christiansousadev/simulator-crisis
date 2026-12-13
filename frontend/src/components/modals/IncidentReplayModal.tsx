@@ -49,10 +49,10 @@ const ICONS: Record<ReplayIconKey, LucideIcon> = {
 };
 
 const NODE_TONE: Record<ReplayTone, string> = {
-  critical: "border-rose-500 bg-rose-500/15 text-rose-300",
-  warning: "border-amber-500 bg-amber-500/15 text-amber-300",
-  success: "border-emerald-500 bg-emerald-500/15 text-emerald-300",
-  info: "border-sky-500 bg-sky-500/15 text-sky-300",
+  critical: "border-crit-500 bg-crit-500/15 text-crit-300",
+  warning: "border-warn-500 bg-warn-500/15 text-warn-300",
+  success: "border-ok-500 bg-ok-500/15 text-ok-300",
+  info: "border-info-500 bg-info-500/15 text-info-300",
 };
 
 // FAST-FORWARD REPLAY OF EVERY LEDGER EVENT CORRELATED TO ONE INCIDENT, SCRUBBED TICK BY TICK
@@ -165,27 +165,27 @@ export default function IncidentReplayModal() {
       <ModalHeader
         id={TITLE_ID}
         title={t.incidentReplay.title(heldId.length > 14 ? heldId.slice(0, 12) + "…" : heldId)}
-        icon={<Film className="w-4 h-4 text-sky-400 shrink-0" />}
+        icon={<Film className="w-4 h-4 text-info-400 shrink-0" />}
         onClose={close}
         closeLabel={t.common.close}
       />
 
-      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 border-b border-slate-800 text-[10px] text-slate-500">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 border-b border-ink-800 text-[10px] text-ink-500">
         <span className="tabular-nums font-semibold uppercase tracking-wide">{copy.eventCount(events.length)}</span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-ok-500" aria-hidden="true" />
             {copy.compliant}
           </span>
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-crit-500" aria-hidden="true" />
             {copy.flagged}
           </span>
         </span>
       </div>
 
       <ModalBody className="px-5 py-4" aria-busy={allAudits === null}>
-        {allAudits && events.length === 0 && <p className="text-center text-xs text-slate-500 py-8">{t.incidentReplay.empty}</p>}
+        {allAudits && events.length === 0 && <p className="text-center text-xs text-ink-500 py-8">{t.incidentReplay.empty}</p>}
         <ol aria-label={copy.timelineLabel} className="relative flex flex-col">
           {visibleEvents.map((event, idx) => {
             const meta = replayEventMeta(event.event_type, event.compliance_flag);
@@ -195,27 +195,27 @@ export default function IncidentReplayModal() {
             return (
               <li key={event.id} className="relative flex gap-3 pb-4 last:pb-0 animate-item-in">
                 {/* rail segment to the next node; the newest node ends the rail */}
-                {idx < events.length - 1 && <span aria-hidden="true" className="absolute left-[13px] top-7 bottom-0 w-px bg-slate-700" />}
+                {idx < events.length - 1 && <span aria-hidden="true" className="absolute left-[13px] top-7 bottom-0 w-px bg-ink-700" />}
                 <span
                   className={`relative z-10 w-7 h-7 shrink-0 rounded-full border flex items-center justify-center ${NODE_TONE[meta.tone]} ${
-                    last && !reduced ? "ring-2 ring-offset-2 ring-offset-slate-900 ring-white/15" : ""
+                    last && !reduced ? "ring-2 ring-offset-2 ring-offset-ink-900 ring-white/15" : ""
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 </span>
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-xs font-bold text-slate-100">{eventLabel(event.event_type, copy.events)}</span>
-                    <span className="text-[10px] font-mono tabular-nums text-slate-500 shrink-0">
-                      {gap > 1 && <span className="mr-2 text-amber-300">+{gap}t</span>}
+                    <span className="text-xs font-bold text-ink-100">{eventLabel(event.event_type, copy.events)}</span>
+                    <span className="text-[10px] font-num tabular-nums text-ink-500 shrink-0">
+                      {gap > 1 && <span className="mr-2 text-warn-300">+{gap}t</span>}
                       T+{event.tick}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-slate-500">
+                  <div className="flex items-center gap-2 text-[10px] text-ink-500">
                     <span>
                       {copy.actorLabel} {prettifyActor(event.actor)}
                     </span>
-                    <span className={event.compliance_flag ? "text-emerald-500" : "text-rose-400"}>
+                    <span className={event.compliance_flag ? "text-ok-500" : "text-crit-400"}>
                       {event.compliance_flag ? copy.compliant : copy.flagged}
                     </span>
                   </div>
@@ -225,7 +225,7 @@ export default function IncidentReplayModal() {
           })}
           <li ref={endRef} aria-hidden="true" className="h-px" />
         </ol>
-        {finished && <p className="mt-3 text-center text-[10px] uppercase tracking-wide text-slate-600">{copy.finished}</p>}
+        {finished && <p className="iz-label mt-3 text-center text-ink-600">{copy.finished}</p>}
       </ModalBody>
 
       <ModalFooter className="flex-wrap !justify-between">
@@ -234,7 +234,7 @@ export default function IncidentReplayModal() {
             type="button"
             onClick={() => setPlaying((p) => !p)}
             disabled={events.length === 0 || finished}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-white text-xs font-bold transition-colors duration-fast"
+            className="iz-btn iz-btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             {playing ? t.incidentReplay.pause : t.incidentReplay.play}
@@ -245,7 +245,7 @@ export default function IncidentReplayModal() {
             disabled={events.length === 0}
             aria-label={copy.restart}
             title={copy.restart}
-            className="p-1.5 rounded-md text-slate-300 hover:bg-slate-800 disabled:opacity-40 transition-colors duration-fast"
+            className="p-1.5 rounded-md text-ink-300 hover:bg-ink-800 disabled:opacity-40 transition-colors duration-fast"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -258,7 +258,7 @@ export default function IncidentReplayModal() {
           disabled={events.length < 2}
           aria-label={copy.timelineLabel}
           aria-valuetext={copy.eventCount(visibleEvents.length)}
-          className="flex-1 min-w-[4rem] h-5 cursor-pointer accent-sky-400"
+          className="flex-1 min-w-[4rem] h-5 cursor-pointer accent-info-400"
           onChange={(e) => {
             setPlaying(false);
             setVisibleCount(Number(e.currentTarget.value));
@@ -272,7 +272,7 @@ export default function IncidentReplayModal() {
               aria-pressed={speed === s}
               onClick={() => setSpeed(s)}
               className={`px-2 py-1 rounded text-[10px] font-bold transition-colors duration-fast ${
-                speed === s ? "bg-slate-700 text-white" : "text-slate-500 hover:bg-slate-800"
+                speed === s ? "bg-ink-700 text-white" : "text-ink-500 hover:bg-ink-800"
               }`}
             >
               {s}x
@@ -284,9 +284,9 @@ export default function IncidentReplayModal() {
           onClick={handleExportReplay}
           disabled={events.length === 0}
           title={copy.shareTitle}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 hover:text-sky-200 text-xs font-semibold border border-slate-700 disabled:opacity-40 transition-colors duration-fast"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-ink-800 hover:bg-ink-700 text-info-300 hover:text-info-200 text-xs font-semibold border border-ink-700 disabled:opacity-40 transition-colors duration-fast"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-ok-400" /> : <Share2 className="w-3.5 h-3.5" />}
           {copied ? copy.copied : copy.share}
         </button>
       </ModalFooter>

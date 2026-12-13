@@ -65,11 +65,11 @@ export default function PostMortemModal() {
       <ModalHeader
         id={TITLE_ID}
         title={t.postMortem.title(report.incidentId)}
-        icon={<FileText className="w-4 h-4 text-sky-400 shrink-0" />}
+        icon={<FileText className="w-4 h-4 text-info-400 shrink-0" />}
         onClose={close}
         closeLabel={t.common.close}
       />
-      <div role="group" aria-label={auditorCopy.tabsLabel} className="flex gap-1.5 px-5 py-2 border-b border-slate-800 bg-slate-900 shrink-0">
+      <div role="group" aria-label={auditorCopy.tabsLabel} className="flex gap-1.5 px-5 py-2 border-b border-ink-800 bg-ink-900 shrink-0">
         {(["report", "causal", "auditor"] as const).map((id) => (
           <button
             key={id}
@@ -78,8 +78,8 @@ export default function PostMortemModal() {
             onClick={() => setTabState({ id: report.incidentId, tab: id, auditorOpened: auditorOpened || id === "auditor" })}
             className={`px-3 py-1 rounded-md border text-[11px] font-bold transition-colors duration-fast ${
               tab === id
-                ? "bg-sky-500/20 border-sky-500/60 text-sky-200"
-                : "bg-transparent border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-800"
+                ? "bg-info-500/20 border-info-500/60 text-info-200"
+                : "bg-transparent border-ink-700 text-ink-400 hover:text-ink-200 hover:bg-ink-800"
             }`}
           >
             {id === "report" ? auditorCopy.reportTab : id === "causal" ? t.evolution.causal.tab : auditorCopy.auditorTab}
@@ -87,7 +87,7 @@ export default function PostMortemModal() {
         ))}
       </div>
       <ModalBody className={tab === "report" ? "px-6 py-5" : "hidden"}>
-        {report.markdown.trim() ? <Markdown source={report.markdown} /> : <p className="text-sm text-slate-500">{copy.empty}</p>}
+        {report.markdown.trim() ? <Markdown source={report.markdown} /> : <p className="text-sm text-ink-500">{copy.empty}</p>}
       </ModalBody>
       <ModalBody className={tab === "causal" ? "px-6 py-5" : "hidden"}>
         <CausalChainView chain={report.causalChain ?? null} />
@@ -102,15 +102,15 @@ export default function PostMortemModal() {
         <button
           type="button"
           onClick={handleCopy}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition-colors duration-fast"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-ink-800 hover:bg-ink-700 border border-ink-700 text-ink-200 text-[11px] font-bold transition-colors duration-fast"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-ok-400" /> : <Copy className="w-3.5 h-3.5" />}
           {copied ? copy.copied : copy.copy}
         </button>
         <a
           href={api.exportPostmortemPdfUrl(report.incidentId)}
           download={`postmortem_${report.incidentId}.pdf`}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold transition-colors duration-fast"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-ink-700 hover:bg-ink-600 text-white text-[11px] font-bold transition-colors duration-fast"
         >
           <Download className="w-3.5 h-3.5" />
           {t.postMortem.exportPdf}
@@ -121,7 +121,7 @@ export default function PostMortemModal() {
             playUiConfirmSound();
             openIncidentReplay(report.incidentId);
           }}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-sky-500 hover:bg-sky-400 text-white text-[11px] font-bold transition-colors duration-fast"
+          className="iz-btn iz-btn-primary flex items-center gap-1.5 px-3 py-1.5 text-[11px]"
         >
           <Film className="w-3.5 h-3.5" />
           {t.incidentReplay.openButton}

@@ -48,24 +48,24 @@ function formatDelta(key: DeltaKey, value: number): string {
 }
 
 const TONE_BAR: Record<"calm" | "warn" | "critical", string> = {
-  calm: "bg-sky-500",
-  warn: "bg-amber-500",
-  critical: "bg-rose-500",
+  calm: "bg-info-500",
+  warn: "bg-warn-500",
+  critical: "bg-crit-500",
 };
 const TONE_TEXT: Record<"calm" | "warn" | "critical", string> = {
-  calm: "text-sky-300",
-  warn: "text-amber-300",
-  critical: "text-rose-300",
+  calm: "text-info-300",
+  warn: "text-warn-300",
+  critical: "text-crit-300",
 };
 
 // signed value pill: emerald for a favorable delta, rose for an unfavorable one (dark surfaces)
 function ImpactPill({ label, deltaKey, value }: { label: string; deltaKey: DeltaKey; value: number }) {
   const tone =
     value === 0
-      ? "text-slate-400 bg-slate-700/40"
+      ? "text-ink-400 bg-ink-700/40"
       : isFavorable(deltaKey, value)
-      ? "text-emerald-300 bg-emerald-500/15"
-      : "text-rose-300 bg-rose-500/15";
+      ? "text-ok-300 bg-ok-500/15"
+      : "text-crit-300 bg-crit-500/15";
   return (
     <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${tone}`}>
       {label}: {formatDelta(deltaKey, value)}
@@ -239,22 +239,22 @@ export default function CABDilemmaModal() {
       layer="critical"
       size="lg"
       closeOnBackdrop={false}
-      panelClass="!border-2 !border-rose-500/40"
+      panelClass="!border-2 !border-crit-500/40"
     >
       {view && (
         <>
-          <ModalHeader id={TITLE_ID} title={t.cabDilemma.modalTitle} icon={<Gavel className="w-4 h-4 text-rose-400 shrink-0" />} />
+          <ModalHeader id={TITLE_ID} title={t.cabDilemma.modalTitle} icon={<Gavel className="w-4 h-4 text-crit-400 shrink-0" />} />
 
           {/* draining deadline; the server decides at expiry, this is presentation only */}
-          <div className="shrink-0 px-5 pt-3 pb-3 border-b border-slate-800 bg-slate-950/40">
+          <div className="shrink-0 px-5 pt-3 pb-3 border-b border-ink-800 bg-ink-950/40">
             <div className="flex items-baseline justify-between gap-3 mb-1.5">
-              <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-500">{copy.deadline}</span>
+              <span className="iz-label">{copy.deadline}</span>
               <span role="timer" className={`text-xs font-bold tabular-nums transition-colors duration-slow ${TONE_TEXT[tone]}`}>
                 {deciding && expired ? copy.resolving : copy.secondsLeft(seconds)}
-                <span className="ml-2 font-normal text-slate-500">{copy.ticksLeft(ticksLeft)}</span>
+                <span className="ml-2 font-normal text-ink-500">{copy.ticksLeft(ticksLeft)}</span>
               </span>
             </div>
-            <div className="h-2 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+            <div className="h-2 rounded-full bg-ink-800 overflow-hidden" aria-hidden="true">
               <div
                 ref={barRef}
                 className={`h-full w-full origin-left rounded-full transition-colors duration-slow ${TONE_BAR[tone]} ${
@@ -271,7 +271,7 @@ export default function CABDilemmaModal() {
           <ModalBody className="px-5 py-4 flex flex-col gap-4">
             <div>
               <h3 className="text-base font-bold text-white mb-2">{view.title}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{view.narrative}</p>
+              <p className="text-sm text-ink-300 leading-relaxed">{view.narrative}</p>
             </div>
 
             <div className="relative">
@@ -293,10 +293,10 @@ export default function CABDilemmaModal() {
                       onBlur={() => setPreviewId((p) => (p === choice.id ? null : p))}
                       disabled={!deciding || expired}
                       aria-describedby={`${TITLE_ID}-impact-${choice.id}`}
-                      className={`text-left rounded-lg border p-3 outline-none transition-colors duration-fast disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-rose-400/70 ${
+                      className={`text-left rounded-lg border p-3 outline-none transition-colors duration-fast disabled:cursor-not-allowed focus-visible:ring-2 focus-visible:ring-crit-400/70 ${
                         picked
-                          ? "border-rose-400 bg-rose-500/10"
-                          : "border-slate-700 bg-slate-800 hover:bg-slate-700/60 hover:border-rose-400/50 disabled:opacity-50"
+                          ? "border-crit-400 bg-crit-500/10"
+                          : "border-ink-700 bg-ink-800 hover:bg-ink-700/60 hover:border-crit-400/50 disabled:opacity-50"
                       }`}
                     >
                       <div className="text-sm font-bold text-white mb-2">{choice.label}</div>
@@ -314,24 +314,24 @@ export default function CABDilemmaModal() {
               {phase === "outcome" && outcome && (
                 <div
                   role="status"
-                  className={`absolute inset-0 rounded-lg border flex flex-col items-center justify-center gap-2 px-4 py-3 text-center bg-slate-900/95 ${
-                    outcome.kind === "expired" ? "border-amber-500/50" : "border-emerald-500/40"
+                  className={`absolute inset-0 rounded-lg border flex flex-col items-center justify-center gap-2 px-4 py-3 text-center bg-ink-900/95 ${
+                    outcome.kind === "expired" ? "border-warn-500/50" : "border-ok-500/40"
                   } ${reduced ? "" : "animate-modal-in"}`}
                 >
-                  <p className="text-base font-heading font-bold text-white">
+                  <p className="text-base font-display font-bold text-white">
                     {outcome.kind === "expired" ? copy.committeeDecided : copy.boardDecided}
                   </p>
                   {outcomeChoice && (
-                    <p className="text-sm text-slate-300">
+                    <p className="text-sm text-ink-300">
                       {outcome.kind === "expired" ? copy.defaultApplied(outcomeChoice.label) : copy.youChose(outcomeChoice.label)}
                     </p>
                   )}
-                  {outcome.kind === "expired" && <p className="text-[11px] text-amber-300/90">{copy.expiredHint}</p>}
+                  {outcome.kind === "expired" && <p className="text-[11px] text-warn-300/90">{copy.expiredHint}</p>}
                   <div className="flex flex-wrap justify-center gap-1.5 mt-1">
                     {DELTA_KEYS.filter((k) => outcome.deltas[k] !== 0).map((key) => (
                       <ImpactPill key={key} label={impactLabels[key]} deltaKey={key} value={outcome.deltas[key]} />
                     ))}
-                    {DELTA_KEYS.every((k) => outcome.deltas[k] === 0) && <span className="text-[11px] text-slate-400">{copy.noEffect}</span>}
+                    {DELTA_KEYS.every((k) => outcome.deltas[k] === 0) && <span className="text-[11px] text-ink-400">{copy.noEffect}</span>}
                   </div>
                 </div>
               )}
@@ -341,20 +341,20 @@ export default function CABDilemmaModal() {
           {/* live meters: hovering or focusing an option previews its effect on each one */}
           <ModalFooter className="flex-col !items-stretch gap-2">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-[10px] uppercase tracking-wide font-semibold text-slate-500">{copy.previewHeading}</span>
-              <span className="text-[10px] text-slate-500 truncate">{phase === "deciding" ? (previewChoice ? previewChoice.label : copy.previewHint) : copy.mustDecide}</span>
+              <span className="iz-label">{copy.previewHeading}</span>
+              <span className="text-[10px] text-ink-500 truncate">{phase === "deciding" ? (previewChoice ? previewChoice.label : copy.previewHint) : copy.mustDecide}</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {DELTA_KEYS.map((key) => {
                 const delta = previewChoice ? choiceDeltas(previewChoice)[key] : 0;
                 const now = current[key];
                 return (
-                  <div key={key} className="rounded-md border border-slate-800 bg-slate-950/60 px-2 py-1.5 min-w-0">
-                    <span className="block text-[9px] uppercase tracking-wide text-slate-500 font-semibold truncate">{impactLabels[key]}</span>
-                    <span className="block text-xs font-bold font-mono text-slate-200 tabular-nums truncate">
+                  <div key={key} className="rounded-md border border-ink-800 bg-ink-950/60 px-2 py-1.5 min-w-0">
+                    <span className="iz-label block truncate !text-[9.5px]">{impactLabels[key]}</span>
+                    <span className="block text-xs font-bold font-num text-ink-200 tabular-nums truncate">
                       {key === "budget" ? `$${Math.round(now).toLocaleString()}` : Math.round(now)}
                       {projected && delta !== 0 && (
-                        <span className="text-slate-500">
+                        <span className="text-ink-500">
                           {" → "}
                           {key === "budget" ? `$${Math.round(projected[key]).toLocaleString()}` : Math.round(projected[key])}
                         </span>
@@ -366,7 +366,7 @@ export default function CABDilemmaModal() {
                         <span
                           key={`${previewChoice.id}-${key}`}
                           className={`inline-block px-1 rounded text-[10px] font-bold tabular-nums ${reduced ? "" : "animate-badge-bump"} ${
-                            isFavorable(key, delta) ? "text-emerald-300 bg-emerald-500/15" : "text-rose-300 bg-rose-500/15"
+                            isFavorable(key, delta) ? "text-ok-300 bg-ok-500/15" : "text-crit-300 bg-crit-500/15"
                           }`}
                         >
                           {formatDelta(key, delta)}

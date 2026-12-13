@@ -59,15 +59,15 @@ export default function ScreenTransition() {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed inset-0 z-system pointer-events-none flex items-center justify-center bg-slate-950/70 backdrop-blur-[2px] ${
+          className={`fixed inset-0 z-system pointer-events-none flex items-center justify-center bg-ink-950/70 backdrop-blur-[2px] ${
             veil.closing ? "animate-backdrop-out" : "animate-backdrop-in"
           }`}
         >
           <div className="w-72 max-w-[80vw] flex flex-col items-center gap-3 text-center">
-            <Rocket className="w-6 h-6 text-sky-400" aria-hidden="true" />
-            <p className="font-heading font-bold tracking-wide text-slate-100 text-lg">{t.flow.deploying(veil.data.label)}</p>
-            <div className="relative h-1 w-full overflow-hidden rounded-full bg-slate-800" aria-hidden="true">
-              <div className="flow-progress-run absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-sky-500 to-cyan-300" />
+            <Rocket className="w-6 h-6 text-info-400" aria-hidden="true" />
+            <p className="font-display font-bold tracking-wide text-ink-100 text-lg">{t.flow.deploying(veil.data.label)}</p>
+            <div className="relative h-1 w-full overflow-hidden rounded-full bg-ink-800" aria-hidden="true">
+              <div className="flow-progress-run absolute inset-y-0 left-0 w-2/5 rounded-full bg-gradient-to-r from-info-500 to-info-300" />
             </div>
           </div>
         </div>
@@ -79,10 +79,10 @@ export default function ScreenTransition() {
             key={banner.seq}
             role="status"
             aria-live="polite"
-            className="flow-banner flex items-center gap-2.5 rounded-xl border border-sky-400/40 bg-slate-900/90 px-5 py-2.5 shadow-2xl backdrop-blur-md"
+            className="flow-banner flex items-center gap-2.5 rounded-xl border border-info-400/40 bg-ink-900/90 px-5 py-2.5 shadow-2xl backdrop-blur-md"
           >
-            <Radio className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <span className="font-heading font-bold tracking-wider text-sm text-slate-100 uppercase">{banner.text}</span>
+            <Radio className="w-4 h-4 text-ok-400" aria-hidden="true" />
+            <span className="font-display font-bold tracking-wider text-sm text-ink-100 uppercase">{banner.text}</span>
           </div>
         </div>
       )}

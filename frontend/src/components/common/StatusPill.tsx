@@ -3,11 +3,11 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { IncidentPipelineStatus } from "../../utils/incidentPipeline";
 
 const TONE: Record<IncidentPipelineStatus, string> = {
-  new: "bg-rose-500/15 text-rose-300 border-rose-500/40",
-  acknowledged: "bg-amber-500/15 text-amber-300 border-amber-500/40",
-  investigating: "bg-sky-500/15 text-sky-300 border-sky-500/40",
-  mitigating: "bg-cyan-500/15 text-cyan-300 border-cyan-500/40",
-  resolved: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+  new: "bg-crit-500/15 text-crit-300 border-crit-500/40",
+  acknowledged: "bg-warn-500/15 text-warn-300 border-warn-500/40",
+  investigating: "bg-info-500/15 text-info-300 border-info-500/40",
+  mitigating: "bg-info-500/15 text-info-300 border-info-500/40",
+  resolved: "bg-ok-500/15 text-ok-300 border-ok-500/40",
 };
 
 interface StatusPillProps {

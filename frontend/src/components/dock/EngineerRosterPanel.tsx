@@ -1,4 +1,4 @@
-import { AlertTriangle, Moon, UserPlus, Users, X, Zap } from "lucide-react";
+import { AlertTriangle, BatteryMedium, Flame, Moon, UserPlus, Users, X, Zap } from "lucide-react";
 import { memo, useId, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -19,7 +19,10 @@ import {
 import { SERVICE_IDS } from "../../utils/scenarioConfig";
 import { playCashSound, playClickSound, playErrorSound } from "../../utils/sound";
 import { runExclusive, usePendingAction } from "../../hooks/useAsyncAction";
+import CharacterPortrait from "../common/CharacterPortrait";
 import EmptyState from "../common/EmptyState";
+import { UiTone } from "../common/tone";
+import { StatMeter } from "../common/ui";
 import Spinner from "../common/Spinner";
 import TransitionList from "../common/TransitionList";
 
@@ -28,76 +31,70 @@ const HIRE_KEY = "hire-engineer";
 // stress at or above this reads as "this engineer needs a break" (also drives the dock badge)
 export const HIGH_STRESS = 75;
 
-// tone for a 0-100 stat bar, shared between stress (high = bad) and stamina (low = bad)
-function barTone(value: number, invert: boolean) {
+// tone for a 0-100 stat, shared between stress (high = bad) and stamina (low = bad)
+function barTone(value: number, invert: boolean): UiTone {
   const effective = invert ? 100 - value : value;
-  if (effective < 50) return "bg-emerald-500";
-  if (effective < 75) return "bg-amber-500";
-  return "bg-rose-500";
-}
-
-function StatBar({ label, value, invert }: { label: string; value: number; invert: boolean }) {
-  return (
-    <div className="flex-1">
-      <div className="flex items-center justify-between text-caption text-slate-300">
-        <span>{label}</span>
-        <span className="tabular-nums">{Math.round(value)}</span>
-      </div>
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-800">
-        <div
-          className={`h-full rounded-full transition-[width] duration-slow ease-out-expo ${barTone(value, invert)}`}
-          style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
-        />
-      </div>
-    </div>
-  );
+  if (effective < 50) return "ok";
+  if (effective < 75) return "warn";
+  return "crit";
 }
 
 const EngineerRow = memo(function EngineerRow({ eng, onRotate }: { eng: Engineer; onRotate: (id: string) => void }) {
   const t = useTranslation();
   const covered = coveredServiceId(eng);
   const stressed = eng.stress_index >= HIGH_STRESS_THRESHOLD;
+  const onDuty = eng.on_call_status === "on_duty";
   return (
     <div
-      className={`flex items-center gap-2 rounded-lg border p-2 transition-colors duration-slow ${
-        stressed ? "border-rose-500/40 bg-rose-950/20" : "border-slate-800 bg-slate-900/80"
+      className={`iz-card flex items-center gap-2.5 p-2 transition-colors duration-slow ${
+        stressed ? "!border-crit-500/50 !bg-crit-950/30" : ""
       }`}
     >
+      {/* character card: a deterministic portrait per engineer, with a status pip */}
+      <span className="relative shrink-0">
+        <CharacterPortrait seed={eng.id} role={eng.core_competency} size={44} ring={stressed ? "crit" : onDuty ? "ok" : "none"} />
+        <span
+          aria-hidden
+          className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-ink-800 ${
+            onDuty ? "bg-ok-400" : eng.on_call_status === "resting" ? "bg-info-400" : "bg-ink-500"
+          }`}
+        />
+      </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-xs font-bold text-slate-100">{eng.name}</span>
+            <span className="truncate text-[13px] font-extrabold text-ink-50">{eng.name}</span>
             {eng.level !== undefined && (
               <span
-                className="shrink-0 rounded bg-cyan-500/15 px-1 py-0.5 text-micro font-bold text-cyan-300"
+                className="iz-chip shrink-0 !px-1.5 !py-0 !text-micro text-brand-300"
                 title={t.evolution.engineer.xp(eng.xp ?? 0, eng.xp_to_next ?? null)}
               >
                 {t.evolution.engineer.level(eng.level)}
               </span>
             )}
             {stressed && (
-              <span className="flex shrink-0 items-center gap-0.5 rounded bg-rose-500/15 px-1 py-0.5 text-micro font-bold text-rose-300">
+              <span className="iz-chip shrink-0 !gap-0.5 !px-1.5 !py-0 !text-micro text-crit-300">
                 <AlertTriangle className="h-2.5 w-2.5" aria-hidden />
                 {t.hud.roster.stressAlert}
               </span>
             )}
           </span>
-          <span className="shrink-0 font-heading text-micro font-semibold uppercase tracking-wider text-slate-300">
+          <span className="iz-label shrink-0 !text-micro">
             {t.staff.competencies[eng.core_competency]}
           </span>
         </div>
-        <p className={`truncate text-caption ${covered ? "text-slate-300" : "text-slate-500"}`} data-testid="engineer-coverage">
+        <p className={`truncate text-caption ${covered ? "text-ink-300" : "text-ink-500"}`} data-testid="engineer-coverage">
           {covered ? t.uiGaps.hire.covers(t.flow.serviceNames[covered] ?? covered) : t.uiGaps.hire.reserve}
         </p>
-        <div className="mt-1 flex items-center gap-2">
-          <StatBar label={t.staff.stress} value={eng.stress_index} invert={false} />
-          <StatBar label={t.staff.stamina} value={eng.stamina} invert />
+        <div className="mt-1 grid grid-cols-2 gap-x-3" title={t.flow.teamMood(Math.round(eng.stamina), Math.round(eng.stress_index))}>
+          <StatMeter icon={BatteryMedium} label={t.staff.stamina} value={eng.stamina} tone={barTone(eng.stamina, true)} />
+          <StatMeter icon={Flame} label={t.staff.stress} value={eng.stress_index} tone={barTone(eng.stress_index, false)} />
         </div>
       </div>
       <button
         type="button"
         onClick={() => onRotate(eng.id)}
-        className="flex shrink-0 items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-caption font-bold text-slate-200 transition-colors hover:bg-slate-800"
+        className="iz-btn iz-btn-secondary shrink-0 !gap-1 !px-2 !py-1 !text-caption"
         title={t.staff.rotateShift}
       >
         {eng.on_call_status === "on_duty" ? <Moon className="h-3 w-3" aria-hidden /> : <Zap className="h-3 w-3" aria-hidden />}
@@ -177,9 +174,9 @@ export default function EngineerRosterPanel() {
         )}
       </div>
 
-      <div className="flex flex-col gap-1.5 border-t border-slate-800 p-2">
+      <div className="flex flex-col gap-1.5 border-t border-ink-700/60 bg-ink-950/25 p-2">
         {uncovered.length > 0 && (
-          <p className="text-caption text-amber-300" data-testid="roster-vacancies">
+          <p className="text-caption text-warn-300" data-testid="roster-vacancies">
             {t.uiGaps.hire.vacancies(uncovered.map(serviceName).join(", "))}
           </p>
         )}
@@ -190,7 +187,7 @@ export default function EngineerRosterPanel() {
               onClick={openHiring}
               disabled={!canAfford || hirePending}
               aria-describedby={cashReason ? reasonId : undefined}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-600 py-1.5 text-xs font-bold text-slate-200 transition-colors hover:bg-slate-900/60 disabled:cursor-not-allowed disabled:text-slate-400"
+              className="iz-btn iz-btn-primary w-full sm:w-auto sm:self-start"
             >
               {hirePending ? <Spinner size="sm" label={t.hud.roster.hiring} /> : <UserPlus className="h-3.5 w-3.5" aria-hidden />}
               {!hirePending && (
@@ -200,7 +197,7 @@ export default function EngineerRosterPanel() {
               )}
             </button>
             {cashReason && (
-              <p id={reasonId} className="text-caption text-rose-300">
+              <p id={reasonId} className="text-caption text-crit-300">
                 {cashReason}
               </p>
             )}
@@ -208,8 +205,10 @@ export default function EngineerRosterPanel() {
         ) : (
           <div className="flex flex-col gap-1.5" data-testid="hire-form">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              {/* the candidate: a fresh face that changes with the chosen specialty */}
+              <CharacterPortrait seed={`candidate-${engineers.length}-${target.competency}`} role={target.competency} size={34} ring="info" />
               <div className="flex items-center gap-1.5">
-                <span className="shrink-0 font-heading text-micro font-bold uppercase tracking-wider text-slate-300">
+                <span className="iz-label shrink-0 text-ink-300">
                   {hirePending ? t.hud.roster.hiring : t.uiGaps.hire.specialty}
                 </span>
                 <div role="group" aria-label={t.uiGaps.hire.specialty} className="flex gap-1">
@@ -221,10 +220,10 @@ export default function EngineerRosterPanel() {
                       aria-pressed={target.competency === c}
                       onClick={() => setTarget((cur) => ({ ...cur, competency: c }))}
                       title={t.hud.roster.hireTitle(t.staff.competencies[c])}
-                      className={`rounded-md border px-2 py-1 text-caption font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+                      className={`rounded-lg border px-2 py-1 text-caption font-bold transition-colors disabled:cursor-wait disabled:opacity-60 ${
                         target.competency === c
-                          ? "border-cyan-400 bg-cyan-900/70 text-cyan-100"
-                          : "border-slate-700 bg-slate-900/60 text-slate-300 hover:bg-slate-800"
+                          ? "border-info-300/80 bg-info-400/20 text-info-100"
+                          : "border-ink-600/60 bg-ink-800/70 text-ink-300 hover:bg-ink-700"
                       }`}
                     >
                       {t.staff.competencies[c]}
@@ -233,7 +232,7 @@ export default function EngineerRosterPanel() {
                 </div>
               </div>
               <div className="flex min-w-0 items-center gap-1.5">
-                <label htmlFor={serviceSelectId} className="shrink-0 font-heading text-micro font-bold uppercase tracking-wider text-slate-300">
+                <label htmlFor={serviceSelectId} className="iz-label shrink-0 text-ink-300">
                   {t.uiGaps.hire.service}
                 </label>
                 <select
@@ -241,7 +240,7 @@ export default function EngineerRosterPanel() {
                   value={target.serviceId}
                   disabled={hirePending}
                   onChange={(e) => setTarget((cur) => targetForService(e.target.value, cur.competency))}
-                  className="min-w-0 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-caption text-slate-100 disabled:opacity-60"
+                  className="iz-well min-w-0 px-1.5 py-1 text-caption text-ink-100 disabled:opacity-60"
                 >
                   {SERVICE_IDS.map((id) => {
                     const tags = [
@@ -263,7 +262,7 @@ export default function EngineerRosterPanel() {
                 role="status"
                 data-testid="hire-consequence"
                 data-match={matches}
-                className={`min-w-0 flex-1 text-caption font-semibold ${matches ? "text-emerald-300" : "text-amber-300"}`}
+                className={`min-w-0 flex-1 text-caption font-semibold ${matches ? "text-ok-300" : "text-warn-300"}`}
               >
                 {matches ? t.uiGaps.hire.matchLine : t.uiGaps.hire.mismatchLine(MISMATCH_QUALITY.toFixed(2))}
               </p>
@@ -273,7 +272,7 @@ export default function EngineerRosterPanel() {
                 onClick={handleHire}
                 disabled={!canAfford || hirePending}
                 aria-describedby={cashReason ? reasonId : undefined}
-                className="flex shrink-0 items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-950/60 px-3 py-1 text-caption font-bold text-cyan-200 transition-colors hover:bg-cyan-900/60 disabled:cursor-not-allowed disabled:opacity-60"
+                className="iz-btn iz-btn-primary shrink-0 !py-1"
               >
                 <UserPlus className="h-3 w-3" aria-hidden />
                 {t.uiGaps.hire.confirm(money(HIRING_COST))}
@@ -281,14 +280,14 @@ export default function EngineerRosterPanel() {
               <button
                 type="button"
                 onClick={() => setHiring(false)}
-                className="flex shrink-0 items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-caption font-bold text-slate-300 transition-colors hover:bg-slate-800"
+                className="iz-btn iz-btn-ghost shrink-0 !py-1"
               >
                 <X className="h-3 w-3" aria-hidden />
                 {t.hud.roster.cancelHire}
               </button>
             </div>
             {cashReason && (
-              <p id={reasonId} className="text-caption text-rose-300">
+              <p id={reasonId} className="text-caption text-crit-300">
                 {cashReason}
               </p>
             )}

@@ -22,10 +22,10 @@ const SHAKE_MS = 360;
 const RETURN_DELAY_MS = 1200;
 
 const LEVEL_COLOR: Record<LogLevel, string> = {
-  INFO: "text-emerald-400",
-  WARN: "text-amber-400",
-  ERROR: "text-rose-400",
-  FATAL: "text-rose-300 font-bold",
+  INFO: "text-ok-400",
+  WARN: "text-warn-400",
+  ERROR: "text-crit-400",
+  FATAL: "text-crit-300 font-bold",
 };
 
 const money = (n: number) => `$${Math.round(n).toLocaleString()}`;
@@ -208,16 +208,16 @@ export default function LogTriageTerminal() {
       layer="system"
       size="lg"
       docked={docked}
-      backdropClass="bg-slate-950/85 backdrop-blur-sm"
-      panelClass="!border-2 !border-emerald-500/40 !bg-black font-mono"
+      backdropClass="bg-ink-950/85 backdrop-blur-sm"
+      panelClass="iz-terminal font-mono"
     >
       <ModalHeader
         id={TITLE_ID}
         title={t.logTriage.title}
-        icon={<Terminal className="w-4 h-4 text-emerald-400 shrink-0" />}
+        icon={<Terminal className="w-4 h-4 text-ok-400 shrink-0" />}
         onClose={close}
         closeLabel={t.common.close}
-        className="!border-emerald-500/30 !bg-emerald-500/5"
+        className="!border-ok-500/30 !bg-ok-500/5"
       >
         <button
           type="button"
@@ -225,32 +225,32 @@ export default function LogTriageTerminal() {
           aria-pressed={docked}
           title={docked ? t.evolution.triage.undock : t.evolution.triage.dock}
           aria-label={docked ? t.evolution.triage.undock : t.evolution.triage.dock}
-          className="ml-1 rounded p-1 text-emerald-400 transition-colors hover:bg-emerald-500/10"
+          className="ml-1 rounded p-1 text-ok-400 transition-colors hover:bg-ok-500/10"
         >
           {docked ? <PanelRightClose className="h-4 w-4" aria-hidden /> : <PanelRightOpen className="h-4 w-4" aria-hidden />}
         </button>
       </ModalHeader>
 
       {/* instruction + live SLA bleed */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 border-b border-emerald-500/20">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 border-b border-ok-500/20">
         <div className="min-w-0">
-          <p className="text-xs font-bold text-emerald-300">{copy.instruction}</p>
-          <p className="text-[10px] text-emerald-600">{copy.keyboardHint}</p>
+          <p className="text-xs font-bold text-ok-300">{copy.instruction}</p>
+          <p className="text-[10px] text-ok-500/80">{copy.keyboardHint}</p>
         </div>
         {liveIncident && (
           <div className="flex items-center gap-3 text-[10px]" aria-label={copy.slaBleeding}>
             <div className="flex flex-col gap-0.5 min-w-[7.5rem]">
-              <span className="uppercase tracking-wide font-bold text-rose-400">{copy.slaBleeding}</span>
-              <span className="h-1.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+              <span className="uppercase tracking-wide font-bold text-crit-400">{copy.slaBleeding}</span>
+              <span className="h-1.5 rounded-full bg-ink-800 overflow-hidden" aria-hidden="true">
                 <span
-                  className="block h-full origin-left rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-transform duration-glide ease-out-expo"
+                  className="block h-full origin-left rounded-full bg-gradient-to-r from-warn-500 to-crit-500 transition-transform duration-glide ease-out-expo"
                   style={{ transform: `scaleX(${bleedFill})` }}
                 />
               </span>
             </div>
             <div className="text-right tabular-nums leading-tight">
-              <div className="font-bold text-rose-300">{copy.surchargeAccrued(money(accrued))}</div>
-              <div className="text-slate-500">
+              <div className="font-bold text-crit-300">{copy.surchargeAccrued(money(accrued))}</div>
+              <div className="text-ink-500">
                 {copy.openFor(elapsed)} · {copy.surchargeRate(money(rate))}
               </div>
             </div>
@@ -259,7 +259,7 @@ export default function LogTriageTerminal() {
       </div>
 
       {/* level filters + attempts */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-emerald-500/20">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-ok-500/20">
         <div role="group" aria-label={copy.filterLabel} className="flex items-center gap-1.5">
           {TRIAGE_LEVELS.map((level) => {
             const on = state.filters.includes(level);
@@ -270,7 +270,7 @@ export default function LogTriageTerminal() {
                 aria-pressed={on}
                 onClick={() => toggleFilter(level)}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors duration-fast ${
-                  on ? `${LEVEL_COLOR[level]} border-current bg-white/5` : "text-slate-600 border-slate-700 hover:text-slate-400"
+                  on ? `${LEVEL_COLOR[level]} border-current bg-white/5` : "text-ink-600 border-ink-700 hover:text-ink-400"
                 }`}
               >
                 {level}
@@ -279,10 +279,10 @@ export default function LogTriageTerminal() {
           })}
         </div>
         <div className="flex items-center gap-3 text-[10px] tabular-nums">
-          <span key={state.attempts} className={`text-slate-400 ${state.attempts > 0 && !reduced ? "animate-badge-bump" : ""}`}>
+          <span key={state.attempts} className={`text-ink-400 ${state.attempts > 0 && !reduced ? "animate-badge-bump" : ""}`}>
             {copy.attempts(state.attempts)}
           </span>
-          <span className={`font-bold transition-colors duration-slow ${quality >= 78 ? "text-emerald-400" : quality >= 50 ? "text-amber-400" : "text-rose-400"}`}>
+          <span className={`font-bold transition-colors duration-slow ${quality >= 78 ? "text-ok-400" : quality >= 50 ? "text-warn-400" : "text-crit-400"}`}>
             {copy.quality(quality)}
           </span>
         </div>
@@ -297,21 +297,21 @@ export default function LogTriageTerminal() {
           style={{ backgroundImage: "repeating-linear-gradient(rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(34,197,94,0.03) 3px)" }}
         >
           <div>
-            <p className="text-emerald-500 mb-1">
+            <p className="text-ok-500 mb-1">
               {boot.text}
-              {!boot.done && <span className="inline-block w-1.5 h-3 bg-emerald-400 ml-0.5 align-middle animate-pulse" />}
+              {!boot.done && <span className="inline-block w-1.5 h-3 bg-ok-400 ml-0.5 align-middle animate-pulse" />}
             </p>
 
-            {loadState === "loading" && boot.done && <p className="text-slate-500">{copy.loading}</p>}
+            {loadState === "loading" && boot.done && <p className="text-ink-500">{copy.loading}</p>}
             {loadState === "error" && (
-              <div className="flex items-center gap-3 text-rose-400">
+              <div className="flex items-center gap-3 text-crit-400">
                 <span>{copy.loadFailed}</span>
-                <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="px-2 py-0.5 rounded border border-rose-500/50 text-[10px] font-bold hover:bg-rose-500/10">
+                <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="px-2 py-0.5 rounded border border-crit-500/50 text-[10px] font-bold hover:bg-crit-500/10">
                   {copy.retry}
                 </button>
               </div>
             )}
-            {loadState === "ready" && lines.length === 0 && <p className="text-slate-500">{copy.noLines}</p>}
+            {loadState === "ready" && lines.length === 0 && <p className="text-ink-500">{copy.noLines}</p>}
 
             <div role="group" aria-label={copy.listLabel} className="flex flex-col">
               {shown.map((line, idx) => {
@@ -335,58 +335,58 @@ export default function LogTriageTerminal() {
                     onClick={() => submit(line)}
                     className={`w-full text-left px-1 py-0.5 rounded border border-transparent transition-[opacity,background-color,border-color] duration-base ${
                       isSolved
-                        ? "bg-emerald-500/20 !border-emerald-400"
+                        ? "bg-ok-500/20 !border-ok-400"
                         : isWrong
-                        ? "bg-rose-500/10 opacity-70"
+                        ? "bg-crit-500/10 opacity-70"
                         : dimmed
                         ? "opacity-25"
-                        : "hover:bg-emerald-500/10 focus-visible:bg-emerald-500/10"
+                        : "hover:bg-ok-500/10 focus-visible:bg-ok-500/10"
                     } ${isWrong || state.solvedId ? "cursor-default" : "cursor-pointer"} ${shakeId === line.id ? "animate-shake-once" : ""}`}
                   >
-                    <span className="text-slate-600 mr-2 tabular-nums">T+{line.tick_offset}</span>
+                    <span className="text-ink-600 mr-2 tabular-nums">T+{line.tick_offset}</span>
                     <span className={`mr-2 ${LEVEL_COLOR[line.level]}`}>[{line.level}]</span>
-                    <span className={isWrong ? "text-slate-500 line-through decoration-rose-500/60" : "text-slate-300"}>
+                    <span className={isWrong ? "text-ink-500 line-through decoration-crit-500/60" : "text-ink-300"}>
                       {translateLogLine(line.message, language)}
                     </span>
-                    {isLast && streaming && <span className="inline-block w-1.5 h-3 bg-emerald-400 ml-0.5 align-middle animate-pulse" />}
+                    {isLast && streaming && <span className="inline-block w-1.5 h-3 bg-ok-400 ml-0.5 align-middle animate-pulse" />}
                   </button>
                 );
               })}
             </div>
-            {hiddenByFilter > 0 && <p className="mt-1 text-[10px] text-slate-600">{copy.hiddenByFilter(hiddenByFilter)}</p>}
+            {hiddenByFilter > 0 && <p className="mt-1 text-[10px] text-ink-600">{copy.hiddenByFilter(hiddenByFilter)}</p>}
           </div>
         </div>
 
         {/* confirmation stamp: overlaid so nothing in the list moves */}
         {state.solvedId && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none px-6 text-center" role="status">
-            <div className="rounded-lg bg-black/80 border border-emerald-400/50 px-5 py-4 flex flex-col items-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.25)]">
-              <span className="animate-stamp-in inline-block border-4 border-double border-emerald-400 text-emerald-300 px-4 py-1 text-lg font-heading font-bold tracking-widest uppercase rounded">
+            <div className="rounded-lg bg-black/80 border border-ok-400/50 px-5 py-4 flex flex-col items-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.25)]">
+              <span className="animate-stamp-in inline-block border-4 border-double border-ok-400 text-ok-300 px-4 py-1 text-lg font-display font-bold tracking-widest uppercase rounded">
                 {t.logTriage.rootCauseConfirmed}
               </span>
-              <p className="text-[11px] text-emerald-200 max-w-md">
-                <span className="text-emerald-500 uppercase tracking-wide mr-1">{copy.causeLabel}:</span>
+              <p className="text-[11px] text-ok-200 max-w-md">
+                <span className="text-ok-500 uppercase tracking-wide mr-1">{copy.causeLabel}:</span>
                 {cause ?? (solvedLine ? translateLogLine(solvedLine.message, language) : copy.causePending)}
               </p>
-              <p className="text-[10px] text-emerald-400/80 max-w-md">{t.logTriage.rewardEarned}</p>
-              <p className="text-[10px] text-slate-500">{copy.returning}</p>
+              <p className="text-[10px] text-ok-400/80 max-w-md">{t.logTriage.rewardEarned}</p>
+              <p className="text-[10px] text-ink-500">{copy.returning}</p>
             </div>
           </div>
         )}
       </div>
 
-      <ModalFooter className="!justify-between !border-emerald-500/30 !bg-emerald-500/5 min-h-[3.25rem]">
+      <ModalFooter className="!justify-between !border-ok-500/30 !bg-ok-500/5 min-h-[3.25rem]">
         <p
           role="status"
           aria-live="polite"
-          className={`text-[11px] min-w-0 flex-1 ${notice ? "text-rose-300 font-semibold" : "text-slate-500"}`}
+          className={`text-[11px] min-w-0 flex-1 ${notice ? "text-crit-300 font-semibold" : "text-ink-500"}`}
         >
           {submitting ? copy.submitting : (notice?.text ?? "")}
         </p>
         <button
           type="button"
           onClick={close}
-          className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded transition-colors duration-fast"
+          className="flex items-center gap-1.5 text-[11px] font-bold text-ok-400 hover:text-ok-300 px-2 py-1 rounded transition-colors duration-fast"
         >
           {canGoBack && <ArrowLeft className="w-3.5 h-3.5" />}
           {canGoBack ? t.incidentDetail.backToIncident : t.common.close}
