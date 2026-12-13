@@ -24,7 +24,8 @@ test("at least one ambient office employee actually walks between waypoints", as
     return {
       x: matrix.e, y: matrix.f,
       gait: actor.querySelector(".ol-rig")?.getAttribute("data-gait"),
-      leg: actor.querySelector(".ol-leg-l path")?.getAttribute("d"),
+      // the articulated rig: every leg is one tapered path through hip, knee and ankle
+      leg: [...actor.querySelectorAll('[data-part="pants"]')].map((p) => p.getAttribute("d")).join("|"),
     };
   });
   const start = await sample();

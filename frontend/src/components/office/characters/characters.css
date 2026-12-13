@@ -1,0 +1,66 @@
+/* CHARACTER LAYER (characters/*). Pose and expression are painted per frame by FigureRenderer; the
+   only CSS here is level-of-detail, tiny ambient loops and the pause/reduced-motion switches. */
+
+.cf-person {
+  /* the animator owns this transform; never let a CSS transition smear it */
+  transition: none;
+}
+
+/* far away: keep silhouettes, faces reduce to eyes */
+.ol-rig[data-lod="low"] .cf-detail {
+  display: none;
+}
+
+@keyframes cf-dust {
+  0% { opacity: 0.6; transform: translate(0, 0) scale(0.6); }
+  100% { opacity: 0; transform: translate(-6px, -3px) scale(1.4); }
+}
+.cf-dust {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cf-dust 0.45s ease-out infinite;
+}
+.cf-dust-2 {
+  animation-delay: 0.22s;
+}
+
+@keyframes cf-steam {
+  0% { opacity: 0; transform: translateY(1px); }
+  40% { opacity: 0.7; }
+  100% { opacity: 0; transform: translateY(-3px); }
+}
+/* steam only animates on a mug that is actually shown (the hidden arm slot keeps a static copy) */
+.cf-steam {
+  opacity: 0.5;
+}
+[display="inline"] > .cf-steam {
+  animation: cf-steam 2.2s steps(6, jump-none) infinite;
+}
+
+.office-paused .cf-dust,
+.office-paused .cf-steam {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-dust,
+  .cf-steam {
+    animation: none;
+  }
+}
+
+@keyframes cf-zzz {
+  0% { opacity: 0; transform: translate(0, 2px); }
+  30% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(3px, -6px); }
+}
+.cf-zzz {
+  transform-box: fill-box;
+  animation: cf-zzz 2.4s ease-out infinite;
+}
+.office-paused .cf-zzz {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cf-zzz { animation: none; }
+}

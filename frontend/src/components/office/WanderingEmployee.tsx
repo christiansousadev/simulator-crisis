@@ -3,7 +3,9 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import { useGameStore } from "../../store/useGameStore";
 import OfficeWorker, { WorkerMood } from "./OfficeWorker";
-import { GESTURE_MS } from "./useIdleGesture";
+
+// how long a brew at the espresso machine lasts before the mug is in hand
+const BREW_MS = 1400;
 import { hopDurationMs } from "./waypointGraph";
 import { seedOf, travelProgress } from "./workerRig";
 import { FACE_VAULT } from "./officeLifeUtils";
@@ -138,7 +140,7 @@ export default function WanderingEmployee({
   useEffect(() => {
     setBrewDone(false);
     if (!atMachine) return;
-    const timer = setTimeout(() => setBrewDone(true), GESTURE_MS.brew);
+    const timer = setTimeout(() => setBrewDone(true), BREW_MS);
     return () => clearTimeout(timer);
   }, [atMachine, index]);
   const brewing = atMachine && !brewDone && !reduced;

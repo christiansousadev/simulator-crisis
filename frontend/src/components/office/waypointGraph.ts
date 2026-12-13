@@ -79,6 +79,11 @@ export const NODE = {
 export const seatNodeId = (serviceId: string) => `seat-${serviceId}`;
 export const reserveSeatNodeId = (index: number) => `seat-reserve-${index}`;
 export const rackStandNodeId = (serviceId: string) => `rack-front-${serviceId}`;
+export const seatFrontNodeId = (serviceId: string) => `seat-front-${serviceId}`;
+// a seated person enters the seat from SEAT_FRONT_GAP in front of it (between chair and desk),
+// reached from a point SEAT_SIDE_STEP beside the chair, so nobody walks through a backrest
+const SEAT_FRONT_GAP = 0.1;
+const SEAT_SIDE_STEP = -0.4;
 
 // aisles running across the engineering bay (world y), the vertical spine west of the desks (world x)
 const AISLE_ROW_1_Y = 2.4;
@@ -117,11 +122,14 @@ function buildOfficeLayoutGraph(): { nodes: GraphNode[]; edges: Array<[string, s
     const aisleId = `aisle-${serviceId}`;
     const approachId = `approach-${serviceId}`;
     add({ id: aisleId, x: cx, y: rowOne ? AISLE_ROW_1_Y : AISLE_ROW_2_Y });
-    add({ id: approachId, x: cx, y: seatY + 0.6 });
+    // approach from beside the chair, step into the gap between chair and desk, then sit back
+    add({ id: approachId, x: cx + SEAT_SIDE_STEP, y: seatY + 0.22 });
+    add({ id: seatFrontNodeId(serviceId), x: cx, y: seatY - SEAT_FRONT_GAP });
     add({ id: seatNodeId(serviceId), x: cx, y: seatY, z: SEAT_Z, seat: true, face: "right" });
     link(rowOne ? prevAisle1 : prevAisle2, aisleId);
     link(aisleId, approachId);
-    link(approachId, seatNodeId(serviceId));
+    link(approachId, seatFrontNodeId(serviceId));
+    link(seatFrontNodeId(serviceId), seatNodeId(serviceId));
     if (rowOne) prevAisle1 = aisleId;
     else prevAisle2 = aisleId;
   });
@@ -132,10 +140,15 @@ function buildOfficeLayoutGraph(): { nodes: GraphNode[]; edges: Array<[string, s
     const o = deskOrigin(slot);
     const cx = o.x + SEAT_OFFSET.x;
     const aisleId = `aisle-reserve-${i}`;
+    const seatY = o.y + SEAT_OFFSET.y;
     add({ id: aisleId, x: cx, y: AISLE_RESERVE_Y });
-    add({ id: reserveSeatNodeId(i), x: cx, y: o.y + SEAT_OFFSET.y, z: SEAT_Z, seat: true, face: "right" });
+    add({ id: `approach-reserve-${i}`, x: cx + SEAT_SIDE_STEP, y: seatY + 0.22 });
+    add({ id: `front-reserve-${i}`, x: cx, y: seatY - SEAT_FRONT_GAP });
+    add({ id: reserveSeatNodeId(i), x: cx, y: seatY, z: SEAT_Z, seat: true, face: "right" });
     link(prevReserve, aisleId);
-    link(aisleId, reserveSeatNodeId(i));
+    link(aisleId, `approach-reserve-${i}`);
+    link(`approach-reserve-${i}`, `front-reserve-${i}`);
+    link(`front-reserve-${i}`, reserveSeatNodeId(i));
     prevReserve = aisleId;
   });
 

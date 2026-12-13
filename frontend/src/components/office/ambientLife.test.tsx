@@ -12,6 +12,7 @@ import ServerRack from "./ServerRack";
 import { seatNodeId } from "./waypointGraph";
 import WanderingEmployee from "./WanderingEmployee";
 import { isLampHour } from "./officeLifeUtils";
+import { FAKE_TIMERS_WITH_CLOCK, advanceWorld } from "../../test/advanceWorld";
 
 const noop = () => undefined;
 
@@ -183,14 +184,17 @@ describe("run dust", () => {
   );
 
   it("kicks up two recycled motes behind the heels on an urgency run, none on a walk", () => {
+    vi.useFakeTimers(FAKE_TIMERS_WITH_CLOCK);
     const run = render(<Worker x={1} y={1} transitionMs={500} />);
     run.rerender(<Worker x={3} y={1} transitionMs={500} />);
+    act(() => advanceWorld(380));
     const dust = run.getByTestId("worker-dust");
-    expect(dust.querySelectorAll(".ol-dust")).toHaveLength(2);
+    expect(dust.querySelectorAll(".cf-dust")).toHaveLength(2);
     run.unmount();
 
     const walk = render(<Worker x={1} y={1} transitionMs={1000} />);
     walk.rerender(<Worker x={2} y={1} transitionMs={1000} />);
+    act(() => advanceWorld(400));
     expect(walk.container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "walk");
     expect(walk.queryByTestId("worker-dust")).toBeNull();
   });
@@ -198,16 +202,21 @@ describe("run dust", () => {
 
 describe("executives at the metrics tv", () => {
   it("stages departures and reaches the screen before pointing", () => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(FAKE_TIMERS_WITH_CLOCK);
     const { container } = render(<svg><BoardRoom originX={0} originY={0} /></svg>);
     act(() => setWorld({ services: [svc("srv-auth", "down")] }));
-    act(() => { vi.advanceTimersByTime(250); });
-    const walking = () => container.querySelectorAll('[data-actor="executive"] [data-gait="walk"]');
+    // standing up from the boardroom chair, a wind-up, then the walk: the leader walks first.
+    // advance in short acts so React commits each staged leg as it is scheduled
+    const step = (ms: number) => {
+      for (let t = 0; t < ms; t += 100) act(() => advanceWorld(100));
+    };
+    step(600);
+    const walking = () => container.querySelectorAll('[data-actor="executive"] [data-gait="walk"], [data-actor="executive"] [data-gait="run"]');
     expect(walking()).toHaveLength(1);
     expect(container.querySelector("[data-action]")).toBeNull();
-    act(() => { vi.advanceTimersByTime(300); });
+    step(300);
     expect(walking()).toHaveLength(2);
-    for (const ms of [1400, 900]) act(() => { vi.advanceTimersByTime(ms); });
+    step(3000);
     expect(walking()).toHaveLength(0);
     expect(container.querySelector('[data-action="point"]')).toHaveAttribute("data-heading", "ne");
     expect(container.querySelector('[data-action="stomp"]')).not.toBeNull();

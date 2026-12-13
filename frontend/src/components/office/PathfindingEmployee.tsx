@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { isRedAlertLevel, selectDefconLevel } from "../../utils/defcon";
@@ -10,6 +10,10 @@ import { appearanceFor } from "./rosterPlan";
 import type { WalkerView } from "./rosterStage";
 import type { IdleGesture } from "./workerRig";
 import { NODE } from "./waypointGraph";
+import { RACK_ORDER, rackOrigin } from "./officeGeometry";
+
+// how long an engineer stops and stares at the failing rack when an alarm first hits
+const NOTICE_MS = 2600;
 
 const DESK_GESTURES: IdleGesture[] = ["look", "watch", "sip"];
 const DESK_GESTURES_BUSY: IdleGesture[] = ["look"];
@@ -60,6 +64,21 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
     return () => setDeskSipping(serviceId, false);
   }, [serviceId]);
 
+  // the beat between "the alert fired" and "I'm on it": stop typing, turn to the vault, worry
+  const hasAlarmNow = serviceStatus !== "healthy" || hasIncident;
+  const [noticing, setNoticing] = useState(false);
+  const prevAlarm = useRef(hasAlarmNow);
+  useEffect(() => {
+    const was = prevAlarm.current;
+    prevAlarm.current = hasAlarmNow;
+    if (!hasAlarmNow || was) return;
+    setNoticing(true);
+    const timer = setTimeout(() => setNoticing(false), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [hasAlarmNow]);
+  const rackIndex = serviceId ? (RACK_ORDER as readonly string[]).indexOf(serviceId) : -1;
+  const rackPoint = rackIndex >= 0 ? rackOrigin(rackIndex) : null;
+
   if (!engineer) return null;
 
   const look = appearanceFor(view.id);
@@ -81,6 +100,13 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
 
   // an acknowledged alert makes the engineer stand and lean in at their own desk; the desk stays put
   const leaning = acknowledging && atDesk && view.seated;
+
+  // at the desk (sitting down, seated, getting up) the person faces the monitors (grid -y);
+  // at a rack they work on it: inspect, crouch, laptop
+  const atSeat = view.nodeId.startsWith("seat-") || view.nodeId.startsWith("front-reserve-");
+  const heading = atSeat ? "ne" : view.heading;
+  const atRack = view.place === "server" && view.nodeId.startsWith("rack-front-") && view.hopMs === 0;
+  const activity = atRack ? "inspect" : undefined;
   const screen = view.seated && atDesk ? deskScreenColor({ status: serviceStatus, investigating, mitigating, engineerPresent: true }) : null;
 
   // nobody stops for coffee while their own service is burning
@@ -101,11 +127,13 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
       role="engineer"
       seated={view.seated && !leaning}
       leaning={leaning}
-      typing={view.seated && atDesk && !leaning}
+      typing={view.seated && atDesk && !leaning && !noticing}
       badge
       holdsMug={view.mug}
       facing={view.facing}
-      heading={view.heading}
+      heading={heading}
+      activity={activity}
+      lookAt={noticing && rackPoint ? { x: rackPoint.x + 0.27, y: rackPoint.y + 0.27 } : undefined}
       glowColor={screen ?? undefined}
       transitionMs={view.hopMs || (view.seated ? 220 : 0)}
       transitionEasing={view.easing}

@@ -9,7 +9,8 @@ import OfficeWorker from "./OfficeWorker";
 import PixelBurst from "./PixelBurst";
 import { hopEasing, RosterChoreographer, WalkerView } from "./rosterStage";
 import ServerRack from "./ServerRack";
-import { GESTURE_GAP_MAX_MS, GESTURE_GAP_MIN_MS, nextGestureDelay, pickGesture } from "./useIdleGesture";
+import { __clockClientCount, __stepClockForTests } from "./characters/animationClock";
+import { FAKE_TIMERS_WITH_CLOCK } from "../../test/advanceWorld";
 import { buildGraph, frontHeading, headingForMove, isBackHeading } from "./waypointGraph";
 import { footAt, strideLength, travelProgress, gaitFor, headingFromDelta, panicVariantFor, seedOf, startleWaveMs } from "./workerRig";
 
@@ -147,89 +148,97 @@ describe("RosterChoreographer heading + easing contract", () => {
   });
 });
 
-describe("OfficeWorker rig", () => {
-  it("keeps the contact shadow on the floor, outside every bobbing layer", () => {
-    const { container } = render(<Worker x={1} y={1} />);
-    const shadow = container.querySelector("ellipse.ol-shadow")!;
-    expect(shadow).not.toBeNull();
-    expect(shadow.closest(".ol-bob")).toBeNull();
-    expect(shadow.closest(".ol-cue")).toBeNull();
-    expect(shadow.closest(".ol-rig")).not.toBeNull();
-    // legs bob with the body; breathing only moves the upper body, never the feet
-    const bob = container.querySelector(".ol-bob")!;
-    expect(bob.querySelector(".ol-leg-l")).not.toBeNull();
-    expect(container.querySelector(".ol-upper .ol-leg-l")).toBeNull();
-    expect(container.querySelector(".ol-upper .ol-head")).not.toBeNull();
+// drive the shared animation clock frame by frame alongside fake timers
+function advance(ms: number, frameMs = 16) {
+  act(() => {
+    for (let t = 0; t < ms; t += frameMs) {
+      vi.advanceTimersByTime(frameMs);
+      __stepClockForTests(frameMs);
+    }
+  });
+}
+
+const FAKE = FAKE_TIMERS_WITH_CLOCK;
+const shown = (els: NodeListOf<Element>) => [...els].some((el) => el.getAttribute("display") === "inline");
+
+describe("OfficeWorker character", () => {
+  it("draws a person made of rounded parts, not pixel rectangles", () => {
+    const { container } = render(<Worker x={1} y={1} role="engineer" seedKey="eng-shape" />);
+    const figure = container.querySelector('[data-part="figure"]')!;
+    expect(figure).not.toBeNull();
+    expect(figure.querySelector('[data-part="skull"]')).not.toBeNull();
+    expect(figure.querySelector('[data-part="torso"]')!.getAttribute("d")).toMatch(/C/);
+    expect(figure.querySelectorAll('[data-part="pants"]').length).toBe(4);
+    expect(figure.querySelectorAll('[data-part="hand"]').length).toBe(4);
+    expect(container.querySelector('[shape-rendering="crispEdges"]')).toBeNull();
+    expect(container.querySelector(".pixel-art")).toBeNull();
   });
 
-  it("stands still by default, with a per-sprite breathing phase and a mood-paced cycle", () => {
-    const { container, rerender } = render(<Worker x={1} y={1} seedKey="eng-a" mood="idle" />);
-    const rig = container.querySelector(".ol-rig") as HTMLElement;
-    expect(rig.dataset.gait).toBe("still");
-    expect(rig.style.getPropertyValue("--breathe")).toBe("3s");
-    const phaseA = rig.style.getPropertyValue("--phase");
-    rerender(<Worker x={1} y={1} seedKey="eng-b" mood="tired" />);
-    const rigB = container.querySelector(".ol-rig") as HTMLElement;
-    expect(rigB.style.getPropertyValue("--breathe")).toBe("4.5s");
-    expect(rigB.style.getPropertyValue("--phase")).not.toBe(phaseA);
+  it("keeps the contact shadow on the floor: at the feet standing, under the seat when seated", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender } = render(<Worker x={1} y={1} seedKey="eng-shadow" />);
+    const shadow = () => container.querySelector('[data-part="shadow"]')!;
+    expect(Number(shadow().getAttribute("cy"))).toBe(0);
+    rerender(<Worker x={1} y={1} z={0.25} seated seedKey="eng-shadow" />);
+    advance(900);
+    // the root rose onto the seat (0.25 z = 14 units); the shadow stays down on the floor
+    expect(Number(shadow().getAttribute("cy"))).toBeCloseTo(14, 0);
   });
 
-  it("actually moves the sprite and articulates the legs before arrival, with no residual motion", () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] });
-    const { container, rerender, unmount } = render(<Worker x={1} y={1} transitionMs={1000} />);
+  it("actually walks to a new spot, articulating the legs, and stops exactly there", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender, unmount } = render(<Worker x={1} y={1} transitionMs={1000} seedKey="eng-walk" />);
     const sprite = container.querySelector("svg > g") as SVGGElement;
-    const leg = () => sprite.querySelector(".ol-leg-l path")!.getAttribute("d");
+    const legs = () => [...sprite.querySelectorAll('[data-part="pants"]')].map((p) => p.getAttribute("d")).join("|");
     const start = sprite.style.transform;
-    rerender(<Worker x={2.5} y={1} transitionMs={1000} />);
-    const initialLeg = leg();
-    act(() => { vi.advanceTimersByTime(355); });
+    rerender(<Worker x={2.5} y={1} transitionMs={1000} seedKey="eng-walk" />);
+    const initialLegs = legs();
+    advance(400);
     expect(sprite.style.transform).not.toBe(start);
-    expect(leg()).not.toBe(initialLeg);
-    expect(sprite.style.transform).not.toBe("translate(48px, 56px)");
-    act(() => { vi.advanceTimersByTime(645); });
+    expect(legs()).not.toBe(initialLegs);
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "walk");
+    advance(1400);
     expect(sprite.style.transform).toBe("translate(48px, 56px)");
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "still");
     unmount();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(__clockClientCount()).toBe(0);
   });
 
-  it("enters a walking gait while moving to a new spot and drops back to still when it arrives", () => {
-    vi.useFakeTimers();
-    const { container, rerender } = render(<Worker x={1} y={1} transitionMs={1000} />);
-    rerender(<Worker x={2.5} y={1} transitionMs={1000} />);
-    const rig = () => container.querySelector(".ol-rig") as HTMLElement;
-    expect(rig().dataset.gait).toBe("walk");
-    expect(rig().style.getPropertyValue("--step")).toBe("0.467s");
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(rig().dataset.gait).toBe("still");
+  it("runs above the run threshold", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender } = render(<Worker x={1} y={1} transitionMs={500} seedKey="eng-run" />);
+    rerender(<Worker x={3} y={1} transitionMs={500} seedKey="eng-run" />);
+    advance(380);
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "run");
+    expect(container.querySelector('[data-testid="worker-dust"]')).not.toBeNull();
   });
 
-  it("runs (and leans) above the run threshold", () => {
-    const { container, rerender } = render(<Worker x={1} y={1} transitionMs={500} />);
-    rerender(<Worker x={3} y={1} transitionMs={500} />);
-    expect((container.querySelector(".ol-rig") as HTMLElement).dataset.gait).toBe("run");
-  });
-
-  it("shows the back view only for n* headings: no face, no glasses, no lanyard", () => {
-    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} heading="ne" glasses badge role="engineer" />);
+  it("shows the back view when facing away: no face, no glasses, no lanyard", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} heading="ne" glasses role="engineer" seedKey="eng-view" />);
+    const rig = () => container.querySelector(".ol-rig")!;
     expect(queryByTestId("worker-back-head")).not.toBeNull();
     expect(queryByTestId("worker-face")).toBeNull();
-    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-view", "back");
-    rerender(<Worker x={1} y={1} heading="sw" glasses badge role="engineer" />);
+    expect(rig()).toHaveAttribute("data-view", "back");
+    expect(container.querySelector('[data-part="face"]')).toHaveAttribute("display", "none");
+    expect(container.querySelector('[data-part="torso-front"]')).toHaveAttribute("display", "none");
+    rerender(<Worker x={1} y={1} heading="sw" glasses role="engineer" seedKey="eng-view" />);
+    // the turn is a spring, not a snap
+    advance(900);
     expect(queryByTestId("worker-face")).not.toBeNull();
-    expect(queryByTestId("worker-back-head")).toBeNull();
-    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-view", "front");
+    expect(rig()).toHaveAttribute("data-view", "front");
+    expect(container.querySelector('[data-part="face"]')).toHaveAttribute("display", "inline");
   });
 
-  it("locks the arm holding a laptop or a mug so only the free arm swings", () => {
-    const { container, rerender } = render(<Worker x={1} y={1} carriesLaptop />);
-    const locked = container.querySelectorAll(".ol-arm-r[data-locked]");
-    expect(locked.length).toBeGreaterThan(0);
-    expect(container.querySelector(".ol-arm-l[data-locked]")).toBeNull();
-    expect(container.querySelector('[data-testid="worker-laptop"]')!.closest(".ol-arm-r")).not.toBeNull();
-    rerender(<Worker x={1} y={1} />);
-    expect(container.querySelector(".ol-arm-r[data-locked]")).toBeNull();
+  it("holds props in the hand: a laptop for responders, a mug for coffee", () => {
+    const { container, queryByTestId, rerender } = render(<Worker x={1} y={1} carriesLaptop seedKey="eng-props" />);
+    expect(queryByTestId("worker-laptop")).not.toBeNull();
+    expect(shown(container.querySelectorAll('[data-part="laptop"]'))).toBe(true);
+    rerender(<Worker x={1} y={1} holdsMug seedKey="eng-props" />);
+    act(() => {
+      __stepClockForTests(16);
+    });
+    expect(shown(container.querySelectorAll('[data-part="mug"]'))).toBe(true);
   });
 
   it("gives each engineer a stable panic style, so a panicking floor is not a choir", () => {
@@ -239,69 +248,77 @@ describe("OfficeWorker rig", () => {
     expect(container.querySelector(".ol-rig")).toHaveAttribute("data-panic", panicVariantFor(seedOf("e1")));
   });
 
-  it("marks the lounge pose and types in bursts at a desk", () => {
-    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} seated lounging />);
+  it("marks the lounge pose and types at a desk", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} z={0.2} seated lounging seedKey="eng-sit" />);
     expect(container.querySelector(".ol-rig")).toHaveAttribute("data-pose", "lounge");
-    rerender(<Worker x={1} y={1} seated typing role="engineer" />);
-    expect(queryByTestId("worker-typing")!.querySelector(".ol-type-l")).not.toBeNull();
+    rerender(<Worker x={1} y={1} z={0.25} seated typing role="engineer" seedKey="eng-sit" />);
+    advance(50);
+    expect(queryByTestId("worker-typing")).not.toBeNull();
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-anim-state", "type");
   });
 
-  it("startles on a fresh alarm: cue replayed and a '!' balloon in the floor wave", () => {
-    vi.useFakeTimers();
-    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} alarmed={false} />);
-    rerender(<Worker x={1} y={1} alarmed />);
-    expect(container.querySelector(".ol-cue")).toHaveClass("ol-cue-startle");
+  it("startles on a fresh alarm: a flinch and a '!' balloon in the floor wave", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} alarmed={false} seedKey="eng-startle" />);
+    rerender(<Worker x={1} y={1} alarmed seedKey="eng-startle" />);
+    advance(32);
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-reaction", "startle");
     const balloon = queryByTestId("worker-exclaim");
     expect(balloon).not.toBeNull();
     expect((balloon as unknown as HTMLElement).style.getPropertyValue("--wave")).toBe(`${startleWaveMs(1, 1)}ms`);
-    act(() => {
-      vi.advanceTimersByTime(1300);
-    });
+    advance(1300);
     expect(queryByTestId("worker-exclaim")).toBeNull();
+    expect(container.querySelector(".ol-rig")).not.toHaveAttribute("data-reaction");
   });
 
   it("cheers with both arms up while its service is being restored", () => {
-    const { container } = render(<Worker x={1} y={1} cheering />);
+    const { container } = render(<Worker x={1} y={1} cheering seedKey="eng-cheer" />);
     expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gesture", "cheer");
   });
 
-  it("plays a sporadic idle gesture within 6-14s and then returns to rest", () => {
-    vi.useFakeTimers();
-    // r = 1 schedules the gesture at exactly the 14s upper bound
-    vi.spyOn(Math, "random").mockReturnValue(0.999999);
-    const { container } = render(<Worker x={1} y={1} gestures={["look"]} />);
-    const rig = () => container.querySelector(".ol-rig")!;
-    expect(rig()).not.toHaveAttribute("data-gesture");
-    act(() => {
-      vi.advanceTimersByTime(GESTURE_GAP_MAX_MS);
-    });
-    expect(rig()).toHaveAttribute("data-gesture", "look");
-    act(() => {
-      vi.advanceTimersByTime(1000);
-    });
-    expect(rig()).not.toHaveAttribute("data-gesture");
+  it("plays its own idle gestures from time to time and returns to rest", () => {
+    vi.useFakeTimers(FAKE);
+    const onGesture = vi.fn();
+    const { container } = render(<Worker x={1} y={1} gestures={["look"]} onGestureChange={onGesture} seedKey="eng-idle" />);
+    expect(container.querySelector(".ol-rig")).not.toHaveAttribute("data-gesture");
+    advance(9000, 50);
+    expect(onGesture).toHaveBeenCalledWith("look");
+    advance(5000, 50);
+    expect(onGesture).toHaveBeenCalledWith(null);
   });
 
   it("sips from the mug: the mug travels in the hand and the callback lets the desk hide its own", () => {
-    vi.useFakeTimers();
-    vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    vi.useFakeTimers(FAKE);
     const onGesture = vi.fn();
-    const { queryByTestId } = render(<Worker x={1} y={1} seated typing gestures={["sip"]} onGestureChange={onGesture} />);
-    act(() => {
-      vi.advanceTimersByTime(GESTURE_GAP_MAX_MS);
-    });
-    expect(queryByTestId("worker-sip-mug")).not.toBeNull();
-    // typing pauses while drinking
+    const { queryByTestId, container } = render(<Worker x={1} y={1} z={0.25} seated typing gestures={["sip"]} onGestureChange={onGesture} seedKey="eng-sip" />);
+    let sipping = false;
+    for (let i = 0; i < 200 && !sipping; i++) {
+      advance(50, 50);
+      sipping = queryByTestId("worker-sip-mug") !== null;
+    }
+    expect(sipping).toBe(true);
+    // typing pauses while drinking, and the mug is in the hand
     expect(queryByTestId("worker-typing")).toBeNull();
+    advance(32);
+    expect(shown(container.querySelectorAll('[data-part="mug"]'))).toBe(true);
     expect(onGesture).toHaveBeenLastCalledWith("sip");
   });
 
   it("squashes on click from its feet", () => {
-    const { container } = render(<Worker x={1} y={1} />);
+    const { container } = render(<Worker x={1} y={1} seedKey="eng-click" />);
     act(() => {
       (container.querySelector("g.cursor-pointer") as SVGGElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     expect(container.querySelector(".ol-cue")).toHaveClass("ol-press");
+  });
+
+  it("looks the same every time for the same id", () => {
+    const a = render(<Worker x={1} y={1} seedKey="eng-stable" role="engineer" />);
+    const markupA = a.container.querySelector('[data-part="figure"]')!.innerHTML.replace(/id="[^"]*"|url\(#[^)]*\)/g, "");
+    a.unmount();
+    const b = render(<Worker x={1} y={1} seedKey="eng-stable" role="engineer" />);
+    expect(b.container.querySelector('[data-part="figure"]')!.innerHTML.replace(/id="[^"]*"|url\(#[^)]*\)/g, "")).toBe(markupA);
   });
 });
 
@@ -310,22 +327,26 @@ describe("reduced motion", () => {
     useGameStore.setState({ reducedMotionPref: "on" });
   });
 
-  it("no startle cue and no balloon; the static panic pose still tells the story", () => {
-    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} alarmed={false} mood="panic" />);
-    rerender(<Worker x={1} y={1} alarmed mood="panic" />);
-    expect(container.querySelector(".ol-cue")!.getAttribute("class")).toBe("ol-cue");
+  it("no startle and no balloon; the static panic emote still tells the story", () => {
+    vi.useFakeTimers(FAKE);
+    const { container, rerender, queryByTestId } = render(<Worker x={1} y={1} alarmed={false} mood="panic" seedKey="rm-panic" />);
+    rerender(<Worker x={1} y={1} alarmed mood="panic" seedKey="rm-panic" />);
+    advance(32);
+    expect(container.querySelector(".ol-rig")).not.toHaveAttribute("data-reaction");
     expect(queryByTestId("worker-exclaim")).toBeNull();
-    // the panic "!" box is a static, readable state
     expect(container.textContent).toContain("!");
   });
 
-  it("schedules no idle gestures and no click squash", () => {
-    vi.useFakeTimers();
-    const { container } = render(<Worker x={1} y={1} gestures={["look", "watch"]} />);
-    act(() => {
-      vi.advanceTimersByTime(GESTURE_GAP_MAX_MS * 3);
-    });
-    expect(container.querySelector(".ol-rig")).not.toHaveAttribute("data-gesture");
+  it("moves without walking cycles, plays no idle gestures and no click squash", () => {
+    vi.useFakeTimers(FAKE);
+    const onGesture = vi.fn();
+    const { container, rerender } = render(<Worker x={1} y={1} gestures={["look", "watch"]} onGestureChange={onGesture} seedKey="rm-idle" />);
+    rerender(<Worker x={2.5} y={1} transitionMs={1000} gestures={["look", "watch"]} onGestureChange={onGesture} seedKey="rm-idle" />);
+    advance(32);
+    expect((container.querySelector("svg > g") as SVGGElement).style.transform).toBe("translate(48px, 56px)");
+    expect(container.querySelector(".ol-rig")).toHaveAttribute("data-gait", "still");
+    advance(20000, 100);
+    expect(onGesture).not.toHaveBeenCalled();
     act(() => {
       (container.querySelector("g.cursor-pointer") as SVGGElement).dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
@@ -372,17 +393,6 @@ describe("scene shake", () => {
     expect(shouldShake(last, "heavy", 1500)).toBe(false);
     expect(shouldShake(last, "quake", 1500)).toBe(true);
     expect(shouldShake(last, "light", 1000 + SHAKE_COOLDOWN_MS)).toBe(true);
-  });
-});
-
-describe("idle gesture scheduling", () => {
-  it("waits 6-14s between gestures and picks from the pool", () => {
-    expect(nextGestureDelay(0)).toBe(GESTURE_GAP_MIN_MS);
-    expect(nextGestureDelay(1)).toBe(GESTURE_GAP_MAX_MS);
-    expect(nextGestureDelay(5)).toBe(GESTURE_GAP_MAX_MS);
-    expect(pickGesture(["look", "watch"], 0)).toBe("look");
-    expect(pickGesture(["look", "watch"], 0.99)).toBe("watch");
-    expect(pickGesture([], 0.5)).toBeNull();
   });
 });
 

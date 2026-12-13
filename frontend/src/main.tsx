@@ -23,9 +23,14 @@ async function boot() {
   } catch {
     useGameStore.setState({ language: "en" });
   }
+  // dev-only art review page for the character system; never part of a production bundle
+  let Root: React.ComponentType = RootComponent;
+  if (import.meta.env.DEV && window.location.pathname === "/character-lab") {
+    Root = (await import("./components/office/characters/CharacterLab")).default;
+  }
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <RootComponent />
+      <Root />
     </React.StrictMode>
   );
 }

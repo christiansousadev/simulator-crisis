@@ -1,11 +1,13 @@
 // PURE HELPERS FOR THE OfficeWorker RIG: gait timing, per-sprite variation and one-shot cue replay.
 // No React or frame timers here. The same ground sample drives the root and both contacts.
 
+import type { Gesture } from "./characters/animator";
 import type { Heading } from "./waypointGraph";
 
 export type Gait = "still" | "walk" | "run";
 export type PanicVariant = "head" | "flail" | "shiver";
-export type IdleGesture = "look" | "watch" | "stretch" | "sip" | "brew" | "cheer";
+// the gesture vocabulary now lives with the character animator
+export type IdleGesture = Gesture;
 
 // above this pace the gait switches from walking to running (walk is 1.5 tiles/s, run 3.2)
 export const RUN_THRESHOLD_TILES_PER_S = 2.4;

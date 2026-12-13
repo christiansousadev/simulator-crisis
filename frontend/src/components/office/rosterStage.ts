@@ -86,6 +86,8 @@ export function setRosterUrgency(urgent: boolean): void {
   rosterUrgent = urgent;
 }
 
+// time to lower into / rise out of a chair (the animator blends the body over it)
+export const SEAT_TRANSITION_MS = 650;
 // a short beat at the reception desk, and the gap between a layer handoff and the next hop
 export const CHECK_IN_PAUSE_MS = 1100;
 export const HANDOFF_MS = 90;
@@ -282,7 +284,9 @@ export class RosterChoreographer {
     const from = rt.view;
     const urgent = rosterUrgent && target.place === "server" && from.place !== "entering";
     const speed = (urgent ? RUN_SPEED_TILES_PER_S : WALK_SPEED_TILES_PER_S) * (0.94 + seedOf(target.id) % 13 / 100);
-    const hopMs = hopDurationMs(from, step.node, speed);
+    // sitting down and getting up take a deliberate beat, however short the hop is
+    const seatTransition = from.seated || Boolean(step.node.seat) || from.nodeId.startsWith("seat-");
+    const hopMs = Math.max(hopDurationMs(from, step.node, speed), seatTransition ? SEAT_TRANSITION_MS : 0);
     const eta = Date.now() + hopMs;
     for (const other of this.runtimes.values()) {
       if (other === rt || other.view.nodeId !== step.node.id || other.clearAt <= eta) continue;

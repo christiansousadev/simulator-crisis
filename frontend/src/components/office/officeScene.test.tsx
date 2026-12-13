@@ -5,6 +5,7 @@ import type { Engineer, Service } from "../../types/game";
 import EngineeringFloor from "./EngineeringFloor";
 import { rosterChoreographer } from "./rosterStage";
 import ServerRoom from "./ServerRoom";
+import { FAKE_TIMERS_WITH_CLOCK, advanceWorld } from "../../test/advanceWorld";
 
 const IDS = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"];
 const svc = (id: string, status: Service["status"] = "healthy"): Service => ({
@@ -66,7 +67,7 @@ function Scene({ services }: { services: Service[] }) {
 
 describe("office scene roster and transitions", () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers(FAKE_TIMERS_WITH_CLOCK);
     rosterChoreographer.dispose();
     useGameStore.setState({ runAnimations: [], reducedMotionPref: "off" });
   });
@@ -107,10 +108,11 @@ describe("office scene roster and transitions", () => {
       vi.advanceTimersByTime(2500);
     });
     // the rig switches to a gait (legs, arms, bob and shadow all keyed off data-gait and one --step clock)
+    act(() => advanceWorld(400));
     const rig = container.querySelector('.ol-rig[data-gait="walk"], .ol-rig[data-gait="run"]');
     expect(rig).not.toBeNull();
-    expect(rig!.querySelector(".ol-leg-l")).not.toBeNull();
-    expect((rig as HTMLElement).style.getPropertyValue("--step")).toMatch(/^0\.\d+s$/);
+    // articulated legs: each leg is a tapered path through hip, knee and ankle
+    expect(rig!.querySelector('[data-part="pants"]')!.getAttribute("d")).toMatch(/^M.*Z$/);
   });
 
   it("shakes a failing rack once and runs the restore sequence on recovery", () => {
