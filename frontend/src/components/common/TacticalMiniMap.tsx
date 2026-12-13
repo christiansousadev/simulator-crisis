@@ -1,17 +1,25 @@
 import { AlertCircle, Crosshair, LocateFixed, MapPin, Maximize2, Minimize2 } from "lucide-react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { selectDefconLevel } from "../../utils/defcon";
 import { getCameraSnapshot, subscribeCamera } from "../office/cameraBus";
+import { listActors, subscribeActors } from "../office/characters/actorRegistry";
+import { cameraStrings } from "../../i18n/cameraStrings";
 import { userToGrid, visibleWorldQuad } from "../office/cameraMath";
 import {
   BOARDROOM_ORIGIN,
   BOARDROOM_SIZE,
   BREAKROOM_ORIGIN,
   BREAKROOM_SIZE,
+  CAFE_ORIGIN,
+  CAFE_SIZE,
   CAMERA_ORIGIN,
+  EXECUTIVE_ORIGIN,
+  EXECUTIVE_SIZE,
+  NOC_ORIGIN,
+  NOC_SIZE,
   ENGINEERING_ORIGIN,
   ENGINEERING_SIZE,
   MAP_GRID,
@@ -19,7 +27,6 @@ import {
   RECEPTION_MAT_SIZE,
   SERVER_ROOM_ORIGIN,
   SERVER_ROOM_SIZE,
-  deskGridPosition,
 } from "../office/officeGeometry";
 import { rackGridPosition } from "../office/ServerRoom";
 import { Service } from "../../types/game";
@@ -31,8 +38,9 @@ interface TacticalMiniMapProps {
   onResetView?: () => void;
 }
 
-const MAP_W = 180;
-const MAP_H = 110;
+// the minimap keeps the floor plan's 2:1 proportions (30 x 15 tiles)
+const MAP_W = 200;
+const MAP_H = 100;
 const toMapX = (gx: number) => (gx / MAP_GRID.width) * MAP_W;
 const toMapY = (gy: number) => (gy / MAP_GRID.depth) * MAP_H;
 
@@ -82,16 +90,17 @@ function TacticalMiniMap({ onCenterCrisis, onFocusService, onPanToWorld, onReset
   const t = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
   const services = useGameStore((s) => s.telemetry.services);
-  const engineers = useGameStore((s) => s.telemetry.engineers);
+  const language = useGameStore((s) => s.language);
+  const cam = cameraStrings(language);
   const hasIncident = useGameStore((s) => s.telemetry.active_incidents.length > 0);
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
   const hot = useGameStore((s) => selectDefconLevel(s) <= 3);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const frameRef = useRef<SVGPolygonElement>(null);
+  const peopleRef = useRef<SVGGElement>(null);
   const dragging = useRef(false);
 
-  const serviceIds = useMemo(() => services.map((s) => s.id), [services]);
 
   // the viewport frame follows the camera imperatively: no React render per animation frame
   useEffect(() => {
@@ -112,6 +121,50 @@ function TacticalMiniMap({ onCenterCrisis, onFocusService, onPanToWorld, onReset
     };
     update();
     return subscribeCamera(update);
+  }, [collapsed]);
+
+  // live people dots: everyone registered on the floor, moved imperatively a few times a second
+  useEffect(() => {
+    if (collapsed) return;
+    const layer = peopleRef.current;
+    if (!layer) return;
+    const dots = new Map<string, SVGCircleElement>();
+    const sync = () => {
+      const seen = new Set<string>();
+      for (const actor of listActors()) {
+        seen.add(actor.id);
+        let dot = dots.get(actor.id);
+        if (!dot) {
+          dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot.setAttribute("r", "1.9");
+          dot.setAttribute("stroke", "#0f172a");
+          dot.setAttribute("stroke-width", "0.5");
+          dot.setAttribute("fill", actor.role === "engineer" ? "#7cc4e8" : actor.role === "executive" ? "#f2c14e" : "#e9e2d6");
+          const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+          title.textContent = actor.label;
+          dot.appendChild(title);
+          layer.appendChild(dot);
+          dots.set(actor.id, dot);
+        }
+        const p = actor.position();
+        dot.setAttribute("cx", toMapX(p.x).toFixed(1));
+        dot.setAttribute("cy", toMapY(p.y).toFixed(1));
+      }
+      for (const [id, dot] of dots) {
+        if (!seen.has(id)) {
+          dot.remove();
+          dots.delete(id);
+        }
+      }
+    };
+    sync();
+    const timer = setInterval(sync, 250);
+    const unsub = subscribeActors(sync);
+    return () => {
+      clearInterval(timer);
+      unsub();
+      dots.forEach((d) => d.remove());
+    };
   }, [collapsed]);
 
   const worldFromEvent = (evt: PointerEvent<SVGSVGElement>) => {
@@ -215,27 +268,12 @@ function TacticalMiniMap({ onCenterCrisis, onFocusService, onPanToWorld, onReset
             <Zone origin={BOARDROOM_ORIGIN} size={BOARDROOM_SIZE} fill="rgba(245, 158, 11, 0.05)" stroke="rgba(245, 158, 11, 0.3)" label={t.officeCore.zoneBoardroom} labelColor="#fbbf24" />
             <Zone origin={BREAKROOM_ORIGIN} size={BREAKROOM_SIZE} fill="rgba(16, 185, 129, 0.05)" stroke="rgba(16, 185, 129, 0.3)" label={t.officeCore.zoneBreakroom} labelColor="#34d399" />
             <Zone origin={RECEPTION_MAT_ORIGIN} size={RECEPTION_MAT_SIZE} fill="rgba(148, 163, 184, 0.05)" stroke="rgba(148, 163, 184, 0.3)" label="" labelColor="#94a3b8" />
+            <Zone origin={EXECUTIVE_ORIGIN} size={EXECUTIVE_SIZE} fill="rgba(167, 139, 250, 0.05)" stroke="rgba(167, 139, 250, 0.3)" label={cam.zoneExecutive} labelColor="#c4b5fd" />
+            <Zone origin={NOC_ORIGIN} size={NOC_SIZE} fill="rgba(56, 189, 248, 0.06)" stroke="rgba(56, 189, 248, 0.32)" label={cam.zoneNoc} labelColor="#7dd3fc" hot={hot} />
+            <Zone origin={CAFE_ORIGIN} size={CAFE_SIZE} fill="rgba(212, 162, 60, 0.06)" stroke="rgba(212, 162, 60, 0.32)" label={cam.zoneCafe} labelColor="#f2c14e" />
 
-            {/* engineers, behind the rack nodes so a rack click is never swallowed */}
-            {engineers.map((eng, i) => {
-              let pos = eng.assigned_service_id ? deskGridPosition(eng.assigned_service_id, serviceIds) : null;
-              if (eng.on_call_status === "resting") pos = { x: 9.5 + (i % 2) * 1.5, y: 10.5 };
-              if (!pos) pos = { x: 10.5 + (i % 3) * 2.5, y: 5.8 };
-              const isTired = eng.stamina < 30;
-              return (
-                <g key={eng.id} pointerEvents="none">
-                  <title>{t.officeCore.engineerLabel(eng.name, eng.on_call_status)}</title>
-                  <circle
-                    cx={toMapX(pos.x)}
-                    cy={toMapY(pos.y)}
-                    r={2}
-                    fill={eng.on_call_status === "resting" ? "#38bdf8" : isTired ? "#f59e0b" : "#60a5fa"}
-                    stroke="#0f172a"
-                    strokeWidth={0.5}
-                  />
-                </g>
-              );
-            })}
+            {/* everyone on the floor (live positions), behind the rack nodes so a rack click is never swallowed */}
+            <g ref={peopleRef} pointerEvents="none" aria-label={cam.people} data-testid="minimap-people" />
 
             {/* what the camera is looking at */}
             <polygon

@@ -10,20 +10,33 @@ export interface Camera {
   y: number;
 }
 
+// default limits; the controller replaces them with limits derived from the real viewport
+// (strategic fit .. detailed close-up) as soon as it measures the container
 export const CAMERA_MIN_SCALE = 0.75;
-export const CAMERA_MAX_SCALE = 2.0;
+export const CAMERA_MAX_SCALE = 3.6;
 export const DEFAULT_CAMERA: Camera = { scale: 1, x: 0, y: 0 };
 
-// the scene svg's viewBox and its fixed zoom origin (roughly the middle of the floor plan)
-export const VIEWBOX = { x: -502, y: -194, w: 1260, h: 846 };
+// the scene svg's viewBox: the whole floor plan (30 x 15 tiles, walls included) plus the plaza
+// and street around it. The camera's fixed zoom origin is CAMERA_ORIGIN (officeGeometry).
+export const VIEWBOX = { x: -620, y: -230, w: 1720, h: 1080 };
 export const VIEW_CENTER: Point = { x: VIEWBOX.x + VIEWBOX.w / 2, y: VIEWBOX.y + VIEWBOX.h / 2 };
 
 export function clamp(v: number, lo: number, hi: number): number {
   return Math.min(hi, Math.max(lo, v));
 }
 
+let scaleLimits = { min: CAMERA_MIN_SCALE, max: CAMERA_MAX_SCALE };
+
+export function setScaleLimits(min: number, max: number): void {
+  scaleLimits = { min: Math.min(min, max), max: Math.max(min, max) };
+}
+
+export function getScaleLimits(): { min: number; max: number } {
+  return { ...scaleLimits };
+}
+
 export function clampScale(s: number): number {
-  return clamp(s, CAMERA_MIN_SCALE, CAMERA_MAX_SCALE);
+  return clamp(s, scaleLimits.min, scaleLimits.max);
 }
 
 export interface ViewSize {
@@ -90,7 +103,7 @@ export interface FocusBounds {
   maxY: number;
 }
 
-export const CAMERA_FOCUS_BOUNDS: FocusBounds = { minX: -330, maxX: 540, minY: -40, maxY: 440 };
+export const CAMERA_FOCUS_BOUNDS: FocusBounds = { minX: -470, maxX: 950, minY: -90, maxY: 720 };
 
 // PULL A CAMERA BACK INSIDE THE BOUNDS. `give` (0..1) lets a fraction of the overshoot through,
 // which is the rubber band feel while dragging; 0 is a hard clamp
@@ -183,4 +196,74 @@ export function userToGrid(p: Point): Point {
   const sum = p.y / (TILE_HEIGHT / 2);
   const diff = p.x / (TILE_WIDTH / 2);
   return { x: (sum + diff) / 2, y: (sum - diff) / 2 };
+}
+
+// a world point (svg user space, before the camera) -> container pixel, for culling and level of detail
+export function worldToViewportPx(cam: Camera, world: Point, view: ViewSize, origin: Point): Point {
+  const k = viewScale(view);
+  const user = worldToScreen(cam, world, origin);
+  return { x: (user.x - VIEW_CENTER.x) * k + view.width / 2, y: (user.y - VIEW_CENTER.y) * k + view.height / 2 };
+}
+
+// screen pixels per user unit at a camera scale
+export function pxPerUnit(cam: Camera, view: ViewSize): number {
+  return viewScale(view) * cam.scale;
+}
+
+// ---- zoom levels ---------------------------------------------------------------------------------
+// The three framings are defined by how tall a person appears on screen, not by an arbitrary
+// scale, so they read the same on a 1280x720 laptop and on a 2560x1440 monitor.
+
+export type ZoomLevel = "strategic" | "operational" | "detailed";
+
+// user-space rectangle (camera-free) of the office floor and walls: what "strategic" must fit
+export interface UserRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function scaleForCharacterPx(px: number, personUnits: number, view: ViewSize): number {
+  const k = viewScale(view);
+  return k > 0 ? px / (personUnits * k) : 1;
+}
+
+export function fitRectScale(rect: UserRect, view: ViewSize, padding = 0.04): number {
+  const k = viewScale(view);
+  if (k <= 0) return 1;
+  return Math.min(view.width / (rect.w * k), view.height / (rect.h * k)) * (1 - padding);
+}
+
+// target on-screen character heights (px) for a container height: ~64 px operational and ~112 px
+// detailed on a 1600x1000 window (office container ~770 px tall)
+export function characterPxTargets(viewHeight: number): { operational: number; detailed: number; max: number } {
+  return {
+    operational: clamp(viewHeight * 0.084, 52, 88),
+    detailed: clamp(viewHeight * 0.146, 90, 150),
+    max: clamp(viewHeight * 0.2, 120, 210),
+  };
+}
+
+export function zoomLevelScales(view: ViewSize, office: UserRect, personUnits: number): Record<ZoomLevel, number> & { min: number; max: number } {
+  const strategic = fitRectScale(office, view);
+  const px = characterPxTargets(view.height);
+  const operational = Math.max(strategic * 1.05, scaleForCharacterPx(px.operational, personUnits, view));
+  const detailed = Math.max(operational * 1.3, scaleForCharacterPx(px.detailed, personUnits, view));
+  const max = Math.max(detailed * 1.1, scaleForCharacterPx(px.max, personUnits, view));
+  return { strategic, operational, detailed, min: strategic * 0.85, max };
+}
+
+// the framing a scale is closest to (log distance), for the HUD indicator and the cycle key
+export function nearestZoomLevel(scale: number, levels: Record<ZoomLevel, number>): ZoomLevel {
+  let best: ZoomLevel = "operational";
+  let bestD = Infinity;
+  for (const level of ["strategic", "operational", "detailed"] as const) {
+    const d = Math.abs(Math.log(scale / levels[level]));
+    if (d < bestD) {
+      bestD = d;
+      best = level;
+    }
+  }
+  return best;
 }
