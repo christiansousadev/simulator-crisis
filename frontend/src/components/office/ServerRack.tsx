@@ -9,9 +9,10 @@ import { GroundShadow } from "./OfficeProps";
 import PixelBurst from "./PixelBurst";
 import WorldChip from "./WorldChip";
 import { replayClass } from "./workerRig";
-import IsoBox from "./IsoBox";
+import IsoBox, { facePoints } from "./IsoBox";
 import { Z_SCALE, project } from "./isoMath";
 import { CABINET_COLOR, LED_COLOR, ledPatternFor, ledPhaseMs } from "./officeLifeUtils";
+import { RACK_HEIGHT_Z } from "./officeGeometry";
 import "./officeLife.css";
 
 interface ServerRackProps {
@@ -30,6 +31,13 @@ interface ServerRackProps {
   onLeave: () => void;
 }
 
+// a vertical seam line on a face, from z0 to z1
+function seam(x: number, y: number, z0: number, z1: number, _axis: "x" | "y") {
+  const a = project(x, y, z0);
+  const b = project(x, y, z1);
+  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+}
+
 // solid-fill alert badge tones per severity
 const ALERT_BADGE_TONE: Record<IncidentSeverity, string> = {
   P1_CRITICAL: "bg-rose-500 border-rose-600 text-white shadow-[0_0_10px_rgba(244,63,94,0.7)]",
@@ -42,11 +50,44 @@ const MITIGATE_SHOWN_MS = 2600;
 const RAISED_FLASH_MS = 500;
 const FX_FADE_MS = 600;
 
-// footprint and height tuned to roughly 1.8-2x a standing office worker sprite (~38px tall)
+// footprint from the world scale contract: a 42U cabinet (~60 x 60 cm, 2.2 m) next to ~1.72 m people
 const RACK_WIDTH = 0.55;
 const RACK_DEPTH = 0.55;
-const RACK_HEIGHT_STANDARD = 1.2;
-const RACK_HEIGHT_CRITICAL = 1.4;
+const RACK_BASE_Z = 0.045;
+
+// one piece of rack equipment on the front face: height in z, kind drives its face art
+type UnitKind = "server" | "storage" | "switch" | "blank" | "ups";
+interface RackUnit {
+  z: number;
+  h: number;
+  kind: UnitKind;
+}
+
+// DETERMINISTIC EQUIPMENT STACK PER SERVICE: a top-of-rack switch, then servers / storage / blanking
+// panels in a pattern seeded by the service id, and a UPS at the bottom. Heights in z (1U = 0.025).
+function equipmentFor(id: string, height: number): RackUnit[] {
+  let h = 7;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  const units: RackUnit[] = [];
+  let z = height - 0.09;
+  units.push({ z: z - 0.03, h: 0.03, kind: "switch" });
+  z -= 0.045;
+  units.push({ z: z - 0.03, h: 0.03, kind: "switch" });
+  z -= 0.06;
+  const floor = 0.2;
+  while (z - 0.05 > floor) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const r = (h >>> 8) % 10;
+    const kind: UnitKind = r < 5 ? "server" : r < 7 ? "storage" : "blank";
+    const uh = kind === "storage" ? 0.1 : kind === "server" ? (r % 2 ? 0.05 : 0.075) : 0.05;
+    if (z - uh < floor) break;
+    units.push({ z: z - uh, h: uh - 0.006, kind });
+    z -= uh;
+  }
+  units.push({ z: 0.09, h: 0.1, kind: "ups" });
+  return units;
+}
+
 
 const LED_COUNT = 3;
 const LED_PERIOD_MS: Record<"breathe" | "stutter", number> = { breathe: 3200, stutter: 1700 };
@@ -102,76 +143,52 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
 
   const isAnomalous = hasPredictiveDetection && status === "healthy" && (service.latency_ms > 110 || service.error_rate > 0.012);
 
-  const height = service.tier === "critical" ? RACK_HEIGHT_CRITICAL : RACK_HEIGHT_STANDARD;
+  const height = RACK_HEIGHT_Z;
+  const critical = service.tier === "critical";
   const pattern = ledPatternFor(status);
   const booting = status === "healthy" && Boolean(recoverAnim);
 
-  // primary diagnosis LEDs
+  // status light column on the front-right upright (three LEDs that keep the old blink contract)
   const ledPoints = useMemo(
-    () => Array.from({ length: LED_COUNT }).map((_, i) => project(x + RACK_WIDTH * 0.75, y + RACK_DEPTH, height * 0.35 + i * 0.22 + 0.1)),
+    () => Array.from({ length: LED_COUNT }).map((_, i) => project(x + RACK_WIDTH - 0.035, y + RACK_DEPTH, height - 0.16 - i * 0.07)),
     [x, y, height]
   );
 
-  // blade server bays on the front face (y + RACK_DEPTH)
-  const bladeCount = service.tier === "critical" ? 8 : 7;
-  const bladeHeight = 0.11;
-  const bladeGap = 0.022;
-  const bladeStartY = 0.1;
-
-  const blades = useMemo(() => {
-    return Array.from({ length: bladeCount }).map((_, i) => {
-      const bz = bladeStartY + i * (bladeHeight + bladeGap);
-      const topLeft = project(x + 0.04, y + RACK_DEPTH, bz + bladeHeight);
-      const topRight = project(x + RACK_WIDTH - 0.04, y + RACK_DEPTH, bz + bladeHeight);
-      const bottomRight = project(x + RACK_WIDTH - 0.04, y + RACK_DEPTH, bz);
-      const bottomLeft = project(x + 0.04, y + RACK_DEPTH, bz);
-      const points = `${topLeft.x},${topLeft.y} ${topRight.x},${topRight.y} ${bottomRight.x},${bottomRight.y} ${bottomLeft.x},${bottomLeft.y}`;
-
-      const leftHandle = project(x + 0.07, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const rightHandle = project(x + RACK_WIDTH - 0.07, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const pwrLed = project(x + RACK_WIDTH - 0.13, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const actLed = project(x + RACK_WIDTH - 0.17, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const ventA = project(x + 0.16, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const ventB = project(x + 0.23, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-      const ventC = project(x + 0.30, y + RACK_DEPTH, bz + bladeHeight * 0.5);
-
-      return {
-        id: i,
-        points,
-        leftHandle,
-        rightHandle,
-        pwrLed,
-        actLed,
-        vents: [ventA, ventB, ventC],
-      };
+  const units = useMemo(() => equipmentFor(service.id, height), [service.id, height]);
+  const front = y + RACK_DEPTH;
+  const unitArt = useMemo(() => {
+    return units.map((u, i) => {
+      const poly = facePoints("x", front, x + 0.06, RACK_WIDTH - 0.12, u.z, u.h);
+      const ledA = project(x + RACK_WIDTH - 0.1, front, u.z + u.h * 0.5);
+      const ledB = project(x + RACK_WIDTH - 0.14, front, u.z + u.h * 0.5);
+      const handle = project(x + 0.085, front, u.z + u.h * 0.5);
+      return { ...u, i, poly, ledA, ledB, handle };
     });
-  }, [x, y, bladeCount]);
+  }, [units, x, front]);
 
-  // front tinted glass door polygon
-  const glassPoints = useMemo(() => {
-    const tl = project(x + 0.02, y + RACK_DEPTH + 0.005, height - 0.04);
-    const tr = project(x + RACK_WIDTH - 0.02, y + RACK_DEPTH + 0.005, height - 0.04);
-    const br = project(x + RACK_WIDTH - 0.02, y + RACK_DEPTH + 0.005, 0.05);
-    const bl = project(x + 0.02, y + RACK_DEPTH + 0.005, 0.05);
-    return `${tl.x},${tl.y} ${tr.x},${tr.y} ${br.x},${br.y} ${bl.x},${bl.y}`;
-  }, [x, y, height]);
-
-  // fiber patch leads curving from top switch
-  const fiberCables = useMemo(() => {
-    const sw1 = project(x + 0.20, y + RACK_DEPTH, height - 0.06);
-    const sw2 = project(x + 0.32, y + RACK_DEPTH, height - 0.06);
-    const target1 = project(x + 0.36, y + RACK_DEPTH, bladeStartY + (bladeHeight + bladeGap) * 2);
-    const target2 = project(x + 0.38, y + RACK_DEPTH, bladeStartY + (bladeHeight + bladeGap) * 4);
-
+  // patch cords looping from the top-of-rack switch down the cable manager on the left upright
+  const patchCords = useMemo(() => {
+    const sw = project(x + 0.2, front, height - 0.13);
+    const sw2 = project(x + 0.34, front, height - 0.13);
+    const mgr = project(x + 0.05, front, height - 0.32);
+    const mgr2 = project(x + 0.05, front, height - 0.5);
     return [
-      `M ${sw1.x},${sw1.y} Q ${sw1.x + 8},${(sw1.y + target1.y) / 2} ${target1.x},${target1.y}`,
-      `M ${sw2.x},${sw2.y} Q ${sw2.x + 10},${(sw2.y + target2.y) / 2} ${target2.x},${target2.y}`,
+      `M ${sw.x},${sw.y} Q ${sw.x - 4},${sw.y + 8} ${mgr.x},${mgr.y}`,
+      `M ${sw2.x},${sw2.y} Q ${sw2.x - 6},${sw2.y + 14} ${mgr2.x},${mgr2.y}`,
     ];
-  }, [x, y, height]);
+  }, [x, front, height]);
+
+  // the door: a perforated steel leaf (glass on critical-tier cabinets) inside a slim frame
+  const doorPoints = facePoints("x", front + 0.004, x + 0.03, RACK_WIDTH - 0.06, RACK_BASE_Z + 0.03, height - RACK_BASE_Z - 0.06);
+  // status strip down the front-left upright, glowing in the service status colour
+  const stripPoints = facePoints("x", front + 0.006, x + 0.012, 0.016, RACK_BASE_Z + 0.06, height - RACK_BASE_Z - 0.12);
+  // small status screen above the door
+  const screenPoints = facePoints("x", front + 0.006, x + 0.12, 0.3, height - 0.07, 0.045);
+  const screenText = project(x + 0.14, front + 0.006, height - 0.03);
 
   const bubbleAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, height + 0.45);
   const wrenchAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, height * 0.6);
-  const fanAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, height + 0.03);
+  const fanAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, height + 0.005);
   const sparkAnchor = project(x + RACK_WIDTH * 0.3, y + RACK_DEPTH, height * 0.55);
   const topAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, height + 0.02);
   const floorReflectionAnchor = project(x + RACK_WIDTH / 2, y + RACK_DEPTH / 2, 0.025);
@@ -305,101 +322,95 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
       <g className={failAnim ? "ol-rack-shake" : undefined}>
         {/* The fan winds down while the chassis settles. Badges stay steady. */}
         <g className={status === "down" ? "ol-rack-rattle" : undefined} data-testid="rack-chassis">
-        {/* main high-tech brushed metal chassis with bevel highlight */}
+        {/* plinth on the raised floor, then the cabinet shell (its fill eases between statuses) */}
+        <IsoBox x={x - 0.01} y={y - 0.01} z={0.03} w={RACK_WIDTH + 0.02} d={RACK_DEPTH + 0.02} h={RACK_BASE_Z - 0.03} color="#1f2329" />
         <IsoBox
           x={x}
           y={y}
-          z={0.03}
+          z={RACK_BASE_Z}
           w={RACK_WIDTH}
           d={RACK_DEPTH}
-          h={height}
+          h={height - RACK_BASE_Z}
           color={CABINET_COLOR[status]}
-          fillLeft="url(#metallicRackFace)"
-          fillRight="url(#metallicRackFace)"
-          fillTop="url(#metallicRackTop)"
-          highlightTop
-          stroke="rgba(15,23,42,0.85)"
-          strokeWidth={0.8}
+          topFactor={1.3}
+          rightFactor={0.78}
+          leftFactor={1.0}
+          stroke="rgba(29,27,38,0.8)"
+          strokeWidth={0.7}
           className="ol-tint"
+          chamfer
         />
+        {/* side panel seams and a vent grille on the +x side */}
+        <polygon points={facePoints("y", x + RACK_WIDTH + 0.002, y + 0.12, 0.3, height - 0.42, 0.22)} fill="url(#mat-perf)" opacity={0.7} />
+        <line {...seam(x + RACK_WIDTH, y + RACK_DEPTH / 2, RACK_BASE_Z + 0.02, height - 0.02, "y")} stroke="rgba(0,0,0,0.35)" strokeWidth={0.6} />
 
-        {/* corner vertical pilasters & industrial bevel frames */}
-        <line
-          x1={project(x, y + RACK_DEPTH, 0.03).x}
-          y1={project(x, y + RACK_DEPTH, 0.03).y}
-          x2={project(x, y + RACK_DEPTH, height + 0.03).x}
-          y2={project(x, y + RACK_DEPTH, height + 0.03).y}
-          stroke="rgba(56,189,248,0.3)"
-          strokeWidth={0.7}
-        />
-        <line
-          x1={project(x + RACK_WIDTH, y + RACK_DEPTH, 0.03).x}
-          y1={project(x + RACK_WIDTH, y + RACK_DEPTH, 0.03).y}
-          x2={project(x + RACK_WIDTH, y + RACK_DEPTH, height + 0.03).x}
-          y2={project(x + RACK_WIDTH, y + RACK_DEPTH, height + 0.03).y}
-          stroke="rgba(56,189,248,0.2)"
-          strokeWidth={0.7}
-        />
+        {/* EQUIPMENT: 1U/2U servers, storage shelves, switches and a UPS, each with its own lights */}
+        <g data-testid="rack-equipment">
+          {unitArt.map((u) => (
+            <g key={u.i}>
+              <polygon
+                points={u.poly}
+                fill={u.kind === "blank" ? "#24282e" : u.kind === "switch" ? "#2e3540" : u.kind === "storage" ? "#3a3f47" : u.kind === "ups" ? "#2a2d33" : "#30353d"}
+                stroke="rgba(0,0,0,0.55)"
+                strokeWidth={0.4}
+              />
+              {u.kind === "storage" && <polygon points={u.poly} fill="url(#mat-perf)" opacity={0.35} />}
+              {u.kind === "switch" && <line x1={u.handle.x + 2} y1={u.handle.y + 0.5} x2={u.ledB.x - 2} y2={u.ledB.y + 0.5} stroke="#f0c35a" strokeWidth={0.9} strokeDasharray="0.8 0.7" />}
+              {u.kind !== "blank" && (
+                <>
+                  <rect x={u.handle.x - 0.4} y={u.handle.y - 1.2} width={0.8} height={2.4} fill="#8a949e" />
+                  <circle cx={u.ledA.x} cy={u.ledA.y} r={0.7} fill={status === "down" ? "#ef4444" : status === "degraded" ? "#f59e0b" : "#4ade80"} />
+                  <circle
+                    cx={u.ledB.x}
+                    cy={u.ledB.y}
+                    r={0.65}
+                    fill={status === "down" ? "#7f1d1d" : status === "degraded" ? "#fbbf24" : "#7dd3fc"}
+                    className={status !== "down" ? "ol-blade-led" : undefined}
+                    style={{ animationDelay: `${(u.i * 130) % 650}ms` }}
+                  />
+                </>
+              )}
+            </g>
+          ))}
+        </g>
 
-        {/* INDIVIDUAL BLADE SERVER TRAYS */}
-        {blades.map((b) => (
-          <g key={b.id} className="transition-all duration-300">
-            {/* blade tray front face */}
-            <polygon
-              points={b.points}
-              fill="url(#bladeTrayFace)"
-              stroke="rgba(30,41,59,0.7)"
-              strokeWidth={0.4}
-            />
-
-            {/* release latch handles (chrome/steel) */}
-            <rect x={b.leftHandle.x - 1} y={b.leftHandle.y - 1.8} width={1.8} height={3.6} rx={0.6} fill="url(#bladeHandle)" stroke="#1e293b" strokeWidth={0.2} />
-            <rect x={b.rightHandle.x - 1} y={b.rightHandle.y - 1.8} width={1.8} height={3.6} rx={0.6} fill="url(#bladeHandle)" stroke="#1e293b" strokeWidth={0.2} />
-
-            {/* ventilation micro-slits */}
-            {b.vents.map((v, vi) => (
-              <line key={vi} x1={v.x - 1.5} y1={v.y - 1} x2={v.x + 1.5} y2={v.y + 1} stroke="rgba(0,0,0,0.6)" strokeWidth={0.5} strokeLinecap="round" />
-            ))}
-
-            {/* blade power LED */}
-            <circle cx={b.pwrLed.x} cy={b.pwrLed.y} r={0.8} fill={status === "down" ? "#ef4444" : status === "degraded" ? "#f59e0b" : "#10b981"} />
-
-            {/* blade I/O activity micro-LED (simulates active data packets) */}
-            <circle
-              cx={b.actLed.x}
-              cy={b.actLed.y}
-              r={0.75}
-              fill={status === "down" ? "#7f1d1d" : status === "degraded" ? "#f59e0b" : "#00f0ff"}
-              className={status !== "down" ? "ol-blade-led" : undefined}
-              style={{ animationDelay: `${(b.id * 130) % 650}ms` }}
-            />
-          </g>
-        ))}
-
-        {/* GLOWING FIBER OPTIC PATCH CABLES (routing down from top management switch) */}
-        {fiberCables.map((d, fi) => (
+        {/* patch cords from the top-of-rack switch into the cable manager */}
+        {patchCords.map((d, fi) => (
           <path
             key={fi}
             d={d}
             fill="none"
-            stroke={status === "down" ? "#ef4444" : status === "degraded" ? "#fbbf24" : "url(#fiberGlowCyan)"}
-            strokeWidth={0.85}
-            strokeDasharray="4 2"
+            stroke={status === "down" ? "#ef4444" : status === "degraded" ? "#fbbf24" : fi ? "#f0c35a" : "#38bdf8"}
+            strokeWidth={0.9}
+            strokeDasharray={status === "healthy" ? undefined : "3 1.5"}
             strokeLinecap="round"
-            className="ol-dash-12"
-            style={{ opacity: status === "down" ? 0.4 : 0.85, filter: status === "down" ? undefined : "drop-shadow(0 0 2px rgba(0,240,255,0.8))" }}
+            className={status === "healthy" ? undefined : "ol-dash-12"}
+            opacity={status === "down" ? 0.55 : 0.9}
           />
         ))}
 
-        {/* SMOKED ACRYLIC / TEMPERED GLASS DOOR WITH SPECULAR DIAGONAL SHEEN */}
+        {/* the door leaf over the equipment: perforated steel, or tinted glass on critical cabinets */}
         <polygon
-          points={glassPoints}
-          fill="url(#rackGlassSheen)"
-          stroke="rgba(56,189,248,0.25)"
-          strokeWidth={0.5}
-          opacity={0.65}
+          points={doorPoints}
+          fill={critical ? "url(#mat-glass)" : "url(#mat-perf)"}
+          stroke="#1d1b26"
+          strokeWidth={0.9}
+          opacity={critical ? 0.85 : 0.34}
           pointerEvents="none"
         />
+        <polygon points={doorPoints} fill="none" stroke="#5b636e" strokeWidth={0.6} pointerEvents="none" />
+
+        {/* status light strip and the cabinet's small status screen: readable at any zoom */}
+        <polygon points={stripPoints} fill={LED_COLOR[status]} opacity={0.9} data-testid="rack-status-strip" />
+        <polygon points={screenPoints} fill="#0d1a22" stroke="#1d1b26" strokeWidth={0.5} />
+        <text
+          transform={`translate(${screenText.x} ${screenText.y}) matrix(1 0.5 0 1 0 0)`}
+          fill={LED_COLOR[status]}
+          style={{ fontSize: 2.6, fontFamily: "monospace", fontWeight: 700 }}
+          pointerEvents="none"
+        >
+          {service.id.replace("srv-", "").toUpperCase().slice(0, 7)}
+        </text>
 
         {/* PRIMARY STATUS DIAGNOSIS LEDS */}
         {ledPoints.map((p, i) => {
@@ -410,12 +421,11 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
               key={i}
               cx={p.x}
               cy={p.y}
-              r={2.2}
+              r={1.5}
               fill={LED_COLOR[status]}
               className={`ol-led ${booting ? "ol-led-boot" : patternClass}`}
               style={
                 {
-                  filter: `drop-shadow(0 0 4px ${LED_COLOR[status]})`,
                   "--ol-led-from": LED_COLOR[lastBad.current],
                   animationDelay: booting ? `${150 + i * 200}ms` : period ? `${ledPhaseMs(service.id, i, period)}ms` : undefined,
                 } as CSSProperties
@@ -443,7 +453,7 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
           style={{ transformOrigin: `${fanAnchor.x}px ${fanAnchor.y}px` }}
         >
           {/* outer turbine intake shroud */}
-          <circle cx={fanAnchor.x} cy={fanAnchor.y} r={4.6} fill="#0f172a" stroke="#475569" strokeWidth={0.8} />
+          <ellipse cx={fanAnchor.x} cy={fanAnchor.y} rx={5.2} ry={2.6} fill="#1d1b26" stroke="#5b636e" strokeWidth={0.7} />
           {/* turbine blades */}
           {[0, 60, 120, 180, 240, 300].map((deg) => (
             <line
@@ -451,14 +461,14 @@ function ServerRack({ service, x, y, selected, severity, investigating, dimmed, 
               x1={fanAnchor.x}
               y1={fanAnchor.y}
               x2={fanAnchor.x + 4.2 * Math.cos((deg * Math.PI) / 180)}
-              y2={fanAnchor.y + 4.2 * Math.sin((deg * Math.PI) / 180)}
-              stroke="#94a3b8"
+              y2={fanAnchor.y + 2.1 * Math.sin((deg * Math.PI) / 180)}
+              stroke="#8a949e"
               strokeWidth={0.9}
               strokeLinecap="round"
             />
           ))}
           {/* center spinner hub */}
-          <circle cx={fanAnchor.x} cy={fanAnchor.y} r={1.6} fill="#cbd5e1" />
+          <ellipse cx={fanAnchor.x} cy={fanAnchor.y} rx={1.4} ry={0.8} fill="#b8c0c8" />
         </g>
 
         {/* DEGRADED FAILURE FX: thin dark smoke */}

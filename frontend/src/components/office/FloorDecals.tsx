@@ -19,6 +19,14 @@ function quad(x: number, y: number, z: number, w: number, d: number): string {
   return `M${a.x},${a.y}L${b.x},${b.y}L${c.x},${c.y}L${e.x},${e.y}Z`;
 }
 
+export function quadPts(x: number, y: number, z: number, w: number, d: number): string {
+  const a = project(x, y, z);
+  const b = project(x + w, y, z);
+  const c = project(x + w, y + d, z);
+  const e = project(x, y + d, z);
+  return `${a.x},${a.y} ${b.x},${b.y} ${c.x},${c.y} ${e.x},${e.y}`;
+}
+
 interface TileFieldProps extends ZoneBounds {
   tileSize: number;
   z: number;
@@ -50,7 +58,25 @@ function TileField({ originX, originY, width, depth, tileSize, z, colorA, colorB
 
 // RAISED ANTI-STATIC TECHNICAL TILE GRID FOR THE SERVER ROOM FLOOR
 export const ServerRoomTiles = memo(function ServerRoomTiles(props: ZoneBounds) {
-  return <TileField {...props} tileSize={0.5} z={0.042} colorA="#849daf" colorB="#708ca3" stroke="rgba(71,85,105,0.25)" />;
+  const { originX, originY, width, depth } = props;
+  // the cold aisle runs in front of the rack row (racks stand at originY + 2.0): vented tiles there
+  let vents = "";
+  for (let c = 0; c < Math.floor(width / 0.5); c++) {
+    if (c % 2 === 1) continue;
+    vents += quad(originX + c * 0.5 + 0.06, originY + 2.62, 0.043, 0.38, 0.38);
+  }
+  const edgeL = project(originX, originY + depth, 0.042);
+  const edgeR = project(originX + width, originY + depth, 0.042);
+  const baseL = project(originX, originY + depth, 0);
+  const baseR = project(originX + width, originY + depth, 0);
+  return (
+    <g pointerEvents="none">
+      {/* the plinth of the raised access floor, visible along its front edge */}
+      <path d={`M${edgeL.x},${edgeL.y}L${edgeR.x},${edgeR.y}L${baseR.x},${baseR.y}L${baseL.x},${baseL.y}Z`} fill="#7d8791" />
+      <TileField {...props} tileSize={0.5} z={0.042} colorA="#a7adb4" colorB="#9aa1a9" stroke="rgba(70,78,90,0.35)" />
+      <path d={vents} fill="url(#mat-perf)" opacity={0.55} />
+    </g>
+  );
 });
 
 interface HazardStripeProps {
@@ -74,8 +100,8 @@ export function HazardStripe({ axis, fixed, from, to }: HazardStripeProps) {
   }
   return (
     <g>
-      <path d={yellow} fill={shade("#facc15", 1)} />
-      <path d={black} fill={shade("#18181b", 1)} />
+      <path d={yellow} fill="#e0b13a" />
+      <path d={black} fill="#2f3138" />
     </g>
   );
 }
@@ -92,22 +118,19 @@ export const HazardBorder = memo(function HazardBorder({ originX, originY, width
   );
 });
 
-// DEEP NAVY EXECUTIVE CARPET WITH A WOVEN LIGHTER BORDER BAND
+// WOOL BOARDROOM RUG: warm ink field, a mustard border band and a thin linen inner line
 export const BoardroomRug = memo(function BoardroomRug({ originX, originY, width, depth }: ZoneBounds) {
-  const border = 0.16;
+  const border = 0.14;
   return (
-    <g>
-      <IsoBox x={originX} y={originY} z={0.021} w={width} d={depth} h={0.014} color="#2b3548" topFactor={1.15} stroke="rgba(0,0,0,0.3)" />
-      <IsoBox
-        x={originX + border}
-        y={originY + border}
-        z={0.023}
-        w={width - border * 2}
-        d={depth - border * 2}
-        h={0.014}
-        color="#1a2233"
-        topFactor={1.05}
-        stroke="rgba(0,0,0,0.2)"
+    <g pointerEvents="none">
+      <polygon points={quadPts(originX, originY, 0.024, width, depth)} fill="#b8873a" stroke="rgba(29,27,38,0.35)" strokeWidth={0.6} />
+      <polygon points={quadPts(originX + border, originY + border, 0.025, width - border * 2, depth - border * 2)} fill="#3a4658" />
+      <polygon
+        points={quadPts(originX + border + 0.08, originY + border + 0.08, 0.026, width - border * 2 - 0.16, depth - border * 2 - 0.16)}
+        fill="none"
+        stroke="#e9e2d6"
+        strokeWidth={0.6}
+        opacity={0.5}
       />
     </g>
   );
@@ -115,24 +138,16 @@ export const BoardroomRug = memo(function BoardroomRug({ originX, originY, width
 
 // CHECKERED TERRAZZO-STYLE TILE FLOOR FOR THE BREAKROOM LOUNGE
 export const BreakroomTiles = memo(function BreakroomTiles(props: ZoneBounds) {
-  return <TileField {...props} tileSize={0.55} z={0.037} colorA="#fdf6e8" colorB="#c9ad84" stroke="rgba(120,90,50,0.25)" />;
+  return <TileField {...props} tileSize={0.55} z={0.037} colorA="#cfc6b6" colorB="#b9ab95" stroke="rgba(120,90,50,0.22)" />;
 });
 
-// WOVEN ENTRANCE MAT MARKING THE RECEPTION LOUNGE THRESHOLD
+// WOVEN ENTRANCE MAT MARKING THE RECEPTION LOUNGE THRESHOLD: coir field with a charcoal rim
 export const EntranceMat = memo(function EntranceMat({ originX, originY, width, depth }: ZoneBounds) {
   return (
-    <g>
-      <IsoBox x={originX} y={originY} z={0.021} w={width} d={depth} h={0.012} color="#334155" topFactor={1.1} />
-      <IsoBox
-        x={originX + 0.1}
-        y={originY + 0.1}
-        z={0.023}
-        w={width - 0.2}
-        d={depth - 0.2}
-        h={0.012}
-        color="#475569"
-        topFactor={1.1}
-      />
+    <g pointerEvents="none">
+      <polygon points={quadPts(originX, originY, 0.022, width, depth)} fill="#4a4d55" stroke="rgba(29,27,38,0.4)" strokeWidth={0.6} />
+      <polygon points={quadPts(originX + 0.1, originY + 0.1, 0.023, width - 0.2, depth - 0.2)} fill="#a88a62" />
+      <polygon points={quadPts(originX + 0.22, originY + 0.22, 0.024, width - 0.44, depth - 0.44)} fill="none" stroke="#7a6346" strokeWidth={0.6} strokeDasharray="2 2" />
     </g>
   );
 });
@@ -338,6 +353,59 @@ export const LightGradients = memo(function LightGradients() {
         <stop offset="100%" stopColor="#94a3b8" />
       </linearGradient>
 
+      {/* ---- 2026-12 warm material library (ART_DIRECTION.md section 3) ---- */}
+      {/* soft cylinder shading laid over any round solid's flat side colour */}
+      <linearGradient id="cyl-gloss" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#fff" stopOpacity={0.22} />
+        <stop offset="0.38" stopColor="#fff" stopOpacity={0} />
+        <stop offset="1" stopColor="#1d1b26" stopOpacity={0.3} />
+      </linearGradient>
+      <linearGradient id="mat-oak" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#e6c296" />
+        <stop offset="0.55" stopColor="#d4a575" />
+        <stop offset="1" stopColor="#c4925f" />
+      </linearGradient>
+      <linearGradient id="mat-walnut" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#9a6a48" />
+        <stop offset="1" stopColor="#6e4630" />
+      </linearGradient>
+      <linearGradient id="mat-laminate" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fbf8f3" />
+        <stop offset="1" stopColor="#e4ddd2" />
+      </linearGradient>
+      <linearGradient id="mat-plaster" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#efe9df" />
+        <stop offset="1" stopColor="#d9d0c2" />
+      </linearGradient>
+      <linearGradient id="mat-screen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff" stopOpacity={0.28} />
+        <stop offset="0.45" stopColor="#fff" stopOpacity={0.04} />
+        <stop offset="1" stopColor="#000" stopOpacity={0.18} />
+      </linearGradient>
+      <linearGradient id="mat-glass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#e8f7fb" stopOpacity={0.5} />
+        <stop offset="0.4" stopColor="#bee1eb" stopOpacity={0.22} />
+        <stop offset="0.62" stopColor="#ffffff" stopOpacity={0.38} />
+        <stop offset="0.7" stopColor="#bee1eb" stopOpacity={0.2} />
+        <stop offset="1" stopColor="#9cc9d6" stopOpacity={0.3} />
+      </linearGradient>
+      {/* perforated rack door and ventilated tiles: a dot lattice in screen px */}
+      <pattern id="mat-perf" width="2.4" height="2.4" patternUnits="userSpaceOnUse">
+        <rect width="2.4" height="2.4" fill="#2f3540" />
+        <circle cx="1.2" cy="1.2" r="0.62" fill="#11151c" />
+      </pattern>
+      <pattern id="mat-mesh" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect width="2" height="2" fill="#2b313b" />
+        <path d="M0 0L2 2M2 0L0 2" stroke="#4b5563" strokeWidth="0.5" />
+      </pattern>
+      <pattern id="mat-books" width="6" height="7" patternUnits="userSpaceOnUse">
+        <rect width="6" height="7" fill="#7c4a2c" />
+        <rect x="0.2" y="0.8" width="1.1" height="6.2" fill="#c8674a" />
+        <rect x="1.4" y="0.2" width="0.9" height="6.8" fill="#3f7f7a" />
+        <rect x="2.4" y="1.2" width="1.2" height="5.8" fill="#d4a23c" />
+        <rect x="3.7" y="0.5" width="0.8" height="6.5" fill="#2f3a4a" />
+        <rect x="4.6" y="1.6" width="1.2" height="5.4" fill="#e9e2d6" />
+      </pattern>
       {/* Handcrafted Executive Cognac Leather for Executive Sofa */}
       <linearGradient id="executiveLeather" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stopColor="#78350f" />

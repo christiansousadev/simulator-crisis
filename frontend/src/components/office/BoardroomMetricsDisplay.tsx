@@ -6,6 +6,8 @@ interface BoardroomMetricsDisplayProps {
   y: number;
   z?: number;
   hasP1: boolean;
+  /** on-screen scale of the 78 x 42 px panel art (0.55 = an ~80" display at the contract scale) */
+  scale?: number;
 }
 
 const PANEL_WIDTH = 78;
@@ -32,8 +34,9 @@ function buildPolyline(values: number[], width: number, height: number): string 
     .join(" ");
 }
 
-// LIVE SVG SPARKLINE WALL PANEL: LATENCY, THROUGHPUT AND ERROR RATE OVER THE LAST 60 TICKS
-export default function BoardroomMetricsDisplay({ x, y, z = 0, hasP1 }: BoardroomMetricsDisplayProps) {
+// LIVE SPARKLINE DISPLAY: LATENCY, THROUGHPUT AND ERROR RATE OVER THE LAST 60 TICKS. (x, y, z) is the
+// panel's top-left corner on a +y facing plane; the art is skewed onto that plane like a face decal.
+export default function BoardroomMetricsDisplay({ x, y, z = 0, hasP1, scale = 0.55 }: BoardroomMetricsDisplayProps) {
   const history = useGameStore((s) => s.metricsHistory);
   const screen = project(x, y, z);
 
@@ -45,9 +48,9 @@ export default function BoardroomMetricsDisplay({ x, y, z = 0, hasP1 }: Boardroo
   const errorPoints = buildPolyline(history.map((h) => h.errorRatePct), innerW, innerH);
 
   return (
-    <g transform={`translate(${screen.x - PANEL_WIDTH / 2}, ${screen.y - PANEL_HEIGHT})`}>
-      {/* Heavy titanium wall bracket */}
-      <rect x={-2} y={-2} width={PANEL_WIDTH + 4} height={PANEL_HEIGHT + 4} rx={3} fill="#090d16" stroke="#334155" strokeWidth={1} />
+    <g transform={`translate(${screen.x} ${screen.y}) matrix(1 0.5 0 1 0 0) scale(${scale})`} pointerEvents="none">
+      {/* slim bezel */}
+      <rect x={-2} y={-2} width={PANEL_WIDTH + 4} height={PANEL_HEIGHT + 4} rx={1.5} fill="#1d1b26" stroke="#3a404a" strokeWidth={1} />
 
       {/* Screen chassis */}
       <rect

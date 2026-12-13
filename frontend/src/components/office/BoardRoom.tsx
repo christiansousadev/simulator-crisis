@@ -3,8 +3,11 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { hopDurationMs } from "./waypointGraph";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import BoardroomMetricsDisplay from "./BoardroomMetricsDisplay";
-import { GroundShadow } from "./OfficeProps";
-import IsoBox from "./IsoBox";
+import { ChairBackrest, ChairSeat } from "./EngineerDesk";
+import { Credenza, GroundShadow, METAL, OfficePlant } from "./OfficeProps";
+import IsoBox, { IsoCylinder, Slab, quadPoints } from "./IsoBox";
+import { project } from "./isoMath";
+import { SEAT_Z, TABLE_TOP_Z } from "./officeGeometry";
 import IsoFaceDecal from "./IsoFaceDecal";
 import OfficeWorker from "./OfficeWorker";
 
@@ -13,13 +16,21 @@ interface BoardRoomProps {
   originY: number;
 }
 
+// conference table footprint (relative to the room origin) and the near-side seats
+const TABLE = { x: 0.55, y: 0.62, w: 1.95, d: 0.62 };
+const EXEC_SEATS = [0.95, 1.75];
+const EXEC_SEAT_Y = 1.48;
+const FAR_SEAT_Y = 0.34;
+const LEATHER = "#7a4630";
+
 // The aisle runs along the front of the boardroom table. The executive closest
 // to the exit leads on the way out. The other leads on the return trip.
 function Executive({ originX, originY, action, redAlert }: BoardRoomProps & { action: "point" | "stomp"; redAlert: boolean }) {
   const reduced = useReducedMotion();
   const pointer = action === "point";
-  const seat = { x: pointer ? 0.52 : 1.22, y: 1.42 };
-  const aisle = { x: pointer ? 2.52 : 2.76, y: 1.9 };
+  // seats on the near side of the table, facing it (and the display beyond it)
+  const seat = { x: pointer ? EXEC_SEATS[0] : EXEC_SEATS[1], y: EXEC_SEAT_Y };
+  const aisle = { x: pointer ? 2.45 : 2.76, y: pointer ? 2.0 : 1.9 };
   const tv = { x: pointer ? 2.8 : 3.45, y: pointer ? 0.88 : 0.82 };
   const [leg, setLeg] = useState(() => ({
     position: redAlert ? tv : seat,
@@ -59,12 +70,12 @@ function Executive({ originX, originY, action, redAlert }: BoardRoomProps & { ac
       actor="executive"
       x={originX + position.x}
       y={originY + position.y}
-      z={destination === "seat" ? 0.24 : 0}
+      z={destination === "seat" ? SEAT_Z : 0}
       shirtColor={pointer ? "#1f2937" : "#374151"}
       hairColor={pointer ? "#1c1917" : "#4a2e19"}
       role="executive"
       seated={destination === "seat"}
-      heading={destination === "tv" ? "ne" : destination === "seat" ? "se" : undefined}
+      heading={destination === "tv" || destination === "seat" ? "ne" : undefined}
       transitionMs={leg.duration || 210}
       transitionEasing={leg.turning ? "ease-in" : "ease-out"}
       mood={destination === "tv" && redAlert ? "panic" : "idle"}
@@ -118,49 +129,67 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
   const redAlert = useRedAlert();
   return (
     <g>
-      {/* Architectural glass rolling whiteboard */}
-      <IsoBox x={originX + 0.15} y={originY + 1.55} z={0.04} w={0.52} d={0.04} h={0.46} color="#bae6fd" opacity={0.5} stroke="rgba(56,189,248,0.4)" strokeWidth={0.5} highlightTop />
-      {/* Aluminum base with castor wheels */}
-      <IsoBox x={originX + 0.13} y={originY + 1.53} z={0} w={0.56} d={0.08} h={0.04} fillLeft="#1e293b" fillRight="#0f172a" fillTop="#334155" />
-      {/* Aluminum frame & marker tray */}
-      <IsoBox x={originX + 0.15} y={originY + 1.53} z={0.04} w={0.52} d={0.02} h={0.015} fillTop="url(#chromeMetal)" color="#64748b" />
+      {/* rolling whiteboard: a white board on an aluminium frame and castor base */}
+      <IsoBox x={originX + 0.13} y={originY + 1.5} z={0} w={0.56} d={0.14} h={0.03} color={METAL.aluDark} />
+      <Slab x={originX + 0.14} y={originY + 1.55} z={0.03} w={0.03} d={0.03} h={0.5} color={METAL.alu} />
+      <Slab x={originX + 0.65} y={originY + 1.55} z={0.03} w={0.03} d={0.03} h={0.5} color={METAL.alu} />
+      <IsoBox x={originX + 0.15} y={originY + 1.55} z={0.04} w={0.52} d={0.04} h={0.46} color="#f4f2ee" fillRight="#fbfaf7" stroke="rgba(29,27,38,0.5)" strokeWidth={0.5} />
+      <IsoBox x={originX + 0.15} y={originY + 1.59} z={0.04} w={0.52} d={0.03} h={0.015} color={METAL.alu} />
 
       {/* SRE C4 container diagram sketched on the whiteboard, laid flat on its front face: gateway on
           top, two services, a datastore underneath. On red alert the failing service is marked. */}
       <C4Sketch x={originX + 0.15} y={originY + WB_FRONT_Y} z={WB_TOP_Z} redAlert={redAlert} />
 
-      {/* wall-mounted live metrics tv: p99 latency, throughput and error-rate sparklines */}
-      <BoardroomMetricsDisplay x={originX + 3.0} y={originY + 0.05} z={0.55} hasP1={redAlert} />
+      {/* sideboard against the side wall with a lamp and a plant */}
+      <Credenza x={originX - 0.94} y={originY + 2.0} len={1.4} axis="y" body="#3a404a" top="url(#mat-walnut)" />
+      <IsoCylinder x={originX - 0.79} y={originY + 2.3} z={0.415} r={0.05} h={0.12} color="#d4a23c" />
+      <ellipse cx={project(originX - 0.79, originY + 2.3, 0.62).x} cy={project(originX - 0.79, originY + 2.3, 0.62).y} rx={5} ry={3} fill="#f6f1e7" stroke="rgba(29,27,38,0.4)" strokeWidth={0.4} />
+      <OfficePlant x={originX - 0.9} y={originY + 3.55} kind="fiddle" />
 
-      <GroundShadow x={originX + 1.5} y={originY + 1.05} rx={34} ry={16} />
+      {/* presentation display on a floor stand, angled to the table */}
+      <Slab x={originX + 2.95} y={originY + 0.02} z={0} w={0.7} d={0.32} h={0.03} color={METAL.graphite} />
+      <Slab x={originX + 3.24} y={originY + 0.1} z={0.03} w={0.06} d={0.05} h={0.62} color={METAL.graphite} />
+      <IsoBox x={originX + 2.6} y={originY + 0.12} z={0.43} w={1.36} d={0.04} h={0.42} color="#1d1b26" />
+      <BoardroomMetricsDisplay x={originX + 2.62} y={originY + 0.16} z={0.84} hasP1={redAlert} scale={0.54} />
 
-      {/* Large executive conference table: heavy architectural metal pedestal */}
-      <IsoBox x={originX + 0.8} y={originY + 0.8} z={0.02} w={1.3} d={0.4} h={0.2} fillLeft="#1e293b" fillRight="#0f172a" fillTop="#334155" highlightTop />
+      <GroundShadow x={originX + 1.5} y={originY + 0.95} rx={40} ry={16} />
 
-      {/* Smoked tempered glass tabletop with polished beveled edge */}
-      <IsoBox x={originX + 0.5} y={originY + 0.65} z={0.22} w={1.9} d={0.7} h={0.03} fillLeft="#0f172a" fillRight="#1e293b" fillTop="url(#boardroomGlassTop)" stroke="rgba(56,189,248,0.5)" strokeWidth={0.6} highlightTop />
+      {/* far side of the table: empty leather chairs facing the room */}
+      {[0.9, 1.6, 2.2].map((cx) => (
+        <ChairSeat key={cx} cx={originX + cx} cy={originY + FAR_SEAT_Y} ergonomic={false} tone={LEATHER} facing="+y" />
+      ))}
+      <ChairSeat cx={originX + 0.3} cy={originY + 0.93} ergonomic={false} tone={LEATHER} facing="+y" />
 
-      {/* Inlaid cyber-telemetry data runner strip */}
-      <IsoBox x={originX + 0.6} y={originY + 0.95} z={0.25} w={1.7} d={0.1} h={0.005} fillTop="#00f0ff" stroke="#38bdf8" strokeWidth={0.4} />
-
-      {/* Executive high-back ribbed leather chairs with chrome frames */}
-      {[0.4, 1.1, 1.8].map((chairX, idx) => (
-        <g key={idx}>
-          <IsoBox x={originX + chairX + 0.1} y={originY + 1.53} z={0} w={0.04} d={0.04} h={0.16} fillTop="url(#chromeMetal)" color="#64748b" />
-          <IsoBox x={originX + chairX} y={originY + 1.45} z={0.16} w={0.24} d={0.2} h={0.06} fillLeft="#18181b" fillRight="#0f172a" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} highlightTop />
-          <IsoBox x={originX + chairX} y={originY + 1.45} z={0.22} w={0.24} d={0.06} h={0.26} fillLeft="#0f172a" fillRight="#18181b" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} />
+      {/* conference table: walnut top at table height on two slab legs */}
+      <Slab x={originX + TABLE.x + 0.25} y={originY + TABLE.y + 0.12} z={0} w={0.06} d={TABLE.d - 0.24} h={TABLE_TOP_Z - 0.03} color={METAL.graphite} />
+      <Slab x={originX + TABLE.x + TABLE.w - 0.31} y={originY + TABLE.y + 0.12} z={0} w={0.06} d={TABLE.d - 0.24} h={TABLE_TOP_Z - 0.03} color={METAL.graphite} />
+      <IsoBox x={originX + TABLE.x} y={originY + TABLE.y} z={TABLE_TOP_Z - 0.03} w={TABLE.w} d={TABLE.d} h={0.03} fillTop="url(#mat-walnut)" color="#6e4630" chamfer />
+      <polygon points={quadPoints(originX + TABLE.x + 0.2, originY + TABLE.y + 0.27, TABLE_TOP_Z + 0.001, TABLE.w - 0.4, 0.08)} fill="#3a2f28" opacity={0.5} />
+      {/* speakerphone, notepads, glasses and a laptop on the table */}
+      <IsoCylinder x={originX + TABLE.x + TABLE.w / 2} y={originY + TABLE.y + TABLE.d / 2} z={TABLE_TOP_Z} r={0.07} h={0.015} color="#2f3540" />
+      {EXEC_SEATS.map((sx) => (
+        <g key={sx}>
+          <polygon points={quadPoints(originX + sx - 0.08, originY + TABLE.y + TABLE.d - 0.2, TABLE_TOP_Z + 0.002, 0.14, 0.11)} fill="#f6f3ec" stroke="rgba(29,27,38,0.3)" strokeWidth={0.4} />
+          <IsoCylinder x={originX + sx + 0.14} y={originY + TABLE.y + TABLE.d - 0.12} z={TABLE_TOP_Z} r={0.025} h={0.05} color="#cfe6ee" opacity={0.85} gloss={false} />
         </g>
       ))}
-      {/* End captain chair */}
-      <IsoBox x={originX + 2.5} y={originY + 0.55} z={0.16} w={0.2} d={0.24} h={0.06} fillLeft="#18181b" fillRight="#0f172a" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} highlightTop />
-      <IsoBox x={originX + 2.64} y={originY + 0.55} z={0.22} w={0.06} d={0.24} h={0.26} fillLeft="#0f172a" fillRight="#18181b" fillTop="#27272a" stroke="#3f3f46" strokeWidth={0.4} />
+      <Slab x={originX + 1.25} y={originY + TABLE.y + 0.08} z={TABLE_TOP_Z} w={0.24} d={0.16} h={0.01} color={METAL.alu} />
+
+      {/* near side: the executive chairs, drawn in two layers around the people sitting in them */}
+      {EXEC_SEATS.map((cx) => (
+        <ChairSeat key={cx} cx={originX + cx} cy={originY + EXEC_SEAT_Y} ergonomic tone={LEATHER} />
+      ))}
 
       <Executive originX={originX} originY={originY} action="point" redAlert={redAlert} />
       <Executive originX={originX} originY={originY} action="stomp" redAlert={redAlert} />
 
-      {/* standing visitor with a briefcase */}
-      <OfficeWorker x={originX + 1.7} y={originY + 1.5} shirtColor="#111827" hairColor="#1c1917" role="executive" mood="idle" />
-      <IsoBox x={originX + 1.85} y={originY + 1.55} z={0} w={0.18} d={0.1} h={0.14} color="#78350f" />
+      {EXEC_SEATS.map((cx) => (
+        <ChairBackrest key={cx} cx={originX + cx} cy={originY + EXEC_SEAT_Y} ergonomic tone={LEATHER} />
+      ))}
+
+      {/* standing visitor with a briefcase, waiting by the display */}
+      <OfficeWorker x={originX + 3.9} y={originY + 1.6} shirtColor="#111827" hairColor="#1c1917" role="executive" mood="idle" />
+      <IsoBox x={originX + 4.02} y={originY + 1.66} z={0} w={0.18} d={0.08} h={0.14} color="#6e4630" chamfer />
     </g>
   );
 }

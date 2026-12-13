@@ -9,9 +9,14 @@ import {
   OfficePlant,
   ReceptionDesk,
   ReceptionMonitor,
+  Rug,
   SecurityTurnstile,
   WaterCooler,
 } from "./OfficeProps";
+import { ChairSeat } from "./EngineerDesk";
+import { IsoCylinder } from "./IsoBox";
+import { project } from "./isoMath";
+import { COUNTER_TOP_Z, SEAT_Z } from "./officeGeometry";
 import OfficeWorker from "./OfficeWorker";
 import { useRosterStage } from "./rosterStage";
 
@@ -38,6 +43,7 @@ export default function ReceptionLobby({ originX, originY }: ReceptionLobbyProps
     const timer = setTimeout(() => setGreeting(false), GREETING_MS);
     return () => clearTimeout(timer);
   }, [checkIns]);
+  const orchid = project(originX + 1.25, originY + 0.42, COUNTER_TOP_Z + 0.12);
 
   return (
     <g>
@@ -46,15 +52,16 @@ export default function ReceptionLobby({ originX, originY }: ReceptionLobbyProps
       {/* security checkpoint guarding the approach from the main corridor */}
       <SecurityTurnstile x={originX - 1.8} y={originY + 0.35} />
 
-      {/* logo partition wall anchors the counter and screens the back office beyond it */}
+      {/* logo feature wall anchors the counter and screens the back office beyond it */}
       <LogoPartitionWall x={originX + 0.1} y={originY - 0.38} />
+      <OfficePlant x={originX + 1.25} y={originY - 0.45} kind="snake" />
 
-      <ReceptionDesk x={originX} y={originY} isMarble={isMarbleDesk} />
-      <ReceptionMonitor x={originX + 0.62} y={originY + 0.05} z={0.5} />
+      {/* the receptionist sits in a chair behind the counter, facing the visitors */}
+      <ChairSeat cx={originX + 0.78} cy={originY - 0.1} ergonomic tone="#3f7f7a" facing="+y" />
       <OfficeWorker
         x={originX + 0.78}
         y={originY - 0.1}
-        z={0.22}
+        z={SEAT_Z}
         shirtColor="#be185d"
         hairColor="#3f2e25"
         role="casual"
@@ -63,15 +70,22 @@ export default function ReceptionLobby({ originX, originY }: ReceptionLobbyProps
         name={t.officeLife.receptionist}
         badge
       />
+      <ReceptionMonitor x={originX + 0.52} y={originY + 0.04} z={0.42} />
+      <ReceptionDesk x={originX} y={originY} isMarble={isMarbleDesk} />
+      {/* a bowl of visitor badges and a little orchid on the ledge */}
+      <IsoCylinder x={originX + 0.3} y={originY + 0.42} z={COUNTER_TOP_Z} r={0.05} h={0.03} color="#e9e2d6" />
+      <IsoCylinder x={originX + 1.25} y={originY + 0.42} z={COUNTER_TOP_Z} r={0.035} h={0.06} color="#f6f1e7" gloss={false} />
+      <ellipse cx={orchid.x} cy={orchid.y} rx={3.2} ry={2} fill="#e9a6d0" />
 
       <WaterCooler x={originX + 1.9} y={originY + 0.6} />
       <OfficePlant x={originX - 0.6} y={originY + 1.5} />
       <OfficePlant x={originX + 2.3} y={originY + 1.9} />
 
-      {/* visitor waiting lounge: two facing armchairs around a glass coffee table with magazines */}
-      <LobbyArmchair x={originX + 2.6} y={originY + 0.4} />
-      <LobbyArmchair x={originX + 2.6} y={originY + 1.4} />
+      {/* visitor waiting lounge: two facing armchairs around a low table with magazines */}
+      <Rug x={originX + 2.45} y={originY + 0.3} w={1.15} d={1.65} field="#d8cdb9" border="#b8a68c" />
+      <LobbyArmchair x={originX + 2.6} y={originY + 0.4} facing="+y" />
       <GlassCoffeeTable x={originX + 2.95} y={originY + 0.85} />
+      <LobbyArmchair x={originX + 2.6} y={originY + 1.4} facing="-y" />
     </g>
   );
 }

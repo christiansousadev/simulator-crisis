@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useGameStore } from "../../store/useGameStore";
 import type { Service } from "../../types/game";
 import BoardRoom from "./BoardRoom";
-import EngineerDesk from "./EngineerDesk";
+import EngineerDesk, { DeskChairBack } from "./EngineerDesk";
+import { SEAT_OFFSET } from "./officeGeometry";
 import { faceTransform, faceWidth, FACE_SLOPE } from "./IsoFaceDecal";
 import { project } from "./isoMath";
 import PerimeterWalls from "./PerimeterWalls";
@@ -93,7 +94,7 @@ describe("boardroom whiteboard C4 sketch", () => {
 });
 
 describe("desk and wall micro details", () => {
-  it("gives every desk a crisp SRE mug with a handle and coffee, steaming only while someone is seated", () => {
+  it("gives every desk a team mug with a handle and coffee, steaming only while someone is seated", () => {
     const noop = () => undefined;
     const { getByTestId } = render(
       <svg>
@@ -101,10 +102,54 @@ describe("desk and wall micro details", () => {
       </svg>
     );
     const mug = getByTestId("sre-mug");
-    expect(mug).toHaveAttribute("shape-rendering", "crispEdges");
-    // body, band, coffee and handle: four iso boxes of three faces each
-    expect(mug.querySelectorAll(":scope > g[shape-rendering] > polygon").length).toBeGreaterThanOrEqual(12);
+    // a round ceramic body, the team band, coffee inside the rim and a handle on the camera side
+    for (const part of ["body", "band", "coffee", "handle"]) expect(mug.querySelector(`[data-part="${part}"]`)).not.toBeNull();
+    expect(mug.querySelector('[data-part="body"] ellipse')).not.toBeNull();
     expect(mug.querySelector(".ol-pixel-steam")).toBeNull();
+  });
+
+  it("dresses desks differently per service and keeps vacant desks tidy", () => {
+    const noop = () => undefined;
+    const telemetry = useGameStore.getState().telemetry;
+    useGameStore.setState({
+      telemetry: {
+        ...telemetry,
+        services: [svc("srv-auth"), svc("srv-search")],
+        engineers: [
+          { id: "e1", assigned_service_id: "srv-auth" },
+          { id: "e2", assigned_service_id: "srv-search" },
+        ] as unknown as typeof telemetry.engineers,
+      },
+    });
+    const desk = (id: string) =>
+      render(
+        <svg>
+          <EngineerDesk service={svc(id)} x={1} y={1} selected={false} onSelect={noop} onHover={noop} onLeave={noop} />
+        </svg>
+      ).container.innerHTML;
+    const a = desk("srv-auth");
+    const b = desk("srv-search");
+    expect(a).not.toEqual(b);
+    setServices([svc("srv-auth")]);
+    const vacant = desk("srv-auth");
+    // the occupied desk carries the personal things; the vacant one is noticeably sparser
+    expect(vacant.length).toBeLessThan(a.length);
+  });
+
+  it("splits the chair: the seat with the desk, the backrest in a second pass behind the sitter's band", () => {
+    const { getByTestId } = render(
+      <svg>
+        <DeskChairBack serviceId="srv-auth" x={1} y={1} />
+      </svg>
+    );
+    const back = getByTestId("desk-chair-back");
+    expect(back).toHaveAttribute("data-state", "in");
+    // the backrest stands on the camera side of the seat, low enough for the shoulders to show
+    const ys = Array.from(back.querySelectorAll("polygon")).flatMap((p) =>
+      (p.getAttribute("points") ?? "").split(" ").map((pt) => Number(pt.split(",")[1]))
+    );
+    const backTop = Math.min(...ys);
+    expect(backTop).toBeGreaterThanOrEqual(project(1 + SEAT_OFFSET.x, 1 + SEAT_OFFSET.y, 0.66).y - 20);
   });
 
   it("hangs the extinguisher, first-aid cabinet and exit sign on the wall in crisp pixel art", () => {
