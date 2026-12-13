@@ -300,9 +300,8 @@ export class FigureRenderer {
         const wa = P(madd(wr, sub(el, wr), 0.1));
         setAttr(slot.watch, "d", `M${pt(wa)}L${pt(P(madd(wr, sub(el, wr), 0.02)))}`);
       }
-      // mitten hand with a hint of a thumb
-      const thumb = P(madd(madd(wr, sub(hd, wr), 0.5), s.chestFrame.f, 0.9));
-      setAttr(slot.hand, "d", limbPath([wrP, hdP], [d.wristW + 0.3, d.wristW - 0.1]) + `M${pt(thumb)}m-.55 0a.55 .55 0 1 0 1.1 0a.55 .55 0 1 0 -1.1 0`);
+      // mitten hand: a rounded palm that tapers to the fingertips
+      setAttr(slot.hand, "d", limbPath([wrP, hdP], [d.wristW + 0.45, d.wristW - 0.2]));
       const holdAt = `translate(${r2(hdP.x)} ${r2(hdP.y)})`;
       if (slot.mug) {
         show(slot.mug, opt.mug);

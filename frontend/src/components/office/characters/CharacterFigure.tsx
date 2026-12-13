@@ -133,8 +133,9 @@ function CharacterFigure({ look, uid }: FigureProps) {
 
       <Leg side="L" slot="front" look={look} uid={uid} />
       <Leg side="R" slot="front" look={look} uid={uid} />
-      {longHair && <path data-part="hair-long-over" fill={`url(#${uid}-hair)`} stroke={INK} strokeWidth={0.6} display="none" />}
       <path data-part="neck" fill={look.skinShade} stroke={INK} strokeWidth={0.55} />
+      {/* seen from behind, long hair falls over the nape and the upper back */}
+      {longHair && <path data-part="hair-long-over" fill={`url(#${uid}-hair)`} stroke={INK} strokeWidth={0.6} display="none" />}
       <Arm side="L" slot="front" look={look} uid={uid} />
       <Arm side="R" slot="front" look={look} uid={uid} />
 

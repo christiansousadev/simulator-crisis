@@ -621,6 +621,12 @@ export default function IsometricOffice() {
       className="relative flex-1 office-sky overflow-hidden"
       onClick={handleCanvasClick}
       onContextMenu={(e) => e.preventDefault()}
+      // the camera is the only way to move this view: focusing (Tab) or scrolling an element into
+      // view must never scroll the clipped container and misalign the scene from its HUD
+      onScroll={(e) => {
+        e.currentTarget.scrollTop = 0;
+        e.currentTarget.scrollLeft = 0;
+      }}
     >
       <LightingDriver />
       <SkyLayers />

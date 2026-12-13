@@ -288,7 +288,8 @@ function OfficeWorker({
     }
   };
 
-  const headTop = -Math.round(look.height * 54 + 6);
+  // emotes sit just above the head: lower for someone sitting or lounging
+  const headTop = -Math.round(look.height * 54 * (seated || lounging ? 0.74 : 1) + 6);
   const initial = useMemo(() => project(x, y, z), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
