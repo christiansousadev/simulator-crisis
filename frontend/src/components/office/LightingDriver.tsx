@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGameStore } from "../../store/useGameStore";
+import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
 import { computeDefconLevel } from "../../utils/defcon";
 import { getHourOfDay } from "../../utils/officeClock";
 import { isReducedMotionNow } from "../../hooks/useReducedMotion";
@@ -11,15 +12,19 @@ import {
   stepLighting,
   type LightRuntime,
   type LightTargets,
+  weatherAt,
 } from "./lighting";
 import { publishLightVars } from "./lightingBus";
 
 function readTargets(): LightTargets {
   const { telemetry } = useGameStore.getState();
-  return computeLightTargets(getHourOfDay(telemetry.tick), computeDefconLevel(telemetry));
+  const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
+  return computeLightTargets(getHourOfDay(telemetry.tick), computeDefconLevel(telemetry), weatherAt(telemetry.tick, budget.weather));
 }
 
-// RENDERS NOTHING: EASES THE LIGHTING STATE TOWARD THE TICK-HOUR / DEFCON TARGETS ON rAF AND
+const PUBLISH_INTERVAL_MS = { low: 700, medium: 400, high: 250, ultra: 120 } as const;
+
+// RENDERS NOTHING: EASES THE LIGHTING STATE TOWARD THE TICK-HOUR / DEFCON / WEATHER TARGETS ON rAF AND
 // PUBLISHES IT AS CSS VARIABLES. No React state, so a lighting change never re-renders the scene;
 // the loop sleeps as soon as everything has settled and the tab being hidden snaps to the target.
 export default function LightingDriver() {
@@ -31,13 +36,21 @@ export default function LightingDriver() {
     let raf = 0;
     let last = 0;
 
+    // light changes slowly: publishing the variables a dozen times a second is visually smooth, while
+    // publishing every frame restyles the large lit subtrees (city, plaza, rooms) 60 times a second
+    let lastPublish = 0;
     const frame = (now: number) => {
       raf = 0;
       const dt = Math.min(100, last ? now - last : 16);
       last = now;
       runtime = stepLighting(runtime, targets, dt);
-      publishLightVars(lightVars(runtime.state));
-      if (!isLightingSettled(runtime, targets)) raf = requestAnimationFrame(frame);
+      const settled = isLightingSettled(runtime, targets);
+      const interval = PUBLISH_INTERVAL_MS[useGraphicsStore.getState().tier];
+      if (settled || now - lastPublish >= interval) {
+        publishLightVars(lightVars(runtime.state));
+        lastPublish = now;
+      }
+      if (!settled) raf = requestAnimationFrame(frame);
       else last = 0;
     };
 
@@ -57,14 +70,18 @@ export default function LightingDriver() {
       if (!raf && !isLightingSettled(runtime, targets)) raf = requestAnimationFrame(frame);
     };
 
-    // only the inputs that matter: tick (hour) and the derived defcon level
+    // only the inputs that matter: tick (hour + weather), the derived defcon level and the graphics
+    // tier (whether rain is drawn)
     let lastKey = "";
-    const unsubscribe = useGameStore.subscribe((state) => {
-      const key = `${state.telemetry.tick}|${computeDefconLevel(state.telemetry)}`;
+    const onChange = () => {
+      const { telemetry } = useGameStore.getState();
+      const key = `${telemetry.tick}|${computeDefconLevel(telemetry)}|${useGraphicsStore.getState().tier}`;
       if (key === lastKey) return;
       lastKey = key;
       retarget();
-    });
+    };
+    const unsubscribe = useGameStore.subscribe(onChange);
+    const unsubscribeTier = useGraphicsStore.subscribe(onChange);
     const onVisibility = () => {
       if (document.hidden) {
         if (raf) cancelAnimationFrame(raf);
@@ -77,6 +94,7 @@ export default function LightingDriver() {
 
     return () => {
       unsubscribe();
+      unsubscribeTier();
       document.removeEventListener("visibilitychange", onVisibility);
       if (raf) cancelAnimationFrame(raf);
     };

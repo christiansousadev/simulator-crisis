@@ -1,26 +1,193 @@
-/* The sky stays on the horizon. The waterfront follows the camera at reduced speed. */
+/* ---- SKY, CITY BACKDROP AND WEATHER (SkyLayers / SkylineBackdrop / ExteriorGrounds) ----------
+   Every layer reads the lighting variables (lighting.ts -> lightingBus) and only changes opacity,
+   position or a compositor-only transform, so the sky eases with the clock without re-rendering.
+   Looping animations stop under .office-paused (index.css) and switch off under reduced motion. */
 .office-sky[data-tour="office-canvas"]::before {
-  background:
-    radial-gradient(ellipse 36% 34% at 72% 19%, #fff0cf 0%, transparent 85%),
-    linear-gradient(180deg, #397895, #88ced6 23%, #eff0ce 43%, #447d91 73%, #0d243c);
+  background: linear-gradient(180deg, #6f9dbb 0%, #93bacd 26%, #bdd2d8 48%, #d7dcd4 62%, #c7ccc8 76%, #a9b0ad 100%);
 }
-.office-sky .office-sky-night {
-  background:
-    radial-gradient(ellipse 40% 32% at 72% 23%, #408095 0%, transparent 85%),
-    linear-gradient(180deg, #061127, #103356 31%, #367487 54%, #173a56 83%, #0c2034);
-}
-.office-sky-night::before {
+.iz-sky {
   position: absolute;
-  content: "";
-  inset: 0 0 56%;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.iz-sky-layer {
+  position: absolute;
+  inset: 0;
+}
+.iz-sky-dawn {
+  background: linear-gradient(180deg, #5d6690 0%, #a7899f 32%, #e1b2a3 52%, #f0cfa8 64%, #d9c2ad 80%, transparent 100%);
+  opacity: calc(var(--dawn, 0) * .9);
+}
+.iz-sky-dusk {
+  background: linear-gradient(180deg, #44466f 0%, #8f6180 24%, #d9896f 44%, #f0ae74 56%, #f3c58e 66%, #d8a888 82%, transparent 100%);
+  opacity: calc(var(--dusk, 0) * .95);
+}
+.iz-sky-overcast {
+  background: linear-gradient(180deg, #7f8990 0%, #9ea6aa 40%, #b4b8b8 62%, #a3a8a8 100%);
+  opacity: calc(var(--overcast, 0) * .82);
+}
+.iz-sky-night {
+  background: linear-gradient(180deg, #070d1c 0%, #0e1a31 34%, #1a2944 58%, #22304a 74%, #1a2336 100%);
+  opacity: var(--night, 0);
+}
+.iz-sky-late {
+  background: linear-gradient(180deg, #03060f 0%, #070d1b 60%, transparent 100%);
+  opacity: calc(var(--late, 0) * .55);
+}
+.iz-stars {
+  position: absolute;
+  inset: 0 0 50%;
+  opacity: calc(1 - var(--overcast, 0) * .95);
   background:
-    radial-gradient(1px 1px at 28% 39%, #e4eeff, transparent) 0 0 / 173px 124px,
-    radial-gradient(1.5px 1.5px at 65% 61%, #fff4dcbb, transparent) 7px 5px / 207px 139px,
-    radial-gradient(1px 1px at 70% 14%, #cfe4efaa, transparent) 0 0 / 78px 96px;
+    radial-gradient(1px 1px at 28% 39%, #e4eeffdd, transparent) 0 0 / 173px 124px,
+    radial-gradient(1.4px 1.4px at 65% 61%, #fff4dcaa, transparent) 7px 5px / 207px 139px,
+    radial-gradient(1px 1px at 70% 14%, #cfe4ef99, transparent) 0 0 / 78px 96px,
+    radial-gradient(1.2px 1.2px at 12% 80%, #ffffffaa, transparent) 31px 17px / 241px 151px;
 }
-.office-sky .office-sky-dusk {
-  background: linear-gradient(180deg, #442969 0%, #f68974 26%, #ffd790 39%, transparent 74%);
+.iz-sun {
+  position: absolute;
+  left: calc(var(--sun-x, 50) * 1%);
+  top: calc(var(--sun-y, 20) * 1%);
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffaf0 0 38%, var(--shaft-color, #fff4dc) 46%, transparent 72%);
+  box-shadow: 0 0 120px 60px color-mix(in srgb, var(--shaft-color, #fff4dc) 40%, transparent);
+  opacity: var(--sun-up, 0);
 }
+.iz-moon {
+  position: absolute;
+  left: calc(var(--moon-x, 50) * 1%);
+  top: calc(var(--moon-y, 20) * 1%);
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 36%, #f6f3ea 0 40%, #d9dde3 62%, #b7bfca 100%);
+  box-shadow: 0 0 40px 14px #c9d6ea33;
+  opacity: calc(var(--moon-up, 0) * var(--night, 0));
+}
+.iz-clouds {
+  position: absolute;
+  inset: 0;
+  opacity: calc(.62 + var(--overcast, 0) * .38 - var(--night, 0) * .3);
+}
+.iz-cloud {
+  position: absolute;
+  left: 0;
+  background:
+    radial-gradient(closest-side, var(--cloud, #fff) 0 55%, transparent) 8% 60% / 38% 70% no-repeat,
+    radial-gradient(closest-side, var(--cloud, #fff) 0 55%, transparent) 34% 30% / 44% 95% no-repeat,
+    radial-gradient(closest-side, var(--cloud, #fff) 0 55%, transparent) 62% 50% / 40% 80% no-repeat,
+    radial-gradient(closest-side, var(--cloud, #fff) 0 55%, transparent) 92% 66% / 30% 56% no-repeat;
+  opacity: .8;
+  will-change: transform;
+  animation: iz-cloud-drift linear infinite;
+}
+@keyframes iz-cloud-drift {
+  from { transform: translateX(-40vw); }
+  to { transform: translateX(110vw); }
+}
+
+/* city backdrop */
+.iz-city-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.iz-flicker-0 { animation: iz-flicker 47s steps(1, end) infinite; }
+.iz-flicker-1 { animation: iz-flicker 61s steps(1, end) -23s infinite; }
+.iz-flicker-2 { animation: iz-flicker 37s steps(1, end) -9s infinite; }
+@keyframes iz-flicker {
+  0%, 31% { opacity: 1; }
+  32%, 58% { opacity: 0; }
+  59%, 83% { opacity: 1; }
+  84%, 100% { opacity: .15; }
+}
+.iz-aviation { animation: iz-aviation 1.6s steps(1, end) infinite; }
+@keyframes iz-aviation {
+  0%, 22% { opacity: 1; }
+  23%, 100% { opacity: .15; }
+}
+.iz-stream { will-change: transform; }
+.iz-stream-west { animation: iz-stream-west 70s linear infinite; }
+.iz-stream-east { animation: iz-stream-east 84s linear infinite; }
+@keyframes iz-stream-west {
+  from { transform: translateX(0); }
+  to { transform: translateX(-1600px); }
+}
+@keyframes iz-stream-east {
+  from { transform: translateX(-1600px); }
+  to { transform: translateX(0); }
+}
+
+/* rain: tiled streaks on their own composited layers, sliding down by exactly one tile */
+.iz-rain-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: var(--rain, 0);
+}
+.iz-rain-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #6a747c55, #8f979b33);
+}
+.iz-rain {
+  position: absolute;
+  inset: -180px -60px 0 -60px;
+  transform: skewX(-9deg);
+  /* thin vertical ellipses, one per tile per layer, at different offsets */
+  background-image:
+    radial-gradient(0.7px 20px at 50% 50%, #dfe8efcc, transparent),
+    radial-gradient(0.6px 16px at 50% 50%, #dfe8efaa, transparent),
+    radial-gradient(0.6px 24px at 50% 50%, #dfe8ef99, transparent);
+  background-size: 97px 160px, 89px 160px, 131px 160px;
+  background-position: 13px 0, 61px 84px, 30px 40px;
+  will-change: transform;
+  animation: iz-rain-fall .55s linear infinite;
+}
+.iz-rain-far {
+  opacity: .5;
+  background-size: 53px 160px, 71px 160px, 43px 160px;
+  background-position: 37px 41px, 79px 120px, 5px 70px;
+  animation-duration: .8s;
+}
+@keyframes iz-rain-fall {
+  from { transform: skewX(-9deg) translateY(0); }
+  to { transform: skewX(-9deg) translateY(160px); }
+}
+
+/* exterior grounds: street traffic and rain ripples (ExteriorGrounds.tsx). The keyframes take the
+   per-vehicle travel vector from custom properties set on the element. */
+.iz-vehicle {
+  animation: iz-drive var(--drive-s, 30s) linear var(--drive-delay, 0s) infinite;
+}
+@keyframes iz-drive {
+  0% { transform: translate(0, 0); opacity: 0; }
+  4% { opacity: 1; }
+  52% { opacity: 1; }
+  56% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+}
+.iz-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: iz-ripple 1.4s ease-out infinite;
+}
+@keyframes iz-ripple {
+  from { transform: scale(.2); opacity: .9; }
+  to { transform: scale(1.4); opacity: 0; }
+}
+.iz-streetlamp-glow {
+  transition: opacity .6s ease;
+}
+
 .scene-stage {
   /* Leave gameplay registration stable for pointer and keyboard rack focus. */
   isolation: isolate;
@@ -30,13 +197,6 @@
 }
 .title-stage .scene-controls {
   display: none;
-}
-.scene-train {
-  animation: transit 31s -7s linear infinite;
-}
-@keyframes transit {
-  from { transform: translateX(-160px); }
-  to { transform: translateX(1830px); }
 }
 
 .incident-scrim {
@@ -142,4 +302,24 @@
 .office-sky [data-rack-service-id]:focus-visible {
   outline: 2px solid #f9ce72;
   outline-offset: 4px;
+}
+/* night silhouette of the foreground street furniture: same art, flat night colour */
+.izx-veil [fill]:not([fill="none"]) { fill: #0c1428 !important; }
+.izx-veil [stroke]:not([stroke="none"]) { stroke: #0c1428 !important; }
+
+/* localized incident light (EmergencyFx.tsx): fade in on mount, pulse by severity */
+.iz-fx-in { animation: iz-fx-in .6s ease-out; }
+@keyframes iz-fx-in { from { opacity: 0; } }
+.iz-fx-pulse-fast { animation: iz-fx-pulse 1.1s ease-in-out infinite; }
+.iz-fx-pulse-slow { animation: iz-fx-pulse 2.4s ease-in-out infinite; }
+@keyframes iz-fx-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .42; }
+}
+
+/* each scene svg is its own compositor layer: an animated LED in the foreground then re-rasterizes
+   only foreground tiles, never the static floor / city block layer underneath */
+.scene-layer {
+  will-change: transform;
+  contain: layout paint;
 }

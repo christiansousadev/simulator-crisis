@@ -1,5 +1,8 @@
 import { useCallback, useRef } from "react";
-import { initialLightState, lightVars } from "./lighting";
+import { useGameStore } from "../../store/useGameStore";
+import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
+import { getDayNumber } from "../../utils/officeClock";
+import { dayWeather, initialLightState, lightVars } from "./lighting";
 
 // registry of the few elements that read the lighting custom properties. The driver writes the
 // variables onto exactly these (not the whole office container), so a lighting change only
@@ -42,4 +45,21 @@ export function useLightScope() {
       write(el, current);
     }
   }, []);
+}
+
+export interface SceneAmbience {
+  // the in-game day has a rain window and the tier draws weather: mount the rain layers (their
+  // visibility still follows the eased --rain variable, so rain fades in and out)
+  rainDay: boolean;
+  // the tier draws ambient traffic (cars on the street, light streaks on the distant road)
+  traffic: boolean;
+}
+
+// WHAT THE CITY LAYERS SHOULD MOUNT. Primitive selectors only, so a consumer re-renders when the day's
+// weather or the graphics tier changes, never on a plain tick.
+export function useSceneAmbience(): SceneAmbience {
+  const tier = useGraphicsStore((s) => s.tier);
+  const rainDay = useGameStore((s) => dayWeather(getDayNumber(s.telemetry.tick)).rainDay);
+  const budget = TIER_BUDGETS[tier];
+  return { rainDay: rainDay && budget.weather, traffic: budget.ambientTraffic };
 }

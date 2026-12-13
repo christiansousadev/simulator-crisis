@@ -1,55 +1,130 @@
-import { memo, useMemo } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import { useGameStore } from "../../store/useGameStore";
 import { usePresenceFlag } from "../../hooks/usePresence";
 import type { Service } from "../../types/game";
 import { defconLightingTier, selectDefconLevel } from "../../utils/defcon";
-import { AlertBeacon, floorWallPath, type FloorBounds } from "./EmergencyFx";
+import { AlertBeacon, IncidentEmitters, IncidentFloorPools, floorWallPath, type FloorBounds } from "./EmergencyFx";
 import { FloorLightPool, type PoolTone } from "./FloorDecals";
-import { project } from "./isoMath";
+import { project, TILE_HEIGHT, TILE_WIDTH } from "./isoMath";
 import { useLightScope } from "./lightingBus";
 import {
   BOARDROOM_ORIGIN,
-  ENGINEERING_ORIGIN,
+  DESK_SLOTS,
   FLOOR,
+  RESERVE_SLOTS,
+  SERVER_ROOM_DOOR,
   SERVER_ROOM_ORIGIN,
   SERVER_ROOM_SIZE,
   WALL_HEIGHT,
   deskGridPosition,
+  deskOrigin,
 } from "./officeGeometry";
 import { rackGridPosition } from "./ServerRoom";
 
-// THE LIGHTING LAYERS OF THE OFFICE. Three pieces, all driven by css variables that
-// LightingDriver eases on rAF (see lighting.ts), so none of this re-renders on a lighting change:
-//  - FloorPools: lamp / server / alert pools, drawn on the floor beneath the props
-//  - AmbientLightOverlay: night, dusk and red-alert darkness over floor and walls
-//  - EmissiveLayer: drawn AFTER the overlay so monitors, rack LEDs and beacons cut through the dark
+// THE LIGHTING LAYERS OF THE OFFICE, all driven by css variables that LightingDriver eases on rAF
+// (see lighting.ts), so none of this re-renders on a lighting change:
+//  - FloorPools: daylight shafts through the glazed back walls, ceiling light pools after dark, desk
+//    lamp pools, the server glow and the LOCALIZED incident pools (EmergencyFx), on the floor beneath
+//    the props
+//  - AmbientLightOverlay: time-of-day tint and darkness over floor and walls (night, late night,
+//    dawn, sunset, overcast), a mild emergency-power dim and the night reflections on the glazing
+//  - EmissiveLayer: drawn AFTER the overlay so monitors, rack LEDs, incident beacons and the vault
+//    alarm cut through the dark
 
-const POOL_FADE_ALERT = "(1 - var(--alert-dark))";
-const LAMP_OPACITY = "calc((0.15 + var(--night) * 0.3) * var(--lights))";
+const GRID_MATRIX = `matrix(${TILE_WIDTH / 2} ${TILE_HEIGHT / 2} ${-TILE_WIDTH / 2} ${TILE_HEIGHT / 2} 0 0)`;
+const LAMP_OPACITY = "calc((0.12 + var(--night) * 0.3) * var(--lights))";
+
+// window panes per wall: the same count PerimeterWalls' mullions use, so each shaft is one pane
+function panes(length: number): number {
+  return Math.max(3, Math.round(length / 1.15));
+}
+
+function shaftPath(length: number): string {
+  const n = panes(length);
+  const w = length / n;
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const a = i * w + 0.07;
+    d += `M${a.toFixed(3)} 0H${(a + w - 0.14).toFixed(3)}V1H${a.toFixed(3)}Z`;
+  }
+  return d;
+}
+
+// each pane is drawn as a unit-deep strip in wall-local space (u along the wall, v into the room);
+// the css matrix built from the lighting variables stretches it to the sun's floor patch
+const SHAFT_TRANSFORM: CSSProperties = {
+  transform: "matrix(1, 0, var(--shaft-c, 0), var(--shaft-len, 1), var(--shaft-e, 0), var(--shaft-start, 0))",
+};
+
+// DAYLIGHT SHAFTS: the morning sun comes through the west glazing (x = minX), the afternoon and the
+// sunset sun through the north glazing (y = minY); at noon both lay short bright patches by the wall,
+// low sun stretches them deep into the room and warms them
+export const DaylightShafts = memo(function DaylightShafts({ bounds = FLOOR }: { bounds?: FloorBounds }) {
+  const westLen = bounds.maxY - bounds.minY;
+  const northLen = bounds.maxX - bounds.minX;
+  return (
+    <g transform={GRID_MATRIX} data-testid="daylight-shafts">
+      <defs>
+        <linearGradient id="iz-shaft" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--shaft-color, #fff4dc)" }} stopOpacity={0.6} />
+          <stop offset=".55" style={{ stopColor: "var(--shaft-color, #fff4dc)" }} stopOpacity={0.3} />
+          <stop offset="1" style={{ stopColor: "var(--shaft-color, #fff4dc)" }} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      {/* west wall: u runs along +y, v along +x */}
+      <g transform={`matrix(0 1 1 0 ${bounds.minX} ${bounds.minY})`} style={{ opacity: "calc(var(--shaft-w, 0) * .62)" }}>
+        <g style={SHAFT_TRANSFORM}>
+          <path d={shaftPath(westLen)} fill="url(#iz-shaft)" />
+        </g>
+      </g>
+      {/* north wall: u runs along +x, v along +y */}
+      <g transform={`translate(${bounds.minX} ${bounds.minY})`} style={{ opacity: "calc(var(--shaft-n, 0) * .62)" }}>
+        <g style={SHAFT_TRANSFORM}>
+          <path d={shaftPath(northLen)} fill="url(#iz-shaft)" />
+        </g>
+      </g>
+    </g>
+  );
+});
+
+// CEILING LIGHT POOLS: a regular grid of soft warm pools, one pattern fill over the floor plate
+const CeilingPools = memo(function CeilingPools({ bounds = FLOOR }: { bounds?: FloorBounds }) {
+  return (
+    <g transform={GRID_MATRIX} style={{ opacity: "calc(var(--interior, 0) * .5)" }} data-testid="ceiling-pools">
+      <defs>
+        <radialGradient id="iz-ceiling-pool">
+          <stop stopColor="#ffe6bd" stopOpacity={0.55} />
+          <stop offset=".6" stopColor="#ffe2b0" stopOpacity={0.18} />
+          <stop offset="1" stopColor="#ffe2b0" stopOpacity={0} />
+        </radialGradient>
+        <pattern id="iz-ceiling-grid" width={3} height={3} patternUnits="userSpaceOnUse" x={bounds.minX + 0.2} y={bounds.minY + 0.2}>
+          <circle cx={1.5} cy={1.5} r={1.45} fill="url(#iz-ceiling-pool)" />
+        </pattern>
+      </defs>
+      <rect x={bounds.minX} y={bounds.minY} width={bounds.maxX - bounds.minX} height={bounds.maxY - bounds.minY} fill="url(#iz-ceiling-grid)" />
+    </g>
+  );
+});
 
 export const FloorPools = memo(function FloorPools() {
   const scope = useLightScope();
   const cx = SERVER_ROOM_ORIGIN.x + SERVER_ROOM_SIZE.width / 2;
   const cy = SERVER_ROOM_ORIGIN.y + SERVER_ROOM_SIZE.depth / 2;
-  const lamps: Array<[number, number]> = [
-    [10.4, 1.2],
-    [12.9, 1.2],
-    [15.4, 1.2],
-    [11.6, 3.8],
-    [14.1, 3.8],
-  ];
+  const lamps = useMemo(() => [...DESK_SLOTS, ...RESERVE_SLOTS].map((slot) => deskOrigin(slot)).map((o) => [o.x + 0.5, o.y + 0.35] as const), []);
   return (
-    <g ref={scope}>
-      {/* server neon glow, swapped for an amber pool at DEFCON 4/3 and a pulsing red one in a red alert */}
-      <FloorLightPool x={cx} y={cy} tone="cyan" radiusX={115} radiusY={58} opacity={`calc((0.16 + var(--night) * 0.12) * var(--lights) * ${POOL_FADE_ALERT})`} />
-      <FloorLightPool x={cx} y={cy} tone="amber" radiusX={125} radiusY={62} opacity={`calc(var(--pool) * 0.26 * ${POOL_FADE_ALERT})`} />
-      <FloorLightPool x={cx} y={cy} tone="red" radiusX={125} radiusY={62} opacity="calc(var(--alert-dark) * 0.34)" pulse />
-      {/* warm lamp pools across the engineering workstations */}
+    <g ref={scope} style={{ pointerEvents: "none" }}>
+      <DaylightShafts />
+      <CeilingPools />
+      {/* server neon glow: quiet by day, a soft cyan wash in the vault at night */}
+      <FloorLightPool x={cx} y={cy} tone="cyan" radiusX={115} radiusY={58} opacity="calc((0.12 + var(--night) * 0.12) * var(--lights))" />
+      {/* warm desk-lamp pools across the engineering workstations */}
       {lamps.map(([x, y]) => (
-        <FloorLightPool key={`${x}-${y}`} x={x} y={y} tone="warm" radiusX={36} radiusY={18} opacity={LAMP_OPACITY} />
+        <FloorLightPool key={`${x}-${y}`} x={x} y={y} tone="warm" radiusX={34} radiusY={17} opacity={LAMP_OPACITY} />
       ))}
       {/* boardroom screen glow */}
-      <FloorLightPool x={2.5} y={10.2} tone="blue" radiusX={48} radiusY={24} opacity="calc((0.14 + var(--night) * 0.26) * var(--lights))" />
+      <FloorLightPool x={BOARDROOM_ORIGIN.x + 2} y={BOARDROOM_ORIGIN.y + 1.2} tone="blue" radiusX={48} radiusY={24} opacity="calc((0.1 + var(--night) * 0.24) * var(--lights))" />
+      {/* incidents light the floor around the affected rack, scaled by severity */}
+      <IncidentFloorPools />
     </g>
   );
 });
@@ -59,20 +134,57 @@ interface AmbientLightOverlayProps {
   wallHeight: number;
 }
 
-// SMOOTHED NIGHT / DUSK / RED-ALERT DARKNESS OVER THE FLOOR AND WALLS. Replaces the old scene-wide
-// feColorMatrix filter (a full offscreen pass over the whole scene, re-run on every repaint) with
-// plain translucent polygons.
+// night reflections on the two glazed back walls: long diagonal glints and the ceiling lights
+// mirrored in the glass, in the upper band of the glazing (above the furniture)
+function glazingReflections({ minX, minY, maxX, maxY }: FloorBounds, wallHeight: number): { glints: string; lamps: Array<{ x: number; y: number }> } {
+  const z0 = wallHeight * 0.62;
+  const z1 = wallHeight * 0.94;
+  let glints = "";
+  const lamps: Array<{ x: number; y: number }> = [];
+  for (let x = minX + 1.6; x < maxX - 1; x += 3.4) {
+    const a = project(x, minY + 0.04, z1);
+    const b = project(x + 0.9, minY + 0.04, z1);
+    const c = project(x + 1.6, minY + 0.04, z0);
+    const d = project(x + 0.7, minY + 0.04, z0);
+    glints += `M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}L${d.x} ${d.y}Z`;
+    lamps.push(project(x + 1.5, minY + 0.04, wallHeight * 0.84));
+  }
+  for (let y = minY + 1.6; y < maxY - 1; y += 3.4) {
+    const a = project(minX + 0.04, y, z1);
+    const b = project(minX + 0.04, y + 0.9, z1);
+    const c = project(minX + 0.04, y + 1.6, z0);
+    const d = project(minX + 0.04, y + 0.7, z0);
+    glints += `M${a.x} ${a.y}L${b.x} ${b.y}L${c.x} ${c.y}L${d.x} ${d.y}Z`;
+    lamps.push(project(minX + 0.04, y + 1.5, wallHeight * 0.84));
+  }
+  return { glints, lamps };
+}
+
+// TIME-OF-DAY TINT AND DARKNESS OVER THE FLOOR AND WALLS. Plain translucent polygons (no filter):
+// night blue (lifted where the ceiling lights are on), a deeper late-night layer, warm sunset and
+// rose dawn tints, an overcast grey. Emergency power only dims the room slightly -- the red light of
+// an incident is local to the failing equipment (EmergencyFx), never a screen tint.
 export const AmbientLightOverlay = memo(function AmbientLightOverlay({ bounds, wallHeight }: AmbientLightOverlayProps) {
   const scope = useLightScope();
   const d = useMemo(() => floorWallPath(bounds, wallHeight), [bounds, wallHeight]);
+  const reflections = useMemo(() => glazingReflections(bounds, wallHeight), [bounds, wallHeight]);
   return (
     <g ref={scope} style={{ pointerEvents: "none" }}>
-      <path d={d} fill="#0a1226" style={{ opacity: "calc(var(--night) * 0.6)" }} />
-      <path d={d} fill="#fb923c" style={{ opacity: "calc(var(--twilight) * 0.13)" }} />
-      {/* emergency power: near-black wash, plus the dimmed normal lights while they are out */}
-      <path d={d} fill="#020617" style={{ opacity: "calc(var(--alert-dark) * 0.38 + (1 - var(--lights)) * 0.2)" }} />
-      <g style={{ opacity: "calc(var(--alert-dark) * 0.5)" }}>
-        <path d={d} fill="#7f1d1d" opacity={0.2} className="animate-glow-pulse" />
+      <path d={d} fill="#0a1226" style={{ opacity: "calc(var(--night) * (0.58 - var(--interior, 0) * 0.16) + var(--late, 0) * 0.08)" }} />
+      <path d={d} fill="#f08a4b" style={{ opacity: "calc(var(--dusk, 0) * 0.12)" }} />
+      <path d={d} fill="#d98a9a" style={{ opacity: "calc(var(--dawn, 0) * 0.08)" }} />
+      <path d={d} fill="#fff1d6" style={{ opacity: "calc(var(--noon, 0) * 0.05)" }} />
+      <path d={d} fill="#4a5866" style={{ opacity: "calc(var(--overcast, 0) * 0.12)" }} />
+      {/* emergency power: a mild dim while the normal lights are down */}
+      <path d={d} fill="#020617" style={{ opacity: "calc(var(--alert-dark) * 0.06 + (1 - var(--lights)) * 0.14)" }} />
+      {/* the glazing at night: glints and the room's own ceiling lights reflected in the glass */}
+      <g style={{ opacity: "calc(var(--night) * 0.85)" }} data-testid="glazing-reflections">
+        <path d={reflections.glints} fill="#cfe6f2" opacity={0.08} />
+        <g style={{ opacity: "var(--interior, 0)" }}>
+          {reflections.lamps.map((p, i) => (
+            <ellipse key={i} cx={p.x} cy={p.y} rx={9} ry={2.2} fill="#ffe8c4" opacity={0.42} />
+          ))}
+        </g>
       </g>
     </g>
   );
@@ -134,24 +246,23 @@ function RackAndDeskGlows() {
   );
 }
 
-const BEACON_SPOTS = [
-  { x: SERVER_ROOM_ORIGIN.x + 0.1, y: SERVER_ROOM_ORIGIN.y - 0.05 },
-  { x: ENGINEERING_ORIGIN.x + 2.5, y: ENGINEERING_ORIGIN.y + 1.0 },
-  { x: BOARDROOM_ORIGIN.x + 1.6, y: BOARDROOM_ORIGIN.y + 0.9 },
-];
+// the facility alarm: one beacon over the vault door, mounted for DEFCON 3 and worse
+const VAULT_ALARM = { x: SERVER_ROOM_DOOR.x + 0.4, y: SERVER_ROOM_DOOR.y + 0.1 };
 
-// LIGHTS THAT STAY ON IN THE DARK: rack LEDs and desk monitors, plus the DEFCON beacon rig
+// LIGHTS THAT STAY ON IN THE DARK: rack LEDs, desk monitors, the per-incident beacons and halos, and
+// the vault alarm
 export const EmissiveLayer = memo(function EmissiveLayer() {
   const scope = useLightScope();
   const level = useGameStore(selectDefconLevel);
   const tier = defconLightingTier(level);
   const wanted = tier === "alert" || tier === "warning";
-  // keep the rig mounted just long enough for the 500ms fade-out of the staged exit
+  // keep the alarm mounted just long enough for the 500ms fade-out of the staged exit
   const { mounted } = usePresenceFlag(wanted, 700);
   return (
     <g ref={scope} style={{ pointerEvents: "none" }}>
       <RackAndDeskGlows />
-      {mounted && BEACON_SPOTS.map((spot) => <AlertBeacon key={`${spot.x}-${spot.y}`} x={spot.x} y={spot.y} />)}
+      <IncidentEmitters />
+      {mounted && <AlertBeacon x={VAULT_ALARM.x} y={VAULT_ALARM.y} z={WALL_HEIGHT - 0.12} />}
     </g>
   );
 });

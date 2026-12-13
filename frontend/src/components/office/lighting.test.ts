@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   ALERT_FLICKER_MS,
+  EMERGENCY_LIGHTS,
   alertFlicker,
   computeLightTargets,
+  dayWeather,
   isLightingSettled,
   lightVars,
   smoothToward,
   snapLightState,
   stepLighting,
+  moonPosition,
+  sunPosition,
+  timePhase,
+  weatherAt,
   type LightRuntime,
 } from "./lighting";
 
@@ -71,7 +77,9 @@ describe("stepLighting", () => {
     rt = run(rt, alert, 900);
     expect(rt.state.beacons).toBe(1);
     expect(rt.state.sweep).toBe(1);
-    expect(rt.state.lights).toBeLessThan(0.5);
+    // the normal lights drop to emergency power (a dim, not a blackout)
+    expect(rt.state.lights).toBe(EMERGENCY_LIGHTS);
+    expect(EMERGENCY_LIGHTS).toBeLessThan(1);
     // the slow amber/pool easing keeps the loop alive a few seconds longer, then it sleeps
     rt = run(rt, alert, 9000);
     expect(isLightingSettled(rt, alert)).toBe(true);
@@ -112,5 +120,108 @@ describe("lightVars", () => {
       expect(day[key]).toBeDefined();
     }
     expect(Number(night["--emit"])).toBeGreaterThan(Number(day["--emit"]));
+  });
+});
+
+describe("time-of-day phases", () => {
+  it("names the seven phases by hour", () => {
+    expect(timePhase(2)).toBe("late-night");
+    expect(timePhase(6)).toBe("dawn");
+    expect(timePhase(9)).toBe("morning");
+    expect(timePhase(12)).toBe("noon");
+    expect(timePhase(15)).toBe("afternoon");
+    expect(timePhase(18)).toBe("sunset");
+    expect(timePhase(21)).toBe("night");
+  });
+
+  it("gives each phase its own signature", () => {
+    const at = (h: number) => computeLightTargets(h, 5);
+    expect(at(6).dawn).toBeGreaterThan(0.8);
+    expect(at(6).dusk).toBe(0);
+    expect(at(18).dusk).toBeGreaterThan(0.8);
+    expect(at(18).dawn).toBe(0);
+    expect(at(12.5).noon).toBeGreaterThan(0.9);
+    expect(at(2).late).toBeGreaterThan(0.9);
+    expect(at(21).late).toBe(0);
+    // the city lights up through the evening and mostly goes dark in the small hours
+    expect(at(21).city).toBeGreaterThan(at(3).city + 0.3);
+    expect(at(12).city).toBe(0);
+    // ceiling lights: off at noon, on at night, dimmed to a skeleton set late at night
+    expect(at(12).interior).toBe(0);
+    expect(at(21).interior).toBeGreaterThan(0.9);
+    expect(at(3).interior).toBeLessThan(at(21).interior);
+  });
+
+  it("is continuous across every hour (no phase steps)", () => {
+    let prev = computeLightTargets(0, 5);
+    for (let h = 0.05; h <= 24; h += 0.05) {
+      const cur = computeLightTargets(h, 5);
+      for (const key of ["night", "dawn", "dusk", "noon", "late", "interior", "city", "shaftW", "shaftN"] as const) {
+        expect(Math.abs(cur[key] - prev[key])).toBeLessThan(0.08);
+      }
+      prev = cur;
+    }
+  });
+
+  it("lays window shafts by day (west in the morning, north toward sunset) and none at night", () => {
+    const morning = computeLightTargets(8.5, 5);
+    const afternoon = computeLightTargets(16.5, 5);
+    expect(morning.shaftW).toBeGreaterThan(morning.shaftN);
+    expect(afternoon.shaftN).toBeGreaterThan(afternoon.shaftW);
+    expect(computeLightTargets(23, 5).shaftW + computeLightTargets(23, 5).shaftN).toBe(0);
+    // low sun stretches the floor patch deeper than the noon sun
+    expect(computeLightTargets(8, 5).shaftLen).toBeGreaterThan(computeLightTargets(12.5, 5).shaftLen);
+  });
+
+  it("puts the sun up by day and the moon up by night", () => {
+    expect(sunPosition(12).up).toBe(1);
+    expect(sunPosition(1).up).toBe(0);
+    expect(moonPosition(1).up).toBeGreaterThan(0.9);
+    expect(moonPosition(13).up).toBe(0);
+    expect(sunPosition(8).x).toBeLessThan(sunPosition(17).x);
+  });
+
+  it("overcast dims the shafts and the sun", () => {
+    const clear = computeLightTargets(10, 5);
+    const grey = computeLightTargets(10, 5, { overcast: 0.9, rain: 1 });
+    expect(grey.shaftW).toBeLessThan(clear.shaftW * 0.3);
+    expect(grey.sunUp).toBeLessThan(clear.sunUp);
+    expect(grey.rain).toBe(1);
+  });
+
+  it("publishes the time-of-day, weather and shaft variables", () => {
+    const vars = lightVars(snapLightState(computeLightTargets(18, 5)).state);
+    for (const key of ["--dawn", "--dusk", "--late", "--interior", "--city", "--overcast", "--rain", "--sun-x", "--shaft-len", "--shaft-color", "--haze", "--city-mid", "--cloud", "--day"]) {
+      expect(vars[key]).toBeDefined();
+    }
+    expect(vars["--haze"]).toMatch(/^rgb\(/);
+  });
+});
+
+describe("weather", () => {
+  it("is deterministic per day", () => {
+    expect(dayWeather(9)).toEqual(dayWeather(9));
+    expect(weatherAt(300)).toEqual(weatherAt(300));
+  });
+
+  it("rains on at most one day in each block of four, never on day 1", () => {
+    expect(dayWeather(1).rainDay).toBe(false);
+    let rainy = 0;
+    for (let block = 0; block < 100; block++) {
+      let inBlock = 0;
+      for (let d = 1; d <= 4; d++) if (dayWeather(block * 4 + d).rainDay) inBlock++;
+      expect(inBlock).toBeLessThanOrEqual(1);
+      rainy += inBlock;
+    }
+    expect(rainy).toBeGreaterThan(40);
+    expect(rainy).toBeLessThanOrEqual(100);
+  });
+
+  it("only rains inside the day's window, and never when the tier has no weather", () => {
+    let found = -1;
+    for (let t = 0; t < 2000 && found < 0; t++) if (weatherAt(t, true).rain > 0) found = t;
+    expect(found).toBeGreaterThan(0);
+    expect(weatherAt(found, false).rain).toBe(0);
+    expect(weatherAt(found, false).overcast).toBeGreaterThan(0.5);
   });
 });
