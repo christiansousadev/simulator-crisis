@@ -12,7 +12,9 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:production": "playwright test --config playwright.production.ts",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "bench": "node scripts/bench/run-bench.mjs",
+    "bench:software": "node scripts/bench/run-bench.mjs --renderer swiftshader"
   },
   "dependencies": {
     "clsx": "^2.1.0",
