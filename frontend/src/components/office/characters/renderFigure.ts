@@ -1,8 +1,11 @@
 // PER-FRAME PAINTER FOR A CharacterFigure. Reads the animator's solved skeleton and face and writes
-// SVG attributes on the cached elements: no layout reads, no React, no allocation-heavy work.
+// SVG attributes on the cached elements: no layout reads, no React. The limb, hand, shoe, head and
+// hair builders (shapes.ts) work on preallocated scratch buffers; the only per-frame allocations of
+// the new art pass are the path strings themselves.
 
 import type { CharacterAppearance } from "./appearance";
 import type { CharacterAnimator } from "./animator";
+import { EAR_COVERING } from "./CharacterFigure";
 import {
   P2,
   V3,
@@ -11,16 +14,32 @@ import {
   ellipseArc,
   facingCamera,
   facingScreenRight,
-  limbPath,
   madd,
   scale,
   sectionExtremes,
   smoothClosedPath,
   smoothOpenPath,
-  sub,
 } from "./rig";
+import { hairShinePath, hairTopPath, hairVolumePath, longHairPath } from "./shapesHair";
+import {
+  Pen,
+  Poly,
+  beardPath,
+  closedCurve,
+  hairCapPath,
+  handPath,
+  headOutline,
+  jointCrease,
+  limbAdd,
+  limbAddPen,
+  limbBegin,
+  limbEnd,
+  r2,
+  shoePath,
+  type HeadShape,
+  type ShoeOut,
+} from "./shapes";
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const pt = (p: P2) => `${r2(p.x)} ${r2(p.y)}`;
 
 type El = SVGElement | null;
@@ -30,6 +49,7 @@ interface ArmEls {
   sleeve: El;
   forearm: El;
   cuff: El;
+  folds: El;
   watch: El;
   hand: El;
   mug: El;
@@ -41,6 +61,7 @@ interface ArmEls {
 interface LegEls {
   root: El;
   pants: El;
+  folds: El;
   shoe: El;
   sole: El;
 }
@@ -56,6 +77,9 @@ export interface DrawOptions {
   detailMinPx: number;
 }
 
+// on-screen person height from which the fine layer (sclera, lids, strands, folds) is drawn
+export const FINE_DETAIL_PX = 88;
+
 function q(root: Element, part: string): El {
   return root.querySelector(`[data-part="${part}"]`) as El;
 }
@@ -70,34 +94,58 @@ function show(el: El, visible: boolean) {
   if (el.getAttribute("display") !== want) el.setAttribute("display", want);
 }
 
+// outline width in user units so the contour is ~0.75 px at the far zoom and ~1.1 px close up
+export function outlineUnits(screenPx: number, heightUnits: number): number {
+  const k = Math.max(0.05, screenPx / Math.max(1, heightUnits));
+  const px = clamp(0.5 + 0.24 * k, 0.7, 1.3);
+  return Math.round(clamp(px / k, 0.3, 1.3) * 20) / 20;
+}
+
+const HEAD_SHAPE: Record<CharacterAppearance["faceShape"], [number, number]> = {
+  // jaw width, chin drop
+  round: [1.0, 0],
+  oval: [0.93, 0.5],
+  square: [1.1, 0.25],
+  long: [0.9, 1],
+};
+
+const HP = new Poly(40);
+
 export class FigureRenderer {
   private arms: Record<"L" | "R", Record<"back" | "front", ArmEls>>;
   private legs: Record<"L" | "R", Record<"back" | "front", LegEls>>;
   private els: Record<string, El> = {};
   private lastLod = "";
+  private lastOw = "";
+  private pen = new Pen();
+  private shoe: ShoeOut = { body: "", sole: "" };
+  private headShape: HeadShape;
+  private legTuples: Array<["L" | "R", 0 | 1]> = [["L", 0], ["R", 1]];
 
   constructor(private readonly root: SVGGElement, private readonly look: CharacterAppearance) {
     const arm = (side: "L" | "R", slot: "back" | "front"): ArmEls => {
       const g = q(root, `arm${side}-${slot}`);
       const sub = (p: string) => (g ? q(g, p) : null);
-      return { root: g, sleeve: sub("sleeve"), forearm: sub("forearm"), cuff: sub("cuff"), watch: sub("watch"), hand: sub("hand"), mug: sub("mug"), phone: sub("phone"), paddle: sub("paddle"), laptop: sub("laptop") };
+      return { root: g, sleeve: sub("sleeve"), forearm: sub("forearm"), cuff: sub("cuff"), folds: sub("folds"), watch: sub("watch"), hand: sub("hand"), mug: sub("mug"), phone: sub("phone"), paddle: sub("paddle"), laptop: sub("laptop") };
     };
     const leg = (side: "L" | "R", slot: "back" | "front"): LegEls => {
       const g = q(root, `leg${side}-${slot}`);
       const sub = (p: string) => (g ? q(g, p) : null);
-      return { root: g, pants: sub("pants"), shoe: sub("shoe"), sole: sub("sole") };
+      return { root: g, pants: sub("pants"), folds: sub("folds"), shoe: sub("shoe"), sole: sub("sole") };
     };
     this.arms = { L: { back: arm("L", "back"), front: arm("L", "front") }, R: { back: arm("R", "back"), front: arm("R", "front") } };
     this.legs = { L: { back: leg("L", "back"), front: leg("L", "front") }, R: { back: leg("R", "back"), front: leg("R", "front") } };
     for (const name of [
-      "shadow", "torso", "hood", "pants-top", "belt", "torso-front", "shirt-v", "tie", "lapels", "zip", "buttons", "pocket", "strings", "collar",
-      "lanyard", "badge", "backpack-behind", "backpack-front", "hair-long-behind", "hair-long-over", "neck", "head", "glow", "hair-volume",
-      "bun-back", "bun-front", "ear-l", "ear-r", "ear-l-front", "ear-r-front", "skull", "skull-outline", "clip-ellipse", "hair-cap", "face-window",
-      "hairline", "beard", "cheek-l", "cheek-r", "face", "sclera-l", "sclera-r", "eye-l", "eye-r", "shine-l", "shine-r", "brows", "nose",
-      "mustache", "mouth", "glasses", "hair-top", "headset", "headset-band", "headset-cup", "headset-mic", "sweat",
+      "shadow", "torso", "hood", "hem", "torso-folds", "pants-top", "belt", "stripes", "torso-front", "shirt-v", "tie", "lapels", "zip", "buttons", "pocket",
+      "square", "strings", "collar", "lanyard", "badge", "backpack-behind", "backpack-front", "apron", "hair-long-behind", "hair-long-over", "neck",
+      "neck-shadow", "head", "glow", "hair-volume", "bun-back", "bun-front", "ear-l", "ear-r", "ear-l-front", "ear-r-front", "skull", "skull-outline",
+      "clip-head", "clip-hair", "hair-cap", "beard", "cheek-l", "cheek-r", "face", "sclera-l", "sclera-r", "eye-l", "eye-r", "shine-l", "shine-r", "lids", "brows",
+      "nose", "mustache", "mouth", "glasses", "hair-top", "hair-shine", "headset", "headset-band", "headset-cup", "headset-mic", "sweat",
     ]) {
       this.els[name] = q(root, name);
     }
+    const [jaw, chin] = HEAD_SHAPE[look.faceShape];
+    this.headShape = { jaw, chin, beard: look.facialHair === "beard" ? 1 : 0 };
   }
 
   draw(anim: CharacterAnimator, opt: DrawOptions) {
@@ -106,12 +154,20 @@ export class FigureRenderer {
     const s = anim.skeleton;
     const proj = anim.proj;
     const E = this.els;
+    const pen = this.pen;
+    pen.setYaw(proj.yaw);
     const P = (v: V3) => proj.screen(v);
 
-    const lod = opt.screenPx < opt.detailMinPx ? "low" : "high";
+    const lod = opt.screenPx < opt.detailMinPx ? "low" : opt.screenPx >= FINE_DETAIL_PX ? "high" : "mid";
     if (lod !== this.lastLod) {
       this.root.setAttribute("data-lod", lod);
       this.lastLod = lod;
+    }
+    const fine = lod === "high";
+    const ow = `${outlineUnits(opt.screenPx, d.height)}px`;
+    if (ow !== this.lastOw) {
+      this.root.style.setProperty("--cf-ow", ow);
+      this.lastOw = ow;
     }
 
     // ---- shadow on the floor (the root may be raised on a seat) ----
@@ -125,27 +181,37 @@ export class FigureRenderer {
     const chestDepth = proj.depth(s.chest);
     const pelvisDepth = proj.depth(s.pelvis);
 
-    // ---- legs ----
-    const legs: Array<["L" | "R", V3, V3, V3, V3, V3]> = [
-      ["L", s.hipL, s.kneeL, s.ankleL, s.heelL, s.toeL],
-      ["R", s.hipR, s.kneeR, s.ankleR, s.heelR, s.toeR],
-    ];
-    for (const [side, hip, knee, ankle, heel, toe] of legs) {
+    // ---- legs: trouser leg with thigh, knee and calf stations; shoe extruded from the footprint ----
+    const shoeH = look.shoes === "boots" ? 3.8 : look.shoes === "oxford" ? 1.9 : 2.3;
+    const toeH = look.shoes === "boots" ? 1.6 : look.shoes === "oxford" ? 1.05 : 1.35;
+    for (const [side, i] of this.legTuples) {
+      const hip = i === 0 ? s.hipL : s.hipR;
+      const knee = i === 0 ? s.kneeL : s.kneeR;
+      const ankle = i === 0 ? s.ankleL : s.ankleR;
       const front = proj.depth(knee) > pelvisDepth + 2.5;
       const slot = this.legs[side][front ? "front" : "back"];
-      const other = this.legs[side][front ? "back" : "front"];
-      show(other.root, false);
+      show(this.legs[side][front ? "back" : "front"].root, false);
       show(slot.root, true);
-      const hipP = P(hip);
-      const kneeP = P(knee);
-      const ankleP = P(ankle);
-      setAttr(slot.pants, "d", limbPath([hipP, kneeP, ankleP], [d.thighW, d.kneeW, d.ankleW]));
-      // shoe: a rounded wedge from heel to toe, a little wider at the ball of the foot
-      const heelP = P(heel);
-      const toeP = P(toe);
-      const ballP = P(madd(heel, sub(toe, heel), 0.62));
-      setAttr(slot.shoe, "d", limbPath([heelP, ballP, toeP], [d.footW * 0.95, d.footW * 1.05, d.footW * 0.85]));
-      if (slot.sole) setAttr(slot.sole, "d", `M${pt({ x: heelP.x, y: heelP.y + d.footW * 0.38 })}L${pt({ x: toeP.x, y: toeP.y + d.footW * 0.36 })}`);
+      pen.at(hip);
+      const hx = pen.x;
+      const hy = pen.y;
+      pen.at(knee);
+      const kx = pen.x;
+      const ky = pen.y;
+      pen.at(ankle);
+      const ax = pen.x;
+      const ay = pen.y;
+      limbBegin();
+      limbAdd(hx, hy, d.thighW * 1.04);
+      limbAddPen(pen.lerp(hip, knee, 0.45), d.thighW * 0.93);
+      limbAdd(kx, ky, d.kneeW * 1.08);
+      limbAddPen(pen.lerp(knee, ankle, 0.32), d.kneeW * 1.04);
+      limbAdd(ax, ay, d.ankleW * 1.16);
+      setAttr(slot.pants, "d", limbEnd());
+      if (fine) setAttr(slot.folds, "d", jointCrease(hx, hy, kx, ky, ax, ay, d.kneeW * 1.05, 0.3));
+      shoePath(pen, i === 0 ? s.heelL : s.heelR, i === 0 ? s.toeL : s.toeR, d.footW * 0.6, shoeH, toeH, this.shoe);
+      setAttr(slot.shoe, "d", this.shoe.body);
+      setAttr(slot.sole, "d", this.shoe.sole);
     }
 
     // ---- torso silhouette from cross-sections ----
@@ -156,10 +222,15 @@ export class FigureRenderer {
     // shoulder line runs left -> right over the far (upper) arc, lifted toward the neck (trapezius)
     const shoulderPts = ellipseArc(top.center, top.pr, top.pf, top.left, true, 6).map((p, i, arr) => {
       const k = 1 - Math.abs(i / (arr.length - 1) - 0.5) * 2;
-      return { x: p.x, y: p.y - k * k * 2.1 };
+      return { x: p.x, y: p.y - k * k * 1.6 };
     });
-    const hemPts = ellipseArc(hem.center, hem.pr, hem.pf, hem.right, false, 5);
-    outline.push({ x: top.left.x, y: top.left.y + 0.8 }, ...shoulderPts, { x: top.right.x, y: top.right.y + 0.8 }, secs[2].right, secs[1].right, hem.right, ...hemPts, hem.left, secs[1].left, secs[2].left);
+    const w1 = s.sections[1];
+    // a tucked garment ends at the belt line; an untucked one at the hem below the waist
+    const low = E["pants-top"]
+      ? sectionExtremes(proj, madd(s.pelvis, s.pelvisFrame.u, 0.9), w1.r, w1.f, (w1.w + s.sections[0].w) / 2, (w1.d + s.sections[0].d) / 2)
+      : hem;
+    const hemPts = ellipseArc(low.center, low.pr, low.pf, low.right, false, 5);
+    outline.push({ x: top.left.x, y: top.left.y + 1.1 }, ...shoulderPts, { x: top.right.x, y: top.right.y + 1.1 }, secs[2].right, secs[1].right, low.right, ...hemPts, low.left, secs[1].left, secs[2].left);
     setAttr(E.torso, "d", smoothClosedPath(outline, 0.42));
 
     const chestF = s.chestFrame.f;
@@ -170,16 +241,47 @@ export class FigureRenderer {
     const frontOf = (i: number, k = 1): V3 => madd(s.sections[i].c, s.sections[i].f, s.sections[i].d * k);
     const neckFront = madd(s.neckBase, chestF, d.neckW * 0.45);
 
-    // tucked garments: the pants waist band covers the lower torso
+    // a ring around the body at a cross-section (hem band, vest stripes): its near (lower) arc
+    const ring = (c: V3, sec: { r: V3; f: V3 }, w: number, dep: number) => {
+      const band = sectionExtremes(proj, c, sec.r, sec.f, w, dep);
+      return smoothOpenPath([band.right, ...ellipseArc(band.center, band.pr, band.pf, band.right, false, 5), band.left], 0.4);
+    };
+
+    // untucked tops: a hem band just above the bottom edge
+    if (E.hem) {
+      const h0 = s.sections[0];
+      setAttr(E.hem, "d", ring(madd(h0.c, s.pelvisFrame.u, 0.75), h0, h0.w * 1.0, h0.d * 1.0));
+    }
+    if (E.stripes) {
+      const c2 = s.sections[2];
+      const c1 = s.sections[1];
+      setAttr(E.stripes, "d", ring(madd(c2.c, chestU, -1.2), c2, c2.w * 1.01, c2.d * 1.02) + ring(c1.c, c1, c1.w * 1.02, c1.d * 1.02));
+    }
+    // drape: soft creases where the garment bunches over the waist, on both flanks
+    if (fine && E["torso-folds"]) {
+      const w = secs[1];
+      const h = secs[0];
+      const ins = 1.1;
+      setAttr(
+        E["torso-folds"],
+        "d",
+        `M${r2(w.right.x - ins)} ${r2(w.right.y + 0.6)}q${r2(-1.4)} ${r2(0.9)} ${r2(-2.6)} ${r2(0.7)}M${r2(h.right.x - ins)} ${r2((w.right.y + h.right.y) / 2 + 0.6)}q${r2(-1.2)} ${r2(0.5)} ${r2(-2)} ${r2(0.2)}` +
+          `M${r2(w.left.x + ins)} ${r2(w.left.y + 0.8)}q${r2(1.1)} ${r2(0.7)} ${r2(2)} ${r2(0.5)}`
+      );
+    }
+
+    // tucked garments: the trousers' seat runs from the belt down into the crotch between the thighs
     if (E["pants-top"]) {
-      const w = s.sections[1];
-      const waistLow: V3 = madd(s.pelvis, s.pelvisFrame.u, 0.8);
-      const band = sectionExtremes(proj, waistLow, w.r, w.f, (w.w + s.sections[0].w) / 2, (w.d + s.sections[0].d) / 2);
-      const bandArcTop = ellipseArc(band.center, band.pr, band.pf, band.left, true, 4);
-      const bandArcBottom = ellipseArc(hem.center, hem.pr, hem.pf, hem.right, false, 5);
-      setAttr(E["pants-top"], "d", smoothClosedPath([band.left, ...bandArcTop, band.right, hem.right, ...bandArcBottom, hem.left], 0.35));
-      const beltNear = ellipseArc(band.center, band.pr, band.pf, band.right, false, 5);
-      setAttr(E.belt, "d", smoothOpenPath([band.right, ...beltNear, band.left], 0.4));
+      const pu = s.pelvisFrame.u;
+      const pr = s.pelvisFrame.r;
+      const pf = s.pelvisFrame.f;
+      const crotch = P(madd(madd(s.pelvis, pu, -(d.pelvisAboveHip + 2.6)), pf, 0.6));
+      const hipR = P(madd(madd(s.hipR, pr, d.thighW * 0.5), pu, -1.2));
+      const hipL = P(madd(madd(s.hipL, pr, -d.thighW * 0.5), pu, -1.2));
+      const R = hipR.x > hipL.x ? hipR : hipL;
+      const L = hipR.x > hipL.x ? hipL : hipR;
+      setAttr(E["pants-top"], "d", smoothClosedPath([low.right, ...hemPts, low.left, L, crotch, R], 0.3));
+      setAttr(E.belt, "d", smoothOpenPath([low.right, ...hemPts, low.left], 0.4));
     }
 
     // hood: a soft roll behind the neck, big from behind
@@ -193,7 +295,8 @@ export class FigureRenderer {
     }
 
     // ---- front details (only when the chest faces the camera) ----
-    const showFront = frontVis > -0.05;
+    // front details are hidden by CSS at the low level of detail: skip computing them too
+    const showFront = frontVis > -0.05 && lod !== "low";
     show(E["torso-front"], showFront);
     if (showFront) {
       const n0 = P(neckFront);
@@ -204,11 +307,11 @@ export class FigureRenderer {
       const neckR = P(madd(s.neckBase, chestR, d.neckW * 0.7));
       if (E.collar) {
         if (look.top === "shirt" || look.top === "polo") {
-          const tipL = P(madd(madd(neckFront, chestR, -1.3), chestU, -2.2));
-          const tipR = P(madd(madd(neckFront, chestR, 1.3), chestU, -2.2));
+          const tipL = P(madd(madd(neckFront, chestR, -1.4), chestU, -2.3));
+          const tipR = P(madd(madd(neckFront, chestR, 1.4), chestU, -2.3));
           setAttr(E.collar, "d", `M${pt(neckL)}L${pt(tipL)}L${pt(n0)}L${pt(tipR)}L${pt(neckR)}Q${pt(n0)} ${pt(neckL)}Z`);
         } else {
-          const dip = P(madd(neckFront, chestU, look.top === "blazer" || look.top === "cardigan" ? -5 : -1.1));
+          const dip = P(madd(neckFront, chestU, look.top === "blazer" || look.top === "cardigan" ? -5 : look.top === "vest" ? -2.6 : -1.1));
           setAttr(E.collar, "d", `M${pt(neckL)}Q${pt(dip)} ${pt(neckR)}`);
         }
       }
@@ -231,15 +334,15 @@ export class FigureRenderer {
         setAttr(E.tie, "d", `M${pt(knot)}L${pt(b)}L${pt({ x: tipC.x + 0.8, y: tipC.y })}L${pt({ x: tipC.x, y: tipC.y + 1.1 })}L${pt({ x: tipC.x - 0.8, y: tipC.y })}L${pt(a)}Z`);
       }
       if (E.zip) setAttr(E.zip, "d", `M${pt(n0)}Q${pt(c75)} ${pt(c35)}L${pt(h0)}`);
-      if (E.buttons) setAttr(E.buttons, "d", `M${pt(P(madd(neckFront, chestU, -1.6)))}Q${pt(c75)} ${pt(c35)}L${pt(h0)}`);
-      if (E.pocket) {
-        const w = s.sections[1];
-        const pa = P(madd(madd(w.c, w.f, w.d * 0.98), w.r, -w.w * 0.55));
-        const pb = P(madd(madd(w.c, w.f, w.d * 0.98), w.r, w.w * 0.55));
-        const h = s.sections[0];
-        const pc = P(madd(madd(h.c, h.f, h.d * 0.98), h.r, h.w * 0.62));
-        const pd = P(madd(madd(h.c, h.f, h.d * 0.98), h.r, -h.w * 0.62));
-        setAttr(E.pocket, "d", `M${pt(pa)}L${pt(pb)}L${pt({ x: pc.x, y: pc.y - 1 })}L${pt({ x: pd.x, y: pd.y - 1 })}Z`);
+      if (E.buttons) setAttr(E.buttons, "d", `M${pt(P(madd(neckFront, chestU, -1.6)))}Q${pt(c75)} ${pt(c35)}` + (E["pants-top"] ? "" : `L${pt(h0)}`));
+      if (E.pocket) setAttr(E.pocket, "d", this.pocketPath(anim));
+      if (E.square) {
+        // pocket square peeking out of the wearer's left breast pocket
+        const c2 = s.sections[2];
+        pen.at(c2.c, c2.f, c2.d * 1.02, c2.r, -c2.w * 0.5);
+        const x0 = pen.x;
+        const y0 = pen.y;
+        setAttr(E.square, "d", `M${r2(x0 - 1)} ${r2(y0)}l${r2(0.55)} ${r2(-0.9)}l${r2(0.45)} ${r2(0.5)}l${r2(0.5)} ${r2(-0.7)}l${r2(0.5)} ${r2(1.1)}z`);
       }
       if (E.strings) {
         const a = P(madd(neckFront, chestR, -1));
@@ -269,40 +372,88 @@ export class FigureRenderer {
       show(E["backpack-front"], !behind);
     }
 
+    // apron: a bib from the chest to mid-thigh, over the legs (front view only)
+    if (E.apron) {
+      const on = frontVis > 0.3;
+      show(E.apron, on);
+      if (on) setAttr(E.apron, "d", this.apronPath(anim));
+    }
+
     // ---- arms ----
     const sleeveLong = look.longSleeves;
-    const arms: Array<["L" | "R", V3, V3, V3, V3]> = [
-      ["L", s.shoulderL, s.elbowL, s.wristL, s.handL],
-      ["R", s.shoulderR, s.elbowR, s.wristR, s.handR],
-    ];
-    for (const [side, sh, el, wr, hd] of arms) {
+    pen.at(s.chest);
+    const chestX = pen.x;
+    const chestY = pen.y;
+    for (const [side, i] of this.legTuples) {
+      const sh = i === 0 ? s.shoulderL : s.shoulderR;
+      const el = i === 0 ? s.elbowL : s.elbowR;
+      const wr = i === 0 ? s.wristL : s.wristR;
+      const hd = i === 0 ? s.handL : s.handR;
       const armDepth = (proj.depth(el) + proj.depth(hd)) / 2;
       const front = armDepth > chestDepth - 0.4;
       const slot = this.arms[side][front ? "front" : "back"];
       show(this.arms[side][front ? "back" : "front"].root, false);
       show(slot.root, true);
-      const shP = P(madd(sh, s.chestFrame.u, 0.6));
-      const elP = P(el);
-      const wrP = P(wr);
-      const hdP = P(hd);
+      pen.at(sh, chestU, 0.15);
+      const sx = pen.x;
+      const sy = pen.y;
+      pen.at(el);
+      const ex = pen.x;
+      const ey = pen.y;
+      pen.at(wr);
+      const wx = pen.x;
+      const wy = pen.y;
+      pen.at(hd);
+      const tx = pen.x;
+      const ty = pen.y;
+      const uw = d.upperArmW;
       if (sleeveLong) {
-        setAttr(slot.sleeve, "d", limbPath([shP, elP, wrP], [d.upperArmW + 0.6, d.elbowW, d.wristW + 0.2]));
+        // deltoid cap at the shoulder so the arm grows out of the torso instead of being pinned on
+        limbBegin();
+        limbAdd(sx, sy, (uw + 0.5) * 1.08);
+        limbAddPen(pen.lerp(sh, el, 0.35), uw + 0.45);
+        limbAdd(ex, ey, d.elbowW + 0.35);
+        limbAddPen(pen.lerp(el, wr, 0.35), d.elbowW + 0.3);
+        limbAdd(wx, wy, d.wristW + 0.35);
+        setAttr(slot.sleeve, "d", limbEnd());
         if (slot.cuff) {
-          const cuffA = P(madd(wr, sub(el, wr), 0.12));
-          setAttr(slot.cuff, "d", `M${pt(cuffA)}L${pt(wrP)}`);
+          pen.lerp(wr, el, 0.13);
+          setAttr(slot.cuff, "d", `M${r2(pen.x)} ${r2(pen.y)}L${r2(wx)} ${r2(wy)}`);
         }
+        if (fine) setAttr(slot.folds, "d", jointCrease(sx, sy, ex, ey, wx, wy, d.elbowW + 0.4, 0.35));
       } else {
-        const mid = P(madd(sh, sub(el, sh), 0.55));
-        setAttr(slot.sleeve, "d", limbPath([shP, mid], [d.upperArmW + 1, d.upperArmW + 0.7]));
-        setAttr(slot.forearm, "d", limbPath([mid, elP, wrP], [d.upperArmW - 0.5, d.elbowW - 0.3, d.wristW - 0.2]));
+        limbBegin();
+        limbAdd(sx, sy, (uw + 0.6) * 1.06);
+        limbAddPen(pen.lerp(sh, el, 0.3), uw + 0.8);
+        limbAddPen(pen.lerp(sh, el, 0.56), uw + 0.95);
+        setAttr(slot.sleeve, "d", limbEnd());
+        limbBegin();
+        limbAddPen(pen.lerp(sh, el, 0.45), uw - 0.35);
+        limbAdd(ex, ey, d.elbowW - 0.25);
+        limbAddPen(pen.lerp(el, wr, 0.3), d.elbowW - 0.1);
+        limbAdd(wx, wy, d.wristW - 0.3);
+        setAttr(slot.forearm, "d", limbEnd());
+        if (fine) setAttr(slot.folds, "d", "");
       }
       if (slot.watch) {
-        const wa = P(madd(wr, sub(el, wr), 0.1));
-        setAttr(slot.watch, "d", `M${pt(wa)}L${pt(P(madd(wr, sub(el, wr), 0.02)))}`);
+        pen.lerp(wr, el, 0.1);
+        const ax = pen.x;
+        const ay = pen.y;
+        pen.lerp(wr, el, 0.02);
+        setAttr(slot.watch, "d", `M${r2(ax)} ${r2(ay)}L${r2(pen.x)} ${r2(pen.y)}`);
       }
-      // mitten hand: a rounded palm that tapers to the fingertips
-      setAttr(slot.hand, "d", limbPath([wrP, hdP], [d.wristW + 0.45, d.wristW - 0.2]));
-      const holdAt = `translate(${r2(hdP.x)} ${r2(hdP.y)})`;
+      // thumb side: toward the body front, and toward the body centre
+      pen.at(wr, chestF, 2);
+      let fx = pen.x - wx;
+      let fy = pen.y - wy;
+      const il = Math.hypot(chestX - wx, chestY - wy) || 1;
+      fx += ((chestX - wx) / il) * 0.8;
+      fy += ((chestY - wy) / il) * 0.8;
+      const nx = -(ty - wy);
+      const ny = tx - wx;
+      const thumb = nx * fx + ny * fy >= 0 ? 1 : -1;
+      setAttr(slot.hand, "d", handPath(wx, wy, tx, ty, d.wristW * 0.98, thumb));
+      const holdAt = `translate(${r2(tx)} ${r2(ty)})`;
       if (slot.mug) {
         show(slot.mug, opt.mug);
         if (opt.mug) setAttr(slot.mug, "transform", holdAt);
@@ -317,16 +468,12 @@ export class FigureRenderer {
       }
       if (slot.laptop) {
         show(slot.laptop, opt.laptop);
-        if (opt.laptop) setAttr(slot.laptop, "transform", `translate(${r2(hdP.x + 1)} ${r2(hdP.y + 1)})`);
+        if (opt.laptop) setAttr(slot.laptop, "transform", `translate(${r2(tx + 1)} ${r2(ty + 1)})`);
       }
     }
 
-    // ---- neck ----
+    // ---- head frame ----
     const headP = P(s.head);
-    const neckTop = P(madd(s.head, s.headFrame.u, -d.headRy * 0.62));
-    setAttr(E.neck, "d", limbPath([P(madd(s.neckBase, chestU, -1.2)), neckTop], [d.neckW, d.neckW * 0.9]));
-
-    // ---- head (billboard with a turning face) ----
     const hf = s.headFrame.f;
     const headYaw = Math.atan2(hf[1], hf[0]) + proj.yaw;
     const pitch = Math.asin(clamp(-hf[2], -1, 1));
@@ -335,67 +482,87 @@ export class FigureRenderer {
     const sr = facingScreenRight(headYaw);
     const phi = Math.atan2(sr, front);
     const view = front > -0.05 ? "front" : "back";
-    this.root.setAttribute("data-view", view);
-    setAttr(E.head, "data-testid", view === "front" ? "worker-face" : "worker-back-head");
-    setAttr(E.head, "transform", `translate(${r2(headP.x)} ${r2(headP.y)}) rotate(${r2(roll)})`);
     const rx = d.headRx;
     const ry = d.headRy;
     const pitchY = Math.sin(pitch) * ry * 0.5;
-    for (const el of [E.skull, E["skull-outline"], E["clip-ellipse"], E["hair-cap"]]) {
-      setAttr(el, "rx", String(r2(rx)));
-      setAttr(el, "ry", String(r2(ry)));
+
+    // ---- neck: a column from the trapezius up under the jaw, with the jaw's shadow on it ----
+    {
+      const headU = s.headFrame.u;
+      pen.at(s.neckBase, chestU, -1.7);
+      const bx = pen.x;
+      const by = pen.y;
+      pen.at(s.head, headU, -ry * 0.5);
+      const tx = pen.x;
+      const ty = pen.y;
+      limbBegin();
+      limbAdd(bx, by, d.neckW * 1.3);
+      limbAdd(bx + (tx - bx) * 0.45, by + (ty - by) * 0.45, d.neckW * 0.9);
+      limbAdd(tx, ty, d.neckW * 0.86);
+      setAttr(E.neck, "d", limbEnd());
+      limbBegin();
+      limbAdd(tx, ty, d.neckW * 0.84);
+      limbAdd(tx + (bx - tx) * 0.42, ty + (by - ty) * 0.42, d.neckW * 0.86);
+      setAttr(E["neck-shadow"], "d", limbEnd());
     }
-    // the hair cap sits a little higher than the skull so the crown reads
-    setAttr(E["hair-cap"], "cy", String(r2(-ry * 0.04)));
+
+    // ---- head (billboard with a turning face) ----
+    this.root.setAttribute("data-view", view);
+    setAttr(E.head, "data-testid", view === "front" ? "worker-face" : "worker-back-head");
+    setAttr(E.head, "transform", `translate(${r2(headP.x)} ${r2(headP.y)}) rotate(${r2(roll)})`);
+    const head = headOutline(rx, ry, phi, this.headShape);
+    setAttr(E.skull, "d", head);
+    setAttr(E["skull-outline"], "d", head);
+    setAttr(E["clip-head"], "d", head);
+    // hair mass = the volume shape (or the skull for a buzz cut) clipped to the region above the hairline
+    const volume = look.hairStyle === "bald" || look.hairStyle === "buzz" ? "" : hairVolumePath(look, rx, ry, phi);
+    if (E["hair-cap"]) {
+      setAttr(E["clip-hair"], "d", hairCapPath(look.hairStyle, rx, ry, phi, pitchY, look.hairPart));
+      setAttr(E["hair-cap"], "d", volume || head);
+    }
+    if (E.beard) setAttr(E.beard, "d", beardPath(look.facialHair, rx, ry, phi, pitchY));
 
     const vis = clamp((Math.cos(phi) + 0.42) / 1.0, 0, 1);
-    const longStyle = look.hairStyle === "long" || look.hairStyle === "bob" || look.hairStyle === "braids";
-    const winW = rx * (0.5 + 0.34 * Math.max(0, Math.cos(phi))) * Math.sqrt(vis) * (longStyle ? 0.86 : 1);
-    const winH = ry * 0.8 * Math.sqrt(vis);
-    const hairlineDrop = look.hairStyle === "buzz" || look.hairStyle === "bald" ? -0.12 : look.hairStyle === "bob" ? 0.12 : 0;
-    setAttr(E["face-window"], "cx", String(r2(rx * 0.56 * Math.sin(phi))));
-    setAttr(E["face-window"], "cy", String(r2(ry * (0.24 + hairlineDrop) + pitchY * 0.6)));
-    setAttr(E["face-window"], "rx", String(r2(Math.max(0.01, winW))));
-    setAttr(E["face-window"], "ry", String(r2(Math.max(0.01, winH))));
-
     // azimuth a on the head (0 = nose, +PI/2 = the person's right ear) -> billboard x and visibility
     const ax = (a: number, k = 1) => -rx * k * Math.sin(a - phi);
     const av = (a: number) => Math.cos(a - phi);
 
-    // ears
-    for (const [name, a] of [["l", -Math.PI / 2], ["r", Math.PI / 2]] as const) {
+    // ears (hidden under long hair)
+    const earsCovered = EAR_COVERING.has(look.hairStyle);
+    for (let e = 0; e < 2; e++) {
+      const a = e === 0 ? -Math.PI / 2 : Math.PI / 2;
       const v = av(a);
-      const behindEl = E[`ear-${name}`];
-      const frontEl = E[`ear-${name}-front`];
-      const x = ax(a, 0.97);
-      const y = ry * 0.12 + pitchY * 0.3;
-      const visible = v > -0.35;
+      const behindEl = E[e === 0 ? "ear-l" : "ear-r"];
+      const frontEl = E[e === 0 ? "ear-l-front" : "ear-r-front"];
+      const visible = v > -0.35 && !earsCovered;
       // an ear turned toward the camera is drawn over the skull edge, otherwise behind it
       const over = v > 0.2;
       show(behindEl, visible && !over);
       show(frontEl, visible && over);
+      if (!visible) continue;
       const target = over ? frontEl : behindEl;
-      setAttr(target, "cx", String(r2(x)));
-      setAttr(target, "cy", String(r2(y)));
-      setAttr(target, "rx", String(r2(0.9 + 0.5 * Math.max(0, v))));
-      setAttr(target, "ry", String(r2(1.55)));
+      setAttr(target, "cx", String(r2(ax(a, 0.95 - 0.05 * Math.max(0, v)))));
+      setAttr(target, "cy", String(r2(ry * 0.14 + pitchY * 0.3)));
+      setAttr(target, "rx", String(r2(0.75 + 0.45 * Math.max(0, v))));
+      setAttr(target, "ry", String(r2(1.4)));
     }
 
-    // hair volume behind the head
-    if (E["hair-volume"]) setAttr(E["hair-volume"], "d", this.hairVolume(rx, ry, phi, anim.swingX));
-    if (E["hair-top"]) setAttr(E["hair-top"], "d", this.hairTop(rx, ry, phi));
-    // bun: behind the head when we see the face, over it when we see the back
+    // hair: volume behind the skull, top/fringe over the face, highlights, long hair and buns
+    if (E["hair-volume"]) setAttr(E["hair-volume"], "d", volume);
+    if (E["hair-top"]) setAttr(E["hair-top"], "d", hairTopPath(look, rx, ry, phi, pitchY));
+    if (fine && E["hair-shine"]) setAttr(E["hair-shine"], "d", hairShinePath(look, rx, ry, phi));
     if (look.hairStyle === "bun") {
-      const bx = -rx * 0.55 * Math.sin(phi) * -1;
-      const bunPath = `M${r2(bx - rx * 0.45)} ${r2(-ry * 0.92)}a${r2(rx * 0.45)} ${r2(rx * 0.42)} 0 1 0 ${r2(rx * 0.9)} 0a${r2(rx * 0.45)} ${r2(rx * 0.42)} 0 1 0 ${r2(-rx * 0.9)} 0z`;
+      const bx = rx * 0.6 * -Math.sin(phi);
+      const by = -ry * 0.72;
+      const br = rx * 0.46;
+      const bunPath = `M${r2(bx - br)} ${r2(by)}a${r2(br)} ${r2(br * 0.92)} 0 1 0 ${r2(br * 2)} 0a${r2(br)} ${r2(br * 0.92)} 0 1 0 ${r2(-br * 2)} 0z`;
       const over = Math.cos(phi) < -0.1;
       show(E["bun-back"], !over);
       show(E["bun-front"], over);
       setAttr(over ? E["bun-front"] : E["bun-back"], "d", bunPath);
     }
-    // long hair: hangs behind the body when facing us, over the back when facing away
     if (E["hair-long-behind"]) {
-      const path = this.longHair(headP, rx, ry, phi, anim.swingX);
+      const path = longHairPath(look, rx, ry, phi, anim.swingX, anim.speed);
       const over = Math.cos(phi) < -0.15;
       show(E["hair-long-behind"], !over);
       show(E["hair-long-over"], over);
@@ -409,95 +576,125 @@ export class FigureRenderer {
     const showFace = vis > 0.05;
     show(E.face, showFace);
     if (showFace) {
-      const eyeY = ry * 0.1 + pitchY + face.lookY * 0.45;
-      const eyes: Array<["l" | "r", number]> = [["l", -0.43], ["r", 0.43]];
-      const glassesParts: string[] = [];
+      const eyeY = ry * 0.1 + pitchY + face.lookY * 0.4;
+      let glasses = "";
       let browPath = "";
-      for (const [name, a] of eyes) {
+      let lids = "";
+      for (let e = 0; e < 2; e++) {
+        const name = e === 0 ? "l" : "r";
+        const a = e === 0 ? -0.43 : 0.43;
         const v = av(a);
         const ok = v > 0.08;
-        const ex = ax(a, 0.86) + face.lookX * 0.35;
-        show(E[`eye-${name}`], ok);
-        show(E[`shine-${name}`], ok && face.eyeOpen > 0.4);
-        if (!ok) continue;
-        const w = 0.85 * clamp(v * 1.25, 0.35, 1);
-        const h = Math.max(0.12, 1.15 * Math.min(1.15, face.eyeOpen));
-        setAttr(E[`eye-${name}`], "cx", String(r2(ex)));
-        setAttr(E[`eye-${name}`], "cy", String(r2(eyeY)));
-        setAttr(E[`eye-${name}`], "rx", String(r2(w)));
-        setAttr(E[`eye-${name}`], "ry", String(r2(h)));
-        setAttr(E[`shine-${name}`], "cx", String(r2(ex - 0.3)));
-        setAttr(E[`shine-${name}`], "cy", String(r2(eyeY - h * 0.4)));
+        const eyeEl = E[`eye-${name}`];
+        const scl = E[`sclera-${name}`];
+        const shine = E[`shine-${name}`];
+        const ex = ax(a, 0.86) + face.lookX * 0.3;
+        show(eyeEl, ok);
+        if (!ok) {
+          show(scl, false);
+          show(shine, false);
+          continue;
+        }
+        const fore = clamp(v * 1.25, 0.35, 1);
+        const open = Math.min(1.15, face.eyeOpen);
         const wide = face.eyeOpen > 1.05;
-        show(E[`sclera-${name}`], wide);
-        if (wide) {
-          setAttr(E[`sclera-${name}`], "cx", String(r2(ex)));
-          setAttr(E[`sclera-${name}`], "cy", String(r2(eyeY)));
-          setAttr(E[`sclera-${name}`], "rx", String(r2(w * 1.6)));
-          setAttr(E[`sclera-${name}`], "ry", String(r2(h * 1.15)));
+        const detailed = fine || wide;
+        show(scl, detailed && open > 0.12);
+        if (detailed) {
+          // almond: white of the eye, the iris under the upper lid, a lid line
+          const sw = 1.02 * fore;
+          const sh = Math.max(0.08, 0.74 * open);
+          setAttr(scl, "cx", String(r2(ex - face.lookX * 0.12)));
+          setAttr(scl, "cy", String(r2(eyeY)));
+          setAttr(scl, "rx", String(r2(sw)));
+          setAttr(scl, "ry", String(r2(sh)));
+          const ir = 0.6 * clamp(v * 1.4, 0.5, 1);
+          show(eyeEl, open > 0.25);
+          setAttr(eyeEl, "cx", String(r2(ex)));
+          setAttr(eyeEl, "cy", String(r2(eyeY + 0.05)));
+          setAttr(eyeEl, "rx", String(r2(ir)));
+          setAttr(eyeEl, "ry", String(r2(Math.min(0.64, sh * 0.95))));
+          show(shine, open > 0.4);
+          setAttr(shine, "cx", String(r2(ex - 0.22)));
+          setAttr(shine, "cy", String(r2(eyeY - 0.2)));
+          const lx = ex - face.lookX * 0.12;
+          lids += `M${r2(lx - sw * 1.12)} ${r2(eyeY + 0.12)}Q${r2(lx)} ${r2(eyeY - sh * 1.75)} ${r2(lx + sw * 1.08)} ${r2(eyeY - 0.05)}`;
+        } else {
+          // operational zoom: a neat dark oval reads better than a tiny white
+          const w = 0.6 * fore;
+          const h = Math.max(0.1, 0.85 * open);
+          setAttr(eyeEl, "cx", String(r2(ex)));
+          setAttr(eyeEl, "cy", String(r2(eyeY)));
+          setAttr(eyeEl, "rx", String(r2(w)));
+          setAttr(eyeEl, "ry", String(r2(h)));
+          show(shine, open > 0.4);
+          setAttr(shine, "cx", String(r2(ex - 0.22)));
+          setAttr(shine, "cy", String(r2(eyeY - h * 0.4)));
         }
         // brows: raise lifts both ends, furrow pulls the inner end down, worry lifts it
-        const inner = a < 0 ? 1 : -1; // inner end points toward the nose (screen direction)
-        const by = eyeY - 2.1 - face.browRaise * 0.9;
-        const innerY = by + face.browFurrow * 0.8 - face.browWorry * 0.9;
-        const outerY = by - face.browFurrow * 0.25 + face.browWorry * 0.3;
-        const bw = 1.25 * clamp(v * 1.3, 0.4, 1);
+        const inner = a < 0 ? 1 : -1;
+        const by = eyeY - 1.95 - face.browRaise * 0.85;
+        const innerY = by + face.browFurrow * 0.75 - face.browWorry * 0.85;
+        const outerY = by + 0.15 - face.browFurrow * 0.25 + face.browWorry * 0.3;
+        const bw = 1.2 * clamp(v * 1.3, 0.4, 1);
         const xi = ex + inner * bw * Math.cos(phi) * -1;
         const xo = ex - inner * bw * Math.cos(phi) * -1;
-        browPath += `M${r2(xo)} ${r2(outerY)}Q${r2(ex)} ${r2((outerY + innerY) / 2 - 0.35)} ${r2(xi)} ${r2(innerY)}`;
+        browPath += `M${r2(xo)} ${r2(outerY)}Q${r2(ex)} ${r2((outerY + innerY) / 2 - 0.4)} ${r2(xi)} ${r2(innerY)}`;
         if (look.eyewear !== "none") {
-          const gr = 1.55 * clamp(v * 1.2, 0.45, 1);
-          if (look.eyewear === "round") glassesParts.push(`M${r2(ex - gr)} ${r2(eyeY)}a${r2(gr)} ${r2(1.5)} 0 1 0 ${r2(gr * 2)} 0a${r2(gr)} ${r2(1.5)} 0 1 0 ${r2(-gr * 2)} 0z`);
-          else glassesParts.push(`M${r2(ex - gr)} ${r2(eyeY - 1.2)}h${r2(gr * 2)}v2.3h${r2(-gr * 2)}z`);
+          const gr = 1.45 * clamp(v * 1.2, 0.45, 1);
+          if (look.eyewear === "round") glasses += `M${r2(ex - gr)} ${r2(eyeY)}a${r2(gr)} ${r2(1.4)} 0 1 0 ${r2(gr * 2)} 0a${r2(gr)} ${r2(1.4)} 0 1 0 ${r2(-gr * 2)} 0z`;
+          else glasses += `M${r2(ex - gr)} ${r2(eyeY - 1.05)}h${r2(gr * 2)}v2.05q0 .25 -.3 .25h${r2(-gr * 2 + 0.6)}q-.3 0 -.3 -.25z`;
         }
       }
       setAttr(E.brows, "d", browPath);
+      if (fine) setAttr(E.lids, "d", lids);
       if (E.glasses) {
         const lx = ax(-0.43, 0.86);
         const rxE = ax(0.43, 0.86);
-        const bridge = `M${r2(Math.min(lx, rxE) + 1.4)} ${r2(eyeY - 0.3)}L${r2(Math.max(lx, rxE) - 1.4)} ${r2(eyeY - 0.3)}`;
+        const bridge = `M${r2(Math.min(lx, rxE) + 1.35)} ${r2(eyeY - 0.3)}Q${r2((lx + rxE) / 2)} ${r2(eyeY - 0.8)} ${r2(Math.max(lx, rxE) - 1.35)} ${r2(eyeY - 0.3)}`;
         // temple arm toward the visible ear in profile
         const earA = Math.sin(phi) > 0 ? -Math.PI / 2 : Math.PI / 2;
-        const temple = Math.abs(Math.sin(phi)) > 0.35 ? `M${r2(ax(earA > 0 ? 0.43 : -0.43, 0.86))} ${r2(eyeY - 0.5)}L${r2(ax(earA, 0.9))} ${r2(eyeY - 0.2)}` : "";
-        setAttr(E.glasses, "d", glassesParts.join("") + bridge + temple);
+        const temple = Math.abs(Math.sin(phi)) > 0.35 ? `M${r2(ax(earA > 0 ? 0.43 : -0.43, 0.86))} ${r2(eyeY - 0.5)}L${r2(ax(earA, 0.9))} ${r2(eyeY - 0.1)}` : "";
+        setAttr(E.glasses, "d", glasses + bridge + temple);
       }
-      // nose
+      // nose: a soft shadow on the side away from the light and the underside of the tip
       const nx = ax(0, 1.0);
       const ny = ry * 0.36 + pitchY;
-      const side = Math.sin(phi) >= 0 ? 1 : -1;
-      setAttr(E.nose, "d", `M${r2(nx)} ${r2(ny - 1.3)}q${r2(side * 0.95 * (0.4 + Math.abs(Math.sin(phi))))} ${r2(0.95)} ${r2(side * 0.05)} ${r2(1.45)}`);
+      const sideN = Math.sin(phi) >= 0 ? 1 : -1;
+      const prof = Math.abs(Math.sin(phi));
+      setAttr(E.nose, "d", `M${r2(nx + sideN * 0.15)} ${r2(ny - 1.25)}q${r2(sideN * (0.55 + prof * 0.5))} ${r2(0.95)} ${r2(sideN * 0.05)} ${r2(1.3)}q${r2(-sideN * 0.45)} ${r2(0.18)} ${r2(-sideN * 0.9)} ${r2(-0.05)}`);
       // mouth: corners, a smile curve and an opening
-      const mx = ax(0, 0.84);
-      const my = ry * 0.6 + pitchY;
-      const mw = 1.45 * clamp(Math.cos(phi) * 1.15, 0.38, 1);
-      const curve = face.smile * 1.25;
-      const open = face.mouthOpen * 2.1;
+      const mx = ax(0, 0.86);
+      const my = ry * 0.62 + pitchY;
+      const mw = 1.25 * clamp(Math.cos(phi) * 1.15, 0.38, 1);
+      const curve = face.smile * 1.1;
+      const openM = face.mouthOpen * 2;
       setAttr(
         E.mouth,
         "d",
-        `M${r2(mx - mw)} ${r2(my - curve * 0.35)}Q${r2(mx)} ${r2(my + curve * 0.6)} ${r2(mx + mw)} ${r2(my - curve * 0.35)}Q${r2(mx)} ${r2(my + curve * 0.6 + open)} ${r2(mx - mw)} ${r2(my - curve * 0.35)}Z`
+        `M${r2(mx - mw)} ${r2(my - curve * 0.35)}Q${r2(mx)} ${r2(my + curve * 0.55)} ${r2(mx + mw)} ${r2(my - curve * 0.35)}Q${r2(mx)} ${r2(my + curve * 0.55 + openM)} ${r2(mx - mw)} ${r2(my - curve * 0.35)}Z`
       );
       if (E.mustache) {
         const mh = look.facialHair === "goatee" ? 0 : 1;
-        setAttr(E.mustache, "d", mh ? `M${r2(mx - mw - 0.4)} ${r2(my - 0.6)}Q${r2(mx)} ${r2(my - 1.9)} ${r2(mx + mw + 0.4)} ${r2(my - 0.6)}Q${r2(mx)} ${r2(my - 1.1)} ${r2(mx - mw - 0.4)} ${r2(my - 0.6)}Z` : `M${r2(mx - 0.8)} ${r2(my + 1)}Q${r2(mx)} ${r2(my + 3)} ${r2(mx + 0.8)} ${r2(my + 1)}Z`);
+        setAttr(
+          E.mustache,
+          "d",
+          mh
+            ? `M${r2(mx - mw - 0.5)} ${r2(my - 0.25)}Q${r2(mx - mw * 0.5)} ${r2(my - 1.55)} ${r2(mx)} ${r2(my - 1.25)}Q${r2(mx + mw * 0.5)} ${r2(my - 1.55)} ${r2(mx + mw + 0.5)} ${r2(my - 0.25)}Q${r2(mx)} ${r2(my - 0.85)} ${r2(mx - mw - 0.5)} ${r2(my - 0.25)}Z`
+            : `M${r2(mx - 0.8)} ${r2(my + 1)}Q${r2(mx)} ${r2(my + 3)} ${r2(mx + 0.8)} ${r2(my + 1)}Z`
+        );
       }
-      for (const [name, a] of [["l", -0.75], ["r", 0.75]] as const) {
+      for (let e = 0; e < 2; e++) {
+        const a = e === 0 ? -0.75 : 0.75;
         const v = av(a);
-        const el = E[`cheek-${name}`];
+        const el = E[e === 0 ? "cheek-l" : "cheek-r"];
         show(el, v > 0.1);
         setAttr(el, "cx", String(r2(ax(a, 0.8))));
-        setAttr(el, "cy", String(r2(ry * 0.42 + pitchY)));
-        setAttr(el, "rx", String(r2(1.2 * clamp(v, 0.3, 1))));
-        setAttr(el, "ry", String(0.7));
+        setAttr(el, "cy", String(r2(ry * 0.44 + pitchY)));
+        setAttr(el, "rx", String(r2(1.15 * clamp(v, 0.3, 1))));
+        setAttr(el, "ry", "0.65");
         setAttr(el, "opacity", String(r2(0.12 + face.blush * 0.3)));
       }
-    }
-    if (E.beard) {
-      const cx = rx * 0.56 * Math.sin(phi);
-      const bw = Math.max(0.01, winW * (look.facialHair === "goatee" ? 0.35 : 1.02));
-      const top = ry * (look.facialHair === "goatee" ? 0.62 : 0.32) + pitchY;
-      const bottom = ry * 1.02 + pitchY * 0.5;
-      setAttr(E.beard, "d", vis > 0.05 ? `M${r2(cx - bw)} ${r2(top)}Q${r2(cx)} ${r2(top + 1.2)} ${r2(cx + bw)} ${r2(top)}Q${r2(cx + bw * 0.9)} ${r2(bottom)} ${r2(cx)} ${r2(bottom + 0.6)}Q${r2(cx - bw * 0.9)} ${r2(bottom)} ${r2(cx - bw)} ${r2(top)}Z` : "");
     }
 
     // headset: band over the crown, a cup on the visible ear, the boom toward the mouth
@@ -533,85 +730,81 @@ export class FigureRenderer {
     }
   }
 
-  private hairVolume(rx: number, ry: number, phi: number, swing: number): string {
-    const st = this.look.hairStyle;
-    const circle = (cx: number, cy: number, a: number, b: number) =>
-      `M${r2(cx - a)} ${r2(cy)}a${r2(a)} ${r2(b)} 0 1 0 ${r2(a * 2)} 0a${r2(a)} ${r2(b)} 0 1 0 ${r2(-a * 2)} 0z`;
-    switch (st) {
-      case "afro":
-        return circle(0, -ry * 0.22, rx * 1.42, ry * 1.25);
-      case "curly":
-        return circle(0, -ry * 0.18, rx * 1.16, ry * 1.06);
-      case "short":
-      case "sidePart":
-      case "quiff":
-        return circle(0, -ry * 0.08, rx * 1.05, ry * 1.04);
-      case "bun":
-      case "ponytail":
-      case "long":
-      case "bob":
-      case "braids": {
-        const base = circle(0, -ry * 0.06, rx * 1.07, ry * 1.06);
-        if (st !== "ponytail") return base;
-        // ponytail: a tapered tail from the back of the head that swings with the walk
-        const bx = rx * 0.95 * Math.sin(phi) * -1;
-        const tail = `M${r2(bx - 1.3)} ${r2(-ry * 0.35)}Q${r2(bx - 2.6 + swing)} ${r2(ry * 0.9)} ${r2(bx + swing * 1.4)} ${r2(ry * 1.75)}Q${r2(bx + 1.8 + swing)} ${r2(ry * 0.8)} ${r2(bx + 1.3)} ${r2(-ry * 0.35)}Z`;
-        return base + tail;
-      }
-      default:
-        return "";
-    }
-  }
+  // ---- clothing builders -------------------------------------------------------------------------
 
-  private hairTop(rx: number, ry: number, phi: number): string {
-    const st = this.look.hairStyle;
-    const front = Math.cos(phi);
-    const sx = Math.sin(phi);
-    if (st === "quiff") {
-      const cx = rx * 0.45 * sx;
-      return `M${r2(cx - rx * 0.75)} ${r2(-ry * 0.62)}Q${r2(cx - rx * 0.2)} ${r2(-ry * 1.38)} ${r2(cx + rx * 0.7)} ${r2(-ry * 0.95)}Q${r2(cx + rx * 0.3)} ${r2(-ry * 0.62)} ${r2(cx - rx * 0.75)} ${r2(-ry * 0.62)}Z`;
+  private pocketPath(anim: CharacterAnimator): string {
+    const s = anim.skeleton;
+    const pen = this.pen;
+    const top = this.look.top;
+    if (top === "hoodie") {
+      // kangaroo pocket across the belly
+      const w = s.sections[1];
+      const h = s.sections[0];
+      pen.at(w.c, w.f, w.d * 0.98, w.r, -w.w * 0.55);
+      let d = `M${r2(pen.x)} ${r2(pen.y)}`;
+      pen.at(w.c, w.f, w.d * 0.98, w.r, w.w * 0.55);
+      d += `L${r2(pen.x)} ${r2(pen.y)}`;
+      pen.at(h.c, h.f, h.d * 0.98, h.r, h.w * 0.62);
+      d += `L${r2(pen.x)} ${r2(pen.y - 1)}`;
+      pen.at(h.c, h.f, h.d * 0.98, h.r, -h.w * 0.62);
+      return d + `L${r2(pen.x)} ${r2(pen.y - 1)}Z`;
     }
-    if (st === "sidePart") {
-      const cx = rx * 0.3 * sx;
-      const dir = front >= 0 ? 1 : -1;
-      return `M${r2(cx - rx * 0.95 * dir)} ${r2(-ry * 0.42)}Q${r2(cx - rx * 0.35 * dir)} ${r2(-ry * 1.2)} ${r2(cx + rx * 0.9 * dir)} ${r2(-ry * 0.62)}Q${r2(cx + rx * 0.1 * dir)} ${r2(-ry * 0.72)} ${r2(cx - rx * 0.95 * dir)} ${r2(-ry * 0.42)}Z`;
-    }
-    if (st === "short") {
-      const cx = rx * 0.35 * sx;
-      return `M${r2(cx - rx * 0.8)} ${r2(-ry * 0.55)}Q${r2(cx)} ${r2(-ry * 1.18)} ${r2(cx + rx * 0.8)} ${r2(-ry * 0.55)}Q${r2(cx)} ${r2(-ry * 0.78)} ${r2(cx - rx * 0.8)} ${r2(-ry * 0.55)}Z`;
-    }
-    if (st === "curly" || st === "afro") {
-      // a row of curls along the hairline
-      const k = st === "afro" ? 1.15 : 1;
+    if (top === "jacket" || top === "blazer") {
+      // two hip pocket flaps
+      const h = s.sections[0];
       let d = "";
-      for (const a of [-1.0, -0.5, 0, 0.5, 1.0]) {
-        if (Math.cos(a - phi) < -0.2) continue;
-        const x = -rx * 0.82 * Math.sin(a - phi);
-        const y = -ry * (0.72 + 0.12 * Math.cos(a)) * k;
-        d += `M${r2(x - 1.25)} ${r2(y)}a1.25 1.15 0 1 0 2.5 0a1.25 1.15 0 1 0 -2.5 0z`;
+      for (let k = -1; k <= 1; k += 2) {
+        pen.at(h.c, h.f, h.d * 1.02, h.r, k * h.w * 0.32);
+        const x0 = pen.x;
+        const y0 = pen.y - 1.3;
+        pen.at(h.c, h.f, h.d * 0.9, h.r, k * h.w * 0.85);
+        d += `M${r2(x0)} ${r2(y0)}L${r2(pen.x)} ${r2(pen.y - 1.3)}`;
       }
       return d;
     }
-    if (st === "braids") {
-      return `M${r2(-rx * 0.9)} ${r2(-ry * 0.5)}Q0 ${r2(-ry * 1.15)} ${r2(rx * 0.9)} ${r2(-ry * 0.5)}Q0 ${r2(-ry * 0.82)} ${r2(-rx * 0.9)} ${r2(-ry * 0.5)}Z`;
-    }
-    return "";
+    // breast pocket on the wearer's left
+    const c = s.sections[2];
+    pen.at(c.c, c.f, c.d * 1.02, c.r, -c.w * 0.32);
+    const ax = pen.x;
+    const ay = pen.y;
+    pen.at(c.c, c.f, c.d * 1.0, c.r, -c.w * 0.66);
+    const bx = pen.x;
+    const by = pen.y;
+    return `M${r2(ax)} ${r2(ay)}L${r2(ax)} ${r2(ay + 2.1)}Q${r2((ax + bx) / 2)} ${r2((ay + by) / 2 + 2.6)} ${r2(bx)} ${r2(by + 2.1)}L${r2(bx)} ${r2(by)}`;
   }
 
-  private longHair(_head: P2, rx: number, ry: number, phi: number, swing: number): string {
-    const st = this.look.hairStyle;
-    const len = st === "bob" ? 0.95 : st === "braids" ? 2.2 : st === "ponytail" ? 0 : 1.9;
-    if (len === 0) return "";
-    const w = rx * (st === "bob" ? 1.14 : 1.08);
-    const bottom = ry * len;
-    const sx = Math.sin(phi) * rx * 0.25;
-    if (st === "braids") {
-      const a = -rx * 0.75 + sx;
-      const b = rx * 0.75 + sx;
-      const braid = (x: number) => `M${r2(x - 0.9)} ${r2(0)}Q${r2(x - 1.2 + swing)} ${r2(bottom * 0.6)} ${r2(x + swing * 1.2)} ${r2(bottom)}Q${r2(x + 1.2 + swing)} ${r2(bottom * 0.6)} ${r2(x + 0.9)} 0Z`;
-      return braid(a) + braid(b);
-    }
-    return `M${r2(-w + sx)} ${r2(-ry * 0.25)}Q${r2(-w - 0.6 + sx)} ${r2(bottom * 0.55)} ${r2(-w * 0.85 + swing + sx)} ${r2(bottom)}Q${r2(sx + swing)} ${r2(bottom + 1.1)} ${r2(w * 0.85 + swing + sx)} ${r2(bottom)}Q${r2(w + 0.6 + sx)} ${r2(bottom * 0.55)} ${r2(w + sx)} ${r2(-ry * 0.25)}Z`;
+  private apronPath(anim: CharacterAnimator): string {
+    const s = anim.skeleton;
+    const d = anim.dims;
+    const pen = this.pen;
+    const c = s.sections[2];
+    const w = s.sections[1];
+    const pf = s.pelvisFrame.f;
+    const pr = s.pelvisFrame.r;
+    HP.reset();
+    // bib across the chest, waist tie, then a skirt that flares slightly to just above the knees
+    pen.at(c.c, c.f, c.d * 1.05, c.r, -c.w * 0.36);
+    HP.pen(pen);
+    pen.at(c.c, c.f, c.d * 1.05, c.r, c.w * 0.36);
+    HP.pen(pen);
+    pen.at(w.c, w.f, w.d * 1.08, w.r, w.w * 0.8);
+    HP.pen(pen);
+    pen.lerp(s.hipR, s.kneeR, 0.7, pf, d.thighW * 0.55);
+    const rx = pen.x;
+    const ry = pen.y;
+    pen.lerp(s.hipL, s.kneeL, 0.7, pf, d.thighW * 0.55);
+    const lx = pen.x;
+    const ly = pen.y;
+    // spread the hem a little beyond the thighs on screen
+    pen.at(s.pelvis, pr, 1);
+    const sx = pen.x;
+    pen.at(s.pelvis);
+    const dir = sx >= pen.x ? 1 : -1;
+    HP.push(rx + dir * 0.9, ry);
+    HP.push(lx - dir * 0.9, ly);
+    pen.at(w.c, w.f, w.d * 1.08, w.r, -w.w * 0.8);
+    HP.pen(pen);
+    return closedCurve(HP, 0.12);
   }
 }
 
