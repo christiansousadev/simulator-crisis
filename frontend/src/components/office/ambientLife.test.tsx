@@ -1,3 +1,4 @@
+import { NODE } from "./waypointGraph";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useGameStore } from "../../store/useGameStore";
@@ -347,7 +348,11 @@ describe("sofa cushion", () => {
       </svg>
     );
     expect(getByTestId("sofa-cushion")).not.toHaveAttribute("data-sunk");
-    act(() => useRosterStage.setState({ walkers: [walker({ seated: true, place: "lounge", band: "lounge" })] }));
+    // someone resting elsewhere (a café chair) does not sink THIS sofa...
+    act(() => useRosterStage.setState({ walkers: [walker({ seated: true, place: "lounge", band: "east", nodeId: "cafe-seat-1" })] }));
+    expect(getByTestId("sofa-cushion")).not.toHaveAttribute("data-sunk");
+    // ...someone sitting on it does
+    act(() => useRosterStage.setState({ walkers: [walker({ seated: true, place: "lounge", band: "lounge", nodeId: NODE.loungeSofaA })] }));
     expect(getByTestId("sofa-cushion")).toHaveAttribute("data-sunk");
   });
 

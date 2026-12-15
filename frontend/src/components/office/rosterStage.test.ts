@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHECK_IN_PAUSE_MS, RosterChoreographer, WalkerTarget, WalkerView } from "./rosterStage";
-import { NODE, OFFICE_GRAPH, rackStandNodeId, seatNodeId } from "./waypointGraph";
+import { CHECK_IN_PAUSE_MS, MAX_YIELD_MS, PERSONAL_SPACE, RosterChoreographer, WalkerTarget, WalkerView } from "./rosterStage";
+import { LIVE, NODE, OFFICE_GRAPH, buildGraph, rackStandNodeId, seatNodeId } from "./waypointGraph";
 
 function setup() {
   let views: WalkerView[] = [];
@@ -147,5 +147,79 @@ describe("RosterChoreographer", () => {
     s.stage.dispose();
     expect(s.view("e2")).toBeUndefined();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("RosterChoreographer: living-office traffic", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("reports where a walker is and whether it has arrived", () => {
+    const s = setup();
+    s.stage.sync([target("e1", seatNodeId("srv-auth"))], { instant: false });
+    expect(s.stage.status("e1")).toMatchObject({ nodeId: seatNodeId("srv-auth"), settled: true, seated: true });
+    s.stage.sync([target("e1", NODE.loungeCoffee, { place: "lounge" })], { instant: false });
+    expect(s.stage.status("e1")?.settled).toBe(false);
+    vi.advanceTimersByTime(120_000);
+    expect(s.stage.status("e1")).toMatchObject({ nodeId: NODE.loungeCoffee, settled: true });
+    expect(s.stage.status("nobody")).toBeUndefined();
+  });
+
+  it("rests in the heading a living-office spot asks for, and tags ambient people", () => {
+    const s = setup();
+    s.stage.sync([target("ceo", LIVE.execTalkB, { kind: "ambient", role: "executive", place: "ambient" })], { instant: false });
+    expect(s.view("ceo")).toMatchObject({ kind: "ambient", role: "executive", heading: "ne", band: "east" });
+  });
+
+  it("never keeps anybody waiting at a corridor point for longer than MAX_YIELD_MS", () => {
+    // a line a - b - c: e2 stands still at b's slot forever (its clearAt keeps being in the future)
+    const graph = buildGraph(
+      [
+        { id: "a", x: 0, y: 0 },
+        { id: "b", x: 1, y: 0 },
+        { id: "c", x: 2, y: 0 },
+      ],
+      [
+        ["a", "b"],
+        ["b", "c"],
+      ]
+    );
+    let views: WalkerView[] = [];
+    const stage = new RosterChoreographer(graph, { publish: (v) => (views = v), checkIn: () => undefined });
+    stage.sync([target("e1", "a"), target("e2", "c")], { instant: false });
+    // e2 walks c -> a and e1 walks a -> c at the same time, both through b, at very different priorities
+    stage.sync([target("e1", "c", { priority: 0 }), target("e2", "a", { priority: 10 })], { instant: false });
+    vi.advanceTimersByTime(MAX_YIELD_MS + 6000);
+    expect(views.find((v) => v.id === "e1")?.nodeId).toBe("c");
+    expect(views.find((v) => v.id === "e2")?.nodeId).toBe("a");
+    stage.dispose();
+  });
+
+  it("sidesteps somebody standing next to a corridor point, without changing the route", () => {
+    const graph = buildGraph(
+      [
+        { id: "a", x: 0, y: 5 },
+        { id: "b", x: 2, y: 5 },
+        { id: "c", x: 4, y: 5 },
+        { id: "spot", x: 2, y: 5.2 },
+      ],
+      [
+        ["a", "b"],
+        ["b", "c"],
+        ["b", "spot"],
+      ]
+    );
+    const seen: WalkerView[] = [];
+    const stage = new RosterChoreographer(graph, { publish: (v) => seen.push(...v.filter((w) => w.id === "walker")), checkIn: () => undefined });
+    stage.sync([target("stander", "spot"), target("walker", "a")], { instant: false });
+    stage.sync([target("stander", "spot"), target("walker", "c")], { instant: false });
+    vi.advanceTimersByTime(20_000);
+    const atB = seen.find((v) => v.nodeId === "b")!;
+    expect(atB).toBeDefined();
+    // pushed away from the person at (2, 5.2), by no more than the personal-space radius
+    expect(atB.y).toBeLessThan(5);
+    expect(5 - atB.y).toBeLessThanOrEqual(PERSONAL_SPACE);
+    expect(seen[seen.length - 1]).toMatchObject({ nodeId: "c", x: 4, y: 5 });
+    stage.dispose();
   });
 });
