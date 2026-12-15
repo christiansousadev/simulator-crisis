@@ -1,14 +1,53 @@
-// shared web audio graph: ONE lazily created AudioContext, a bus layout and the synth primitives
-// (enveloped oscillators and filtered noise bursts) every sound effect is built from.
+// shared web audio graph: ONE lazily created AudioContext, the mixing buses, the voice manager and
+// the synth primitives (enveloped oscillators and filtered noise bursts) every sound is built from.
 //
-//   sfx / ui / music buses -> master gain (mute) -> rumble cut -> comfort shelf -> limiter -> destination
+//   music    -> music duck    -+
+//   ambience -> ambience duck -+
+//   ui ------------------------+-> master (volume x mute) -> rumble cut -> comfort shelf -> limiter -> out
+//   alerts (+ siren / heartbeat loop sub-buses) ---------+
+//   sfx -------------------------------------------------+
+//
+// Every one-shot is a VOICE: one gain (and an optional stereo panner) that owns the oscillators and
+// noise sources of a single sound. Voices are capped per category; when a category is full the
+// lowest-priority, oldest voice is stolen (faded in a few ms). A new voice that is lower priority
+// than everything playing is dropped instead. Critical voices always win and briefly duck the
+// music and ambience beds. Volumes come from useAudioStore (one GainNode per bus).
 //
 // No audio files, no dependencies; everything degrades silently when web audio is unavailable
 // (jsdom, locked-down browsers, autoplay policy before the first gesture).
 
+import { useAudioStore, type AudioBusId } from "../store/useAudioStore";
+
 type OscType = OscillatorNode["type"];
 
-export type SfxBus = "sfx" | "ui" | "siren" | "heartbeat";
+// the categories a one-shot voice can belong to (music is never a one-shot)
+export type VoiceCategory = "ui" | "alerts" | "sfx" | "ambience";
+export type LoopBus = "siren" | "heartbeat";
+// where a voice is routed: a category bus, or one of the alert loop sub-buses
+export type SfxBus = VoiceCategory | LoopBus;
+
+export const PRIORITY = { ambient: 0, low: 1, normal: 2, high: 3, critical: 4 } as const;
+export type Priority = (typeof PRIORITY)[keyof typeof PRIORITY];
+
+// simultaneous voices per category
+export const VOICE_CAPS: Record<VoiceCategory, number> = { ui: 6, alerts: 4, sfx: 14, ambience: 10 };
+// global safety net on scheduled one-shot sources (a voice owns several); critical voices ignore it
+export const MAX_ONE_SHOT_SOURCES = 72;
+// the pads sit well below the effects, so the music slider maps onto a quieter bus
+export const MUSIC_BUS_SCALE = 0.5;
+// how far music and ambience dip under a critical alert, and for how long by default
+export const BED_DUCK_LEVEL = 0.35;
+export const CRITICAL_DUCK_MS = 1800;
+
+const BED_DUCK_ATTACK_TC = 0.04;
+const BED_DUCK_RELEASE_TC = 0.45;
+const BUS_RAMP_SECONDS = 0.03;
+const STEAL_FADE_TC = 0.006;
+// master EQ (see buildGraph)
+const MASTER_RUMBLE_CUT_HZ = 30;
+const MASTER_SHELF_HZ = 6500;
+const MASTER_SHELF_DB = -2.5;
+const SILENT = 0.0001;
 
 export interface FilterSpec {
   type: BiquadFilterType;
@@ -31,7 +70,9 @@ export interface ToneOptions {
   freqEnd?: number;
   detune?: number;
   filter?: FilterSpec;
+  // used only when no voice is given: a one-off voice is opened on this bus
   bus?: SfxBus;
+  voice?: Voice | null;
 }
 
 export interface NoiseOptions {
@@ -40,133 +81,156 @@ export interface NoiseOptions {
   gain?: number;
   attack?: number;
   filter?: FilterSpec;
+  // a second filter in series (formants, band-limited textures)
+  filter2?: FilterSpec;
   bus?: SfxBus;
+  voice?: Voice | null;
 }
+
+export interface VoiceOptions {
+  bus: SfxBus;
+  priority?: Priority;
+  // a tag (e.g. "footstep") used for per-kind limits and diagnostics
+  kind?: string;
+  // drop the new voice when this many voices of the same kind are already sounding
+  maxPerKind?: number;
+  // stereo position -1 (left) .. 1 (right); a StereoPannerNode is inserted only when set
+  pan?: number;
+  // linear voice gain, e.g. the distance attenuation of a spatial sound
+  gain?: number;
+  // duck music + ambience for this long; critical voices always duck (CRITICAL_DUCK_MS by default)
+  duckMs?: number;
+}
+
+// a sounding one-shot. Connect custom graphs to `input`; register their sources with attachSource
+export interface Voice {
+  readonly id: number;
+  readonly ctx: AudioContext;
+  readonly category: VoiceCategory;
+  readonly priority: Priority;
+  readonly kind: string | null;
+  readonly input: AudioNode;
+}
+
+interface VoiceState extends Voice {
+  out: GainNode;
+  panner: StereoPannerNode | null;
+  sources: Set<AudioScheduledSourceNode>;
+  alive: boolean;
+}
+
+type MixBus = Exclude<AudioBusId, "master">;
 
 interface AudioGraph {
   ctx: AudioContext;
   master: GainNode;
   limiter: DynamicsCompressorNode;
-  sfx: GainNode;
-  ui: GainNode;
-  music: GainNode;
-  loops: Record<"siren" | "heartbeat", GainNode>;
+  buses: Record<MixBus, GainNode>;
+  ducks: { music: GainNode; ambience: GainNode };
+  loops: Record<LoopBus, GainNode>;
   noise: AudioBuffer | null;
 }
 
-const VOLUME_STORAGE_KEY = "incidentzero.audio_volume";
-const MUTED_STORAGE_KEY = "incidentzero.audio_muted";
-const MUSIC_VOLUME_STORAGE_KEY = "incidentzero.music_volume";
-const MUSIC_MUTED_STORAGE_KEY = "incidentzero.music_muted";
-
-// the pads sit well below the effects, so the music slider maps onto a quieter bus
-const MUSIC_BUS_SCALE = 0.5;
-const BUS_RAMP_SECONDS = 0.03;
-// master EQ (see buildGraph)
-const MASTER_RUMBLE_CUT_HZ = 30;
-const MASTER_SHELF_HZ = 6500;
-const MASTER_SHELF_DB = -2.5;
-// one-shots past this many concurrent voices are dropped instead of piling up
-const MAX_ONE_SHOT_VOICES = 48;
-const SILENT = 0.0001;
-
-function loadNumber(key: string, fallback: number): number {
-  try {
-    const raw = localStorage.getItem(key);
-    const parsed = raw === null ? fallback : Number.parseFloat(raw);
-    return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function loadFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function persist(key: string, value: string) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    // best-effort only
-  }
-}
-
 const hasWindow = typeof window !== "undefined";
-let sfxVolume = hasWindow ? loadNumber(VOLUME_STORAGE_KEY, 1) : 1;
-let masterMuted = hasWindow ? loadFlag(MUTED_STORAGE_KEY) : false;
-let musicVolume = hasWindow ? loadNumber(MUSIC_VOLUME_STORAGE_KEY, 0.5) : 0.5;
-let musicMuted = hasWindow ? loadFlag(MUSIC_MUTED_STORAGE_KEY) : false;
 
 let graph: AudioGraph | null = null;
 let gestureSeen = false;
 let unsupported = false;
 let contextsCreated = 0;
-let activeSources = 0;
-let oneShotVoices = 0;
-const loopSilenced: Record<"siren" | "heartbeat", boolean> = { siren: false, heartbeat: false };
+let voiceSeq = 0;
+let stolenVoices = 0;
+let droppedVoices = 0;
+let bedDuckUntilMs = 0;
+// remembered so the legacy music-only unmute can restore the level the player had
+let musicBeforeMute = 0.5;
+const liveSources = new Set<AudioScheduledSourceNode>();
+const oneShotSources = new Set<AudioScheduledSourceNode>();
+const voices: VoiceState[] = [];
+const loopSilenced: Record<LoopBus, boolean> = { siren: false, heartbeat: false };
 const lastPlayedAt = new Map<string, number>();
 
-// --- settings ---------------------------------------------------------------------------------
+function nowMs(): number {
+  return typeof performance !== "undefined" ? performance.now() : Date.now();
+}
 
-// READ THE CURRENT SFX VOLUME (0-1) AND THE MASTER MUTE STATE
+const clamp = (v: number, lo: number, hi: number) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo);
+
+// --- settings (all backed by useAudioStore) ----------------------------------------------------
+
+function mix() {
+  return useAudioStore.getState();
+}
+
+// LEGACY: THE EFFECTS VOLUME (SFX BUS) AND THE MASTER MUTE STATE
 export function getAudioSettings(): { volume: number; muted: boolean } {
-  return { volume: sfxVolume, muted: masterMuted };
+  const s = mix();
+  return { volume: s.volumes.sfx, muted: s.muted };
 }
 
-// SET MASTER SFX VOLUME (0-1), PERSISTED ACROSS SESSIONS
+// LEGACY: THE OLD SINGLE "SOUND EFFECTS" SLIDER. SETS THE SFX, INTERFACE AND ALERT BUSES TOGETHER
 export function setMasterVolume(volume: number) {
-  sfxVolume = Math.max(0, Math.min(1, volume));
-  persist(VOLUME_STORAGE_KEY, String(sfxVolume));
-  applyBusGains();
+  const s = mix();
+  s.setVolume("sfx", volume);
+  s.setVolume("ui", volume);
+  s.setVolume("alerts", volume);
 }
 
-// TOGGLE MASTER MUTE (SILENCES EFFECTS, MUSIC AND LOOPING ALARMS), PERSISTED ACROSS SESSIONS
+// SET ONE BUS (0-1), PERSISTED ACROSS SESSIONS AND APPLIED LIVE
+export function setBusVolume(bus: AudioBusId, volume: number) {
+  mix().setVolume(bus, volume);
+}
+
+// TOGGLE MASTER MUTE (SILENCES EVERYTHING), PERSISTED ACROSS SESSIONS
 export function setMuted(next: boolean) {
-  masterMuted = next;
-  persist(MUTED_STORAGE_KEY, String(masterMuted));
-  applyBusGains();
+  mix().setMuted(next);
 }
 
 export function isAudioMuted(): boolean {
-  return masterMuted;
+  return mix().muted;
 }
 
 export function setAudioMuted(next: boolean) {
   setMuted(next);
 }
 
-// READ THE CURRENT MUSIC VOLUME (0-1) AND MUSIC-ONLY MUTE STATE
+// LEGACY: MUSIC VOLUME AND WHETHER IT IS SILENT
 export function getMusicSettings(): { volume: number; muted: boolean } {
-  return { volume: musicVolume, muted: musicMuted };
+  const v = mix().volumes.music;
+  return { volume: v, muted: v === 0 };
 }
 
-// SET AMBIENT MUSIC VOLUME (0-1), PERSISTED ACROSS SESSIONS, APPLIED LIVE IF PLAYING
 export function setMusicVolume(volume: number) {
-  musicVolume = Math.max(0, Math.min(1, volume));
-  persist(MUSIC_VOLUME_STORAGE_KEY, String(musicVolume));
-  applyBusGains();
+  mix().setVolume("music", volume);
 }
 
-// TOGGLE MUSIC-ONLY MUTE, PERSISTED ACROSS SESSIONS, APPLIED LIVE IF PLAYING
+// LEGACY MUSIC-ONLY MUTE: SILENCES THE MUSIC BUS, UNMUTING RESTORES THE PREVIOUS LEVEL
 export function setMusicMuted(next: boolean) {
-  musicMuted = next;
-  persist(MUSIC_MUTED_STORAGE_KEY, String(musicMuted));
-  applyBusGains();
+  const current = mix().volumes.music;
+  if (next) {
+    if (current > 0) musicBeforeMute = current;
+    mix().setVolume("music", 0);
+  } else if (current === 0) {
+    mix().setVolume("music", musicBeforeMute > 0 ? musicBeforeMute : 0.5);
+  }
 }
 
 // WHAT EACH BUS SHOULD CURRENTLY BE AT, DERIVED PURELY FROM THE SETTINGS
-function computeBusTargets() {
+export function computeBusTargets(): Record<AudioBusId, number> {
+  const { volumes, muted } = mix();
   return {
-    master: masterMuted ? 0 : 1,
-    sfx: sfxVolume,
-    ui: sfxVolume,
-    music: musicMuted ? 0 : musicVolume * MUSIC_BUS_SCALE,
+    master: muted ? 0 : volumes.master,
+    music: volumes.music * MUSIC_BUS_SCALE,
+    ambience: volumes.ambience,
+    ui: volumes.ui,
+    alerts: volumes.alerts,
+    sfx: volumes.sfx,
   };
+}
+
+// FALSE WHEN NOTHING ON THIS CATEGORY COULD BE HEARD (MUTED, MASTER OR BUS AT ZERO)
+export function isCategoryAudible(category: VoiceCategory): boolean {
+  const t = computeBusTargets();
+  return t.master > 0 && t[category] > 0;
 }
 
 // --- param helpers ----------------------------------------------------------------------------
@@ -188,10 +252,12 @@ function applyBusGains() {
   const targets = computeBusTargets();
   const { ctx } = graph;
   rampParam(graph.master.gain, targets.master, BUS_RAMP_SECONDS, ctx);
-  rampParam(graph.sfx.gain, targets.sfx, BUS_RAMP_SECONDS, ctx);
-  rampParam(graph.ui.gain, targets.ui, BUS_RAMP_SECONDS, ctx);
-  rampParam(graph.music.gain, targets.music, BUS_RAMP_SECONDS, ctx);
+  for (const bus of Object.keys(graph.buses) as MixBus[]) {
+    rampParam(graph.buses[bus].gain, targets[bus], BUS_RAMP_SECONDS, ctx);
+  }
 }
+
+useAudioStore.subscribe(() => applyBusGains());
 
 // --- context lifecycle ------------------------------------------------------------------------
 
@@ -244,23 +310,43 @@ function buildGraph(Ctor: ContextCtor): AudioGraph {
   comfortShelf.connect(limiter);
   limiter.connect(ctx.destination);
 
-  const sfx = ctx.createGain();
-  sfx.gain.value = targets.sfx;
-  const ui = ctx.createGain();
-  ui.gain.value = targets.ui;
-  const music = ctx.createGain();
-  music.gain.value = targets.music;
-  sfx.connect(master);
+  const bus = (name: MixBus) => {
+    const node = ctx.createGain();
+    node.gain.value = targets[name];
+    return node;
+  };
+  // the beds pass through a duck stage so a critical alert can push them down without touching
+  // the player's volume setting
+  const music = bus("music");
+  const musicDuck = ctx.createGain();
+  music.connect(musicDuck);
+  musicDuck.connect(master);
+  const ambience = bus("ambience");
+  const ambienceDuck = ctx.createGain();
+  ambience.connect(ambienceDuck);
+  ambienceDuck.connect(master);
+  const ui = bus("ui");
+  const alerts = bus("alerts");
+  const sfx = bus("sfx");
   ui.connect(master);
-  music.connect(master);
+  alerts.connect(master);
+  sfx.connect(master);
 
   // the looping alarms get their own sub-buses so they can be cut instantly when the game stops
   const siren = ctx.createGain();
   const heartbeat = ctx.createGain();
-  siren.connect(sfx);
-  heartbeat.connect(sfx);
+  siren.connect(alerts);
+  heartbeat.connect(alerts);
 
-  return { ctx, master, limiter, sfx, ui, music, loops: { siren, heartbeat }, noise: createNoiseBuffer(ctx) };
+  return {
+    ctx,
+    master,
+    limiter,
+    buses: { music, ambience, ui, alerts, sfx },
+    ducks: { music: musicDuck, ambience: ambienceDuck },
+    loops: { siren, heartbeat },
+    noise: createNoiseBuffer(ctx),
+  };
 }
 
 function resumeContext(ctx: AudioContext) {
@@ -310,46 +396,52 @@ function installGestureUnlock() {
 }
 installGestureUnlock();
 
-// --- access for the music engine --------------------------------------------------------------
+// --- access for the music and ambience engines ------------------------------------------------
 
 export function getMusicOutput(): { ctx: AudioContext; out: GainNode } | null {
+  return getBusOutput("music");
+}
+
+// THE INPUT OF A BED BUS, FOR CONTINUOUS LAYERS THAT ARE NOT ONE-SHOT VOICES
+export function getBusOutput(bus: "music" | "ambience"): { ctx: AudioContext; out: GainNode } | null {
   const g = ensureGraph();
-  return g ? { ctx: g.ctx, out: g.music } : null;
+  return g ? { ctx: g.ctx, out: g.buses[bus] } : null;
 }
 
 export function getNoiseBuffer(): AudioBuffer | null {
   return graph?.noise ?? null;
 }
 
-// TRACK A SOURCE SO ITS NODES ARE DISCONNECTED THE MOMENT IT ENDS (NO LEAKED NODES)
-export function trackSource(source: AudioScheduledSourceNode, extra: AudioNode[] = [], oneShot = true) {
-  activeSources += 1;
-  if (oneShot) oneShotVoices += 1;
+// TRACK A SOURCE SO ITS NODES ARE DISCONNECTED THE MOMENT IT ENDS (NO LEAKED NODES). One-shot
+// sources count toward MAX_ONE_SHOT_SOURCES; a voice, when given, is released with its last source
+export function trackSource(source: AudioScheduledSourceNode, extra: AudioNode[] = [], oneShot = true, voice?: Voice) {
+  liveSources.add(source);
+  if (oneShot) oneShotSources.add(source);
+  const owner = voice as VoiceState | undefined;
+  owner?.sources.add(source);
   source.onended = () => {
-    activeSources = Math.max(0, activeSources - 1);
-    if (oneShot) oneShotVoices = Math.max(0, oneShotVoices - 1);
-    try {
-      source.disconnect();
-    } catch {
-      // already disconnected
-    }
-    for (const node of extra) {
+    liveSources.delete(source);
+    oneShotSources.delete(source);
+    for (const node of [source, ...extra]) {
       try {
         node.disconnect();
       } catch {
         // already disconnected
       }
     }
+    if (owner && owner.sources.delete(source) && owner.alive && owner.sources.size === 0) releaseVoice(owner);
   };
 }
 
-// --- one-shot primitives ----------------------------------------------------------------------
+// REGISTER A SOURCE OF A CUSTOM GRAPH BUILT ON A VOICE'S INPUT
+export function attachSource(voice: Voice, source: AudioScheduledSourceNode, extra: AudioNode[] = []) {
+  trackSource(source, extra, true, voice);
+}
 
-function sfxGraph(): AudioGraph | null {
-  if (masterMuted || sfxVolume <= 0) return null;
-  const g = ensureGraph();
-  if (!g || g.ctx.state === "closed" || oneShotVoices >= MAX_ONE_SHOT_VOICES) return null;
-  return g;
+// --- voices -----------------------------------------------------------------------------------
+
+function categoryOf(bus: SfxBus): VoiceCategory {
+  return bus === "siren" || bus === "heartbeat" ? "alerts" : bus;
 }
 
 function resolveBus(g: AudioGraph, bus: SfxBus): GainNode {
@@ -360,8 +452,148 @@ function resolveBus(g: AudioGraph, bus: SfxBus): GainNode {
     }
     return g.loops[bus];
   }
-  return bus === "ui" ? g.ui : g.sfx;
+  return g.buses[bus];
 }
+
+function disconnectQuietly(nodes: (AudioNode | null)[]) {
+  for (const node of nodes) {
+    if (!node) continue;
+    try {
+      node.disconnect();
+    } catch {
+      // already disconnected
+    }
+  }
+}
+
+function removeVoice(v: VoiceState) {
+  v.alive = false;
+  const i = voices.indexOf(v);
+  if (i >= 0) voices.splice(i, 1);
+}
+
+function releaseVoice(v: VoiceState) {
+  removeVoice(v);
+  disconnectQuietly([v.panner, v.out]);
+}
+
+// FADE A VOICE OUT IN A FEW MS AND STOP ITS SOURCES; ITS SLOT IS FREE IMMEDIATELY
+function stealVoice(v: VoiceState) {
+  removeVoice(v);
+  stolenVoices += 1;
+  const { ctx } = v;
+  try {
+    rampParam(v.out.gain, 0, STEAL_FADE_TC, ctx);
+  } catch {
+    // context gone
+  }
+  const stopAt = ctx.currentTime + STEAL_FADE_TC * 6;
+  for (const src of v.sources) {
+    liveSources.delete(src);
+    oneShotSources.delete(src);
+    try {
+      src.stop(stopAt);
+    } catch {
+      // not started or already stopped
+    }
+  }
+  setTimeout(() => disconnectQuietly([v.panner, v.out]), 120);
+}
+
+// THE VOICE TO GIVE UP FOR A NEW ONE OF `priority`: LOWEST PRIORITY FIRST, THEN OLDEST. A CANDIDATE
+// MUST NOT OUTRANK THE NEWCOMER, SO A QUIET HOVER NEVER CUTS AN ALARM
+export function pickVictim<T extends { id: number; priority: number }>(list: T[], priority: number): T | null {
+  let best: T | null = null;
+  for (const v of list) {
+    if (v.priority > priority) continue;
+    if (!best || v.priority < best.priority || (v.priority === best.priority && v.id < best.id)) best = v;
+  }
+  return best;
+}
+
+function makeRoom(category: VoiceCategory, priority: Priority): boolean {
+  const inCategory = voices.filter((v) => v.category === category);
+  if (inCategory.length >= VOICE_CAPS[category]) {
+    const victim = pickVictim(inCategory, priority);
+    if (!victim) return false;
+    stealVoice(victim);
+  }
+  if (oneShotSources.size >= MAX_ONE_SHOT_SOURCES && priority < PRIORITY.critical) {
+    const victim = pickVictim(voices, priority);
+    if (!victim) return false;
+    stealVoice(victim);
+  }
+  return true;
+}
+
+// OPEN A VOICE: NULL WHEN AUDIO IS LOCKED / MUTED / SILENT ON THAT BUS, OR WHEN THE VOICE LOST THE
+// PRIORITY CONTEST. Sounds build their nodes on `voice.input` (or pass `voice` to playTone/playNoise)
+export function beginVoice(o: VoiceOptions): Voice | null {
+  const category = categoryOf(o.bus);
+  const priority = o.priority ?? PRIORITY.normal;
+  if (!isCategoryAudible(category)) return null;
+  const g = ensureGraph();
+  if (!g || g.ctx.state === "closed") return null;
+  const kind = o.kind ?? null;
+  if (kind && o.maxPerKind !== undefined && voices.filter((v) => v.kind === kind).length >= o.maxPerKind) {
+    droppedVoices += 1;
+    return null;
+  }
+  if (!makeRoom(category, priority)) {
+    droppedVoices += 1;
+    return null;
+  }
+  try {
+    const { ctx } = g;
+    const out = ctx.createGain();
+    out.gain.value = clamp(o.gain ?? 1, 0, 4);
+    let input: AudioNode = out;
+    let panner: StereoPannerNode | null = null;
+    if (o.pan !== undefined && Number.isFinite(o.pan) && typeof ctx.createStereoPanner === "function") {
+      panner = ctx.createStereoPanner();
+      panner.pan.value = clamp(o.pan, -1, 1);
+      panner.connect(out);
+      input = panner;
+    }
+    out.connect(resolveBus(g, o.bus));
+    voiceSeq += 1;
+    const v: VoiceState = { id: voiceSeq, ctx, category, priority, kind, input, out, panner, sources: new Set(), alive: true };
+    voices.push(v);
+    // a voice whose sound scheduled nothing (every node failed) must not hold its slot
+    queueMicrotask(() => {
+      if (v.alive && v.sources.size === 0) releaseVoice(v);
+    });
+    if (priority >= PRIORITY.critical || o.duckMs) duckBeds(o.duckMs ?? CRITICAL_DUCK_MS);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+function isAlive(v: Voice): boolean {
+  return (v as VoiceState).alive;
+}
+
+// --- bed ducking ------------------------------------------------------------------------------
+
+// PUSH MUSIC AND AMBIENCE DOWN FOR `ms`, THEN LET THEM SWELL BACK (OVERLAPPING CALLS EXTEND IT)
+export function duckBeds(ms = CRITICAL_DUCK_MS) {
+  const g = graph;
+  if (!g) return;
+  const now = nowMs();
+  bedDuckUntilMs = Math.max(bedDuckUntilMs, now + ms);
+  const remaining = (bedDuckUntilMs - now) / 1000;
+  for (const duck of [g.ducks.music, g.ducks.ambience]) {
+    rampParam(duck.gain, BED_DUCK_LEVEL, BED_DUCK_ATTACK_TC, g.ctx);
+    duck.gain.setTargetAtTime(1, g.ctx.currentTime + remaining, BED_DUCK_RELEASE_TC);
+  }
+}
+
+export function areBedsDucked(): boolean {
+  return nowMs() < bedDuckUntilMs;
+}
+
+// --- one-shot primitives ----------------------------------------------------------------------
 
 function makeFilter(ctx: AudioContext, spec: FilterSpec, t0: number, t1: number): BiquadFilterNode {
   const filter = ctx.createBiquadFilter();
@@ -379,12 +611,18 @@ function applyEnvelope(param: AudioParam, t0: number, t1: number, peak: number, 
   param.exponentialRampToValueAtTime(SILENT, Math.max(t1, t0 + attack + hold + 0.005));
 }
 
+function voiceFor(o: { voice?: Voice | null; bus?: SfxBus }): Voice | null {
+  if (o.voice === null) return null;
+  if (o.voice) return isAlive(o.voice) ? o.voice : null;
+  return beginVoice({ bus: o.bus ?? "sfx" });
+}
+
 // ONE ENVELOPED OSCILLATOR NOTE, OPTIONALLY SWEPT AND FILTERED
 export function playTone(o: ToneOptions) {
-  const g = sfxGraph();
-  if (!g) return;
+  const v = voiceFor(o);
+  if (!v) return;
   try {
-    const { ctx } = g;
+    const { ctx } = v;
     const t0 = ctx.currentTime + (o.start ?? 0);
     const t1 = t0 + o.duration;
     const osc = ctx.createOscillator();
@@ -405,8 +643,8 @@ export function playTone(o: ToneOptions) {
       owned.push(filter);
     }
     tail.connect(env);
-    env.connect(resolveBus(g, o.bus ?? "sfx"));
-    trackSource(osc, owned);
+    env.connect(v.input);
+    trackSource(osc, owned, true, v);
     osc.start(t0);
     osc.stop(t1 + 0.03);
   } catch {
@@ -414,16 +652,17 @@ export function playTone(o: ToneOptions) {
   }
 }
 
-// ONE FILTERED NOISE BURST (CLICKS, THUDS, WHOOSHES)
+// ONE FILTERED NOISE BURST (CLICKS, THUDS, WHOOSHES, MURMURS)
 export function playNoise(o: NoiseOptions) {
-  const g = sfxGraph();
-  if (!g || !g.noise) return;
+  const v = voiceFor(o);
+  if (!v || !graph?.noise) return;
   try {
-    const { ctx } = g;
+    const { ctx } = v;
+    const noise = graph.noise;
     const t0 = ctx.currentTime + (o.start ?? 0);
     const t1 = t0 + o.duration;
     const src = ctx.createBufferSource();
-    src.buffer = g.noise;
+    src.buffer = noise;
     src.loop = true;
 
     const env = ctx.createGain();
@@ -431,16 +670,17 @@ export function playNoise(o: NoiseOptions) {
 
     const owned: AudioNode[] = [env];
     let tail: AudioNode = src;
-    if (o.filter) {
-      const filter = makeFilter(ctx, o.filter, t0, t1);
+    for (const spec of [o.filter, o.filter2]) {
+      if (!spec) continue;
+      const filter = makeFilter(ctx, spec, t0, t1);
       tail.connect(filter);
       tail = filter;
       owned.push(filter);
     }
     tail.connect(env);
-    env.connect(resolveBus(g, o.bus ?? "sfx"));
-    trackSource(src, owned);
-    const offset = Math.random() * Math.max(0, g.noise.duration - o.duration - 0.1);
+    env.connect(v.input);
+    trackSource(src, owned, true, v);
+    const offset = Math.random() * Math.max(0, noise.duration - o.duration - 0.1);
     src.start(t0, offset);
     src.stop(t1 + 0.03);
   } catch {
@@ -448,21 +688,11 @@ export function playNoise(o: NoiseOptions) {
   }
 }
 
-// RAW SCHEDULING HOOK FOR SOUNDS THAT NEED A CUSTOM GRAPH (THE SIREN'S TWO-STAGE SWEEP)
-export function getSfxOutput(bus: SfxBus): { ctx: AudioContext; out: GainNode } | null {
-  const g = sfxGraph();
-  return g ? { ctx: g.ctx, out: resolveBus(g, bus) } : null;
-}
-
 // CUT A LOOPING ALARM'S ALREADY-SCHEDULED TAIL RIGHT AWAY (PAUSE, MENUS, GAME OVER)
-export function silenceLoop(bus: "siren" | "heartbeat") {
+export function silenceLoop(bus: LoopBus) {
   if (!graph || loopSilenced[bus]) return;
   loopSilenced[bus] = true;
   rampParam(graph.loops[bus].gain, 0, 0.03, graph.ctx);
-}
-
-function nowMs(): number {
-  return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
 // TRUE (AND RECORDS THE HIT) WHEN `key` HAS NOT FIRED WITHIN THE LAST `minGapMs`
@@ -482,18 +712,41 @@ export interface AudioEngineDebug {
   contextsCreated: number;
   muted: boolean;
   musicMuted: boolean;
-  busGains: { master: number; sfx: number; ui: number; music: number };
+  busGains: Record<AudioBusId, number>;
   activeNodes: number;
+  oneShotSources: number;
+  voices: Record<VoiceCategory, number>;
+  stolenVoices: number;
+  droppedVoices: number;
+  bedsDucked: boolean;
 }
 
 export function getEngineDebug(): AudioEngineDebug {
+  const perCategory: Record<VoiceCategory, number> = { ui: 0, alerts: 0, sfx: 0, ambience: 0 };
+  for (const v of voices) perCategory[v.category] += 1;
+  const targets = computeBusTargets();
   return {
     contextCreated: graph !== null,
     contextState: graph?.ctx.state ?? "none",
     contextsCreated,
-    muted: masterMuted,
-    musicMuted,
-    busGains: computeBusTargets(),
-    activeNodes: activeSources,
+    muted: mix().muted,
+    musicMuted: targets.music === 0,
+    busGains: targets,
+    activeNodes: liveSources.size,
+    oneShotSources: oneShotSources.size,
+    voices: perCategory,
+    stolenVoices,
+    droppedVoices,
+    bedsDucked: areBedsDucked(),
   };
+}
+
+// TEST / DIAGNOSTIC ACCESS TO THE BUS NODES (NULL BEFORE THE FIRST GESTURE)
+export function getGraphNodes(): Pick<AudioGraph, "master" | "buses" | "ducks" | "loops"> | null {
+  return graph ? { master: graph.master, buses: graph.buses, ducks: graph.ducks, loops: graph.loops } : null;
+}
+
+// THE LIVE VOICES (ID, CATEGORY, PRIORITY, KIND), OLDEST FIRST
+export function getActiveVoices(): { id: number; category: VoiceCategory; priority: Priority; kind: string | null }[] {
+  return voices.map(({ id, category, priority, kind }) => ({ id, category, priority, kind }));
 }

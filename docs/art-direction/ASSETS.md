@@ -8,10 +8,14 @@ textures or icon packs are bundled for the game world.
 | --- | --- | --- |
 | Characters (bodies, faces, hair, clothing, props in hand) | `frontend/src/components/office/characters/` | Authored in code (paths generated per frame from the rig) |
 | Furniture, rooms, data center, decor | `frontend/src/components/office/*.tsx` | Authored in code (`IsoBox`, paths, gradients, patterns) |
+| Interior material library (phase 11): floor patterns `fl-raised`, `fl-walnut`, `fl-noc`, `fl-cafe`, `fl-terrazzo`, `fl-oak-grain`; `mat-frost`, `glass-sheen`, `wall-plaster*`, `wall-feature`, `mat-tufted`, `mat-books-b`, `mat-rug-exec` | `FloorDecals.tsx` (`InteriorMaterials`, mounted once with `LightGradients`) | Authored in code (SVG patterns/gradients, grid-space floors via `GridFloor`) |
+| Wayfinding plaques, aisle signs and painted interior labels (text from `src/i18n/interiorStrings.ts`) | `OfficeProps.tsx` (`WayfindingPlaque`), `PerimeterWalls.tsx`, `GlassWall.tsx`, `ServerRoom.tsx` | Authored in code |
 | City, sky, exterior, weather | `SkylineBackdrop.tsx`, `SkyLayers.tsx`, `ExteriorGrounds.tsx`, `scene.css` | Authored in code / CSS |
 | Character portraits (UI) | `frontend/src/components/common/CharacterPortrait.tsx` | Authored in code, seeded per id |
 | UI glyphs | `lucide-react` (ISC licence, already a dependency) | Third-party icon font-free React components |
-| Audio | `frontend/src/utils/audioEngine.ts`, `musicEngine.ts` | Procedural Web Audio, no files |
+| Audio: engine, music, UI / alert / gameplay sounds | `frontend/src/utils/audioEngine.ts`, `musicEngine.ts`, `sound.ts` | Procedural Web Audio synthesis, original, MIT. No sample files |
+| Audio: office foley (footsteps, typing, mouse, doors, chairs, coffee machine, equipment beeps, chatter murmur) | `frontend/src/utils/foley.ts`, `sfx.ts` | Procedural Web Audio synthesis (filtered noise + oscillators), original, MIT. No sample files |
+| Audio: ambience beds (room tone, server ventilation, rain, distant city traffic, horns, drips) | `frontend/src/utils/ambientEngine.ts` | Procedural Web Audio synthesis, original, MIT. No sample files. See `docs/AUDIO.md` |
 | PWA icons | `frontend/public/` | Project-authored |
 
 Rules for new assets:

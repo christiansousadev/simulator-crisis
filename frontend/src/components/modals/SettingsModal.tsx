@@ -1,23 +1,17 @@
-import { Accessibility, Keyboard, Languages, Monitor, Music, Music4, Sparkles, Volume2, VolumeX } from "lucide-react";
+import { Accessibility, Keyboard, Languages, Monitor, Sparkles, Video } from "lucide-react";
 import { LucideIcon } from "lucide-react";
 import { Quality, useDisplay } from "../../store/useDisplay";
 import { GRAPHICS_QUALITY_OPTIONS, GraphicsQualityPref, useGraphicsStore } from "../../store/useGraphicsStore";
 import { IconTile } from "../common/ui";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { ReducedMotionPref, useGameStore } from "../../store/useGameStore";
 import LanguageSwitcher from "../common/LanguageSwitcher";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
-import {
-  getAudioSettings,
-  getMusicSettings,
-  playUiConfirmSound,
-  playUiHoverSound,
-  setMasterVolume,
-  setMusicMuted,
-  setMusicVolume,
-  setMuted,
-} from "../../utils/sound";
+import { playUiHoverSound } from "../../utils/sound";
+import AudioSettingsSection from "./AudioSettingsSection";
+import { cameraStrings } from "../../i18n/cameraStrings";
+import { useCameraPrefsStore } from "../../store/useCameraPrefsStore";
 
 function Section({ title, icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
   return (
@@ -49,7 +43,7 @@ function displayQualityFor(pref: GraphicsQualityPref): Quality {
 
 const MOTION_OPTIONS: ReducedMotionPref[] = ["system", "on", "off"];
 
-// SETTINGS: AUDIO (MASTER MUTE, SFX, MUSIC), ACCESSIBILITY (INCLUDING MOTION), LANGUAGE, SHORTCUTS
+// SETTINGS: AUDIO (MUTE + SIX BUS SLIDERS, AudioSettingsSection), GRAPHICS, ACCESSIBILITY (INCLUDING MOTION), LANGUAGE, SHORTCUTS
 export default function SettingsModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.settingsOpen);
@@ -62,6 +56,9 @@ export default function SettingsModal() {
   const setReducedMotionPref = useGameStore((s) => s.setReducedMotionPref);
   const language = useGameStore((s) => s.language);
   const display = useDisplay();
+  const cam = cameraStrings(useGameStore((s) => s.language));
+  const autoFocusP1 = useCameraPrefsStore((s) => s.autoFocusP1);
+  const setAutoFocusP1 = useCameraPrefsStore((s) => s.setAutoFocusP1);
   const graphicsPref = useGraphicsStore((s) => s.pref);
   const graphicsTier = useGraphicsStore((s) => s.tier);
   const setGraphicsPref = useGraphicsStore((s) => s.setPref);
@@ -70,37 +67,6 @@ export default function SettingsModal() {
     "pt-BR": ["Gráficos", "Automático", "Econômico", "Completo", "Tremor de câmera", "Faíscas e flashes de impacto", "Texto maior nos painéis"],
     es: ["Gráficos", "Automático", "Económico", "Completo", "Vibración de cámara", "Chispas y destellos", "Texto grande en paneles"],
   }[language];
-  const [audio, setAudio] = useState(() => getAudioSettings());
-  const [music, setMusic] = useState(() => getMusicSettings());
-
-  // the title screen's mute chip can change these while this dialog is closed
-  useEffect(() => {
-    if (!open) return;
-    setAudio(getAudioSettings());
-    setMusic(getMusicSettings());
-  }, [open]);
-
-  const handleMasterMute = (next: boolean) => {
-    setMuted(next);
-    setAudio((prev) => ({ ...prev, muted: next }));
-    if (!next) playUiConfirmSound();
-  };
-
-  const handleVolumeChange = (value: number) => {
-    setMasterVolume(value);
-    setAudio((prev) => ({ ...prev, volume: value }));
-  };
-
-  const handleMusicVolumeChange = (value: number) => {
-    setMusicVolume(value);
-    setMusic((prev) => ({ ...prev, volume: value }));
-  };
-
-  const handleMusicMute = (next: boolean) => {
-    setMusicMuted(next);
-    setMusic((prev) => ({ ...prev, muted: next }));
-  };
-
   const motionLabels: Record<ReducedMotionPref, string> = {
     system: t.flow.motionSystem,
     on: t.flow.motionReduced,
@@ -123,49 +89,7 @@ export default function SettingsModal() {
       <ModalHeader title={t.settings.title} onClose={closeSettings} closeLabel={t.settings.close} />
 
       <ModalBody className="p-4 flex flex-col gap-3">
-        <Section title={t.settings.audioSection} icon={Volume2}>
-          <Toggle label={t.flow.muteEverything} checked={audio.muted} onChange={handleMasterMute} />
-          <p className="text-[11px] text-ink-400 -mt-0.5 mb-3 px-1">{t.flow.muteEverythingHint}</p>
-
-          <div className="flex items-center gap-3 px-1">
-            <span className="shrink-0 text-ink-300" aria-hidden="true">
-              {audio.muted || audio.volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={audio.volume}
-              disabled={audio.muted}
-              aria-label={t.settings.sfxVolume}
-              onChange={(e) => handleVolumeChange(Number.parseFloat(e.target.value))}
-              className="iz-range flex-1 disabled:opacity-40"
-            />
-            <span className="text-[11px] font-bold tabular-nums text-ink-300 w-9 text-right">{Math.round(audio.volume * 100)}%</span>
-          </div>
-          <p className="text-[11px] text-ink-400 mt-1 ml-8">{t.settings.sfxVolume}</p>
-
-          <div className="flex items-center gap-3 mt-4 px-1">
-            <span className="shrink-0 text-ink-300" aria-hidden="true">
-              {music.muted || audio.muted || music.volume === 0 ? <Music4 className="w-4 h-4" /> : <Music className="w-4 h-4" />}
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={music.volume}
-              disabled={music.muted || audio.muted}
-              aria-label={t.settings.musicSection}
-              onChange={(e) => handleMusicVolumeChange(Number.parseFloat(e.target.value))}
-              className="iz-range flex-1 disabled:opacity-40"
-            />
-            <span className="text-[11px] font-bold tabular-nums text-ink-300 w-9 text-right">{Math.round(music.volume * 100)}%</span>
-          </div>
-          <p className="text-[11px] text-ink-400 mt-1 ml-8">{t.settings.musicSection}</p>
-          <Toggle label={t.settings.muteMusic} checked={music.muted} onChange={handleMusicMute} />
-        </Section>
+        <AudioSettingsSection />
 
         <Section title={visual[0]} icon={Monitor}>
           <p id="graphics-quality-label" className="mb-1.5 px-1 text-[13px] font-semibold text-ink-100">{t.flow.graphicsQuality}</p>
@@ -199,6 +123,11 @@ export default function SettingsModal() {
           <Toggle label={visual[4]} checked={display.shake} onChange={(shake) => useDisplay.setState({ shake })} />
           <Toggle label={visual[5]} checked={display.effects} onChange={(effects) => useDisplay.setState({ effects })} />
           <Toggle label={visual[6]} checked={display.largeText} onChange={(largeText) => useDisplay.setState({ largeText })} />
+        </Section>
+        <Section title={cam.cameraSection} icon={Video}>
+          <Toggle label={cam.autoFocus} checked={autoFocusP1} onChange={setAutoFocusP1} />
+          <p className="px-1 text-[11px] text-ink-400" data-testid="camera-autofocus-hint">{cam.autoFocusHint}</p>
+          <p className="mt-2 px-1 text-[11px] text-ink-400">{cam.followHint} · {cam.cinematicStart} · {cam.back}</p>
         </Section>
         <Section title={t.settings.accessibilitySection} icon={Accessibility}>
           <Toggle label={t.settings.highContrast} checked={highContrast} onChange={setHighContrast} />
