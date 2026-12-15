@@ -112,8 +112,8 @@ export default function IncidentAlertStack({ onFocusService }: IncidentAlertStac
   return (
     <aside
       aria-label={t.hud.incidents.alerts.label}
-      style={{ top: "calc(0.75rem + var(--objective-tracker-h, 0px))" }}
-      className="pointer-events-auto absolute right-3 z-hud flex w-full max-w-xs select-none flex-col gap-2"
+      data-testid="incident-alert-stack"
+      className="pointer-events-auto relative flex min-h-0 w-80 max-w-full select-none flex-col gap-2"
     >
       <div className="iz-pop flex items-center justify-between !rounded-full !border-crit-500/50 px-2.5 py-1 text-micro font-bold uppercase tracking-wider text-crit-200">
         <span key={countSeq} className={`flex items-center gap-1.5 ${countSeq > 0 ? "animate-badge-bump" : ""}`}>
@@ -127,7 +127,7 @@ export default function IncidentAlertStack({ onFocusService }: IncidentAlertStac
         items={sorted}
         getKey={(i) => i.id}
         exitMs={200}
-        className="no-scrollbar flex max-h-[60vh] flex-col gap-1.5 overflow-y-auto"
+        className="no-scrollbar flex min-h-0 max-h-[60vh] flex-col gap-1.5 overflow-y-auto"
       >
         {(inc) => <AlertCard incident={inc} language={language} onOpen={handleOpen} onFocusService={onFocusService} />}
       </TransitionList>

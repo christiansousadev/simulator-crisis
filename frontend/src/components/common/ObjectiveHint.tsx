@@ -33,7 +33,8 @@ export default function ObjectiveHint() {
   return (
     <div
       role="status"
-      className="iz-pop absolute bottom-3 left-3 z-20 flex max-w-xs items-center gap-2.5 py-2 pl-2 pr-3 animate-toast-in"
+      data-testid="objective-hint"
+      className="iz-pop relative flex max-w-xs items-center gap-2.5 py-2 pl-2 pr-3 animate-toast-in"
     >
       <span className="iz-icon-tile shrink-0 text-brand-300" aria-hidden>
         <Lightbulb className="h-4 w-4" />

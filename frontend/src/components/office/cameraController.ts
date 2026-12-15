@@ -48,9 +48,37 @@ export const DEFAULT_FOCUS: Point = project(
 export interface CameraState {
   level: ZoomLevel;
   following: boolean;
+  /** the optional cinematic tour is running */
+  cinematic: boolean;
+  /** there is a previous framing to return to (Backspace / "back" button) */
+  canGoBack: boolean;
+}
+
+/** what the player did to the camera last (the contextual P1 focus and the cinematic tour defer to it) */
+export type ManualReason = "wheel" | "drag" | "keyboard" | "button" | "minimap" | "select" | "follow" | "frame" | "touch" | "click";
+
+/** a stop of the cinematic tour: a person to accompany, or a place to look at */
+export type CinematicShot =
+  | { kind: "actor"; id: string; seconds?: number }
+  | { kind: "point"; world: Point; level: ZoomLevel; seconds?: number };
+
+export interface CameraCommandOptions {
+  snap?: boolean;
+  omega?: number;
+  keepFollow?: boolean;
+  /** issued by the game itself (P1 focus, cinematic tour): does not count as player input */
+  auto?: boolean;
+  /** remember the current framing first, so "back" can return to it */
+  remember?: boolean;
+  /** which player input caused the command (defaults to "button") */
+  reason?: ManualReason;
 }
 
 const DRAG_THRESHOLD_PX = 4;
+// the cinematic tour glides slowly and holds each shot for a while
+const OMEGA_CINEMATIC = 1.6;
+const CINEMATIC_SHOT_SECONDS = 9;
+const HISTORY_LIMIT = 8;
 const KEY_PAN_SPEED = 560;
 const KEY_ZOOM_STEP = 1.2;
 const OMEGA_ZOOM = 15;
@@ -111,6 +139,11 @@ export class CameraController {
   private lastState: CameraState | null = null;
   // wall-clock time of the last manual camera input; automatic framing never fights a busy player
   private lastManualInput = -Infinity;
+  private lastManualReason: ManualReason | null = null;
+  // framings the player can return to (most recent last)
+  private history: Camera[] = [];
+  private cinematic: { shots: () => CinematicShot[]; timer: ReturnType<typeof setTimeout> | null; index: number } | null = null;
+  private followId: string | null = null;
 
   constructor(private readonly opts: CameraControllerOptions) {}
 
@@ -136,6 +169,25 @@ export class CameraController {
     window.addEventListener("blur", this.onBlur);
     this.apply();
     this.publish();
+    if (typeof window !== "undefined") (window as unknown as { __IZ_CAMERA__?: () => unknown }).__IZ_CAMERA__ = () => this.debugSnapshot();
+  }
+
+  /** read-only snapshot for e2e tests and benchmarks (window.__IZ_CAMERA__) */
+  debugSnapshot() {
+    return {
+      level: nearestZoomLevel(this.target.scale, this.levels),
+      indicator: this.lastState?.level ?? null,
+      following: this.followSource !== null,
+      followId: this.followId,
+      cinematic: this.cinematic !== null,
+      canGoBack: this.history.length > 0,
+      scale: this.cam.scale,
+      targetScale: this.target.scale,
+      levels: { ...this.levels },
+      idleMs: this.idleMs(),
+      lastManualReason: this.lastManualReason,
+      view: { ...this.view },
+    };
   }
 
   dispose() {
@@ -157,6 +209,10 @@ export class CameraController {
     this.resizeObserver?.disconnect();
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+    if (this.cinematic?.timer) clearTimeout(this.cinematic.timer);
+    this.cinematic = null;
+    const w = typeof window !== "undefined" ? (window as unknown as { __IZ_CAMERA__?: unknown }) : null;
+    if (w && w.__IZ_CAMERA__) delete w.__IZ_CAMERA__;
   }
 
   setSkyline(el: HTMLElement | null) {
@@ -174,7 +230,9 @@ export class CameraController {
 
   // ---- commands ------------------------------------------------------------------------------
 
-  flyTo(camera: Camera, opts: { snap?: boolean; omega?: number; keepFollow?: boolean } = {}) {
+  flyTo(camera: Camera, opts: CameraCommandOptions = {}) {
+    if (!opts.auto) this.markManual(opts.reason ?? "button");
+    if (opts.remember) this.remember();
     if (!opts.keepFollow) this.stopFollow();
     this.target = clampCamera(camera, CAMERA_ORIGIN);
     this.omega = opts.omega ?? OMEGA_FLY;
@@ -189,49 +247,75 @@ export class CameraController {
   }
 
   // centre the view on a user-space world point
-  flyToWorld(world: Point, scale: number, opts: { snap?: boolean } = {}) {
+  flyToWorld(world: Point, scale: number, opts: CameraCommandOptions = {}) {
     this.flyTo(cameraCenteredOn(world, scale, CAMERA_ORIGIN), opts);
   }
 
   // pan to a world point keeping the zoom the player already has
-  panToWorld(world: Point, opts: { snap?: boolean } = {}) {
+  panToWorld(world: Point, opts: CameraCommandOptions = {}) {
     this.flyToWorld(world, this.target.scale, opts);
   }
 
   // back to the opening framing: the engineering bay at the operational zoom
-  reset() {
-    this.flyToWorld(DEFAULT_FOCUS, this.levels.operational);
+  reset(opts: CameraCommandOptions = {}) {
+    this.flyToWorld(DEFAULT_FOCUS, this.levels.operational, { remember: true, ...opts });
   }
 
   // the whole company in view
-  frameOffice() {
-    this.flyToWorld(OFFICE_CENTER, this.levels.strategic);
+  frameOffice(opts: CameraCommandOptions = {}) {
+    this.flyToWorld(OFFICE_CENTER, this.levels.strategic, { remember: true, ...opts });
+  }
+
+  /** remember the current framing so "back" can return to it (consecutive duplicates collapse) */
+  remember() {
+    const t = { ...this.target };
+    const last = this.history[this.history.length - 1];
+    if (last && Math.abs(last.x - t.x) < 1 && Math.abs(last.y - t.y) < 1 && Math.abs(last.scale - t.scale) < 0.01) return;
+    this.history.push(t);
+    if (this.history.length > HISTORY_LIMIT) this.history.shift();
+    this.notify();
+  }
+
+  /** return to the framing the player had before the last jump (focus, follow, sector, locate) */
+  goBack(reason: ManualReason = "button"): boolean {
+    const prev = this.history.pop();
+    if (!prev) return false;
+    this.flyTo(prev, { reason });
+    this.notify();
+    return true;
   }
 
   getLevels(): Record<ZoomLevel, number> {
     return { ...this.levels };
   }
 
-  zoomToLevel(level: ZoomLevel) {
+  zoomToLevel(level: ZoomLevel, opts: CameraCommandOptions = {}) {
     const focus = cameraFocus(this.target, CAMERA_ORIGIN);
-    if (level === "strategic") this.frameOffice();
-    else this.flyTo(cameraCenteredOn(focus, this.levels[level], CAMERA_ORIGIN), { keepFollow: true });
+    if (level === "strategic") this.frameOffice(opts);
+    else this.flyTo(cameraCenteredOn(focus, this.levels[level], CAMERA_ORIGIN), { keepFollow: true, ...opts });
+    // reduced motion / snap: the indicator must already show the new level
+    this.notify();
   }
 
-  cycleZoom() {
+  cycleZoom(opts: CameraCommandOptions = {}) {
     const current = nearestZoomLevel(this.target.scale, this.levels);
     const order: ZoomLevel[] = ["strategic", "operational", "detailed"];
-    this.zoomToLevel(order[(order.indexOf(current) + 1) % order.length]);
+    this.zoomToLevel(order[(order.indexOf(current) + 1) % order.length], opts);
   }
 
   // keep a moving point (a person) centred until the player takes the camera back
-  follow(source: () => Point | null, level: ZoomLevel = "detailed") {
+  follow(source: () => Point | null, level: ZoomLevel = "detailed", opts: CameraCommandOptions & { id?: string } = {}) {
     const p = source();
     if (!p) return;
+    if (!opts.auto) {
+      this.markManual("follow");
+      if (!this.followSource) this.remember();
+    }
     const scale = Math.max(this.target.scale, this.levels[level]);
-    this.flyTo(cameraCenteredOn(p, scale, CAMERA_ORIGIN), { keepFollow: true });
+    this.flyTo(cameraCenteredOn(p, scale, CAMERA_ORIGIN), { keepFollow: true, auto: true, omega: opts.omega });
     this.followSource = source;
-    this.omega = OMEGA_FLY;
+    this.followId = opts.id ?? null;
+    this.omega = opts.omega ?? OMEGA_FLY;
     this.start();
     this.notify();
   }
@@ -239,7 +323,12 @@ export class CameraController {
   stopFollow() {
     if (!this.followSource) return;
     this.followSource = null;
+    this.followId = null;
     this.notify();
+  }
+
+  getFollowId(): string | null {
+    return this.followId;
   }
 
   isFollowing(): boolean {
@@ -251,18 +340,92 @@ export class CameraController {
     return performance.now() - this.lastManualInput;
   }
 
-  private touchedByPlayer() {
-    this.lastManualInput = performance.now();
+  lastManual(): ManualReason | null {
+    return this.lastManualReason;
   }
 
+  /**
+   * Record a player interaction with the camera or the scene. Everything the player does counts
+   * (wheel, drag, keys, HUD buttons, minimap, selecting a person or a rack, framing commands,
+   * touch): the contextual P1 focus waits for the camera to be idle, and the cinematic tour stops.
+   */
+  markManual(reason: ManualReason) {
+    this.lastManualInput = performance.now();
+    this.lastManualReason = reason;
+    if (this.cinematic) this.stopCinematic();
+  }
+
+  private touchedByPlayer(reason: ManualReason = "drag") {
+    this.markManual(reason);
+  }
+
+  // ---- cinematic tour ---------------------------------------------------------------------------
+
+  isCinematic(): boolean {
+    return this.cinematic !== null;
+  }
+
+  /**
+   * Optional, player-authorised tour: glides slowly between shots (people working, the data
+   * center, recently unlocked rooms). Any manual input ends it (markManual).
+   */
+  startCinematic(shots: () => CinematicShot[]) {
+    this.markManual("button");
+    this.remember();
+    this.cinematic = { shots, timer: null, index: -1 };
+    this.nextShot();
+    this.notify();
+  }
+
+  stopCinematic() {
+    const c = this.cinematic;
+    if (!c) return;
+    if (c.timer) clearTimeout(c.timer);
+    this.cinematic = null;
+    this.stopFollow();
+    this.notify();
+  }
+
+  private nextShot() {
+    const c = this.cinematic;
+    if (!c) return;
+    const list = c.shots();
+    if (list.length === 0) {
+      this.stopCinematic();
+      return;
+    }
+    c.index = (c.index + 1) % list.length;
+    const shot = list[c.index];
+    const snap = this.opts.isReducedMotion();
+    if (shot.kind === "actor") {
+      const id = shot.id;
+      const source = this.actorSource?.(id);
+      if (source) this.follow(source, "detailed", { auto: true, id, omega: OMEGA_CINEMATIC });
+    } else {
+      this.stopFollow();
+      this.flyTo(cameraCenteredOn(shot.world, this.levels[shot.level], CAMERA_ORIGIN), { auto: true, keepFollow: false, omega: OMEGA_CINEMATIC, snap });
+    }
+    c.timer = setTimeout(() => this.nextShot(), (shot.seconds ?? CINEMATIC_SHOT_SECONDS) * 1000);
+  }
+
+  /** how the tour turns an actor id into a live position (installed by the office scene) */
+  actorSource: ((id: string) => (() => Point | null) | null) | null = null;
+
   private notify() {
-    const state: CameraState = { level: nearestZoomLevel(this.target.scale, this.levels), following: this.followSource !== null };
-    if (this.lastState && this.lastState.level === state.level && this.lastState.following === state.following) return;
+    const state: CameraState = {
+      level: nearestZoomLevel(this.target.scale, this.levels),
+      following: this.followSource !== null,
+      cinematic: this.cinematic !== null,
+      canGoBack: this.history.length > 0,
+    };
+    const prev = this.lastState;
+    if (prev && prev.level === state.level && prev.following === state.following && prev.cinematic === state.cinematic && prev.canGoBack === state.canGoBack) return;
     this.lastState = state;
     this.opts.onStateChange?.(state);
   }
 
-  zoomBy(factor: number, anchor: Point = VIEW_CENTER) {
+  zoomBy(factor: number, anchor: Point = VIEW_CENTER, reason: ManualReason = "button") {
+    this.markManual(reason);
     // zooming toward the cursor while following would fight the follow: zoom on the subject instead
     if (this.followSource) anchor = VIEW_CENTER;
     this.target = clampCamera(zoomAt(this.target, this.target.scale * factor, anchor, CAMERA_ORIGIN), CAMERA_ORIGIN);
@@ -289,14 +452,14 @@ export class CameraController {
     const target = evt.target as Element | null;
     if (target?.closest?.("[data-camera-ignore]")) return;
     evt.preventDefault();
-    this.touchedByPlayer();
     const rect = this.opts.container.getBoundingClientRect();
     const anchor = pxToUser(evt.clientX - rect.left, evt.clientY - rect.top, this.view);
-    this.zoomBy(wheelZoomFactor(evt.deltaY, evt.deltaMode), anchor);
+    this.zoomBy(wheelZoomFactor(evt.deltaY, evt.deltaMode), anchor, "wheel");
   };
 
   private onMouseDown = (evt: MouseEvent) => {
     if (evt.button !== 0 && evt.button !== 2) return;
+    this.markManual("click");
     if (!this.opts.sceneHost.contains(evt.target as Node)) return;
     this.beginDrag(evt.clientX, evt.clientY);
     window.addEventListener("mousemove", this.onMouseMove);
@@ -328,6 +491,7 @@ export class CameraController {
       const [a, b] = [...this.touches.values()];
       this.pinch = { spread: pointerSpread(a, b), scale: this.target.scale };
       this.vel = { scale: 0, x: 0, y: 0 };
+      this.markManual("touch");
       this.opts.onDragStart?.();
     }
   };
@@ -380,7 +544,7 @@ export class CameraController {
       // the pointer now owns the camera: drop any glide in flight and any follow
       this.vel = { scale: 0, x: 0, y: 0 };
       this.stopFollow();
-      this.touchedByPlayer();
+      this.touchedByPlayer(this.touches.size > 0 ? "touch" : "drag");
       this.opts.onDragStart?.();
     }
     const k = viewScale(this.view);
@@ -413,7 +577,7 @@ export class CameraController {
       const dt = (last.t - first.t) / 1000;
       carry = { x: ((last.x - first.x) / dt) * INERTIA_SECONDS, y: ((last.y - first.y) / dt) * INERTIA_SECONDS };
     }
-    this.flyTo({ ...this.cam, x: this.cam.x + carry.x, y: this.cam.y + carry.y }, { omega: OMEGA_INERTIA });
+    this.flyTo({ ...this.cam, x: this.cam.x + carry.x, y: this.cam.y + carry.y }, { omega: OMEGA_INERTIA, auto: true });
   }
 
   private onClickCapture = (evt: MouseEvent) => {
@@ -435,22 +599,23 @@ export class CameraController {
         evt.preventDefault();
         this.keys.add(evt.key);
         this.stopFollow();
-        this.touchedByPlayer();
+        this.touchedByPlayer("keyboard");
         this.omega = OMEGA_ZOOM;
         this.start();
         break;
       case "z":
       case "Z":
         evt.preventDefault();
-        this.cycleZoom();
+        this.cycleZoom({ reason: "keyboard" });
         break;
       case "o":
       case "O":
         evt.preventDefault();
-        this.frameOffice();
+        this.frameOffice({ reason: "keyboard" });
         break;
       case "f":
       case "F":
+        this.markManual("keyboard");
         if (this.followSource) {
           evt.preventDefault();
           this.stopFollow();
@@ -459,21 +624,48 @@ export class CameraController {
       case "+":
       case "=":
         evt.preventDefault();
-        this.zoomBy(KEY_ZOOM_STEP);
+        this.zoomBy(KEY_ZOOM_STEP, VIEW_CENTER, "keyboard");
         break;
       case "-":
       case "_":
         evt.preventDefault();
-        this.zoomBy(1 / KEY_ZOOM_STEP);
+        this.zoomBy(1 / KEY_ZOOM_STEP, VIEW_CENTER, "keyboard");
         break;
       case "Home":
         evt.preventDefault();
-        this.reset();
+        this.reset({ reason: "keyboard" });
+        break;
+      case "v":
+      case "V":
+        if (this.cinematicToggle && !evt.shiftKey) {
+          evt.preventDefault();
+          this.cinematicToggle();
+        }
+        break;
+      case "Backspace":
+        if (this.history.length > 0) {
+          evt.preventDefault();
+          this.markManual("keyboard");
+          this.goBack("keyboard");
+        }
         break;
       default:
+        // Shift + 1..7: jump to a sector (codes, so it works on every keyboard layout)
+        if (evt.shiftKey && /^Digit[1-9]$/.test(evt.code) && this.sectorJump) {
+          const index = Number(evt.code.slice(5)) - 1;
+          if (this.sectorJump(index)) {
+            evt.preventDefault();
+            this.markManual("keyboard");
+          }
+        }
         break;
     }
   };
+
+  /** sector shortcuts (installed by the office scene): returns true when the index exists */
+  sectorJump: ((index: number) => boolean) | null = null;
+  /** V toggles the cinematic tour (installed by the office scene) */
+  cinematicToggle: (() => void) | null = null;
 
   private onKeyUp = (evt: KeyboardEvent) => {
     this.keys.delete(evt.key);
@@ -511,6 +703,7 @@ export class CameraController {
     this.cam = { ...next };
     this.target = { ...next };
     this.apply();
+    this.notify();
   }
 
   private start() {
@@ -577,5 +770,8 @@ export class CameraController {
 
   private publish() {
     publishCamera({ camera: { ...this.cam }, view: this.view });
+    // every camera change (animated frame, snap, reduced motion, pinch, drag, resize) keeps the
+    // level indicator in sync; notify() only calls back when the derived state really changed
+    this.notify();
   }
 }

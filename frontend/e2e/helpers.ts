@@ -33,7 +33,7 @@ export async function getSessionState(request: APIRequestContext): Promise<Recor
 
 // Selected language + a fresh onboarding-seen flag, so every spec starts from the same title screen
 // regardless of what a previous manual session left in this browser's localStorage
-export async function withCleanLocalStorage(page: Page, language: "en" | "pt-BR" = "en"): Promise<void> {
+export async function withCleanLocalStorage(page: Page, language: "en" | "pt-BR" | "es" = "en"): Promise<void> {
   await page.addInitScript((locale) => {
     try {
       localStorage.setItem("incidentzero.language", locale);
@@ -54,7 +54,8 @@ export function titlePrimaryButton(page: Page) {
 // gone (it plays a short exit, during which it ignores pointer events) and for the office HUD
 export async function enterOffice(page: Page): Promise<void> {
   await page.goto("/");
-  await titlePrimaryButton(page).click();
+  // by test id: the accessible name changes with the language (pt-BR / es specs use this too)
+  await page.getByTestId("title-primary").click();
   await page.getByTestId("title-screen").waitFor({ state: "detached" });
   await page.locator('[data-tour="office-canvas"]').waitFor({ state: "visible" });
 }

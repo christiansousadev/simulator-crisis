@@ -29,7 +29,7 @@ export default function BuildModeOverlay({ armedNodeType, pendingTargetId, onArm
   }, [armedNodeType]);
 
   return (
-    <div className="absolute top-3 right-3 z-30 flex flex-col gap-2 items-end">
+    <div data-testid="build-palette" className="relative flex flex-col gap-2 items-end">
       <div className="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur rounded-lg border border-slate-700 p-1.5">
         {CATALOG.map((entry) => {
           const Icon = entry.icon;

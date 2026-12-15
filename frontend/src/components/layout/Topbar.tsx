@@ -283,17 +283,17 @@ export default function Topbar() {
         </div>
         {/* the company name only appears once there is room for it next to the full KPI cluster */}
         <div className="hidden md:block">
-          <h1 className="iz-title hidden min-[1600px]:block text-[0.9375rem] leading-tight truncate max-w-[11rem]" title={company}>{company}</h1>
+          <h1 className="iz-title hidden min-[1880px]:block text-[0.9375rem] leading-tight truncate max-w-[11rem]" title={company}>{company}</h1>
           <OfficeClock />
         </div>
-        <div className="mx-1 hidden h-8 w-px bg-ink-600/50 min-[1600px]:block" />
+        <div className="mx-1 hidden h-8 w-px bg-ink-600/50 min-[1880px]:block" />
         <ConnectionPill />
       </div>
 
       {/* status cluster: the critical ops metrics (threat level, sla, error budget, and cash) share one
           elevated container, every piece fixed-width so nothing re-centers when a label changes */}
       <div className="mx-auto flex min-w-0 shrink items-center justify-center gap-2" data-tour="topbar-kpis" role="group" aria-label={t.hud.topbar.kpiCluster}>
-        <div className="iz-glass flex shrink-0 items-center gap-1.5 !rounded-[14px] px-1.5 py-1.5 min-[1720px]:gap-2.5 min-[1720px]:px-2.5">
+        <div className="iz-glass flex shrink-0 items-center gap-1.5 !rounded-[14px] px-1.5 py-1.5 min-[1880px]:gap-2.5 min-[1880px]:px-2.5">
           <DefconMeter />
           <div className="h-8 w-px bg-ink-600/45" />
           <ConnectedShield />

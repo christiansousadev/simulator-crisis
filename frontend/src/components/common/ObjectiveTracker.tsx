@@ -42,7 +42,8 @@ export default memo(function ObjectiveTracker() {
       ref={ref}
       role="status"
       aria-label={t.objectiveTracker.header}
-      className="iz-pop absolute right-3 top-3 z-hud flex max-w-[14rem] flex-col gap-1.5 p-3"
+      data-testid="objective-tracker"
+      className="iz-pop relative flex max-w-[14rem] flex-col gap-1.5 p-3"
     >
       <div className="iz-label mb-0.5 flex items-center gap-1.5 !text-ink-200">
         <Target className="h-3.5 w-3.5 text-brand-400" aria-hidden />

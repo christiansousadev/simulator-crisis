@@ -38,7 +38,9 @@ export default memo(function MeterShell({ kpi, icon: Icon, iconClass, label, ban
   }, [flashSeq, reduced]);
 
   return (
-    <div className={`relative flex items-center gap-2 ${className}`} data-kpi={kpi} data-tour={tour} title={title}>
+    // intrinsic size: the meter is exactly as wide as its widest row (label or value), never a fixed
+    // box its parts could leak out of
+    <div className={`relative flex w-max shrink-0 items-center gap-2 ${className}`} data-kpi={kpi} data-tour={tour} title={title}>
       {/* framed glyph: the tile picks up the band colour, and flashes once on a band crossing */}
       <span
         key={flashSeq}
@@ -46,10 +48,12 @@ export default memo(function MeterShell({ kpi, icon: Icon, iconClass, label, ban
       >
         <Icon className="h-3.5 w-3.5" aria-hidden />
       </span>
-      <div className="flex min-w-0 flex-col justify-center gap-1">
-        <span className="iz-label hidden whitespace-nowrap !leading-none hd:block">{label}</span>
+      <div className="flex flex-col justify-center gap-1">
+        {/* the value row sets the meter's width; a longer label (pt-BR / es) wraps onto a second,
+            balanced line instead of widening the cluster, being truncated or shrinking its font */}
+        <span className="iz-label hidden w-0 min-w-full !leading-[0.7rem] [text-wrap:balance] hd:block">{label}</span>
         {/* the value row lifts once on a band change: resource-counter feedback, never per tick */}
-        <div ref={valueRef} className="relative flex items-center gap-2">
+        <div ref={valueRef} className="relative flex items-center gap-2 whitespace-nowrap">
           {children}
         </div>
       </div>
