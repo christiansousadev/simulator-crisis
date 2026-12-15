@@ -1,6 +1,7 @@
 import type { MouseEvent } from "react";
 import { memo } from "react";
 import { useServiceTransitions } from "../../hooks/useServiceTransitions";
+import { useInteriorStrings } from "../../i18n/interiorStrings";
 import { IncidentSeverity, Service } from "../../types/game";
 import BuildPlacementGhost from "./BuildPlacementGhost";
 import IsoBox, { IsoCylinder, Slab, facePoints } from "./IsoBox";
@@ -98,7 +99,7 @@ function Suppression({ x, y }: { x: number; y: number }) {
 
 // OVERHEAD CABLE LADDER above the rack row: two rails, rungs and colour-coded bundles dropping into
 // each cabinet roof, hung on threaded rods
-function CableLadder({ x0, x1, y }: { x0: number; x1: number; y: number }) {
+function CableLadder({ x0, x1, y, drops }: { x0: number; x1: number; y: number; drops: number[] }) {
   const Z = RACK_HEIGHT_Z + 0.22;
   const rails = [y, y + 0.38].map((yy) => {
     const a = project(x0, yy, Z);
@@ -121,9 +122,17 @@ function CableLadder({ x0, x1, y }: { x0: number; x1: number; y: number }) {
       rods += `M${a.x},${a.y}L${b.x},${b.y}`;
     }
   }
+  // one dressed bundle drops from the ladder into each cabinet roof (the rack itself covers the end)
+  let drop = "";
+  for (const xx of drops) {
+    const a = project(xx, y + 0.2, Z + 0.02);
+    const b = project(xx, y + 0.2, RACK_HEIGHT_Z - 0.02);
+    drop += `M${a.x},${a.y}C${a.x},${a.y + 6} ${b.x - 2},${b.y - 4} ${b.x - 2},${b.y}`;
+  }
   return (
     <g pointerEvents="none">
       <path d={rods} stroke="#8a949e" strokeWidth={0.6} />
+      <path d={drop} stroke="#3f7fbf" strokeWidth={1.6} fill="none" strokeLinecap="round" />
       <path d={`M${bundleA[0].x},${bundleA[0].y}L${bundleA[1].x},${bundleA[1].y}`} stroke="#3f7fbf" strokeWidth={2.6} strokeLinecap="round" />
       <path d={`M${bundleB[0].x},${bundleB[0].y}L${bundleB[1].x},${bundleB[1].y}`} stroke="#d4a23c" strokeWidth={2} strokeLinecap="round" />
       <path d={rungs} stroke="#9aa3ad" strokeWidth={1} />
@@ -193,6 +202,7 @@ function ServerRoom({
   // this is the one mount point of the status-transition watcher: racks, ripple and restore fx read its run-animations
   useServiceTransitions(services);
   const someoneInside = useRosterStage((s) => s.serverRoomOccupied);
+  const t = useInteriorStrings();
 
   const byId = new Map(services.map((s) => [s.id, s]));
   const orderedIds = [...RACK_ORDER.filter((id) => byId.has(id)), ...services.map((s) => s.id).filter((id) => !RACK_ORDER.includes(id))];
@@ -204,7 +214,7 @@ function ServerRoom({
     <g>
       <DataCenterFitOut originX={originX} originY={originY} />
       {/* drawn before the cabinets so alert badges and the selection HUD stay on top */}
-      <CableLadder x0={originX + 0.7} x1={rowEnd + 0.1} y={rowY + 0.08} />
+      <CableLadder x0={originX + 0.7} x1={rowEnd + 0.1} y={rowY + 0.08} drops={orderedIds.map((_, i) => originX + 0.8 + i * RACK_SPACING + 0.3)} />
       <SlidingGlassDoor x={originX + SERVER_DOOR_OFFSET.x} y={originY + SERVER_DOOR_OFFSET.y} open={someoneInside} />
 
       {orderedIds.map((id, i) => {
@@ -229,7 +239,9 @@ function ServerRoom({
           </g>
         );
       })}
-      <AisleSign x={originX + 1.6} y={rowY + 1.0} z={RACK_HEIGHT_Z + 0.3} label="COLD AISLE" color="#2f6aa3" />
+      <AisleSign x={originX + 1.6} y={rowY + 1.0} z={RACK_HEIGHT_Z + 0.3} label={t.coldAisle} color="#2f6aa3" />
+      {/* the hot aisle behind the row is signed at its open end, beside the last cabinet */}
+      <AisleSign x={originX + 6.65} y={rowY - 0.45} z={RACK_HEIGHT_Z + 0.3} label={t.hotAisle} color="#b5651d" />
       <MonitoringPanel x={originX + 6.95} y={originY + 2.7} statuses={statuses} />
       <BuildPlacementGhost />
     </g>

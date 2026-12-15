@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { Service } from "../../types/game";
 import { getHourOfDay } from "../../utils/officeClock";
-import { DeskLamp, FABRIC, GroundShadow, INK, METAL, PcTower, StickyNote, tint } from "./OfficeProps";
+import { DeskLamp, FABRIC, GroundShadow, INK, METAL, PcTower, StickyNote, tint, useRichInterior } from "./OfficeProps";
 import IsoBox, { IsoCylinder, Slab, facePoints, quadPoints } from "./IsoBox";
 import { deskScreenColor, isLampHour, isNightHour } from "./officeLifeUtils";
 import { useDeskLife } from "./deskLife";
@@ -196,6 +196,32 @@ function Clutter({ kind, x, y, seed }: { kind: number; x: number; y: number; see
         </>
       );
     }
+    case 8: {
+      // a tiny cactus in a striped pot
+      const c = project(x + 0.03, y + 0.03, T + 0.05);
+      return (
+        <>
+          <IsoCylinder x={x + 0.03} y={y + 0.03} z={T} r={0.025} h={0.04} color={accent} gloss={false} />
+          <path d={`M${c.x - 1.2},${c.y + 0.5}v-4a1.2 1.2 0 0 1 2.4 0v4zM${c.x + 1.2},${c.y - 1.5}h1.2v-1.6`} fill="#5f9a5a" stroke="#3c6f43" strokeWidth={0.4} />
+        </>
+      );
+    }
+    case 9: {
+      // a little desk robot figurine, the team mascot
+      const c = project(x + 0.03, y + 0.03, T);
+      return (
+        <>
+          <rect x={c.x - 2} y={c.y - 4.5} width={4} height={3.4} rx={0.8} fill={accent} stroke={INK} strokeWidth={0.3} />
+          <rect x={c.x - 1.6} y={c.y - 7.4} width={3.2} height={2.6} rx={0.9} fill="#e9e2d6" stroke={INK} strokeWidth={0.3} />
+          <path d={`M${c.x - 0.8},${c.y - 6.2}h0.4M${c.x + 0.4},${c.y - 6.2}h0.4M${c.x},${c.y - 7.4}v-1.2`} stroke="#1d1b26" strokeWidth={0.5} />
+        </>
+      );
+    }
+    case 10: {
+      // a half-eaten bag of snacks
+      const c = project(x + 0.05, y + 0.04, T);
+      return <path d={`M${c.x - 3},${c.y}l0.6,-4.2l4.6,-0.6l1,4z`} fill={accent} stroke={INK} strokeWidth={0.35} />;
+    }
     default: {
       // phone face down
       return <Slab x={x} y={y} z={T} w={0.05} d={0.09} h={0.008} color="#2b3038" />;
@@ -283,10 +309,17 @@ export function DeskAssembly({
     { x: x + 0.58, y: y + 0.21 },
     { x: x + 0.18, y: y + 0.38 },
   ];
-  const kinds = [seed % 8, (seed >> 5) % 8, (seed >> 9) % 8, (seed >> 13) % 8];
+  // personal things, chosen per desk from the seed (eleven kinds, so neighbours rarely match)
+  const kinds = [seed % 11, (seed >> 5) % 11, (seed >> 9) % 11, (seed >> 13) % 11];
+  const rich = useRichInterior();
   const screens: Array<{ x: number; w: number }> =
     setup === 0 ? [{ x: x + 0.13, w: 0.36 }, { x: x + 0.51, w: 0.36 }] : setup === 1 ? [{ x: x + 0.17, w: 0.66 }] : [{ x: x + 0.38, w: 0.4 }];
   const glow = project(x + 0.5, y + 0.3, T);
+  const grommet = project(x + 0.68, y + 0.07, T + 0.001);
+  // cable spine: from the cable beam under the top down the back leg to the floor box
+  const spineTop = project(x + DESK_W - 0.13, y + 0.07, T - 0.08);
+  const spineBot = project(x + DESK_W - 0.13, y + 0.07, 0.01);
+  const spine = `M${spineTop.x},${spineTop.y}L${spineBot.x},${spineBot.y}`;
 
   return (
     <g>
@@ -314,6 +347,10 @@ export function DeskAssembly({
         color={finish === "oak" ? "#b5845a" : "#d6cfc3"}
         chamfer
       />
+      {/* edge banding on the two lit edges of the top, and the cable grommet by the monitor post */}
+      <polyline points={`${pt(x + 0.03, y + DESK_D, T - 0.002)} ${pt(x + DESK_W, y + DESK_D, T - 0.002)} ${pt(x + DESK_W, y + 0.03, T - 0.002)}`} stroke={finish === "oak" ? "#f2d6aa" : "#ffffff"} strokeWidth={0.6} opacity={0.75} fill="none" />
+      <ellipse cx={grommet.x} cy={grommet.y} rx={2.3} ry={1.15} fill="#2b3038" stroke={METAL.aluDark} strokeWidth={0.5} />
+      {rich && <path d={spine} stroke="#3a404a" strokeWidth={2} strokeDasharray="1.6 0.7" fill="none" />}
       {/* monitor arms: one post clamped behind the screens */}
       <Slab x={x + 0.48} y={y + 0.04} z={T} w={0.035} d={0.035} h={0.2} color={METAL.aluDark} />
       {setup === 2 && <Laptop x={x + 0.06} y={y + 0.12} screen={screen} />}
@@ -332,6 +369,7 @@ export function DeskAssembly({
         ))}
       {/* sticky notes on the bezel of the first screen */}
       {clutter > 0 && <StickyNote x={screens[0].x + 0.02} y={y + SCREEN_Y + SCREEN_D} z={SCREEN_Z + SCREEN_H - 0.01} color={["#f7d65a", "#f2a6b5", "#9fd8c4"][seed % 3]} />}
+      {clutter > 2 && rich && <StickyNote x={screens[screens.length - 1].x + screens[screens.length - 1].w - 0.1} y={y + SCREEN_Y + SCREEN_D} z={SCREEN_Z + 0.03} color={["#a7c7f2", "#f6b26b", "#f7d65a"][(seed >> 4) % 3]} />}
       {/* keyboard, mouse pad and mouse */}
       <polygon points={quadPoints(kb.x - 0.03, kb.y - 0.03, T + 0.002, 0.58, 0.16)} fill={shade(felt, 0.7)} opacity={0.85} />
       <Slab x={kb.x} y={kb.y} z={T} w={0.32} d={0.1} h={0.012} color="#2b3038" top="#3a404a" />
@@ -446,6 +484,7 @@ export function ChairBackrest({ cx, cy, ergonomic, turned = false, tone, facing 
       {/* spine from the seat to the back */}
       <Slab x={cx - 0.02} y={by - 0.01} z={SEAT_Z - 0.02} w={0.04} d={0.03} h={0.12} color="#2b3038" stroke="none" />
       <IsoBox x={cx - 0.155} y={by} z={z0} w={0.31} d={0.05} h={top - z0} color={backColor} fillRight={mesh ? "url(#mat-mesh)" : undefined} chamfer />
+      {!mesh && <polyline points={`${pt(cx - 0.13, by + 0.051, z0 + (top - z0) * 0.45)} ${pt(cx + 0.13, by + 0.051, z0 + (top - z0) * 0.45)}`} stroke="rgba(255,255,255,0.22)" strokeWidth={0.5} strokeDasharray="1 0.8" fill="none" />}
       {mesh && <Slab x={cx - 0.1} y={by + 0.05} z={z0 + 0.06} w={0.2} d={0.012} h={0.05} color={FABRIC.teal} stroke="none" />}
       {ergonomic && <Armrest x={cx + SEAT_W / 2} cy={cy} />}
     </>

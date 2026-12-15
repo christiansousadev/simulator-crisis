@@ -4,10 +4,10 @@ import { hopDurationMs } from "./waypointGraph";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import BoardroomMetricsDisplay from "./BoardroomMetricsDisplay";
 import { ChairBackrest, ChairSeat } from "./EngineerDesk";
-import { Credenza, GroundShadow, METAL, OfficePlant } from "./OfficeProps";
+import { Credenza, GroundShadow, METAL, OfficePlant, useRichInterior } from "./OfficeProps";
 import IsoBox, { IsoCylinder, Slab, quadPoints } from "./IsoBox";
 import { project } from "./isoMath";
-import { SEAT_Z, TABLE_TOP_Z } from "./officeGeometry";
+import { SEAT_Z, TABLE_TOP_Z, WALL_HEIGHT } from "./officeGeometry";
 import IsoFaceDecal from "./IsoFaceDecal";
 import OfficeWorker from "./OfficeWorker";
 
@@ -85,6 +85,11 @@ function Executive({ originX, originY, action, redAlert }: BoardRoomProps & { ac
   );
 }
 
+function qp(x: number, y: number, z: number) {
+  const q = project(x, y, z);
+  return `${q.x.toFixed(1)},${q.y.toFixed(1)}`;
+}
+
 // rolling whiteboard geometry: the board box is 0.52 wide, 0.04 deep and 0.46 tall from z=0.04,
 // so its viewer-facing plane sits at y + 0.04 and spans ~16.6 x 25.8 screen px
 const WB_FRONT_Y = 1.55 + 0.04;
@@ -127,6 +132,13 @@ function C4Sketch({ x, y, z, redAlert }: { x: number; y: number; z: number; redA
 export default function BoardRoom({ originX, originY }: BoardRoomProps) {
   // on red alert the executives get up and stand at the metrics tv
   const redAlert = useRedAlert();
+  const rich = useRichInterior();
+  const tbl = { x: originX + TABLE.x, y: originY + TABLE.y };
+  const lampA = project(tbl.x + 0.45, tbl.y + TABLE.d / 2, 1.18);
+  const lampB = project(tbl.x + TABLE.w - 0.45, tbl.y + TABLE.d / 2, 1.18);
+  const ceilA = project(tbl.x + 0.45, tbl.y + TABLE.d / 2, WALL_HEIGHT - 0.05);
+  const ceilB = project(tbl.x + TABLE.w - 0.45, tbl.y + TABLE.d / 2, WALL_HEIGHT - 0.05);
+  const pool = project(tbl.x + TABLE.w / 2, tbl.y + TABLE.d / 2, TABLE_TOP_Z + 0.002);
   return (
     <g>
       {/* rolling whiteboard: a white board on an aluminium frame and castor base */}
@@ -165,6 +177,9 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
       <Slab x={originX + TABLE.x + TABLE.w - 0.31} y={originY + TABLE.y + 0.12} z={0} w={0.06} d={TABLE.d - 0.24} h={TABLE_TOP_Z - 0.03} color={METAL.graphite} />
       <IsoBox x={originX + TABLE.x} y={originY + TABLE.y} z={TABLE_TOP_Z - 0.03} w={TABLE.w} d={TABLE.d} h={0.03} fillTop="url(#mat-walnut)" color="#6e4630" chamfer />
       <polygon points={quadPoints(originX + TABLE.x + 0.2, originY + TABLE.y + 0.27, TABLE_TOP_Z + 0.001, TABLE.w - 0.4, 0.08)} fill="#3a2f28" opacity={0.5} />
+      {/* pale edge banding on the lit edges and the warm pool of the linear pendant on the walnut */}
+      <polyline points={`${qp(tbl.x + 0.03, tbl.y + TABLE.d, TABLE_TOP_Z - 0.003)} ${qp(tbl.x + TABLE.w, tbl.y + TABLE.d, TABLE_TOP_Z - 0.003)} ${qp(tbl.x + TABLE.w, tbl.y + 0.03, TABLE_TOP_Z - 0.003)}`} stroke="#c9a27a" strokeWidth={0.6} fill="none" opacity={0.8} />
+      <ellipse cx={pool.x} cy={pool.y} rx={34} ry={10} fill="url(#lightPool-warm)" opacity={0.35} />
       {/* speakerphone, notepads, glasses and a laptop on the table */}
       <IsoCylinder x={originX + TABLE.x + TABLE.w / 2} y={originY + TABLE.y + TABLE.d / 2} z={TABLE_TOP_Z} r={0.07} h={0.015} color="#2f3540" />
       {EXEC_SEATS.map((sx) => (
@@ -174,6 +189,7 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
         </g>
       ))}
       <Slab x={originX + 1.25} y={originY + TABLE.y + 0.08} z={TABLE_TOP_Z} w={0.24} d={0.16} h={0.01} color={METAL.alu} />
+      {rich && <IsoCylinder x={tbl.x + 1.3} y={tbl.y + 0.42} z={TABLE_TOP_Z} r={0.035} h={0.11} color="#d9eef2" opacity={0.85} />}
 
       {/* near side: the executive chairs, drawn in two layers around the people sitting in them */}
       {EXEC_SEATS.map((cx) => (
@@ -186,6 +202,10 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
       {EXEC_SEATS.map((cx) => (
         <ChairBackrest key={cx} cx={originX + cx} cy={originY + EXEC_SEAT_Y} ergonomic tone={LEATHER} />
       ))}
+
+      {/* linear pendant over the table: two drop cords and a slim graphite bar */}
+      <path d={`M${ceilA.x},${ceilA.y}L${lampA.x},${lampA.y}M${ceilB.x},${ceilB.y}L${lampB.x},${lampB.y}`} stroke="#1d1b26" strokeWidth={0.5} opacity={0.6} />
+      <Slab x={tbl.x + 0.4} y={tbl.y + TABLE.d / 2 - 0.03} z={1.14} w={TABLE.w - 0.8} d={0.06} h={0.04} color={METAL.graphite} />
 
       {/* standing visitor with a briefcase, waiting by the display */}
       <OfficeWorker x={originX + 3.9} y={originY + 1.6} shirtColor="#111827" hairColor="#1c1917" role="executive" mood="idle" />
