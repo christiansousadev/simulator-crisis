@@ -6,6 +6,17 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### December 15, 2026 — visual polish and living office
+
+- Fixed: engineers stuck staring at a rack after an incident resolved within the 2.6 s alarm beat (`useAlarmNotice`); animation cadence losing the residual (45 Hz ran at 30 Hz on 60 Hz displays); the zoom indicator lagging after snapped/reduced-motion/resized framings; manual camera input not deferring the P1 glide; the error-budget meter spilling into the cash counter; scene overlays covering each other; truncated HUD labels; duplicate toasts; roster cards squeezing names to one letter; the production animation spec reading removed markup.
+- Living office: a deterministic behaviour system (routines, utility-picked tasks, reservations, coordinated conversations, meetings, crisis moods), an ambient cast in the east wing, visitors and a field technician; never counted as staff and never affecting the simulation.
+- Second character art pass, organic locomotion with a run cycle, sit/stand transitions, idle personality and eight new activities; engineer character sheet with locate/follow.
+- Interior finishing, seven rounded vehicle models with living traffic and pedestrians, distinct light phases, rain, opacity-only lighting layers.
+- Camera: framing history (Backspace), sector keys (Shift+1…8), cinematic tour (V), P1 glide toggle; scene HUD in reserved regions.
+- Audio: six mixable buses, prioritized P1–P4 alerts, spatial foley from real motion, layered ambience.
+- Performance: per-situation character rates, per-frame update budget, one composited layer per person, governor fixes; 8 hires 23 → 48 FPS and max company 12.5 → 39 FPS on an Intel UHD (60 FPS not reached). Reproducible `npm run bench`.
+- Tests: 806+ unit tests, 29 browser specs + a 216-combination responsive matrix, production suite green. See `audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`.
+
 ### December 13, 2026 — visual rebuild
 
 - Replaced the rectangle "block" sprites with procedurally animated, articulated 2.5D characters: a 3D skeleton projected through the office projection, two-bone IK, world-space foot locking, layered state machine, gestures, expressions and deterministic modular appearance per person. Added a dev-only `/character-lab` page.

@@ -140,14 +140,15 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 - **Light With a Job:** Seven smoothly blended phases (late night, dawn, morning, noon, afternoon, sunset, night) with sun-driven floor shafts, interior light pools and window reflections; a living skyline with lit windows, distant traffic, clouds and occasional rain. Incidents light only the affected equipment — a strong red pulse and beacon for P1, amber for P2, a subtle glow for P3/P4 — and fade back after resolution; there is no full-screen red tint.
 - **Racks That React:** Healthy, degraded and down racks change tint, LED pattern and effects with staged transitions, a one-shot failure shake, and a recovery sequence (scan bar, LEDs turning green, a "RESTORED" chip, pixel confetti). Fans strain when degraded and wind down when a rack goes down, and value chips rise from where they were earned: `+SLA` off a restored rack, `-$` off a rack under a runbook, `+XP` off the engineer's desk.
 - **A Real Team on the Floor:** Desks stay vacant until you hire. New engineers walk in from reception to their desk, run to the server room when their service has an incident, and head to the lounge when resting.
+- **A Living Office:** A behaviour system (utility-scored tasks over per-person routines, with reservations for every seat, spot and shared object) fills quiet moments with coffee runs and coffee-machine chats, a colleague asking for help at a desk, stand-ups, ping-pong, phone calls by the window, café visits, executives discussing metrics and operators at the NOC wall. Visitors are greeted at reception and taken to the executive suite; a field technician checks equipment. Ambient people are a separate cast that never counts as staff. When a P1 hits, each person reacts after their own beat, pastimes stop, responders get right of way, executives watch the NOC and the team gathers in the war room; after the fix comes relief, a small celebration and a gradual return to the desks. See [`BEHAVIOUR_SYSTEM.md`](./docs/art-direction/BEHAVIOUR_SYSTEM.md).
 - **Characters With Weight:** Every person is a procedurally animated, articulated 2.5D character: a 3D skeleton (two-bone IK arms and legs) projected through the office projection, so they turn continuously and face any direction. Feet are planted in world space (no sliding), the pelvis bob comes from leg reach, and walks and runs have anticipation, arm counter-swing, lean and braking. Looks are deterministic per person (height, build, skin, face, hair, facial hair, glasses, role wardrobe, accessories). They type on the real keyboard, glance between monitors, sip coffee, inspect racks (lean, crouch, laptop), talk and present, show expressions (brows, eyes, mouth, blinks), startle when an alarm fires, stop to look at their failing rack, rush there, and cheer when it recovers.
-- **Camera Framed by People:** Strategic, operational (default, ~65 px people at 1600×1000) and detailed (~110 px) views computed from the window size; `Z` cycles them, `O` frames the whole office, double-click a person to follow them, any manual input takes back control, and a new P1 can glide the idle camera to the failing rack. The minimap shows every person live.
+- **Camera Framed by People:** Strategic, operational (default, ~65 px people at 1600×1000) and detailed (~110 px) views computed from the window size; `Z` cycles them, `O` frames the whole office, `Shift+1…8` jump to a sector, `Backspace` returns to the previous framing, double-click a person (or use their character sheet) to follow them, and an optional cinematic tour (`V`) glides between people at work and the rooms. Any manual input — wheel, drag, keys, buttons, minimap, selecting a person or a rack, touch — takes back control; a new P1 can glide the idle camera to the failing rack (can be switched off in Settings → Camera). The minimap shows every person live.
 - **Ambient Life:** The vault door slides open as people cross it, empty chairs are left pushed back, vacant desks run a screensaver, desk lamps flicker on at dusk, plants rustle as someone runs past, and the sofa cushion sinks under whoever lounges. Screen shake moves only the office scene, never the HUD.
 - **Readable HUD:** Numbers count smoothly toward their new value, spends fly off the cash counter as labelled chips ("-$1,800 · Rollback"), the passive burn shows as a calm trend, meters flash when they cross a band, and runbook cooldowns sweep smoothly and flash when ready.
 - **Lists With Memory:** Incidents sort by urgency and carry a New → Acknowledged → Investigated → Mitigating → Resolved track with the next action always visible; new ledger rows highlight; resolved cards stamp before they collapse.
 - **Interactive Tutorial:** A coach-mark tour that spotlights the real rack, card, buttons and runbooks, waits for you to act, and spawns a guaranteed practice incident. Replay it any time from the help button or the pause menu.
 - **Menus With Motion:** A living title screen over the running office, wipe transitions between screens, a staged post-match debrief (stamp, counting metrics, grade, objectives, prestige), a timed CAB decision with a draining deadline bar and outcome card, and a log-triage terminal with keyboard selection.
-- **Procedural Audio:** One shared Web Audio graph with separate effects, UI and music buses, a calm menu theme that crossfades into a tension-aware in-game bed, muffled music while paused, and UI sounds for hover, confirm, stamp, gavel and more. Alarms only sound while the game is running.
+- **Procedural Audio:** One shared Web Audio graph with six buses (master, music, ambience, interface, alerts, effects) and a volume slider for each, saved between sessions; distinct P1–P4 alerts that duck the music, voice limits per category, spatial foley from the real motion (footsteps when a foot lands, chairs, typing, doors, coffee), an office room tone, server hum, murmured chatter, rain and city traffic. See [`docs/AUDIO.md`](./docs/AUDIO.md).
 - **Accessibility:** A Motion setting (system, reduced, full) that turns decorative animation into static states without hiding any message, high-contrast and colorblind-safe modes, dialogs with focus traps and an Escape stack, live regions for toasts, and keyboard-reachable lists.
 
 ### Keyboard Shortcuts
@@ -163,6 +164,9 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | `?` `H` | Open the SRE Academy (help) |
 | Arrows, `+` `-`, `Home` | Pan, zoom and reset the camera |
 | `Z` / `O` / `F` | Cycle zoom level / frame the whole office / stop following a person |
+| `Shift+1…8` | Jump to a sector (data center, engineering, war room, break room, reception, executive suite, NOC, café) |
+| `Backspace` | Back to the previous camera framing |
+| `V` | Start or stop the cinematic tour |
 | `Esc` | Close the top-most dialog, or open the pause menu |
 
 Shortcuts stay quiet while a dialog is open.
@@ -277,6 +281,19 @@ make check             # lint + tsc + unit tests + build + e2e (also: make lint 
 
 The Playwright test suite (`frontend/e2e/`) verifies real browser interactions against live backend and WebSocket instances without mocking. CI executes all linting, unit tests, type checks, and E2E suites on every pull request (`.github/workflows/ci.yml`).
 
+### Performance benchmarks
+
+```bash
+cd frontend
+npm run bench                                   # 18 scenarios × 2 runs, real GPU, production bundle, auto tier
+npm run bench -- --scenarios staff-8,night --runs 3 --tier low
+npm run bench:software                          # SwiftShader (no GPU) for comparison
+npm run bench -- --scenarios staff-8 --runs 1 --profile   # + CPU profile hot spots (unminified build)
+```
+
+The script starts its own disposable backend and production preview on random ports and writes JSON + Markdown
+to `audits/reports/visual-polish-and-living-office/bench/`. See [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
+
 Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. Set `UPDATE_SCREENSHOTS=1` before `npm run test:e2e -- capture-screenshots` to refresh all 32 repository screenshots. Normal runs only write to Playwright output.
 
 ---
@@ -311,7 +328,9 @@ The backend provides 42 REST endpoints across 15 domain routers in addition to t
 For comprehensive technical specifications and architecture blueprints, refer to:
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, mathematical models, and database schema.
 - [`docs/art-direction/`](./docs/art-direction/) — Art direction and world scale contract, graphics architecture ADR, character animation system, asset origins.
+- [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Second visual evolution: living office, organic animation, camera and HUD fixes, performance and benchmarks.
 - [`audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md`](./audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md) — Visual rebuild audit: diagnosis, decisions, before/after, performance measurements, tests, limitations.
+- [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md), [`docs/AUDIO.md`](./docs/AUDIO.md), [`docs/TESTING.md`](./docs/TESTING.md) — Benchmarks and graphics tiers, audio buses and API, test suites and contracts.
 - [`audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md`](./audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md) — Core engine data flows and WebSocket protocol.
 - [`audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md`](./audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md) — Rolling SLA window, MTTA/MTTR, and financial formulas.
 - [`audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md`](./audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md) — Audit logging, SOX-404 / SOC2 controls, and AI interview safety.

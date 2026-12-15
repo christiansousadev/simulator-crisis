@@ -141,13 +141,14 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 - **Racks que Reagem:** Racks saudáveis, degradados e fora do ar mudam de tom, padrão de LED e efeitos com transições encenadas, um tremor único na falha e uma sequência de recuperação (faixa de varredura, LEDs ficando verdes, selo "RESTAURADO", confete pixelado). As ventoinhas forçam em degradação e desaceleram até parar quando o rack cai, e chips de valor sobem de onde foram ganhos: `+SLA` no rack restaurado, `-$` no rack sob runbook, `+XP` na mesa do engenheiro.
 - **Equipe de Verdade no Escritório:** As mesas ficam vagas até você contratar. Os novos engenheiros entram pela recepção até a mesa, correm à sala de servidores quando o serviço deles tem incidente e vão à copa quando descansam.
 - **Personagens com Peso:** Cada pessoa é um personagem 2.5D articulado e animado proceduralmente: um esqueleto 3D (IK de dois ossos em braços e pernas) projetado pela mesma projeção do escritório, então gira continuamente e encara qualquer direção. Os pés ficam travados no mundo (sem deslizar), o sobe-e-desce do quadril vem do alcance das pernas, e caminhadas e corridas têm antecipação, contrabalanço dos braços, inclinação e frenagem. A aparência é determinística por pessoa (altura, físico, pele, rosto, cabelo, barba, óculos, roupa por função, acessórios). Digitam no teclado de verdade, alternam o olhar entre monitores, tomam café, inspecionam racks (inclinar, agachar, notebook), conversam e apresentam, mostram expressões (sobrancelhas, olhos, boca, piscadas), se assustam com o alarme, param para olhar o rack em falha, correm até ele e comemoram quando volta.
-- **Câmera Enquadrada pelas Pessoas:** Visões estratégica, operacional (padrão, pessoas com ~65 px em 1600×1000) e detalhada (~110 px) calculadas a partir do tamanho da janela; `Z` alterna, `O` enquadra o escritório inteiro, clique duplo numa pessoa para acompanhá-la, qualquer comando manual retoma o controle, e um novo P1 pode levar a câmera ociosa até o rack em falha. O minimapa mostra todas as pessoas ao vivo.
+- **Um Escritório Vivo:** Um sistema de comportamento (tarefas pontuadas por utilidade sobre rotinas individuais, com reserva de cada cadeira, posição e objeto compartilhado) preenche os momentos calmos com idas ao café e conversas na cafeteira, um colega pedindo ajuda na mesa, stand-ups, pingue-pongue, ligações perto da janela, visitas à cafeteria, executivos discutindo indicadores e operadores no painel do NOC. Visitantes são recebidos na recepção e levados à diretoria; um técnico de campo verifica equipamentos. As pessoas ambientes formam um elenco separado que nunca conta como equipe. Num P1 cada pessoa reage no seu próprio tempo, os passatempos param, os responsáveis têm preferência de passagem, os executivos acompanham pelo NOC e a equipe se reúne na sala de guerra; depois vêm alívio, uma pequena comemoração e a volta gradual às mesas. Veja [`BEHAVIOUR_SYSTEM.md`](./docs/art-direction/BEHAVIOUR_SYSTEM.md).
+- **Câmera Enquadrada pelas Pessoas:** Visões estratégica, operacional (padrão, pessoas com ~65 px em 1600×1000) e detalhada (~110 px) calculadas a partir do tamanho da janela; `Z` alterna entre elas, `O` enquadra o escritório inteiro, `Shift+1…8` vai a um setor, `Backspace` volta ao enquadramento anterior, clique duplo em uma pessoa (ou na ficha dela) para acompanhá-la, e um passeio cinematográfico opcional (`V`) percorre pessoas trabalhando e os ambientes. Qualquer comando manual — roda do mouse, arraste, teclado, botões, minimapa, seleção de pessoa ou rack, toque — devolve o controle; um novo P1 pode levar a câmera parada até o rack em falha (desativável em Configurações → Câmera). O minimapa mostra todos ao vivo.
 - **Vida Ambiente:** A porta do datacenter desliza quando alguém passa, cadeiras vazias ficam afastadas da mesa, mesas vagas entram em screensaver, luminárias acendem piscando ao anoitecer, plantas balançam quando alguém passa correndo e a almofada do sofá afunda sob quem se recosta. O tremor de tela move só o cenário do escritório, nunca o HUD.
 - **HUD Legível:** Os números contam suavemente até o novo valor, os gastos saem do contador de caixa como chips com rótulo ("-US$ 1.800 · Rollback"), o custo fixo aparece como uma tendência discreta, os medidores piscam ao cruzar uma faixa e o cooldown dos runbooks varre suave e brilha quando fica pronto.
 - **Listas com Memória:** Os incidentes se ordenam por urgência e trazem a trilha Novo → Reconhecido → Investigado → Mitigando → Resolvido, com a próxima ação sempre visível; novas linhas do ledger ganham destaque; cards resolvidos recebem um carimbo antes de sumir.
 - **Tutorial Interativo:** Um guia com destaques que aponta o rack, o card, os botões e os runbooks reais, espera você agir e cria um incidente de treino garantido. Reveja quando quiser pelo botão de ajuda ou pelo menu de pausa.
 - **Menus com Movimento:** Tela de título viva sobre o escritório em funcionamento, transições em varredura entre telas, debrief encenado (carimbo, métricas contando, nota, objetivos, prestígio), decisão do CAB com barra de prazo que esvazia e card de resultado, e terminal de triagem com seleção pelo teclado.
-- **Áudio Procedural:** Um único grafo Web Audio com barramentos separados de efeitos, interface e música, tema calmo de menu que se funde com a trilha do jogo conforme a tensão, música abafada na pausa e sons de interface para hover, confirmação, carimbo, martelo e mais. Os alarmes só tocam com o jogo rodando.
+- **Áudio Procedural:** Um único grafo Web Audio com seis barramentos (geral, música, ambiente, interface, alertas, efeitos), cada um com seu controle de volume salvo entre sessões; alertas distintos de P1 a P4 que abaixam a música, limite de vozes por categoria, sons espaciais vindos do movimento real (passos quando o pé toca o chão, cadeiras, digitação, portas, café), ruído de escritório, ventilação dos servidores, conversas murmuradas, chuva e trânsito. Veja [`docs/AUDIO.md`](./docs/AUDIO.md).
 - **Acessibilidade:** Ajuste de Movimento (sistema, reduzido, completo) que troca a animação decorativa por estados estáticos sem esconder nenhuma mensagem, modos de alto contraste e seguro para daltonismo, diálogos com foco preso e pilha de Esc, regiões ao vivo para avisos e listas alcançáveis pelo teclado.
 
 ### Atalhos de Teclado
@@ -163,6 +164,9 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | `?` `H` | Abrir a Academia SRE (ajuda) |
 | Setas, `+` `-`, `Home` | Mover, aproximar e redefinir a câmera |
 | `Z` / `O` / `F` | Alternar nível de zoom / enquadrar o escritório inteiro / parar de acompanhar uma pessoa |
+| `Shift+1…8` | Ir a um setor (data center, engenharia, sala de guerra, copa, recepção, diretoria, NOC, cafeteria) |
+| `Backspace` | Voltar ao enquadramento anterior da câmera |
+| `V` | Iniciar ou encerrar o passeio cinematográfico |
 | `Esc` | Fecha o diálogo do topo ou abre o menu de pausa |
 
 Os atalhos ficam mudos enquanto houver um diálogo aberto.
@@ -277,6 +281,19 @@ make check             # lint + tsc + testes unitários + build + e2e (também: 
 
 A suíte Playwright (`frontend/e2e/`) valida os fluxos reais da interface contra instâncias ativas do backend e WebSocket sem uso de mocks. O pipeline de CI valida linting, testes unitários, checagem de tipos e testes end-to-end a cada pull request (`.github/workflows/ci.yml`).
 
+### Benchmarks de desempenho
+
+```bash
+cd frontend
+npm run bench                                   # 18 cenários × 2 execuções, GPU real, bundle de produção, nível automático
+npm run bench -- --scenarios staff-8,night --runs 3 --tier low
+npm run bench:software                          # SwiftShader (sem GPU) para comparação
+npm run bench -- --scenarios staff-8 --runs 1 --profile   # + pontos quentes do perfil de CPU
+```
+
+O script sobe seu próprio backend descartável e um preview de produção em portas aleatórias e grava JSON + Markdown em
+`audits/reports/visual-polish-and-living-office/bench/`. Veja [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
+
 A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 28031. Defina `UPDATE_SCREENSHOTS=1` antes de executar `npm run test:e2e -- capture-screenshots` para publicar as 32 capturas no repositório. A execução normal grava apenas nos resultados do Playwright.
 
 ---
@@ -311,6 +328,8 @@ O backend disponibiliza 42 endpoints REST em 15 roteadores de domínio, além do
 Para especificações detalhadas de engenharia e blueprints de arquitetura, consulte:
 - [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) — Arquitetura de sistemas, fórmulas matemáticas e modelos de dados.
 - [`docs/art-direction/`](./docs/art-direction/) — Direção de arte e contrato de escala, ADR da arquitetura gráfica, sistema de animação dos personagens, origem dos assets.
+- [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Segunda evolução visual: escritório vivo, animação orgânica, correções de câmera e HUD, desempenho e benchmarks.
+- [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md), [`docs/AUDIO.md`](./docs/AUDIO.md), [`docs/TESTING.md`](./docs/TESTING.md) — Benchmarks e níveis gráficos, barramentos e API de áudio, suítes e contratos de teste.
 - [`audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md`](./audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md) — Auditoria da reconstrução visual: diagnóstico, decisões, antes/depois, medições de desempenho, testes, limitações.
 - [`audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md`](./audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md) — Fluxo de dados e protocolo WebSocket do motor.
 - [`audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md`](./audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md) — Janela móvel de SLA, fórmulas de MTTA/MTTR e economia.

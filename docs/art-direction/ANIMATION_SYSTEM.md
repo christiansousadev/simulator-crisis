@@ -35,7 +35,7 @@ so every transition — sit, stand, start, stop, gesture in/out — is interpola
 
 | Layer | Drives | Examples |
 | --- | --- | --- |
-| Activity | base pose | stand, sit, type, lounge, lean on desk, brew coffee, inspect rack (lean / crouch / laptop), talk, present, phone, point, stomp, paddle |
+| Activity | base pose | stand, sit, type, lounge, lean on desk, brew coffee, inspect rack (lean / crouch / laptop), talk, present, phone, listen, point, stomp, paddle, and (Dec 2026 polish) `greet`, `point-screen`, `wait`, `think`, `clap`, `drink`, `diagnose`, `relieved` |
 | Locomotion | additive | counter-swinging arms, pelvis bob (IK-limited), sway toward the stance foot, pelvis/chest counter-twist, lean into speed and acceleration, run with bent elbows |
 | Gestures | overlay with ease in/out | look around, watch, phone, stretch, scratch head, adjust glasses, sip, yawn, cross arms, hands on hips |
 | Reactions | one-shot | anticipation crouch before a walk, settle after stopping, startle (flinch, shrug, hop, wide eyes) on an alarm's rising edge |
@@ -43,6 +43,15 @@ so every transition — sit, stand, start, stop, gesture in/out — is interpola
 
 The current state is published on the rig as `data-anim-state` (stand, walk, run, sit, type, lounge,
 lean, brew, inspect, talk, cheer, panic, point, stomp, paddle, phone) for tests and debugging.
+
+### Activities driven by the behaviour system
+
+`Activity` and the `ACTIVITIES` list are exported from `animator.ts`. The social ones (`talk`, `listen`,
+`greet`, `present`, `point-screen`, `clap`) turn the whole body toward `lookAt` with real steps. Talk
+uses phrase-based hand beats and head beats; listen uses nods, weight on one leg and a seeded arm
+pose. `diagnose` cycles crouch → laptop → look up at the LEDs; `relieved` exhales, drops the shoulders
+and relaxes. The props a person holds (mug, phone, laptop) come from `anim.props`, so `drink`, `brew`
+and `diagnose` always show the right object. See `BEHAVIOUR_SYSTEM.md` for who does what and when.
 
 ## 4. Locomotion and foot locking
 
@@ -59,6 +68,40 @@ lean, brew, inspect, talk, cheer, panic, point, stomp, paddle, phone) for tests 
   bob); the unit test asserts **zero sliding frames** and **no leg beyond full extension**.
 * Facing uses a critically damped angular spring: no snapping, natural arcs on direction changes.
   Short shuffles (into a seat) keep the facing instead of turning around.
+* (Dec 2026 polish) Stride is proportional to leg length and grows with speed; the gait phase follows
+  the distance actually covered, so cadence is independent of the update rate (tested at 30/60/144 Hz).
+  Each step lands where the travel segment will put the body (`rootAt`), so starts, curves and stops are
+  made of real steps. A walk starts by looking, turning and shifting weight; arrival takes shorter
+  steps, an adjusting step and a settle. Feet roll heel → ball. Hips and shoulders counter-rotate, arms
+  swing with lag, the body leans into curves, the head leads every turn. Corners of chained legs are
+  rounded. RUN is its own cycle (flight phase, pumping bent arms, forward lean) followed by a breathing
+  recovery. Sitting: feet step into place, hips lower with a cushioned landing; standing: lean → push
+  off the thighs → rise → balance.
+
+## 4b. The shared clock (cadence)
+
+`animationClock.ts` runs one rAF for every character. Each client asks for a rate (tier `nearHz` /
+`farHz`, 5 Hz off screen). The clock keeps a **due time per client advanced by exactly one interval**
+(residual accumulator) and accepts frames up to 2 ms early (vsync jitter). Before, `elapsed >= interval`
+followed by `last = now` threw the residual away: a 45 Hz character on a 60 Hz display updated at 30 Hz
+and a 60 Hz character skipped every frame that arrived a hair early. Measured in
+`animationClock.test.ts` for 30/60/75/90/120/144/165 Hz displays × 12–120 Hz requests: the effective
+rate is `min(display, requested)` ±5 % and every character receives the same simulated time. A stall
+longer than 250 ms is a *hitch*: the debt is forgotten (no burst), dt is capped at 100 ms. Far
+(small on screen) characters slide their root every frame between updates through `animator.rootAt()`
+(time-based travel, so exact); near characters update at the display rate. Measured per-character
+rates, p95/p99 frame time and JS cost are published at `window.__IZ_FRAME_STATS__()`.
+
+The auto quality governor (same file) steps down after 2.5 s of frames slower than 26 ms, up after 12 s
+under 13 ms, waits 8 s between changes and never climbs back into a tier it dropped in the last 90 s.
+
+## 4c. Stable animation contract (tests)
+
+`actorRegistry.probeActors()` (exposed as `window.__IZ_ACTORS__`) reports each person's root, yaw,
+speed, state, gait, knee/ankle joints, foot planting and update count in world terms. The production
+and dev browser specs (`e2e/animationContract.ts`) assert real motion through it plus a structure-agnostic
+fingerprint of every path the figure draws — never a selector into the figure's markup (the old
+`.ol-leg-l path` selector silently matched nothing after the rebuild).
 
 ## 5. Interaction points
 

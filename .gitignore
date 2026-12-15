@@ -69,6 +69,7 @@ audits/reports/*.md
 !audits/reports/.gitkeep
 !audits/reports/VISUAL_OVERHAUL_AND_GRAPHICAL_AUDIT_REPORT.md
 !audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md
+!audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md
 audits/interviews/
 
 # PLAYWRIGHT E2E

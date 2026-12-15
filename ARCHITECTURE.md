@@ -244,6 +244,15 @@ The authoritative decision record is [`docs/art-direction/GRAPHICS_ARCHITECTURE.
 - **Graphics tiers:** `store/useGraphicsStore.ts` (Auto, Economy, Medium, High, Ultra) budgets animation rates, detail thresholds, traffic, weather, decorative loops and the lighting publish rate.
 - **Lighting:** `lighting.ts` + `LightingDriver` publish CSS variables to registered scopes at a tier-dependent rate; incident light is local to the affected equipment (`EmergencyFx`).
 
+### 5.3 Living office and polish (December 2026, second pass)
+
+- **Behaviour:** `office/behaviour/` — a pure, seeded `LifeSim` (routine → utility-picked task → steps) with a reservation book (seats, spots, shared objects, meeting slots), a crisis tracker (calm / attentive / critical / relief), coordinated meetings and an ambient cast. `officeLife.ts` reads the store every 200 ms and drives the walking stage; it never writes game state. See [`BEHAVIOUR_SYSTEM.md`](./docs/art-direction/BEHAVIOUR_SYSTEM.md).
+- **Clock and budget:** residual-accumulator cadence, per-situation rates (walking / still / far / off screen), a per-frame update budget (moving people first), one composited layer per person; the Auto governor has a load grace period, hysteresis and no flip-flop. Benchmarks: `frontend/scripts/bench/run-bench.mjs` ([`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md)).
+- **Lighting layers:** `lightLayers.tsx` / `worldLayer.tsx` — shade and emissive light as separate composited SVG layers that follow the camera and change by opacity only; `setLightingOverride` / `window.__IZ_LIGHTING__` for captures and benchmarks. Traffic: `streetTraffic.ts` + `streetLayer.tsx` on one throttled rAF.
+- **Scene HUD:** `office/hud/SceneHud.tsx` (reserved regions), `CameraToolbar.tsx`, `sectors.ts`; camera prefs in `store/useCameraPrefsStore.ts`.
+- **Audio:** six buses, voices with priorities and caps, `utils/sfx.ts` spatial foley ([`docs/AUDIO.md`](./docs/AUDIO.md)).
+- **Test contracts:** `window.__IZ_ACTORS__`, `__IZ_CAMERA__`, `__IZ_FRAME_STATS__`, `e2e/layoutProbe.ts` ([`docs/TESTING.md`](./docs/TESTING.md)).
+
 ## 7. QUALITY GATES & OPERATIONS
 
 - **CI** (`.github/workflows/ci.yml`): backend `ruff` + `pytest --cov`; frontend `eslint`, `tsc`, `vitest --coverage` and `vite build`. Local equivalents: `make lint`, `make test`.

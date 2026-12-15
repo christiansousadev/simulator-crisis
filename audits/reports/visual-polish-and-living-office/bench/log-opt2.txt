@@ -1,0 +1,25 @@
+
+> incident-zero-frontend@1.0.0 bench
+> node scripts/bench/run-bench.mjs --scenarios initial,staff-4,staff-8,staff-max --runs 2 --label opt2
+
+initial #1 ... 46.7 fps avg, p95 50 ms, 8886 svg nodes, 8/8 people, 14.3 Hz/char
+initial #2 ... 48.7 fps avg, p95 33.4 ms, 8891 svg nodes, 8/8 people, 14.1 Hz/char
+staff-4 #1 ... 50.8 fps avg, p95 33.4 ms, 9816 svg nodes, 14/14 people, 14.8 Hz/char
+staff-4 #2 ... 50.9 fps avg, p95 33.4 ms, 9815 svg nodes, 14/14 people, 13.6 Hz/char
+staff-8 #1 ... 50.2 fps avg, p95 33.4 ms, 10717 svg nodes, 20/20 people, 13 Hz/char
+staff-8 #2 ... 50 fps avg, p95 33.4 ms, 10725 svg nodes, 20/20 people, 11.5 Hz/char
+staff-max #1 ... 36.7 fps avg, p95 66.6 ms, 15257 svg nodes, 52/52 people, 3.5 Hz/char
+staff-max #2 ... 35.7 fps avg, p95 66.6 ms, 15251 svg nodes, 52/52 people, 3.6 Hz/char
+
+# Benchmark — gpu, tier auto, 1600×1000, 2 runs (median), warm-up 10s, sample 8s
+
+Renderer: `ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)`
+
+| scenario | FPS avg | FPS min | median ms | p95 ms | p99 ms | heap MB | SVG nodes | people on screen | char Hz | anim ms | script ms/s | style ms/s | layout ms/s | title ms | office ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| initial | 48.7 | 12 | 16.7 | 50 | 83.4 | 31.6 | 8891 | 8 | 14.3 | 1.2 | 121 | 108.9 | 35.2 | 1899 | 3057 |
+| staff-4 | 50.9 | 15 | 16.7 | 33.4 | 66.6 | 54.2 | 9816 | 14 | 14.8 | 1.9 | 165.4 | 112.2 | 38.3 | 1956 | 1755 |
+| staff-8 | 50.2 | 15 | 16.7 | 33.4 | 66.7 | 61 | 10725 | 20 | 13 | 2.9 | 186.3 | 134.8 | 42.7 | 1898 | 1590 |
+| staff-max | 36.7 | 12 | 16.8 | 66.6 | 99.9 | 87.5 | 15257 | 52 | 3.6 | 3.1 | 174.1 | 156.8 | 36.8 | 944 | 1510 |
+
+written C:\Projects\simulator-crisis\audits\reports\visual-polish-and-living-office\bench\bench-gpu-auto-opt2-2026-12-15T07-14-18-673Z.json / .md
