@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { sampleActorMotion } from "./animationContract";
 import { enterOffice, resetSession, withCleanLocalStorage } from "./helpers";
 
 // regression coverage for a bug where every WanderingEmployee (the break room's two NPCs, the
@@ -17,21 +18,10 @@ test("at least one ambient office employee actually walks between waypoints", as
 
   const patrol = page.locator('g[data-actor="patrol"]').first();
   await expect(patrol).toBeAttached();
-  // Local coordinates exclude camera drift and zoom. Require measurable travel and
-  // an articulated knee during a walk on this very sprite, even in a paused session.
-  const sample = () => patrol.evaluate((actor) => {
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(actor).transform);
-    return {
-      x: matrix.e, y: matrix.f,
-      gait: actor.querySelector(".ol-rig")?.getAttribute("data-gait"),
-      // the articulated rig: every leg is one tapered path through hip, knee and ankle
-      leg: [...actor.querySelectorAll('[data-part="pants"]')].map((p) => p.getAttribute("d")).join("|"),
-    };
-  });
-  const start = await sample();
+  // Stable contract (animationContract.ts): world-space travel, articulated knees/ankles and a
+  // redrawn figure on this very sprite, even in a paused session — no selector into the figure markup.
   await expect.poll(async () => {
-    const frame = await sample();
-    if (frame.gait !== "walk" || !frame.leg || frame.leg === start.leg) return 0;
-    return Math.hypot(frame.x - start.x, frame.y - start.y);
-  }, { timeout: 12_000, intervals: [160] }).toBeGreaterThan(8);
+    const m = await sampleActorMotion(page, patrol, "patrol", 1_500);
+    return m.states.includes("walk") && m.poses > 3 && m.renders > 3 ? m.travel : 0;
+  }, { timeout: 14_000, intervals: [100] }).toBeGreaterThan(0.3);
 });
