@@ -20,6 +20,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
@@ -59,6 +60,7 @@ const NODE_TONE: Record<ReplayTone, string> = {
 export default function IncidentReplayModal() {
   const t = useTranslation();
   const copy = t.gameplayModals.replay;
+  const polish = screenPolishStrings(useGameStore((s) => s.language));
   const incidentId = useGameStore((s) => s.replayIncidentId);
   const close = useGameStore((s) => s.closeIncidentReplay);
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
@@ -170,7 +172,7 @@ export default function IncidentReplayModal() {
         closeLabel={t.common.close}
       />
 
-      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 border-b border-ink-800 text-[10px] text-ink-500">
+      <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-2 border-b border-ink-800 text-[10px] text-ink-400">
         <span className="tabular-nums font-semibold uppercase tracking-wide">{copy.eventCount(events.length)}</span>
         <span className="flex items-center gap-3">
           <span className="flex items-center gap-1">
@@ -185,7 +187,7 @@ export default function IncidentReplayModal() {
       </div>
 
       <ModalBody className="px-5 py-4" aria-busy={allAudits === null}>
-        {allAudits && events.length === 0 && <p className="text-center text-xs text-ink-500 py-8">{t.incidentReplay.empty}</p>}
+        {allAudits && events.length === 0 && <p className="text-center text-xs text-ink-400 py-8">{t.incidentReplay.empty}</p>}
         <ol aria-label={copy.timelineLabel} className="relative flex flex-col">
           {visibleEvents.map((event, idx) => {
             const meta = replayEventMeta(event.event_type, event.compliance_flag);
@@ -206,12 +208,12 @@ export default function IncidentReplayModal() {
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-xs font-bold text-ink-100">{eventLabel(event.event_type, copy.events)}</span>
-                    <span className="text-[10px] font-num tabular-nums text-ink-500 shrink-0">
+                    <span className="text-[10px] font-num tabular-nums text-ink-400 shrink-0">
                       {gap > 1 && <span className="mr-2 text-warn-300">+{gap}t</span>}
                       T+{event.tick}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[10px] text-ink-500">
+                  <div className="flex items-center gap-2 text-[10px] text-ink-400">
                     <span>
                       {copy.actorLabel} {prettifyActor(event.actor)}
                     </span>
@@ -225,7 +227,7 @@ export default function IncidentReplayModal() {
           })}
           <li ref={endRef} aria-hidden="true" className="h-px" />
         </ol>
-        {finished && <p className="iz-label mt-3 text-center text-ink-600">{copy.finished}</p>}
+        {finished && <p className="iz-label mt-3 text-center text-ink-400">{copy.finished}</p>}
       </ModalBody>
 
       <ModalFooter className="flex-wrap !justify-between">
@@ -234,9 +236,10 @@ export default function IncidentReplayModal() {
             type="button"
             onClick={() => setPlaying((p) => !p)}
             disabled={events.length === 0 || finished}
+            title={events.length === 0 ? polish.replayNoEvents : finished ? polish.replayFinished : undefined}
             className="iz-btn iz-btn-primary flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
-            {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {playing ? <Pause className="w-3.5 h-3.5" aria-hidden="true" /> : <Play className="w-3.5 h-3.5" aria-hidden="true" />}
             {playing ? t.incidentReplay.pause : t.incidentReplay.play}
           </button>
           <button
@@ -245,9 +248,9 @@ export default function IncidentReplayModal() {
             disabled={events.length === 0}
             aria-label={copy.restart}
             title={copy.restart}
-            className="p-1.5 rounded-md text-ink-300 hover:bg-ink-800 disabled:opacity-40 transition-colors duration-fast"
+            className="iz-icon-btn"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
         <input
@@ -271,8 +274,8 @@ export default function IncidentReplayModal() {
               type="button"
               aria-pressed={speed === s}
               onClick={() => setSpeed(s)}
-              className={`px-2 py-1 rounded text-[10px] font-bold transition-colors duration-fast ${
-                speed === s ? "bg-ink-700 text-white" : "text-ink-500 hover:bg-ink-800"
+              className={`px-2 py-1 rounded text-micro font-bold transition-colors duration-fast ${
+                speed === s ? "bg-ink-700 text-white" : "text-ink-300 hover:bg-ink-800 hover:text-ink-100"
               }`}
             >
               {s}x
@@ -283,10 +286,10 @@ export default function IncidentReplayModal() {
           type="button"
           onClick={handleExportReplay}
           disabled={events.length === 0}
-          title={copy.shareTitle}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-ink-800 hover:bg-ink-700 text-info-300 hover:text-info-200 text-xs font-semibold border border-ink-700 disabled:opacity-40 transition-colors duration-fast"
+          title={events.length === 0 ? polish.replayNoEvents : copy.shareTitle}
+          className="iz-btn iz-btn-secondary !px-2.5 !py-1 !text-info-200"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-ok-400" /> : <Share2 className="w-3.5 h-3.5" />}
+          {copied ? <Check className="w-3.5 h-3.5 text-ok-400" aria-hidden="true" /> : <Share2 className="w-3.5 h-3.5" aria-hidden="true" />}
           {copied ? copy.copied : copy.share}
         </button>
       </ModalFooter>

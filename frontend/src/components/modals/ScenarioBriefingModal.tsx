@@ -86,7 +86,7 @@ export default function ScenarioBriefingModal() {
                   {o.done ? (
                     <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 text-ok-400 shrink-0" aria-hidden="true" />
                   ) : (
-                    <Circle className="w-3.5 h-3.5 mt-0.5 text-ink-500 shrink-0" aria-hidden="true" />
+                    <Circle className="w-3.5 h-3.5 mt-0.5 text-ink-400 shrink-0" aria-hidden="true" />
                   )}
                   <span>{translateObjective(o.id, o.description, language)}</span>
                 </li>
@@ -101,7 +101,7 @@ export default function ScenarioBriefingModal() {
             <ul className="flex flex-col gap-1">
               {t.flow.sandboxObjectives.map((o) => (
                 <li key={o} className="flex items-start gap-1.5 text-xs text-ink-300">
-                  <Circle className="w-3.5 h-3.5 mt-0.5 text-ink-500 shrink-0" aria-hidden="true" />
+                  <Circle className="w-3.5 h-3.5 mt-0.5 text-ink-400 shrink-0" aria-hidden="true" />
                   <span>{o}</span>
                 </li>
               ))}

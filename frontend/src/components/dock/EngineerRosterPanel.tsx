@@ -1,5 +1,5 @@
-import { AlertTriangle, BatteryMedium, Flame, Moon, UserPlus, Users, X, Zap } from "lucide-react";
-import { memo, useId, useState } from "react";
+import { AlertTriangle, BatteryMedium, Flame, Moon, UserPlus, Users, Video, X, Zap } from "lucide-react";
+import { memo, useCallback, useId, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
@@ -25,11 +25,16 @@ import { UiTone } from "../common/tone";
 import { StatMeter } from "../common/ui";
 import Spinner from "../common/Spinner";
 import TransitionList from "../common/TransitionList";
+import { characterSheetStrings } from "../../i18n/characterSheetStrings";
+import EngineerSheet, { useFollowedActorId } from "./EngineerSheet";
 
 const HIRING_COST = 15000;
 const HIRE_KEY = "hire-engineer";
 // stress at or above this reads as "this engineer needs a break" (also drives the dock badge)
 export const HIGH_STRESS = 75;
+// mirrors SimulationEngine.rotate_shift: a resting / off-duty engineer needs this much stamina to
+// come back on duty (the server refuses below it), so the button explains it instead of failing
+export const RETURN_TO_DUTY_STAMINA = 40;
 
 // tone for a 0-100 stat, shared between stress (high = bad) and stamina (low = bad)
 function barTone(value: number, invert: boolean): UiTone {
@@ -39,31 +44,71 @@ function barTone(value: number, invert: boolean): UiTone {
   return "crit";
 }
 
-const EngineerRow = memo(function EngineerRow({ eng, onRotate }: { eng: Engineer; onRotate: (id: string) => void }) {
+const EngineerRow = memo(function EngineerRow({
+  eng,
+  onRotate,
+  onOpenSheet,
+  followed,
+}: {
+  eng: Engineer;
+  onRotate: (id: string) => void;
+  onOpenSheet: (id: string) => void;
+  followed: boolean;
+}) {
   const t = useTranslation();
+  const language = useGameStore((s) => s.language);
+  const sheet = characterSheetStrings(language);
   const covered = coveredServiceId(eng);
   const stressed = eng.stress_index >= HIGH_STRESS_THRESHOLD;
   const onDuty = eng.on_call_status === "on_duty";
+  // coming back on duty needs stamina; say why instead of letting the server refuse
+  const rotateReason = !onDuty && eng.stamina < RETURN_TO_DUTY_STAMINA ? t.staff.insufficientStamina : null;
+  const rotateReasonId = useId();
+  const openLabel = sheet.openSheet(eng.name);
   return (
     <div
       className={`iz-card flex items-center gap-2.5 p-2 transition-colors duration-slow ${
-        stressed ? "!border-crit-500/50 !bg-crit-950/30" : ""
+        stressed ? "!border-crit-500/50 !bg-crit-950/30" : followed ? "!border-info-400/50" : ""
       }`}
+      data-engineer-id={eng.id}
     >
-      {/* character card: a deterministic portrait per engineer, with a status pip */}
-      <span className="relative shrink-0">
-        <CharacterPortrait seed={eng.id} role={eng.core_competency} size={44} ring={stressed ? "crit" : onDuty ? "ok" : "none"} />
+      {/* character card: a deterministic portrait per engineer, with a status pip. The portrait
+          opens the character sheet */}
+      <button
+        type="button"
+        onClick={() => onOpenSheet(eng.id)}
+        aria-label={openLabel}
+        title={openLabel}
+        data-testid="open-engineer-sheet"
+        className="iz-portrait-btn relative shrink-0 rounded-full"
+      >
+        <CharacterPortrait seed={eng.id} role={eng.core_competency} size={44} ring={stressed ? "crit" : onDuty ? "ok" : followed ? "info" : "none"} />
         <span
           aria-hidden
           className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-ink-800 ${
-            onDuty ? "bg-ok-400" : eng.on_call_status === "resting" ? "bg-info-400" : "bg-ink-500"
+            onDuty ? "bg-ok-400" : eng.on_call_status === "resting" ? "bg-info-400" : "bg-ink-400"
           }`}
         />
-      </span>
+      </button>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[13px] font-extrabold text-ink-50">{eng.name}</span>
+            {/* the name is a second, pointer-only way into the sheet (the portrait is the focusable one) */}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              onClick={() => onOpenSheet(eng.id)}
+              className="min-w-0 truncate text-left text-[13px] font-extrabold text-ink-50 decoration-brand-300/70 underline-offset-2 hover:underline"
+            >
+              {eng.name}
+            </button>
+            {followed && (
+              <span className="iz-chip shrink-0 !gap-0.5 !px-1.5 !py-0 !text-micro text-info-300" data-testid="engineer-following">
+                <Video className="h-2.5 w-2.5" aria-hidden />
+                {sheet.following}
+              </span>
+            )}
             {eng.level !== undefined && (
               <span
                 className="iz-chip shrink-0 !px-1.5 !py-0 !text-micro text-brand-300"
@@ -83,7 +128,7 @@ const EngineerRow = memo(function EngineerRow({ eng, onRotate }: { eng: Engineer
             {t.staff.competencies[eng.core_competency]}
           </span>
         </div>
-        <p className={`truncate text-caption ${covered ? "text-ink-300" : "text-ink-500"}`} data-testid="engineer-coverage">
+        <p className={`truncate text-caption ${covered ? "text-ink-300" : "text-ink-400"}`} data-testid="engineer-coverage">
           {covered ? t.uiGaps.hire.covers(t.flow.serviceNames[covered] ?? covered) : t.uiGaps.hire.reserve}
         </p>
         <div className="mt-1 grid grid-cols-2 gap-x-3" title={t.flow.teamMood(Math.round(eng.stamina), Math.round(eng.stress_index))}>
@@ -91,15 +136,24 @@ const EngineerRow = memo(function EngineerRow({ eng, onRotate }: { eng: Engineer
           <StatMeter icon={Flame} label={t.staff.stress} value={eng.stress_index} tone={barTone(eng.stress_index, false)} />
         </div>
       </div>
-      <button
-        type="button"
-        onClick={() => onRotate(eng.id)}
-        className="iz-btn iz-btn-secondary shrink-0 !gap-1 !px-2 !py-1 !text-caption"
-        title={t.staff.rotateShift}
-      >
-        {eng.on_call_status === "on_duty" ? <Moon className="h-3 w-3" aria-hidden /> : <Zap className="h-3 w-3" aria-hidden />}
-        {t.staff.onCallStatus[eng.on_call_status]}
-      </button>
+      <div className="flex shrink-0 flex-col items-end gap-0.5">
+        <button
+          type="button"
+          onClick={() => onRotate(eng.id)}
+          disabled={rotateReason !== null}
+          aria-describedby={rotateReason ? rotateReasonId : undefined}
+          className="iz-btn iz-btn-secondary shrink-0 !gap-1 !px-2 !py-1 !text-caption"
+          title={rotateReason ?? t.staff.rotateShift}
+        >
+          {eng.on_call_status === "on_duty" ? <Moon className="h-3 w-3" aria-hidden /> : <Zap className="h-3 w-3" aria-hidden />}
+          {t.staff.onCallStatus[eng.on_call_status]}
+        </button>
+        {rotateReason && (
+          <span id={rotateReasonId} className="iz-reason max-w-[9rem] text-right !text-micro" data-testid="rotate-reason">
+            {rotateReason}
+          </span>
+        )}
+      </div>
     </div>
   );
 });
@@ -113,6 +167,9 @@ export default function EngineerRosterPanel() {
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
   const pushKpiEvent = useGameStore((s) => s.pushKpiEvent);
   const [hiring, setHiring] = useState(false);
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const followedId = useFollowedActorId();
+  const openSheet = useCallback((id: string) => setSheetId(id), []);
   const [target, setTarget] = useState(() => defaultHireTarget(engineers));
   const hirePending = usePendingAction(HIRE_KEY);
   const serviceSelectId = useId();
@@ -169,7 +226,7 @@ export default function EngineerRosterPanel() {
           <EmptyState icon={Users} title={t.hud.roster.emptyTitle} hint={t.hud.roster.emptyHint} />
         ) : (
           <TransitionList items={engineers} getKey={(e) => e.id} className="grid grid-cols-[repeat(auto-fit,minmax(19rem,1fr))] gap-1.5">
-            {(eng) => <EngineerRow eng={eng} onRotate={handleRotate} />}
+            {(eng) => <EngineerRow eng={eng} onRotate={handleRotate} onOpenSheet={openSheet} followed={followedId === eng.id} />}
           </TransitionList>
         )}
       </div>
@@ -294,6 +351,7 @@ export default function EngineerRosterPanel() {
           </div>
         )}
       </div>
+      <EngineerSheet engineerId={sheetId} onClose={() => setSheetId(null)} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { Clipboard, ClipboardCheck, Plus, Trash2 } from "lucide-react";
 import { ReactNode, useId, useState } from "react";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { ChaosInjectionConfig, CustomScenarioConfig } from "../../types/game";
@@ -59,7 +60,7 @@ function SliderField({ label, value, display, min, max, step, onChange, error, h
           {error}
         </p>
       ) : (
-        hint && <p className="text-[11px] text-ink-500">{hint}</p>
+        hint && <p className="text-[11px] text-ink-400">{hint}</p>
       )}
     </div>
   );
@@ -110,6 +111,8 @@ export default function ScenarioBuilderModal() {
   const open = useGameStore((s) => s.scenarioBuilderOpen);
   const close = useGameStore((s) => s.closeScenarioBuilder);
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
+  const polish = screenPolishStrings(useGameStore((s) => s.language));
+  const statusId = useId();
   const [config, setConfig] = useState<CustomScenarioConfig>(DEFAULT_CUSTOM_CONFIG);
   const [importCode, setImportCode] = useState("");
   const [copied, setCopied] = useState(false);
@@ -251,7 +254,7 @@ export default function ScenarioBuilderModal() {
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-ink-300">
               {t.scenarioBuilder.chaosInjections}{" "}
-              <span className="font-num text-ink-500">
+              <span className="font-num text-ink-400">
                 ({config.chaos_injections.length}/{CONFIG_LIMITS.maxInjections})
               </span>
             </span>
@@ -259,13 +262,14 @@ export default function ScenarioBuilderModal() {
               type="button"
               onClick={addInjection}
               disabled={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections}
-              className="flex items-center gap-1 text-[11px] font-bold text-info-400 hover:text-info-300 disabled:opacity-40"
+              title={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections ? polish.maxInjections(CONFIG_LIMITS.maxInjections) : undefined}
+              className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-bold text-info-300 hover:bg-info-950/40 hover:text-info-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               {t.scenarioBuilder.addInjection}
             </button>
           </div>
-          {config.chaos_injections.length === 0 && <p className="text-[11px] text-ink-500">{t.flow.noInjections}</p>}
+          {config.chaos_injections.length === 0 && <p className="text-[11px] text-ink-400">{t.flow.noInjections}</p>}
           <ul className="flex flex-col gap-2">
             {config.chaos_injections.map((inj, i) => {
               const tickBad = has("injectionTick", i);
@@ -340,7 +344,8 @@ export default function ScenarioBuilderModal() {
                 type="button"
                 onClick={handleImport}
                 disabled={importCode.trim() === ""}
-                className="px-3 py-1.5 rounded-md border border-ink-600 text-ink-300 text-xs font-bold hover:bg-ink-800 disabled:opacity-40"
+                title={importCode.trim() === "" ? polish.pasteCodeFirst : undefined}
+                className="iz-btn iz-btn-secondary !px-3 !py-1.5"
               >
                 {t.scenarioBuilder.importCode}
               </button>
@@ -350,13 +355,16 @@ export default function ScenarioBuilderModal() {
       </ModalBody>
 
       <ModalFooter className="justify-between">
-        <span role="status" className={`text-[11px] ${errors.length > 0 ? "text-crit-400" : "text-ink-500"}`}>
+        <span id={statusId} role="status" className={`text-[11px] font-semibold ${errors.length > 0 ? "text-crit-300" : "text-ok-300"}`}>
           {errors.length > 0 ? t.flow.fixErrors(errors.length) : t.flow.configValid}
         </span>
         <button
           type="button"
           onClick={handleTest}
           disabled={errors.length > 0 || busy}
+          aria-describedby={errors.length > 0 ? statusId : undefined}
+          aria-busy={busy || undefined}
+          title={errors.length > 0 ? polish.fixErrorsFirst(errors.length) : undefined}
           className="iz-btn iz-btn-primary px-5 py-2 text-sm"
         >
           {t.scenarioBuilder.testScenario}

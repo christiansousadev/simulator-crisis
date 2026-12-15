@@ -123,7 +123,7 @@ const CoachCard = forwardRef<HTMLDivElement, CoachCardProps>(function CoachCard(
             { label: t.tutorial.recap.spent, value: recap.spent },
           ].map((stat) => (
             <div key={stat.label} className="iz-well px-1.5 py-1.5">
-              <dt className="iz-label !text-[9px] leading-tight">{stat.label}</dt>
+              <dt className="iz-label !text-micro leading-tight">{stat.label}</dt>
               <dd className="mt-0.5 iz-num text-sm text-ok-300">{stat.value ?? t.tutorial.recap.notMeasured}</dd>
             </div>
           ))}

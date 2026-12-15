@@ -28,7 +28,7 @@ export default function GlossaryModal() {
       />
       <div className="shrink-0 border-b border-ink-800 px-5 py-3">
         <label className="flex items-center gap-2 rounded-md border border-ink-700 bg-ink-950 px-2.5 py-1.5 focus-within:border-info-500/60">
-          <Search className="h-4 w-4 shrink-0 text-ink-500" aria-hidden />
+          <Search className="h-4 w-4 shrink-0 text-ink-400" aria-hidden />
           <span className="sr-only">{copy.searchLabel}</span>
           <input
             ref={inputRef}
@@ -36,7 +36,7 @@ export default function GlossaryModal() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={copy.searchPlaceholder}
-            className="min-w-0 flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-500"
+            className="min-w-0 flex-1 bg-transparent text-sm text-ink-100 outline-none placeholder:text-ink-400"
           />
         </label>
       </div>

@@ -191,7 +191,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
         <button type="button" onClick={handleToggleMute} onMouseEnter={playUiHoverSound} aria-pressed={muted}
           aria-label={muted ? t.flow.unmuteAudio : t.flow.muteAudio}
           className="iz-icon-btn !p-3 !rounded-full border border-ink-600/70 bg-ink-800/80 shadow-glass">
-          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
         </button>
         </div>
       </header>
@@ -272,7 +272,9 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               onActivate={withMusicStart(openCredits)}
             />
           </div>
-          <SaveMenu key={player} />
+          <div className="animate-slide-up-in" style={stage(8)}>
+            <SaveMenu key={player} />
+          </div>
         </nav>
 
       </main>

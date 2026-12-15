@@ -422,6 +422,178 @@
   }
 }
 
+/* ==== PHASE 14 FINISH: interaction states, disabled reasons, loading, side sheet ==================
+   Additive only: every rule here refines an existing component class or adds a new one, so screens
+   that do not opt in render exactly as before. */
+@layer base {
+  /* the keyboard ring also reaches textareas, summaries and custom focusable roles (tabs, radios,
+     cards with tabindex), not only button/input/select/a */
+  textarea:focus-visible,
+  summary:focus-visible,
+  [role="button"]:focus-visible,
+  [role="tab"]:focus-visible,
+  [role="radio"]:focus-visible,
+  [role="switch"]:focus-visible,
+  [role="menuitem"]:focus-visible,
+  [tabindex]:not([tabindex="-1"]):focus-visible {
+    outline: 2px solid rgb(var(--info-400));
+    outline-offset: 2px;
+  }
+  /* a dialog panel takes focus itself (tabindex=-1) when it has nothing focusable: no ring there */
+  [role="dialog"]:focus-visible,
+  [role="alertdialog"]:focus-visible {
+    outline: none;
+  }
+}
+
+@layer components {
+  /* press feedback that reads on gradients too: a slight darken while held */
+  .iz-btn:not(:disabled):active {
+    filter: brightness(0.94);
+  }
+  /* a disabled button stays legible (no ghosting below AA) and looks inert rather than broken */
+  .iz-btn:disabled,
+  .iz-btn[aria-disabled="true"] {
+    opacity: 0.55;
+    filter: saturate(0.35);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+  .iz-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+  .iz-icon-btn:active {
+    background-color: rgb(var(--ink-600) / 0.8);
+  }
+  .iz-icon-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background-color: transparent;
+  }
+  .iz-card-interactive:active:not(:disabled) {
+    background-color: rgb(var(--ink-700) / 0.9);
+  }
+  .iz-card-interactive:focus-visible {
+    border-color: rgb(var(--info-400) / 0.8);
+  }
+
+  /* WHY AN ACTION IS UNAVAILABLE: a short line right under (or beside) the disabled control, linked
+     to it with aria-describedby. Amber, never red: a missing prerequisite is not an alarm */
+  .iz-reason {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    font-weight: 600;
+    color: rgb(var(--warn-300));
+    overflow-wrap: anywhere;
+  }
+
+  /* inline outcome line (saved / failed) with an icon; success is teal, failure coral */
+  .iz-feedback {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 0.5rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    animation: iz-feedback-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes iz-feedback-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* loading placeholder: a calm shimmer; with reduced motion it is a flat block (still readable) */
+  .iz-skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.625rem;
+    background: rgb(var(--ink-800) / 0.7);
+    border: 1px solid rgb(var(--ink-700) / 0.5);
+  }
+  .iz-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 247 235 / 0.05), transparent);
+    animation: iz-skeleton-sweep 1.4s ease-in-out infinite;
+  }
+  @keyframes iz-skeleton-sweep {
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  /* an empty save slot / an empty list row: a dashed outline instead of a full card */
+  .iz-card-empty {
+    background-color: rgb(var(--ink-900) / 0.35);
+    border: 1px dashed rgb(var(--ink-600) / 0.7);
+    border-radius: 0.625rem;
+  }
+
+  /* side sheet (character sheet): a lighter scrim so the office stays visible while the camera
+     moves to the person, and a slide-in from the right edge instead of the centred zoom */
+  .iz-scrim-side {
+    background: linear-gradient(90deg, rgb(var(--ink-950) / 0.08) 0%, rgb(var(--ink-950) / 0.35) 55%, rgb(var(--ink-950) / 0.6) 100%);
+  }
+  .iz-sheet.animate-modal-in {
+    animation: iz-sheet-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .iz-sheet.animate-modal-out {
+    animation: iz-sheet-out 0.16s ease-in forwards;
+  }
+  @keyframes iz-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes iz-sheet-out {
+    to {
+      opacity: 0;
+      transform: translateX(20px);
+    }
+  }
+
+  /* a portrait that opens something (roster card -> character sheet): a ring lifts on hover */
+  .iz-portrait-btn {
+    transition: box-shadow 0.18s, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .iz-portrait-btn:hover {
+    box-shadow: 0 0 0 2px rgb(var(--brand-300) / 0.75);
+    transform: translateY(-1px);
+  }
+
+  /* reward moment (achievement / upgrade / rank): a warm glow that settles once */
+  .iz-reward-glow {
+    animation: iz-reward-glow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes iz-reward-glow {
+    0% {
+      box-shadow: 0 0 0 0 rgb(var(--brand-400) / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 14px rgb(var(--brand-400) / 0);
+    }
+  }
+}
+
 /* thin, low-contrast scrollbar for the hud drawers */
 ::-webkit-scrollbar {
   width: 6px;

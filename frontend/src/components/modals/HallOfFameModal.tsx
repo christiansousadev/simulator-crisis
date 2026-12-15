@@ -366,7 +366,7 @@ export default function HallOfFameModal() {
                           className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                             canAfford
                               ? "bg-warn-500 hover:bg-warn-400 text-ink-950 shadow-md active:scale-[0.98] disabled:opacity-70"
-                              : "bg-ink-800 text-ink-500 cursor-not-allowed border border-ink-700/50"
+                              : "bg-ink-800 text-ink-400 cursor-not-allowed border border-ink-700/50"
                           }`}
                         >
                           {isPending ? (
@@ -379,7 +379,7 @@ export default function HallOfFameModal() {
                           )}
                         </button>
                         {!canAfford && (
-                          <p id={`hof-need-${item.id}`} className="mt-1.5 text-center text-[10px] font-num text-ink-500">
+                          <p id={`hof-need-${item.id}`} className="mt-1.5 text-center text-[10px] font-num text-ink-400">
                             {shop.needMore(item.prestige_cost - prestigePoints)}
                           </p>
                         )}
@@ -419,7 +419,7 @@ export default function HallOfFameModal() {
 
             {scope === "mine" && (
               <div role="group" aria-label={t.hallOfFame.filterScenario} className="flex items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar">
-                <Filter className="w-3.5 h-3.5 text-ink-500 shrink-0" aria-hidden="true" />
+                <Filter className="w-3.5 h-3.5 text-ink-400 shrink-0" aria-hidden="true" />
                 {scenarioOptions.map((opt) => (
                   <button
                     key={opt.id}
@@ -509,7 +509,7 @@ export default function HallOfFameModal() {
                         onClick={() => toggleExpand(r.id)}
                         className="w-full flex items-center gap-3 p-3 text-left rounded-xl"
                       >
-                        <span className="text-xs font-num font-bold text-ink-500 w-6 shrink-0 text-center">#{i + 1}</span>
+                        <span className="text-xs font-num font-bold text-ink-400 w-6 shrink-0 text-center">#{i + 1}</span>
 
                         <div
                           className={`p-1.5 rounded-lg border shrink-0 ${
@@ -528,10 +528,10 @@ export default function HallOfFameModal() {
                             <p className="text-xs font-bold text-white truncate">
                               {r.scenario_id ? scenarioName(t, r.scenario_id).toUpperCase() : t.hallOfFame.sandbox.toUpperCase()}
                             </p>
-                            <span className="text-[9px] font-num px-1.5 rounded border border-ink-700 bg-ink-900 text-ink-400">
+                            <span className="text-micro font-num px-1.5 rounded border border-ink-700 bg-ink-900 text-ink-400">
                               {translateDifficulty(r.difficulty ?? "standard", language)}
                             </span>
-                            {formattedDate && <span className="text-[10px] text-ink-500 font-num hidden md:inline">· {formattedDate}</span>}
+                            {formattedDate && <span className="text-[10px] text-ink-400 font-num hidden md:inline">· {formattedDate}</span>}
                           </div>
 
                           <div className="flex items-center gap-2 text-[11px] font-num text-ink-400 mt-0.5">
@@ -551,13 +551,13 @@ export default function HallOfFameModal() {
                             <span>·</span>
                             <span>${r.final_budget.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
                             {scope === "global" && (
-                              <span className="text-ink-500 hidden sm:inline">· {t.hallOfFame.anonymousPlayer(r.player_id.slice(0, 6))}</span>
+                              <span className="text-ink-400 hidden sm:inline">· {t.hallOfFame.anonymousPlayer(r.player_id.slice(0, 6))}</span>
                             )}
                           </div>
                         </div>
 
                         <span className="text-xs font-bold text-warn-400 font-num shrink-0"> {r.prestige_legacy ? "—" : "+" + shop.cost(r.prestige_earned)}</span>
-                        <span className="text-ink-500 p-1" aria-hidden="true">
+                        <span className="text-ink-400 p-1" aria-hidden="true">
                           {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                         </span>
                       </button>
@@ -566,23 +566,23 @@ export default function HallOfFameModal() {
                         <div id={detailsId} className="px-4 pb-4 pt-2 border-t border-ink-700/60 bg-ink-900/60 flex flex-col gap-3 text-xs rounded-b-xl animate-panel-in">
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-num">
                             <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.outcomeLabel}</span>
+                              <span className="text-micro text-ink-400 uppercase block">{t.hallOfFame.outcomeLabel}</span>
                               <span className={`font-bold ${isVictory ? "text-ok-400" : isDefeat ? "text-warn-400" : "text-crit-400"}`}>
                                 {translateOutcome(r.outcome, language)}
                               </span>
                             </div>
                             <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.techDebtRepLabel}</span>
+                              <span className="text-micro text-ink-400 uppercase block">{t.hallOfFame.techDebtRepLabel}</span>
                               <span className="font-bold text-ink-200">
                                 TDI {r.final_tech_debt ?? "—"} · Rep {r.final_reputation?.toFixed(0) ?? "—"}
                               </span>
                             </div>
                             <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.incidentsLabel}</span>
+                              <span className="text-micro text-ink-400 uppercase block">{t.hallOfFame.incidentsLabel}</span>
                               <span className="font-bold text-ink-200">{t.hallOfFame.resolvedOfTotal(r.incidents_resolved ?? 0, r.incidents_total ?? 0)}</span>
                             </div>
                             <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.recordedAtLabel}</span>
+                              <span className="text-micro text-ink-400 uppercase block">{t.hallOfFame.recordedAtLabel}</span>
                               <span className="font-bold text-ink-300 text-[10px] truncate block">{formattedDate || "—"}</span>
                             </div>
                           </div>

@@ -1,6 +1,6 @@
 import SaveMenu from "./SaveMenu";
 import { AlertTriangle, Building2, Compass, DollarSign, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
-import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, ReactNode, RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { launchScenario } from "../../utils/launchFlow";
@@ -15,11 +15,13 @@ interface RowProps {
   label: string;
   onClick: () => void;
   tone?: "default" | "quiet";
+  buttonRef?: RefObject<HTMLButtonElement>;
 }
 
-function MenuRow({ icon, label, onClick, tone = "default" }: RowProps) {
+function MenuRow({ icon, label, onClick, tone = "default", buttonRef }: RowProps) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       data-menu-item
       onMouseEnter={playUiHoverSound}
@@ -51,6 +53,16 @@ export default function PauseMenuModal() {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const restartRef = useRef<HTMLButtonElement>(null);
+  // the restart row is swapped for the confirm strip and back: keep keyboard focus on the swap
+  // instead of letting it fall to <body> (which would also break the dialog's focus trap)
+  const refocusRestart = useRef(false);
+  useEffect(() => {
+    if (!confirmRestart && refocusRestart.current) {
+      refocusRestart.current = false;
+      restartRef.current?.focus({ preventScroll: true });
+    }
+  }, [confirmRestart]);
 
   // a half-answered "restart?" must not greet the player on the next pause
   useEffect(() => {
@@ -145,8 +157,8 @@ export default function PauseMenuModal() {
           <SaveMenu />
 
           {confirmRestart ? (
-            <div role="alertdialog" aria-label={t.flow.restartPrompt} className="flex items-center gap-2 p-2 rounded-[14px] bg-crit-950/50 border border-crit-500/50">
-              <span className="text-xs text-crit-300 font-medium px-2">{t.flow.restartPrompt}</span>
+            <div role="alertdialog" aria-label={t.flow.restartPrompt} className="flex flex-wrap items-center gap-2 p-2 rounded-[14px] bg-crit-950/50 border border-crit-500/50 animate-item-in">
+              <span className="min-w-0 flex-[1_1_10rem] text-xs text-crit-200 font-semibold px-2">{t.flow.restartPrompt}</span>
               <button
                 type="button"
                 data-menu-item
@@ -158,7 +170,12 @@ export default function PauseMenuModal() {
               <button
                 type="button"
                 data-menu-item
-                onClick={() => setConfirmRestart(false)}
+                // the safe answer takes focus, so Enter right after "Restart" never wipes the run
+                autoFocus
+                onClick={() => {
+                  refocusRestart.current = true;
+                  setConfirmRestart(false);
+                }}
                 className="iz-btn iz-btn-secondary py-1.5 px-3 text-xs"
               >
                 {t.flow.cancel}
@@ -168,6 +185,7 @@ export default function PauseMenuModal() {
             <MenuRow
               icon={<RotateCcw className="w-4 h-4 text-ink-400" aria-hidden="true" />}
               label={t.flow.restart}
+              buttonRef={restartRef}
               onClick={() => setConfirmRestart(true)}
             />
           )}

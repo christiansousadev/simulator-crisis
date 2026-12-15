@@ -67,7 +67,7 @@ const ResolutionCard = memo(function ResolutionCard({
           type="button"
           onClick={() => setLeaving(true)}
           aria-label={t.hud.resolution.dismiss}
-          className="shrink-0 text-ink-500 transition-colors hover:text-ink-200"
+          className="shrink-0 text-ink-400 transition-colors hover:text-ink-200"
         >
           <X className="h-3.5 w-3.5" aria-hidden />
         </button>

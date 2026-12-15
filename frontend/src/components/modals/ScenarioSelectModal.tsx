@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Beaker,
+  CheckCircle2,
   Flame,
   Globe2,
   Lock,
@@ -10,7 +11,8 @@ import {
   Target,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useFlowStore } from "../../store/useFlowStore";
 import { campaign, campaignLabels, missionCopy } from "../../utils/campaign";
@@ -46,6 +48,7 @@ export default function ScenarioSelectModal() {
   const language = useGameStore((s) => s.language);
   const labels = campaignLabels[language];
   const { ordered, next, wins } = campaign(catalog);
+  const polish = screenPolishStrings(language);
 
   useEffect(() => {
     if (!open) return;
@@ -121,13 +124,18 @@ export default function ScenarioSelectModal() {
               <span className="iz-label !text-ink-200">{labels[0]}</span>
               <span className="iz-chip text-brand-300 tabular-nums">{labels[4]} {wins} / {ordered.length}</span>
             </div>
-            {ordered.map((entry, index) => <button type="button" key={entry.scenario_id} onClick={() => setSelected(entry.scenario_id)}
-              aria-pressed={selected === entry.scenario_id} className="chapter" data-testid={`chapter-${entry.scenario_id}`}>
-              <span className="chapter-num" aria-hidden={entry.unlocked === false || undefined}>{index + 1}</span>
-              <span className="flex-1">{t.scenarios.names[entry.scenario_id] ?? entry.display_name}</span>
-              {entry.unlocked === false ? <Lock size={14} className="text-warn-300"/> : entry.best_record?.outcome === "victory" ?
-                <span className="text-ok-300">✓</span> : entry === next ? <Target size={15} aria-label={labels[1]} /> : null}
-            </button>)}
+            {ordered.map((entry, index) => {
+              const locked = entry.unlocked === false;
+              const lockReason = locked ? polish.lockedHint(missionCopy(entry, language).unlock ?? t.scenarios.locked) : undefined;
+              return <button type="button" key={entry.scenario_id} onClick={() => setSelected(entry.scenario_id)}
+                aria-pressed={selected === entry.scenario_id} className="chapter" data-testid={`chapter-${entry.scenario_id}`}
+                title={lockReason}>
+                <span className="chapter-num" aria-hidden={locked || undefined}>{index + 1}</span>
+                <span className="min-w-0 flex-1 break-words">{t.scenarios.names[entry.scenario_id] ?? entry.display_name}</span>
+                {locked ? <Lock size={14} className="shrink-0 text-warn-300" aria-label={t.scenarios.locked} /> : entry.best_record?.outcome === "victory" ?
+                  <CheckCircle2 size={15} className="shrink-0 text-ok-300" aria-label={polish.completed} /> : entry === next ? <Target size={15} className="shrink-0 text-brand-300" aria-label={labels[1]} /> : null}
+              </button>;
+            })}
             {!loading && !ordered.length && <p role="alert" className="text-sm text-warn-300">{labels[5]}</p>}
             <button className="chapter" type="button" aria-pressed={selected === "sandbox"} onClick={() => setSelected("sandbox")} data-testid="chapter-sandbox">
               <span className="chapter-num !text-ok-300"><Globe2 size={14} aria-hidden="true" /></span>{sandboxName}
@@ -188,7 +196,7 @@ export default function ScenarioSelectModal() {
 
           {loading && catalog.length === 0 && (
             <>
-              <div aria-hidden="true" className="h-56 iz-card animate-pulse" />
+              <div aria-hidden="true" className="h-56 iz-skeleton" />
               <div className="col-span-full flex justify-center">
                 <Spinner label={t.flow.loading} />
               </div>
@@ -246,34 +254,38 @@ function ScenarioCard({
   onLaunch,
 }: ScenarioCardProps) {
   const t = useTranslation();
+  const language = useGameStore((s) => s.language);
+  const polish = screenPolishStrings(language);
+  const reasonId = useId();
+  const reason = !unlocked ? unlockRequirement ?? t.scenarios.locked : busy && !launching ? polish.launchInProgress : null;
   return (
     <div
-      className={`mission-detail rounded-[14px] border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
+      className={`mission-detail animate-item-in rounded-[14px] border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
         unlocked ? "border-ink-600/60" : "border-ink-700/60 opacity-80"
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className={`iz-icon-tile iz-icon-tile-lg ${unlocked ? "text-brand-400" : "text-ink-500"}`}>
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className={`iz-icon-tile iz-icon-tile-lg ${unlocked ? "text-brand-400" : "text-ink-400"}`}>
             <Icon className="w-5 h-5" aria-hidden="true" />
           </span>
-          <div>
-            <h3 className="iz-title text-lg leading-tight">{name}</h3>
+          <div className="min-w-0">
+            <h3 className="iz-title text-lg leading-tight break-words">{name}</h3>
             <span className="text-[11px] font-semibold text-ink-400 tabular-nums">{durationLabel}</span>
           </div>
         </div>
 
         {!unlocked ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-warn-500/30 bg-warn-950/30 text-warn-400 flex items-center gap-1">
+          <span className="shrink-0 px-2 py-0.5 rounded-full text-micro font-bold border border-warn-500/30 bg-warn-950/30 text-warn-300 flex items-center gap-1">
             <Lock className="w-3 h-3" aria-hidden="true" />
             {t.scenarios.locked}
           </span>
         ) : bestRecord ? (
           <span
-            className={`px-2 py-0.5 rounded-full text-[9px] font-num font-bold border ${
+            className={`shrink-0 px-2 py-0.5 rounded-full text-micro font-num font-bold border ${
               bestRecord.outcome === "victory"
                 ? "border-ok-500/30 bg-ok-950/30 text-ok-300"
-                : "border-ink-700 bg-ink-800 text-ink-400"
+                : "border-ink-700 bg-ink-800 text-ink-300"
             }`}
           >
             {t.flow.bestLabel(bestRecord.sla, bestRecord.difficulty)}
@@ -318,9 +330,9 @@ function ScenarioCard({
       )}
 
       {!unlocked && unlockRequirement && (
-        <div className="text-[10px] text-warn-300/90 border border-warn-500/20 bg-warn-950/20 p-2 rounded-lg flex items-center gap-1.5">
-          <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
-          <span>{unlockRequirement}</span>
+        <div id={reasonId} className="text-caption font-semibold text-warn-300 border border-warn-500/25 bg-warn-950/25 p-2 rounded-lg flex items-center gap-1.5">
+          <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">{unlockRequirement}</span>
         </div>
       )}
 
@@ -329,10 +341,19 @@ function ScenarioCard({
         onClick={onLaunch}
         onMouseEnter={playUiHoverSound}
         disabled={!unlocked || busy}
+        aria-busy={launching || undefined}
+        aria-describedby={!unlocked && unlockRequirement ? reasonId : undefined}
+        title={reason ?? undefined}
         aria-label={unlocked ? `${t.scenarios.launch}: ${name}` : `${t.scenarios.locked}: ${name}`}
         className={`iz-btn mt-auto !py-2.5 !text-sm ${unlocked ? "iz-btn-primary" : "iz-btn-secondary"}`}
       >
-        {unlocked ? (launching ? t.flow.launching : t.scenarios.launch) : t.scenarios.locked}
+        {launching && <Spinner size="sm" />}
+        {unlocked ? (launching ? t.flow.launching : t.scenarios.launch) : (
+          <>
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+            {t.scenarios.locked}
+          </>
+        )}
       </button>
     </div>
   );

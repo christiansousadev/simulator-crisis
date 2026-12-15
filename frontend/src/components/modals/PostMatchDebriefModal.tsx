@@ -231,9 +231,10 @@ export default function PostMatchDebriefModal() {
   const resultStamp = isVictory ? t.flow.stampCertified : isScenarioDefeat ? t.debrief.stampBreached : t.debrief.stampLiquidated;
 
   const metric = (label: string, content: ReactNode, index: number, extra = "") => (
-    <div className={`p-3 rounded-xl border border-ink-800 bg-ink-800/40 flex flex-col ${tileClass()} ${extra}`} style={tileStyle(index)}>
-      <span className="text-[10px] font-semibold text-ink-400 uppercase">{label}</span>
-      <span className="iz-num text-lg leading-tight mt-0.5">{content}</span>
+    <div className={`min-w-0 p-3 rounded-xl border border-ink-700/70 bg-ink-800/40 flex flex-col ${tileClass()} ${extra}`} style={tileStyle(index)}>
+      {/* two-line label slot so long (pt-BR / es) captions never push the numbers out of line */}
+      <span className="iz-label !text-micro !tracking-[0.06em] line-clamp-2 min-h-[1.75rem]" title={label}>{label}</span>
+      <span className="iz-num text-lg leading-tight mt-auto pt-1 break-words">{content}</span>
     </div>
   );
 
@@ -422,7 +423,7 @@ export default function PostMatchDebriefModal() {
                       <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.slaVsPriorBest}</span>
                       <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
                         <span className="font-bold text-white">{finalSla.toFixed(2)}%</span>
-                        <span className="text-ink-500 text-[10px]">vs {previousBest.final_sla_percentage.toFixed(2)}%</span>
+                        <span className="text-ink-400 text-[10px]">vs {previousBest.final_sla_percentage.toFixed(2)}%</span>
                         {slaDelta !== null && Math.abs(slaDelta) >= 0.005 && (
                           <span className={`text-[10px] font-bold flex items-center ${slaDelta > 0 ? "text-ok-400" : "text-crit-400"}`}>
                             {slaDelta > 0 ? <TrendingUp className="w-3 h-3 mr-0.5" aria-hidden="true" /> : <TrendingDown className="w-3 h-3 mr-0.5" aria-hidden="true" />}
@@ -435,7 +436,7 @@ export default function PostMatchDebriefModal() {
                       <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.survivalVsPriorBest}</span>
                       <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
                         <span className="font-bold text-white">{daysSurvived}d</span>
-                        <span className="text-ink-500 text-[10px]">vs {previousBest.days_survived}d</span>
+                        <span className="text-ink-400 text-[10px]">vs {previousBest.days_survived}d</span>
                         {daysSurvived !== previousBest.days_survived && (
                           <span className={`text-[10px] font-bold ${daysSurvived > previousBest.days_survived ? "text-ok-400" : "text-crit-400"}`}>
                             {daysSurvived > previousBest.days_survived ? "+" : ""}
@@ -450,7 +451,7 @@ export default function PostMatchDebriefModal() {
                         <span className={previousBest.outcome === "victory" ? "text-ok-400" : "text-crit-400"}>
                           {translateOutcome(previousBest.outcome, language)}
                         </span>
-                        <span className="text-ink-500 text-[10px]">({translateDifficulty(previousBest.difficulty ?? "standard", language)})</span>
+                        <span className="text-ink-400 text-[10px]">({translateDifficulty(previousBest.difficulty ?? "standard", language)})</span>
                       </div>
                     </div>
                   </div>
@@ -503,7 +504,7 @@ export default function PostMatchDebriefModal() {
                         style={{ left: `${barBase * 100}%`, width: `${barGain * 100}%`, animationDelay: "250ms" }}
                       />
                     </div>
-                    <p className="text-[11px] text-ink-500">{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
+                    <p className="text-[11px] text-ink-400">{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
                   </div>
                 ) : (
                   <p className="text-xs text-ink-400">{t.flow.prestigeUnavailable}</p>
@@ -511,13 +512,13 @@ export default function PostMatchDebriefModal() {
 
                 <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-num text-ink-300">
                   <span>
-                    <span className="text-ink-500">{t.debrief.totalRunsLabel}</span> <b className="text-white">{data.summary?.total_runs ?? 1}</b>
+                    <span className="text-ink-400">{t.debrief.totalRunsLabel}</span> <b className="text-white">{data.summary?.total_runs ?? 1}</b>
                   </span>
                   <span>
-                    <span className="text-ink-500">{t.debrief.victoriesLabel}</span> <b className="text-ok-400">{data.summary?.victories ?? (isVictory ? 1 : 0)}</b>
+                    <span className="text-ink-400">{t.debrief.victoriesLabel}</span> <b className="text-ok-400">{data.summary?.victories ?? (isVictory ? 1 : 0)}</b>
                   </span>
                   <span>
-                    <span className="text-ink-500">{t.debrief.lifetimePrestigeLabel}</span>{" "}
+                    <span className="text-ink-400">{t.debrief.lifetimePrestigeLabel}</span>{" "}
                     <b className="text-warn-400">{data.summary?.lifetime_prestige ?? lifetimeFromTelemetry} pts</b>
                   </span>
                 </div>
@@ -543,7 +544,7 @@ export default function PostMatchDebriefModal() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-ink-500">{t.flow.noNewAchievements}</p>
+                  <p className="text-xs text-ink-400">{t.flow.noNewAchievements}</p>
                 )}
                 <button
                   type="button"
@@ -631,7 +632,7 @@ export default function PostMatchDebriefModal() {
                 </div>
               </>
             ) : (
-              <p className="text-[11px] text-ink-500 mx-auto" aria-hidden="true">
+              <p className="text-[11px] text-ink-400 mx-auto" aria-hidden="true">
                 {t.flow.skipHint}
               </p>
             )}

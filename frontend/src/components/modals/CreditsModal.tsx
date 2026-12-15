@@ -42,7 +42,7 @@ export default function CreditsModal() {
           ))}
         </div>
       ))}
-      <p className="text-[11px] font-num text-ink-500">v{FRONTEND_VERSION}</p>
+      <p className="text-[11px] font-num text-ink-400">v{FRONTEND_VERSION}</p>
     </div>
   );
 
@@ -69,7 +69,7 @@ export default function CreditsModal() {
         </div>
       )}
       <ModalFooter className="justify-between">
-        <span className="text-[11px] text-ink-500">{reduced ? "" : t.flow.creditsHoverHint}</span>
+        <span className="text-[11px] text-ink-400">{reduced ? "" : t.flow.creditsHoverHint}</span>
         <button
           type="button"
           onClick={close}
