@@ -54,7 +54,11 @@ export async function probeTopbarMeters(page: Page): Promise<MeterReport> {
         const px = Math.max(mr.left - r.left, r.right - mr.right, mr.top - r.top, r.bottom - mr.bottom);
         if (px > 0.75) leaks.push({ meter: meter.getAttribute("data-kpi") ?? "?", px: Math.round(px * 10) / 10, part: name(el) });
         allParts.push({ el, meter, r });
-        if (el.children.length === 0 && el.tagName === "SPAN" && (el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 1 && !(el as HTMLElement).title) {
+        // any clipped text counts, tooltip or not: the HUD must not truncate ("CONGEL…", "COLAPSO …")
+        const box = el as HTMLElement;
+        const cs = getComputedStyle(box);
+        const clipsText = cs.textOverflow === "ellipsis" || cs.overflow === "hidden" || box.scrollWidth > box.clientWidth + 1;
+        if (el.children.length === 0 && el.tagName === "SPAN" && (el.textContent ?? "").trim() && clipsText && box.scrollWidth > box.clientWidth + 1) {
           clipped.push({ meter: meter.getAttribute("data-kpi") ?? "?", text: (el.textContent ?? "").trim() });
         }
       }
@@ -68,6 +72,12 @@ export async function probeTopbarMeters(page: Page): Promise<MeterReport> {
         const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
         if (w > 0.75 && h > 0.75) overlaps.push({ a: name(a.el), b: name(b.el), px: Math.round(Math.min(w, h) * 10) / 10 });
       }
+    }
+    // every other text of the top bar (DEFCON level name, clock, connection) must not be clipped either
+    for (const el of Array.from(document.querySelectorAll("header span"))) {
+      const box = el as HTMLElement;
+      if (el.closest("[data-kpi]") || el.children.length > 0 || !visible(el) || !(el.textContent ?? "").trim()) continue;
+      if (box.scrollWidth > box.clientWidth + 1) clipped.push({ meter: "header", text: (el.textContent ?? "").trim() });
     }
     // the meters themselves (and the KPI cluster's separators) must not overlap either
     for (let i = 0; i < meters.length; i++) {

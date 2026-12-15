@@ -174,6 +174,8 @@ export interface FloatingText {
   id: string;
   text: string;
   tone: FloatingTextTone;
+  // how many identical callouts this one stands for (shown as "×N")
+  count?: number;
 }
 
 let floatingTextSeq = 0;
@@ -785,12 +787,15 @@ export const useGameStore = create<GameStore>((set) => ({
   closeIncidentDetail: () => set({ selectedIncident: null }),
   openPostMortem: (incidentId, markdown, causalChain = null) => set({ postMortem: { incidentId, markdown, causalChain } }),
   closePostMortem: () => set({ postMortem: null }),
+  // an identical callout already on screen (four "-$4,500 regulatory fine" in a row) becomes one toast
+  // with a counter, moved to the newest slot with a fresh timer, instead of a stack of duplicates
   pushFloatingText: (text, tone) =>
-    set((state) => ({
-      floatingTexts: [...state.floatingTexts, { id: `ft-${floatingTextSeq++}`, text, tone }].slice(
-        -FLOATING_TEXT_LIMIT
-      ),
-    })),
+    set((state) => {
+      const same = state.floatingTexts.find((f) => f.text === text && f.tone === tone);
+      const rest = same ? state.floatingTexts.filter((f) => f !== same) : state.floatingTexts;
+      const item: FloatingText = { id: `ft-${floatingTextSeq++}`, text, tone, ...(same ? { count: (same.count ?? 1) + 1 } : {}) };
+      return { floatingTexts: [...rest, item].slice(-FLOATING_TEXT_LIMIT) };
+    }),
   dismissFloatingText: (id) =>
     set((state) => ({ floatingTexts: state.floatingTexts.filter((t) => t.id !== id) })),
   triggerRunAnimation: (serviceId, kind) => {

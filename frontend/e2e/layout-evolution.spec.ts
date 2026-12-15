@@ -36,7 +36,7 @@ async function checkHeader(page: Page) {
 async function setFreeze(page: Page, frozen: boolean) {
   await page.evaluate((f) => {
     const store = (window as unknown as { __GAME_STORE__: { getState: () => { telemetry: object }; setState: (s: object) => void } }).__GAME_STORE__;
-    store.setState({ telemetry: { ...store.getState().telemetry, feature_freeze_active: f, error_budget_remaining_ratio: f ? 0 : 1 } });
+    store.setState({ telemetry: { ...store.getState().telemetry, feature_freeze_active: f, error_budget_remaining_ratio: f ? 0 : 1, sla_percentage: f ? 61.5 : 100 } });
   }, frozen);
   // the badge bump / band flash scale the parts for ~450 ms: measure the settled layout
   await page.waitForTimeout(600);

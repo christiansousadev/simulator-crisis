@@ -350,8 +350,9 @@ export default function CABDilemmaModal() {
                 const now = current[key];
                 return (
                   <div key={key} className="rounded-md border border-ink-800 bg-ink-950/60 px-2 py-1.5 min-w-0">
-                    <span className="iz-label block truncate !text-[9.5px]">{impactLabels[key]}</span>
-                    <span className="block text-xs font-bold font-num text-ink-200 tabular-nums truncate">
+                    <span className="iz-label block !text-[10px]">{impactLabels[key]}</span>
+                    {/* wraps after the arrow instead of cutting "$1,090,942 → $1,09…" */}
+                    <span className="block text-xs font-bold font-num text-ink-200 tabular-nums break-words [overflow-wrap:anywhere]">
                       {key === "budget" ? `$${Math.round(now).toLocaleString()}` : Math.round(now)}
                       {projected && delta !== 0 && (
                         <span className="text-ink-400">

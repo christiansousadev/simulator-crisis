@@ -91,15 +91,17 @@ const EngineerRow = memo(function EngineerRow({
         />
       </button>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5">
+        {/* name first, then chips that wrap under it when the card is narrow; the specialty gets its own
+            line (it used to sit beside the chips and squeeze the name to one letter) */}
+        <div className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
             {/* the name is a second, pointer-only way into the sheet (the portrait is the focusable one) */}
             <button
               type="button"
               tabIndex={-1}
               aria-hidden
               onClick={() => onOpenSheet(eng.id)}
-              className="min-w-0 truncate text-left text-[13px] font-extrabold text-ink-50 decoration-brand-300/70 underline-offset-2 hover:underline"
+              className="min-w-[6ch] max-w-full truncate text-left text-[13px] font-extrabold text-ink-50 decoration-brand-300/70 underline-offset-2 hover:underline"
             >
               {eng.name}
             </button>
@@ -124,11 +126,11 @@ const EngineerRow = memo(function EngineerRow({
               </span>
             )}
           </span>
-          <span className="iz-label shrink-0 !text-micro">
+          <span className="iz-label !text-micro leading-tight">
             {t.staff.competencies[eng.core_competency]}
           </span>
         </div>
-        <p className={`truncate text-caption ${covered ? "text-ink-300" : "text-ink-400"}`} data-testid="engineer-coverage">
+        <p className={`line-clamp-2 text-caption ${covered ? "text-ink-300" : "text-ink-400"}`} data-testid="engineer-coverage">
           {covered ? t.uiGaps.hire.covers(t.flow.serviceNames[covered] ?? covered) : t.uiGaps.hire.reserve}
         </p>
         <div className="mt-1 grid grid-cols-2 gap-x-3" title={t.flow.teamMood(Math.round(eng.stamina), Math.round(eng.stress_index))}>

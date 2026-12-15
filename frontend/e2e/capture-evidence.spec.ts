@@ -119,7 +119,7 @@ test.describe("evidence", () => {
     await page.waitForTimeout(3000);
     await shot(page, "08-reception-and-street");
     // cinematic tour for the video
-    await page.getByTestId("camera-cinematic").click();
+    await page.keyboard.press("v");
     await page.waitForTimeout(26_000);
     await page.mouse.wheel(0, -100);
     await saveVideo(page, "video-office-calm-and-cinematic");

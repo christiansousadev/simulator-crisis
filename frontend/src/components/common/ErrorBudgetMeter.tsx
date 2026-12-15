@@ -43,11 +43,11 @@ export default memo(function ErrorBudgetMeter({ remainingRatio, frozen }: ErrorB
     >
       {frozen ? (
         <span title={t.hud.topbar.freezeTitle} data-part="freeze-badge"
-          className="w-14 hd:w-16 min-[1880px]:w-20 shrink-0 truncate rounded-full px-1 text-center bg-crit-500/20 py-1 text-micro font-bold uppercase leading-none tracking-wide text-crit-300 animate-badge-bump">
+          className="w-[4.5rem] hd:w-[4.5rem] min-[1880px]:w-20 shrink-0 whitespace-nowrap rounded-full px-0.5 text-center bg-crit-500/20 py-1 text-micro font-bold uppercase leading-none tracking-normal text-crit-300 animate-badge-bump">
           {t.hud.topbar.freeze}
         </span>
       ) : (
-      <ProgressBar value={pct} barClass={tone.bar} className="w-14 hd:w-16 min-[1880px]:w-20 shrink-0" />
+      <ProgressBar value={pct} barClass={tone.bar} className="w-[4.5rem] hd:w-[4.5rem] min-[1880px]:w-20 shrink-0" />
       )}
       <span data-part="value" className={`min-w-[4ch] shrink-0 whitespace-nowrap text-right iz-num tabular-nums text-[0.9375rem] leading-none transition-colors duration-slow ${tone.text}`}>{shownPct.toFixed(0)}%</span>
       <DeltaTag value={Math.round(pct)} format={(r) => `${r > 0 ? "+" : ""}${r.toFixed(1)}% / tick`} />
