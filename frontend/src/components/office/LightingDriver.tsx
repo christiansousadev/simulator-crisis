@@ -14,23 +14,37 @@ import {
   type LightTargets,
   weatherAt,
 } from "./lighting";
-import { publishLightVars } from "./lightingBus";
+import { getLightingOverride, publishLightState, publishLightVars, setCurrentTargets, subscribeLightingOverride } from "./lightingBus";
 
+// the tick's hour / weather, unless a benchmark or capture script forced them (lightingBus
+// setLightingOverride, window.__IZ_LIGHTING__): presentation only, the simulation never sees it
 function readTargets(): LightTargets {
   const { telemetry } = useGameStore.getState();
   const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
-  return computeLightTargets(getHourOfDay(telemetry.tick), computeDefconLevel(telemetry), weatherAt(telemetry.tick, budget.weather));
+  const forced = getLightingOverride();
+  const hour = forced?.hour ?? getHourOfDay(telemetry.tick);
+  let weather = weatherAt(telemetry.tick, budget.weather);
+  if (forced?.rain !== undefined) {
+    const rain = budget.weather ? Math.min(1, Math.max(0, forced.rain)) : 0;
+    weather = { rain, overcast: Math.max(rain * 0.9, forced.rain > 0 ? 0.55 : 0) };
+  }
+  const targets = computeLightTargets(hour, computeDefconLevel(telemetry), weather);
+  setCurrentTargets(targets);
+  return targets;
 }
 
 const PUBLISH_INTERVAL_MS = { low: 700, medium: 400, high: 250, ultra: 120 } as const;
 
 // RENDERS NOTHING: EASES THE LIGHTING STATE TOWARD THE TICK-HOUR / DEFCON / WEATHER TARGETS ON rAF AND
-// PUBLISHES IT AS CSS VARIABLES. No React state, so a lighting change never re-renders the scene;
-// the loop sleeps as soon as everything has settled and the tab being hidden snaps to the target.
+// PUBLISHES IT: every frame to the compositor light layers (opacity only, free), and as CSS variables
+// at the tier's rate to the few sparse layers that read them. No React state, so a lighting change never
+// re-renders the scene; the loop sleeps as soon as everything has settled and the tab being hidden snaps
+// to the target.
 export default function LightingDriver() {
   useEffect(() => {
     let targets = readTargets();
     let runtime: LightRuntime = snapLightState(targets);
+    publishLightState(runtime.state);
     publishLightVars(lightVars(runtime.state));
 
     let raf = 0;
@@ -45,6 +59,8 @@ export default function LightingDriver() {
       last = now;
       runtime = stepLighting(runtime, targets, dt);
       const settled = isLightingSettled(runtime, targets);
+      // compositor layers: opacity only, so every frame is free and transitions stay perfectly smooth
+      publishLightState(runtime.state);
       const interval = PUBLISH_INTERVAL_MS[useGraphicsStore.getState().tier];
       if (settled || now - lastPublish >= interval) {
         publishLightVars(lightVars(runtime.state));
@@ -56,6 +72,7 @@ export default function LightingDriver() {
 
     const settleNow = () => {
       runtime = snapLightState(targets);
+      publishLightState(runtime.state);
       publishLightVars(lightVars(runtime.state));
     };
 
@@ -81,6 +98,13 @@ export default function LightingDriver() {
       retarget();
     };
     const unsubscribe = useGameStore.subscribe(onChange);
+    // a forced hour / rain snaps at once (deterministic captures and benchmarks)
+    const unsubscribeOverride = subscribeLightingOverride(() => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      targets = readTargets();
+      settleNow();
+    });
     const unsubscribeTier = useGraphicsStore.subscribe(onChange);
     const onVisibility = () => {
       if (document.hidden) {
@@ -95,6 +119,7 @@ export default function LightingDriver() {
     return () => {
       unsubscribe();
       unsubscribeTier();
+      unsubscribeOverride();
       document.removeEventListener("visibilitychange", onVisibility);
       if (raf) cancelAnimationFrame(raf);
     };

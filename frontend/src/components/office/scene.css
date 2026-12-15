@@ -12,9 +12,19 @@
   overflow: hidden;
   pointer-events: none;
 }
+/* every sky layer is its own compositor layer: the clock only changes their opacity (no repaint) */
 .iz-sky-layer {
   position: absolute;
   inset: 0;
+  will-change: opacity;
+}
+.iz-sky-morning {
+  background: linear-gradient(180deg, #5f9cc9 0%, #8fc0de 30%, #c4dde6 56%, transparent 78%);
+  opacity: calc(var(--morning, 0) * .55);
+}
+.iz-sky-afternoon {
+  background: linear-gradient(180deg, transparent 0%, transparent 30%, #e8cf9c 58%, #e9c48c 72%, transparent 100%);
+  opacity: calc(var(--afternoon, 0) * .5);
 }
 .iz-sky-dawn {
   background: linear-gradient(180deg, #5d6690 0%, #a7899f 32%, #e1b2a3 52%, #f0cfa8 64%, #d9c2ad 80%, transparent 100%);
@@ -46,29 +56,45 @@
     radial-gradient(1px 1px at 70% 14%, #cfe4ef99, transparent) 0 0 / 78px 96px,
     radial-gradient(1.2px 1.2px at 12% 80%, #ffffffaa, transparent) 31px 17px / 241px 151px;
 }
-.iz-sun {
+/* sun and moon: full-size layers moved with a transform (compositor-only) instead of left / top (layout +
+   repaint); the disc is the ::before */
+.iz-sun,
+.iz-moon {
   position: absolute;
-  left: calc(var(--sun-x, 50) * 1%);
-  top: calc(var(--sun-y, 20) * 1%);
+  inset: 0;
+  will-change: transform, opacity;
+}
+.iz-sun {
+  transform: translate(calc((var(--sun-x, 50) - 50) * 1%), calc((var(--sun-y, 20) - 50) * 1%));
+  opacity: var(--sun-up, 0);
+}
+.iz-moon {
+  transform: translate(calc((var(--moon-x, 50) - 50) * 1%), calc((var(--moon-y, 20) - 50) * 1%));
+  opacity: calc(var(--moon-up, 0) * var(--night, 0));
+}
+.iz-sun::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
   border-radius: 50%;
   background: radial-gradient(circle, #fffaf0 0 38%, var(--shaft-color, #fff4dc) 46%, transparent 72%);
   box-shadow: 0 0 120px 60px color-mix(in srgb, var(--shaft-color, #fff4dc) 40%, transparent);
-  opacity: var(--sun-up, 0);
 }
-.iz-moon {
+.iz-moon::before {
+  content: "";
   position: absolute;
-  left: calc(var(--moon-x, 50) * 1%);
-  top: calc(var(--moon-y, 20) * 1%);
+  left: 50%;
+  top: 50%;
   width: 30px;
   height: 30px;
   margin: -15px 0 0 -15px;
   border-radius: 50%;
   background: radial-gradient(circle at 38% 36%, #f6f3ea 0 40%, #d9dde3 62%, #b7bfca 100%);
   box-shadow: 0 0 40px 14px #c9d6ea33;
-  opacity: calc(var(--moon-up, 0) * var(--night, 0));
 }
 .iz-clouds {
   position: absolute;
@@ -163,18 +189,12 @@
   to { transform: skewX(-9deg) translateY(160px); }
 }
 
-/* exterior grounds: street traffic and rain ripples (ExteriorGrounds.tsx). The keyframes take the
-   per-vehicle travel vector from custom properties set on the element. */
-.iz-vehicle {
-  animation: iz-drive var(--drive-s, 30s) linear var(--drive-delay, 0s) infinite;
+/* compositor light layers (lightLayers.tsx, the skyline's city tints): flat content, the clock only
+   writes their opacity, so they get their own layer up front */
+.iz-light-layer {
+  will-change: transform, opacity;
 }
-@keyframes iz-drive {
-  0% { transform: translate(0, 0); opacity: 0; }
-  4% { opacity: 1; }
-  52% { opacity: 1; }
-  56% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
-  100% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
-}
+/* the street's traffic and pedestrians are moved by one shared rAF (streetLayer.tsx); rain ripples: */
 .iz-ripple {
   transform-box: fill-box;
   transform-origin: center;
@@ -303,9 +323,6 @@
   outline: 2px solid #f9ce72;
   outline-offset: 4px;
 }
-/* night silhouette of the foreground street furniture: same art, flat night colour */
-.izx-veil [fill]:not([fill="none"]) { fill: #0c1428 !important; }
-.izx-veil [stroke]:not([stroke="none"]) { stroke: #0c1428 !important; }
 
 /* localized incident light (EmergencyFx.tsx): fade in on mount, pulse by severity */
 .iz-fx-in { animation: iz-fx-in .6s ease-out; }
