@@ -109,7 +109,7 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
   - *Observabilidade:* Rastreamento Distribuído (APM), Detecção Preditiva de Anomalias (aviso 5 ticks antes).
   - *Resiliência:* Clusters Multi-AZ, Pipelines de CI/CD Automatizados.
   - *Instalações:* Máquina de Espresso Comercial (queda de moral mais lenta), Cadeiras Ergonômicas (fadiga de plantão mais lenta).
-- **Modo Construção:** Posicione caches Redis, filas Kafka, réplicas de leitura e balanceadores NGINX contra um serviço, direto nas prateleiras da sala de servidores; cada nó muda o perfil de risco ou de latência daquele serviço.
+- **Sala de servidores pronta:** Racks e unidades de refrigeração já estão no lugar. Selecione um rack para inspecionar o serviço, investigar incidentes e aplicar runbooks. A aba Melhorias permite reforçar a confiabilidade.
 
 ### 5. Cenários Roteirizados e Modos de Jogo
 - **Modo Sandbox:** Simulação livre com configurações ajustáveis de dificuldade (Estagiário, Padrão, Caos Total).
@@ -160,7 +160,6 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | `I` `M` `C` `U` `R` `A` `G` `W` | Abas do dock: incidentes, diretivas, conformidade, upgrades, equipe, conquistas, métricas, war room |
 | `D` | Recolher ou expandir o dock |
 | `[` `]` | Incidente aberto anterior ou seguinte |
-| `B` | Modo construção |
 | `?` `H` | Abrir a Academia SRE (ajuda) |
 | Setas, `+` `-`, `Home` | Mover, aproximar e redefinir a câmera |
 | `Z` / `O` / `F` | Alternar nível de zoom / enquadrar o escritório inteiro / parar de acompanhar uma pessoa |
@@ -195,6 +194,10 @@ Consulte o [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) para diagramas téc
 ---
 
 ## Início Rápido
+
+### Hospedagem por convite
+
+Cada conta tem uma partida, carreira, relatórios e três slots próprios. O [guia de publicação e recuperação](./docs/HOSPEDAGEM.md) usa HTTPS e WSS pelo Caddy. A instalação local abaixo continua restrita a uma máquina de confiança. Para desenvolver, use Node 24.15+ da linha 24 e Python 3.12.
 
 ### Opção A — Scripts de Inicialização Automática
 
@@ -314,7 +317,7 @@ O backend disponibiliza 42 endpoints REST em 15 roteadores de domínio, além do
 | Dilemmas | `/api/dilemmas/*` | Propostas e resolução de dilemas do Change Advisory Board (CAB) |
 | Equipe | `/api/staff/*` | Contratação de engenheiros, competências e rotação de turnos |
 | Cenários | `/api/scenarios/*` | Catálogo de cenários roteirizados, estado ativo e criador de cenários customizados |
-| Infraestrutura | `/api/infrastructure/*` | Catálogo de nós no modo construção, posicionamento e remoção |
+| Hardware legado | `GET /api/infrastructure/catalog` | Catálogo de consulta para partidas antigas |
 | Conquistas | `/api/achievements/*` | Catálogo e validação de conquistas operacionais |
 | Cosméticos | `/api/cosmetics/*` | Catálogo de cosméticos visuais do escritório e compras por prestígio |
 | Carreira | `/api/career/*` | Hall da Fama, resumo de carreira, recordes pessoais e recomendação de desafio |
@@ -371,7 +374,7 @@ simulator-crisis/
 
 ## Limitações Conhecidas
 
-- **Contexto de Operador Único:** Projetado como uma simulação de estação de trabalho single-player; não possui controle multi-tenant de usuários ou autenticação remota.
+- **Hospedagem por convite** [`compose.hosted.yml`](./compose.hosted.yml) · [Auditoria / Audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - **Escopo Local de Persistência:** Os registros de carreira, conquistas e o Hall da Fama são armazenados localmente na instância do banco SQLite.
 - **Tratamento de Snapshots Incompatíveis:** Snapshots de sessões corrompidos ou estruturalmente incompatíveis de versões antigas são movidos automaticamente para quarentena sem interface de reparo manual.
 

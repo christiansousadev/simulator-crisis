@@ -1,3 +1,4 @@
+import { storageKey } from "../services/access";
 import { create } from "zustand";
 import { detectBrowserLanguage, Language, loadStoredLanguage, persistLanguage } from "../i18n/language";
 import { loadLanguage } from "../i18n/loadLanguage";
@@ -162,7 +163,7 @@ let achievementToastSeq = 0;
 function shouldShowOnboardingOnBoot(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "true";
+    return localStorage.getItem(storageKey(ONBOARDING_STORAGE_KEY)) !== "true";
   } catch {
     return false;
   }
@@ -273,7 +274,6 @@ interface GameStore {
   settingsOpen: boolean;
   scenarioSelectOpen: boolean;
   scenarioBuilderOpen: boolean;
-  buildModeActive: boolean;
   serviceHistory: Record<string, number[]>;
   metricsHistory: MetricsSample[];
   // labelled chips that fly off a kpi meter (kept apart from floatingTexts on purpose)
@@ -346,7 +346,6 @@ interface GameStore {
   closeScenarioSelect: () => void;
   openScenarioBuilder: () => void;
   closeScenarioBuilder: () => void;
-  toggleBuildMode: () => void;
   setAchievementToast: (toast: Omit<AchievementToastData, "id"> | null) => void;
   dismissAchievementToast: () => void;
   openTriageTerminal: (incidentId: string) => void;
@@ -388,7 +387,6 @@ export const useGameStore = create<GameStore>((set) => ({
   settingsOpen: false,
   scenarioSelectOpen: false,
   scenarioBuilderOpen: false,
-  buildModeActive: false,
   serviceHistory: {},
   metricsHistory: [],
   kpiEvents: [],
@@ -861,7 +859,7 @@ export const useGameStore = create<GameStore>((set) => ({
     }),
   closeOnboarding: () => {
     try {
-      localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+      localStorage.setItem(storageKey(ONBOARDING_STORAGE_KEY), "true");
     } catch {
       // best-effort only; worst case the tutorial reappears next session
     }
@@ -881,7 +879,6 @@ export const useGameStore = create<GameStore>((set) => ({
   closeScenarioSelect: () => set({ scenarioSelectOpen: false }),
   openScenarioBuilder: () => set({ scenarioBuilderOpen: true }),
   closeScenarioBuilder: () => set({ scenarioBuilderOpen: false }),
-  toggleBuildMode: () => set((state) => ({ buildModeActive: !state.buildModeActive })),
   setAchievementToast: (toast) =>
     set({ achievementToast: toast ? { ...toast, id: `ach-toast-${achievementToastSeq++}` } : null }),
   dismissAchievementToast: () => set({ achievementToast: null }),

@@ -34,6 +34,7 @@ export default defineConfig({
       workbox: {
         // precache the built app shell only; every /api and /ws request must always hit the
         // live simulation backend, never a cached response, so no runtime caching is registered
+        navigateFallbackDenylist: [/^\/(play|auth|api|ws)\//],
         globPatterns: ["**/*.{js,css,html,svg}"],
       },
     }),

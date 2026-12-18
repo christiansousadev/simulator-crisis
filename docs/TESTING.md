@@ -2,6 +2,8 @@
 
 Every suite runs on disposable data. Nothing here touches a player's database or `dist/`.
 
+Use Python 3.12 and Node 24.15+ (24.x). Run Playwright suites sequentially so each Vite process releases its project lock.
+
 ## Suites and commands
 
 | Suite | Command (from) | What it covers |
@@ -14,6 +16,7 @@ Every suite runs on disposable data. Nothing here touches a player's database or
 | Browser e2e | `npm run test:e2e` (`frontend/`) | Playwright against a live dev server and a disposable backend |
 | Production | `npm run test:production` (`frontend/`) | compiled PWA: service worker, offline shell, production animation contract |
 | Benchmarks | `npm run bench` (`frontend/`) | FPS, frame-time percentiles, heap, SVG nodes, per-character update rate, CDP script/style/layout time — see `docs/PERFORMANCE.md` |
+| Hosted | `node scripts/check-hosted.mjs` (`frontend/`) | disposable HTTPS stack, pinned staging certificate, service worker, WSS, two accounts, saves and logout. Follow the hosted job in `.github/workflows/ci.yml`. Use `--restored` to check the restored volume. |
 | Compose | `docker compose config` (root) | compose file validity |
 
 Playwright starts `backend/e2e_server.py`, which creates a temporary directory with its own SQLite

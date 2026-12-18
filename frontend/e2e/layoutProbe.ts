@@ -95,7 +95,7 @@ export async function probeTopbarMeters(page: Page): Promise<MeterReport> {
 
 /**
  * Overlays drawn over the office (scene HUD regions, toolbar, inspector, banners, alerts, minimap,
- * hint, build palette, follow chip) must not intersect each other.
+ * hint, follow chip) must not intersect each other.
  */
 export async function probeSceneOverlays(page: Page): Promise<{ boxes: Array<{ id: string; r: number[] }>; overlaps: Overlap[]; outside: string[] }> {
   return page.evaluate(() => {
@@ -106,7 +106,6 @@ export async function probeSceneOverlays(page: Page): Promise<{ boxes: Array<{ i
       "feature-freeze-banner",
       "camera-follow-chip",
       "camera-cinematic-chip",
-      "build-palette",
       "objective-tracker",
       "incident-alert-stack",
       "tactical-minimap",

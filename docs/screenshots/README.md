@@ -1,11 +1,12 @@
 # IncidentZero · Galeria / Gallery
 
-[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação](../../audits/2026-12-12/VALIDACAO.md)
+[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação](../../audits/reports/HOSTED_RELEASE_2026-12-18.md)
 
-Chromium · 1600 × 1000 · 12 de dezembro de 2026
+Chromium · 1600 × 1000 · 18 de dezembro de 2026
 
 | Português | English |
 | --- | --- |
+| [Acesso por convite](access-pt.png) | [Invitation sign-in](access.png) |
 | [Abertura e empresas](title-screen-pt.png) | [Opening and local companies](title-screen.png) |
 | [Campanha e dificuldade](campaign-pt.png) | [Campaign and difficulty](campaign.png) |
 | [Escritório, equipe e progresso](office-hud-pt.png) | [Office, staffing and progress](office-hud.png) |
@@ -23,9 +24,9 @@ Chromium · 1600 × 1000 · 12 de dezembro de 2026
 | [Partidas salvas](saved-games-pt.png) | [Saved games](saved-games.png) |
 | [Resultado da missão](post-match-debrief-pt.png) | [Mission results](post-match-debrief.png) |
 
-As primeiras cenas usam dois engenheiros contratados no modo livre. Um incidente de treino gera as mensagens da sala de crise, a telemetria, as ações e a análise de causa. O salvamento e o resultado mostram uma missão personalizada de 24 horas com risco aleatório zero. A câmera e o texto refletem a operação em cada idioma. Os valores e as poses variam a cada execução.
+As primeiras cenas usam dois engenheiros contratados no modo livre, com a sala de servidores já equipada. Um incidente de treino gera as mensagens da sala de crise, a telemetria, as ações e a análise de causa. O salvamento e o resultado mostram uma missão personalizada de 24 horas com risco aleatório zero. A câmera e o texto refletem a operação em cada idioma. Os valores e as poses variam a cada execução.
 
-The first scenes show a sandbox shift with two engineers. A training incident supplies the war room messages, live measurements, mitigation target and post-mortem. The checkpoint and result come from a separate 24-hour custom scenario with random hazards disabled.
+The first scenes show a sandbox shift with two engineers and a fully equipped server room. A training incident supplies the war room messages, live measurements, mitigation target and post-mortem. The checkpoint and result come from a separate 24-hour custom scenario with random hazards disabled.
 
 ## Regenerar as imagens / Refresh the gallery
 
@@ -39,3 +40,5 @@ try { npm.cmd run test:e2e -- capture-screenshots } finally { Remove-Item Env:UP
 ```bash
 UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-screenshots
 ```
+
+As duas imagens de acesso usam `UPDATE_SCREENSHOTS=1` com `frontend/scripts/check-hosted.mjs` na homologação isolada. Veja [o procedimento da CI](../../.github/workflows/ci.yml).

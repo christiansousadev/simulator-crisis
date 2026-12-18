@@ -11,7 +11,6 @@ export function deriveObjectiveKey(telemetry: TelemetryState): string | null {
   if (unacknowledged) return "acknowledgeIncident";
   if (telemetry.engineers.length === 0) return "hireEngineer";
   if (telemetry.purchased_upgrades.length === 0 && telemetry.budget >= 9000) return "buyUpgrade";
-  if (telemetry.infrastructure_nodes.length === 0 && telemetry.budget >= 12000 && telemetry.tick > 20) return "tryBuildMode";
   if (telemetry.achievements_unlocked.length === 0 && telemetry.tick > 40) return "earnAchievement";
   return null;
 }

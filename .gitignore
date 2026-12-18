@@ -71,8 +71,14 @@ audits/reports/*.md
 !audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md
 !audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md
 audits/interviews/
+audits/reports/visual-polish-and-living-office/evidence/video-tmp/
 
 # PLAYWRIGHT E2E
 frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
+
+# Hosted invitation digests and private recovery archives
+deploy/accounts/
+deploy/backups/
+!audits/reports/HOSTED_RELEASE_2026-12-18.md

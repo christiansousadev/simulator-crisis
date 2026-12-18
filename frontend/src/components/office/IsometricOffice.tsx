@@ -9,21 +9,18 @@ import SceneHud from "./hud/SceneHud";
 import CameraToolbar from "./hud/CameraToolbar";
 import { SECTORS, sectorStrings } from "./hud/sectors";
 import "./hud/sceneHud.css";
-import { api } from "../../services/api";
-import { TRANSLATIONS } from "../../i18n/translations";
 import { isReducedMotionNow } from "../../hooks/useReducedMotion";
 import { usePresenceFlag } from "../../hooks/usePresence";
 import { useSceneShake } from "../../hooks/useSceneShake";
 import { useGameStore } from "../../store/useGameStore";
 import { useGraphicsStore } from "../../store/useGraphicsStore";
-import { IncidentSeverity, InfrastructureNodeType } from "../../types/game";
+import { IncidentSeverity } from "../../types/game";
 import { selectDefconLevel } from "../../utils/defcon";
 import { highestSeverity } from "../../utils/severity";
 import ObjectiveHint from "../common/ObjectiveHint";
 import ObjectiveTracker from "../common/ObjectiveTracker";
 import BoardRoom from "./BoardRoom";
 import BreakRoom from "./BreakRoom";
-import BuildModeOverlay from "./BuildModeOverlay";
 import CableTray, { computeNetworkHealth } from "./CableTray";
 import { SceneOverlays, SceneUnderlay } from "./lightLayers";
 import EngineeringFloor from "./EngineeringFloor";
@@ -42,7 +39,6 @@ import GlassWall, { EastWingPartition } from "./GlassWall";
 import ExecutiveSuite from "./ExecutiveSuite";
 import NocRoom from "./NocRoom";
 import CafeLounge from "./CafeLounge";
-import InfrastructureNodeSprite from "./InfrastructureNodeSprite";
 import LightingDriver from "./LightingDriver";
 import NodeInspector from "./NodeInspector";
 import OperationsWall from "./OperationsWall";
@@ -83,7 +79,6 @@ import {
   SERVER_ROOM_ORIGIN,
   SERVER_ROOM_SIZE,
   WALL_HEIGHT,
-  infrastructureSlot,
   pickCrisisServiceId,
 } from "./officeGeometry";
 
@@ -95,14 +90,6 @@ const CORRIDOR_PATROL_WAYPOINTS = [
   { x: 18.0, y: 8.3, action: "walk" as const },
   { x: 14.0, y: 8.55, action: "walk" as const },
 ];
-
-// mirrors app.engine.infrastructure.INFRASTRUCTURE_CATALOG's requires_producer flag
-const REQUIRES_PRODUCER: Record<InfrastructureNodeType, boolean> = {
-  redis_cache: false,
-  kafka_queue: true,
-  db_read_replica: false,
-  nginx_lb: false,
-};
 
 const BOARDROOM_RUG = { originX: BOARDROOM_ORIGIN.x + 0.3, originY: BOARDROOM_ORIGIN.y + 0.4, width: 3.2, depth: 1.7 };
 const BREAKROOM_TILES = { width: 3.6, depth: 2.2 };
@@ -269,8 +256,6 @@ interface RackLayerProps {
 // the camera shell above it never re-renders on a tick.
 const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLayerProps) {
   const services = useGameStore((s) => s.telemetry.services);
-  const infrastructureNodes = useGameStore((s) => s.telemetry.infrastructure_nodes);
-  const building = useGameStore((s) => s.buildModeActive);
   const history = useGameStore((s) => s.serviceHistory);
   const purchasedUpgrades = useGameStore((s) => s.telemetry.purchased_upgrades);
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
@@ -335,18 +320,9 @@ const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLaye
         onHoverService={handleOfficeHover}
         onLeaveService={handleOfficeLeave}
       />
-      {infrastructureNodes.map((node) => (
-        <InfrastructureNodeSprite
-          key={node.id}
-          node={node}
-          services={services}
-          serverRoomOriginX={SERVER_ROOM_ORIGIN.x}
-          serverRoomOriginY={SERVER_ROOM_ORIGIN.y}
-        />
-      ))}
 
       {/* Tactical Radial Action Menu over the selected server rack */}
-      {!building && !focusedServiceId && selectedService && selectedServicePos && (
+      {!focusedServiceId && selectedService && selectedServicePos && (
         <RackRadialMenu
           service={selectedService}
           gridX={selectedServicePos.x}
@@ -396,8 +372,6 @@ export default function IsometricOffice() {
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
   const selectService = useGameStore((s) => s.selectService);
   const focusedServiceId = useGameStore((s) => s.selectedIncident?.service_id ?? null);
-  const buildModeActive = useGameStore((s) => s.buildModeActive);
-  const toggleBuildMode = useGameStore((s) => s.toggleBuildMode);
   const featureFreezeActive = useGameStore((s) => s.telemetry.feature_freeze_active);
   // primitives only: the shell must not re-render on a tick
   const crisisServiceId = useGameStore((s) => pickCrisisServiceId(s.telemetry.services, s.telemetry.active_incidents));
@@ -422,8 +396,6 @@ export default function IsometricOffice() {
   const sectorCopy = sectorStrings(language);
   const [cameraState, setCameraState] = useState<CameraState>({ level: "operational", following: false, cinematic: false, canGoBack: false });
   const [followName, setFollowName] = useState<string | null>(null);
-  const [armedNodeType, setArmedNodeType] = useState<InfrastructureNodeType | null>(null);
-  const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
 
   // camera controller: owns the camera state, the wheel / drag / keyboard input and the rAF glide
   useEffect(() => {
@@ -658,52 +630,6 @@ export default function IsometricOffice() {
     }
   }, [focusedServiceId]);
 
-  // ---- build mode ----
-
-  const handleArmNode = (nodeType: InfrastructureNodeType) => {
-    setArmedNodeType(nodeType);
-    setPendingTargetId(null);
-  };
-  const handleCancelBuild = () => {
-    setArmedNodeType(null);
-    setPendingTargetId(null);
-  };
-
-  // the select handler handed to every rack must keep a stable identity (so the memoized scene
-  // never re-renders because of it), hence it reads the latest build state from a ref
-  const buildRef = useRef({ buildModeActive, armedNodeType, pendingTargetId });
-  buildRef.current = { buildModeActive, armedNodeType, pendingTargetId };
-  const handleServiceSelect = useCallback(
-    async (serviceId: string) => {
-      const { buildModeActive: building, armedNodeType: armed, pendingTargetId: pending } = buildRef.current;
-      const store = useGameStore.getState();
-      if (!building || !armed) {
-        store.selectService(serviceId);
-        return;
-      }
-      const copy = TRANSLATIONS[store.language];
-      const needsProducer = REQUIRES_PRODUCER[armed];
-      if (needsProducer && !pending) {
-        // first click picks the protected consumer, second click picks the decoupled producer
-        setPendingTargetId(serviceId);
-        return;
-      }
-      const targetId = needsProducer ? pending! : serviceId;
-      const producerId = needsProducer ? serviceId : undefined;
-      const shelfCount = store.telemetry.infrastructure_nodes.length;
-      const { x: gridX, y: gridY } = infrastructureSlot(shelfCount);
-      try {
-        await api.placeInfrastructureNode(armed, gridX, gridY, targetId, producerId);
-        store.pushFloatingText(copy.buildMode.placed, "success");
-      } catch (err) {
-        store.pushFloatingText(err instanceof Error && err.message ? err.message : copy.buildMode.placementFailed, "danger");
-      }
-      setArmedNodeType(null);
-      setPendingTargetId(null);
-    },
-    []
-  );
-
   // clicking any empty patch of canvas dismisses the inspector drawer; racks and desks stop this
   // bubble themselves. A drag that just finished is swallowed by the camera controller before it
   // gets here.
@@ -776,7 +702,7 @@ export default function IsometricOffice() {
           >
             <NetworkLayer />
             <StaticProps />
-            <RackLayer onSelect={handleServiceSelect} onFocusService={handleFocusService} />
+            <RackLayer onSelect={selectService} onFocusService={handleFocusService} />
             <StaticRooms />
             <ExteriorForeground />
 
@@ -796,16 +722,11 @@ export default function IsometricOffice() {
               cam={cam}
               sectors={sectorCopy}
               state={cameraState}
-              labels={{ focusService: t.office.focusService, centerOnCrisis: t.office.centerOnCrisis, build: t.buildMode.toggle, cameraHint: t.officeCore.cameraHint }}
+              labels={{ focusService: t.office.focusService, centerOnCrisis: t.office.centerOnCrisis, cameraHint: t.officeCore.cameraHint }}
               selectedServiceId={selectedServiceId}
               hasCrisis={hasCrisis}
-              buildModeActive={buildModeActive}
               onFocusService={handleFocusService}
               onCenterOnCrisis={handleCenterOnCrisis}
-              onToggleBuild={() => {
-                toggleBuildMode();
-                handleCancelBuild();
-              }}
               onZoomLevel={handleZoomLevel}
               onFrameOffice={handleFrameOffice}
               onBack={handleBack}
@@ -865,16 +786,6 @@ export default function IsometricOffice() {
         }
         rightTop={
           <>
-            {buildModeActive && (
-              <div data-camera-ignore onClick={(e) => e.stopPropagation()}>
-                <BuildModeOverlay
-                  armedNodeType={armedNodeType}
-                  pendingTargetId={pendingTargetId}
-                  onArm={handleArmNode}
-                  onCancel={handleCancelBuild}
-                />
-              </div>
-            )}
             <ObjectiveTracker />
             <IncidentAlertStack onFocusService={handleAlertFocus} />
           </>

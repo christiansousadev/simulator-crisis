@@ -11,6 +11,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { session, signOut, accessText } from "../../services/access";
 import { translateDifficulty } from "../../i18n/dynamicContent";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -187,7 +188,10 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
           <span className="iz-label !text-xs !tracking-[.19em] text-ink-200">{t.flow.productLine}</span>
         </div>
         <div className="flex items-center gap-3">
-        <CompanyMenu player={player} onSelect={setPlayer} />
+        {session ? <button type="button" data-testid="sign-out" onClick={signOut}
+          className="rounded-lg bg-ink-800 px-3 py-2 text-sm font-bold text-ink-100">
+          {accessText().exit} ({session.account})
+        </button> : <CompanyMenu player={player} onSelect={setPlayer} />}
         <button type="button" onClick={handleToggleMute} onMouseEnter={playUiHoverSound} aria-pressed={muted}
           aria-label={muted ? t.flow.unmuteAudio : t.flow.muteAudio}
           className="iz-icon-btn !p-3 !rounded-full border border-ink-600/70 bg-ink-800/80 shadow-glass">

@@ -5,7 +5,7 @@ import { probeSceneOverlays } from "./layoutProbe";
 
 // SCENE HUD INTERSECTIONS (audit 4.6). The overlays over the office live in the reserved regions of
 // SceneHud (left: camera toolbar → inspector → hint; centre: emergency banner, follow / cinematic
-// chips; right: build palette → objectives → alerts → minimap). In every state below, at every
+// chips; right: objectives → alerts → minimap). In every state below, at every
 // size, no overlay may intersect another one or leave the office canvas.
 
 type Lang = "pt-BR" | "es";
@@ -41,12 +41,25 @@ for (const lang of ["pt-BR", "es"] as Lang[]) {
       await withCleanLocalStorage(page, lang);
     });
 
-    test("overlays never intersect: inspector, freeze, alerts, hint, build, follow, cinematic", async ({ page, request }) => {
+    test("overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic", async ({ page, request }) => {
       test.setTimeout(120_000);
       const incident = await request.post(`${BACKEND_URL}/api/tutorial/incident`);
       expect(incident.ok()).toBeTruthy();
       await enterOffice(page);
       await expect(page.getByTestId("incident-alert-stack")).toBeVisible();
+      await expect(page.locator('[data-tour="build-toggle"]')).toHaveCount(0);
+      const racks = page.locator("[data-rack-service-id]");
+      const rackOrder = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"];
+      const roomLayout = () => racks.evaluateAll((items) => items.map((item) => ({
+        id: item.getAttribute("data-rack-service-id"),
+        chassis: item.querySelector("[data-testid=rack-chassis] polygon")?.getAttribute("points"),
+      })));
+      const initialLayout = await roomLayout();
+      expect(initialLayout.map((rack) => rack.id)).toEqual(rackOrder);
+      expect(new Set(initialLayout.map((rack) => rack.chassis)).size).toBe(rackOrder.length);
+      await page.keyboard.press("b");
+      await expect(page.getByTestId("build-palette")).toHaveCount(0);
+      expect(await roomLayout()).toEqual(initialLayout);
 
       for (const size of [
         { width: 1280, height: 720 },
@@ -65,12 +78,6 @@ for (const lang of ["pt-BR", "es"] as Lang[]) {
           await expect(page.getByTestId("node-inspector")).toBeVisible();
           await expect(page.getByTestId("feature-freeze-banner")).toBeVisible();
           await expectNoOverlap(page, "freeze+inspector+alerts");
-
-          // build palette joins the right column above the objectives and alerts
-          await page.keyboard.press("b");
-          await expect(page.getByTestId("build-palette")).toBeVisible();
-          await expectNoOverlap(page, "build mode");
-          await page.keyboard.press("b");
 
           await page.evaluate(() => (window as unknown as { __GAME_STORE__: { getState: () => { selectService: (id: null) => void } } }).__GAME_STORE__.getState().selectService(null));
           await setTelemetry(page, { feature_freeze_active: false, error_budget_remaining_ratio: 1 });

@@ -3,7 +3,6 @@ import { memo } from "react";
 import { useServiceTransitions } from "../../hooks/useServiceTransitions";
 import { useInteriorStrings } from "../../i18n/interiorStrings";
 import { IncidentSeverity, Service } from "../../types/game";
-import BuildPlacementGhost from "./BuildPlacementGhost";
 import IsoBox, { IsoCylinder, Slab, facePoints } from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
 import { project } from "./isoMath";
@@ -32,7 +31,7 @@ interface ServerRoomProps {
 }
 
 // fixed left-to-right rack order for a stable, readable floor layout
-const RACK_ORDER = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"];
+export const RACK_ORDER = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"];
 const RACK_SPACING = 1.3;
 
 // exported so callers outside this component (the camera-focus rig in IsometricOffice) can find
@@ -243,7 +242,6 @@ function ServerRoom({
       {/* the hot aisle behind the row is signed at its open end, beside the last cabinet */}
       <AisleSign x={originX + 6.65} y={rowY - 0.45} z={RACK_HEIGHT_Z + 0.3} label={t.hotAisle} color="#b5651d" />
       <MonitoringPanel x={originX + 6.95} y={originY + 2.7} statuses={statuses} />
-      <BuildPlacementGhost />
     </g>
   );
 }

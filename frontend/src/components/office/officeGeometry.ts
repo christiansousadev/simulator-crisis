@@ -213,15 +213,6 @@ export function walkBlockers(): Rect[] {
   return rects;
 }
 
-// where the next placed infrastructure node lands: a shelf in front of the racks, four per row
-// (mirrors the placement maths in IsometricOffice's handleServiceSelect)
-export function infrastructureSlot(existingCount: number): GridPoint {
-  return {
-    x: SERVER_ROOM_ORIGIN.x + 0.5 + (existingCount % 4) * 1.0,
-    y: SERVER_ROOM_ORIGIN.y + 3.3 + Math.floor(existingCount / 4) * 0.6,
-  };
-}
-
 // engineering desk of a service (seat anchor), or null when the service has no slot
 export function deskGridPosition(serviceId: string, serviceIds: string[]): { x: number; y: number } | null {
   const known: readonly string[] = DESK_ORDER;

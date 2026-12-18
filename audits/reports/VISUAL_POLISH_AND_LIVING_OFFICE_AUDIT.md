@@ -1,6 +1,7 @@
 # Visual Polish & Living Office — Audit (December 2026)
 
-**Branch:** `feature/living-office-and-professional-polish` (from `f06ab9e`), local commits only, not pushed.
+**Branch:** `feature/living-office-and-professional-polish` (from `f06ab9e`).
+**Revision of 18 December** · The [hosted release audit](./HOSTED_RELEASE_2026-12-18.md) covers the subsequent backend changes, fixed server room and refreshed captures. The benchmark tables below preserve the original measurement conditions.
 **Scope:** the defects of the independent audit of the visual rebuild, a second art pass on characters,
 organic animation, employee behaviour, east-wing population, interior and city finishing, lighting,
 camera, interface, audio, performance and benchmarks.
@@ -165,8 +166,7 @@ widths ≥ 1180 px (below that, e.g. 1280 px at 125 %, the game is outside its d
 | Benchmarks | `bench/*.md`, `bench/*.json`, `bench/log-*.txt`, `bench/final-after-partial.txt` |
 
 Captures were produced by `e2e/capture-evidence.spec.ts` and converted to JPEG (quality 86–88) to keep the
-repository small. Official screenshots (`docs/screenshots/`, en + pt-BR, 32 files) were regenerated with
-`UPDATE_SCREENSHOTS=1 npx playwright test capture-screenshots`.
+repository small. The 18 December refresh covers 91 JPEG files and three videos. The [official gallery](../../docs/screenshots/README.md) includes 32 in-game captures plus two hosted sign-in screens.
 
 ## 9. Reproducing
 

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session as OrmSession
 
 from app.core.config import settings
 from app.core.database import SessionLocal
+from app.core.runtime import account_key, account_path
 from app.engine import formulas, offline_auditor
 from app.engine.event_generator import cause_category_for_root_cause
 from app.models.audit import AuditLog
@@ -468,8 +469,8 @@ def _render_template(dossier: Dict[str, Any]) -> str:
 
 def _persist_report(incident_id: str, markdown: str) -> Path:
     """SAVE THE RENDERED POST-MORTEM TO THE AUDITS REPORTS DIRECTORY"""
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    report_path = REPORTS_DIR / f"{incident_id}.md"
+    account_path(REPORTS_DIR).mkdir(parents=True, exist_ok=True)
+    report_path = account_path(REPORTS_DIR) / f"{incident_id}.md"
     report_path.write_text(markdown, encoding="utf-8")
     return report_path
 
@@ -639,14 +640,14 @@ def _build_postmortem_pdf(dossier: Dict[str, Any], session_sla_percentage: Optio
 async def conduct_interview(incident_id: str, payload: InterviewMessageRequest, request: Request) -> Dict[str, Any]:
     """CONDUCT ONE TURN OF A REGULATORY DEFENSE INTERVIEW FOR A RESOLVED INCIDENT -- LLM-DRIVEN WHEN A KEY IS
     CONFIGURED, OTHERWISE (OR IF THE MODEL API FAILS) THE DETERMINISTIC OFFLINE AUDITOR"""
-    client_key = request.client.host if request.client else "unknown"
+    client_key = account_key(request.client.host if request.client else "unknown")
     _check_interview_rate_limit(client_key)
-    if incident_id in _pending_interviews:
+    if account_key(incident_id) in _pending_interviews:
         raise HTTPException(status_code=409, detail="A turn is already in progress for this incident")
     engine = request.app.state.engine
     run_id = engine.run_id
     db: OrmSession = SessionLocal()
-    _pending_interviews.add(incident_id)
+    _pending_interviews.add(account_key(incident_id))
     try:
         incident = db.get(Incident, incident_id)
         if not incident:
@@ -687,7 +688,7 @@ async def conduct_interview(incident_id: str, payload: InterviewMessageRequest, 
             "offline_reason": auditor_response.get("offline_reason"),
         }
     finally:
-        _pending_interviews.discard(incident_id)
+        _pending_interviews.discard(account_key(incident_id))
         db.close()
 
 
@@ -701,7 +702,7 @@ def interview_paths(incident_id: str, revision: str = "") -> tuple[Path, Path]:
     if not _INCIDENT_ID_PATTERN.fullmatch(incident_id) or (revision and not re.fullmatch(r"[0-9a-f]{32}", revision)):
         raise ValueError("Invalid interview reference")
     stem = f"{incident_id}.{revision}" if revision else incident_id
-    return INTERVIEWS_DIR / f"{stem}.json", INTERVIEWS_DIR / f"{stem}.verdict.json"
+    return account_path(INTERVIEWS_DIR) / f"{stem}.json", account_path(INTERVIEWS_DIR) / f"{stem}.verdict.json"
 
 
 def _adjustment_cap(verdict: str, severity: str) -> float:
@@ -793,7 +794,7 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
         incident = db.get(Incident, incident_id)
         if not incident:
             raise HTTPException(status_code=404, detail="Incident not found in the compliance ledger")
-        if incident.status != "resolved" or incident_id in _pending_interviews:
+        if incident.status != "resolved" or account_key(incident_id) in _pending_interviews:
             raise HTTPException(status_code=409, detail="Finish the incident and interview before applying a verdict")
         incident_session_id = incident.session_id
         severity = incident.severity
@@ -825,7 +826,7 @@ async def apply_interview_verdict(incident_id: str, request: Request) -> Dict[st
         # even though the adjustment already happened. the persisted audit trail is checked here
         # too, and self-heals the cache file so a further retry short-circuits on the cheap flag.
         verdict_meta["applied"] = True
-        INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+        account_path(INTERVIEWS_DIR).mkdir(parents=True, exist_ok=True)
         interview_paths(incident_id, engine.interview_revision)[1].write_text(json.dumps(verdict_meta), encoding="utf-8")
         raise HTTPException(status_code=400, detail="This interview verdict has already been applied")
 
@@ -953,7 +954,7 @@ def _load_or_init_transcript(incident_id: str, revision: str = "") -> List[Dict[
 
 def _persist_transcript(incident_id: str, transcript: List[Dict[str, str]], revision: str = "") -> None:
     """DURABLY SAVE THE FULL INTERVIEW TRANSCRIPT, APPENDING ACROSS CALLS"""
-    INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+    account_path(INTERVIEWS_DIR).mkdir(parents=True, exist_ok=True)
     path, _ = interview_paths(incident_id, revision)
     path.write_text(json.dumps(transcript, indent=2), encoding="utf-8")
 
@@ -993,7 +994,7 @@ def _persist_interview_event(engine, incident_id: str, auditor_response: Dict[st
     # chatting after already applying an earlier verdict, this later one is a genuinely new result
     # and is eligible for its own single application (see apply_interview_verdict's idempotency
     # guard, which rejects only a *repeat* apply-verdict call against the *same* cached verdict)
-    INTERVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+    account_path(INTERVIEWS_DIR).mkdir(parents=True, exist_ok=True)
     _, verdict_path = interview_paths(incident_id, engine.interview_revision)
     verdict_path.write_text(
         json.dumps(

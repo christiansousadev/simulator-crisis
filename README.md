@@ -109,7 +109,7 @@ Use the button with three colored dots in the top bar to check tech debt, morale
   - *Observability:* APM Distributed Tracing, Predictive Anomaly Detection (5-tick advance warning).
   - *Resilience:* Multi-AZ Compute Clusters, Automated CI/CD Pipelines.
   - *Facilities:* Commercial Espresso Machine (slower morale decline), Ergonomic Chairs (slower on-call fatigue).
-- **Build Mode:** Place Redis caches, Kafka queues, database read replicas, and NGINX load balancers against a service directly on the server-room shelves; each node reshapes that service's hazard or latency profile.
+- **Ready-to-play server room:** The racks and cooling units are all in place. Select a rack to inspect its service, review incidents and apply runbooks. The Upgrades tab offers reliability improvements.
 
 ### 5. Scripted Scenarios & Game Modes
 - **Sandbox Mode:** Unconstrained freeform simulation with customizable difficulty presets (Intern / Standard / Chaos).
@@ -160,7 +160,6 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | `I` `M` `C` `U` `R` `A` `G` `W` | Dock tabs: incidents, directives, compliance, upgrades, roster, achievements, metrics, war room |
 | `D` | Collapse or expand the dock |
 | `[` `]` | Previous or next open incident |
-| `B` | Build mode |
 | `?` `H` | Open the SRE Academy (help) |
 | Arrows, `+` `-`, `Home` | Pan, zoom and reset the camera |
 | `Z` / `O` / `F` | Cycle zoom level / frame the whole office / stop following a person |
@@ -195,6 +194,10 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for complete technical blueprints, math
 ---
 
 ## Quickstart
+
+### Invite-only hosting
+
+Each account has a separate game, career, reports and three save slots. The [deployment and recovery guide](./docs/HOSPEDAGEM.md) covers HTTPS and WSS through Caddy. The local setup below assumes a trusted machine. Use Node 24.15+ on the 24.x line and Python 3.12 for development.
 
 ### Option A — One-Shot Start Scripts
 
@@ -314,7 +317,7 @@ The backend provides 42 REST endpoints across 15 domain routers in addition to t
 | Dilemmas | `/api/dilemmas/*` | Change Advisory Board (CAB) dilemma options and resolution |
 | Staff | `/api/staff/*` | Engineer hiring, competency management, shift rotations |
 | Scenarios | `/api/scenarios/*` | Scripted scenario catalog, active scenario state, custom scenario builder |
-| Infrastructure | `/api/infrastructure/*` | Build-mode node catalog, rack placement, and removals |
+| Legacy hardware | `GET /api/infrastructure/catalog` | Read-only module catalog for older saves |
 | Achievements | `/api/achievements/*` | Achievement catalog, unlock evaluations |
 | Cosmetics | `/api/cosmetics/*` | Office cosmetic catalog and prestige-point purchases |
 | Career | `/api/career/*` | Hall of Fame records, career summary, personal bests, next challenges |
@@ -371,7 +374,7 @@ simulator-crisis/
 
 ## Current Known Limitations
 
-- **Single-Operator Context:** Designed as an immersive single-player workstation simulation; there is currently no multi-tenant authentication or remote user role segregation.
+- **Invite-only hosting** [`compose.hosted.yml`](./compose.hosted.yml) · [Auditoria / Audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - **Local Persistence Scope:** Career records, achievements, and the Hall of Fame are stored locally within the instance's SQLite database.
 - **Audio levels:** the audio was never tuned by ear for this project; the new master EQ, limiter and ambience bed are safety and structure, the individual gains still need a listening pass.
 - **Not persisted:** throttle cooldowns, the stakeholder feed and each incident's status-page stage are in-memory and reset on a server restart.

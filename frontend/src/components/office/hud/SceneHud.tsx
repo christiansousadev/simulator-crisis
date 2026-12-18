@@ -2,22 +2,8 @@ import type { ReactNode } from "react";
 
 // CENTRALISED LAYOUT FOR EVERYTHING DRAWN OVER THE OFFICE SCENE.
 //
-// Before, every overlay (camera dock, zoom levels, rack inspector, objective hint, Feature Freeze
-// banner, alert stack, objective tracker, minimap, build palette, follow chip) was absolutely
-// positioned with its own fixed offsets, unaware of the others: the freeze banner covered the build
-// button, the camera dock covered the inspector, the inspector covered the hint.
-//
-// Now the scene HUD is ONE grid with three reserved columns. Each overlay is placed in a region and
-// flows inside it, so when a panel opens the others in that region move predictably instead of
-// overlapping:
-//
-//   ┌ left ─────────────┬ center ──────────────┬ right ─────────────┐
-//   │ camera toolbar    │ emergency banner(s)  │ build palette      │
-//   │ inspector (grows, │ follow / cinematic   │ objectives         │
-//   │   scrolls)        │   chip               │ alerts (scroll)    │
-//   │        ⋮          │          ⋮           │        ⋮           │
-//   │ hint (bottom)     │ notifications        │ minimap (bottom)   │
-//   └───────────────────┴──────────────────────┴────────────────────┘
+// The three columns keep the camera controls and inspector separate from emergency banners,
+// objectives, alerts and minimap. Each overlay flows inside its reserved region.
 //
 // The grid itself ignores the pointer; only the overlays inside it receive clicks, so the scene
 // stays draggable everywhere else. World-anchored UI (tooltips, the rack radial menu) is not part

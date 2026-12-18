@@ -43,7 +43,7 @@ export type TutorialStepId =
   | "governance"
   | "cab"
   | "warRoom"
-  | "buildMode"
+  | "serverRoom"
   | "hiring"
   | "resilience";
 export type TutorialCauseKey = "deploy_regression" | "capacity_saturation" | "dependency_fault" | "acute_defect";
@@ -501,7 +501,6 @@ export interface Translations {
     acknowledgeIncident: string;
     hireEngineer: string;
     buyUpgrade: string;
-    tryBuildMode: string;
     earnAchievement: string;
   };
   // compact, always-on tracker for this scenario's REAL backend-computed objectives -- distinct
@@ -527,13 +526,8 @@ export interface Translations {
     play: string;
     pause: string;
   };
-  buildMode: {
-    toggle: string;
+  hardware: {
     catalog: Record<InfrastructureNodeTypeKey, { name: string; description: string }>;
-    selectTargetHint: string;
-    selectProducerHint: string;
-    placed: string;
-    placementFailed: string;
   };
   logTriage: {
     title: string;
@@ -989,9 +983,9 @@ const en: Translations = {
         title: "The war room",
         body: "On serious incidents the CEO, support and the board write in. Publish an honest update on the public status page: it calms customers. Announcing progress that has not happened costs reputation.",
       },
-      buildMode: {
-        title: "Build Mode",
-        body: "Open Build Mode to install hardware on the racks: a Redis cache cuts latency, a Kafka queue isolates cascades, a read replica and NGINX lower failure odds. Resilience is bought before the outage.",
+      serverRoom: {
+        title: "The server room is ready",
+        body: "The server room starts fully equipped. Select a rack to inspect its health, review an incident or take action. Use the Upgrades tab to improve reliability.",
       },
       hiring: {
         title: "The right engineer on the right rack",
@@ -1181,7 +1175,6 @@ const en: Translations = {
     acknowledgeIncident: "An alert is waiting — acknowledge it before the fine clock starts.",
     hireEngineer: "Hire your first on-call engineer from the Roster tab.",
     buyUpgrade: "Your runway can afford your first upgrade — check the Upgrades tab.",
-    tryBuildMode: "Try Build Mode: place your first infrastructure node in the server room.",
     earnAchievement: "Keep going — your first career achievement is within reach.",
   },
   objectiveTracker: {
@@ -1205,18 +1198,13 @@ const en: Translations = {
     play: "Play",
     pause: "Pause",
   },
-  buildMode: {
-    toggle: "Build Mode",
+  hardware: {
     catalog: {
       redis_cache: { name: "Redis Cache Cluster", description: "Absorbs read spikes; reduces upstream latency by 45%." },
       kafka_queue: { name: "Kafka Message Queue", description: "Decouples services; prevents cascade failures between producer and consumer." },
       db_read_replica: { name: "Database Read Replica", description: "Divides database query load; reduces deadlock probability by 60%." },
       nginx_lb: { name: "NGINX Load Balancer", description: "Balances edge traffic across replicated compute nodes." },
     },
-    selectTargetHint: "Click a server rack to target",
-    selectProducerHint: "Now click the producer rack to decouple",
-    placed: "Infrastructure node placed",
-    placementFailed: "Placement failed: insufficient budget or invalid target",
   },
   logTriage: {
     title: "Root-Cause Log Triage",

@@ -408,9 +408,9 @@ export const core = {
         title: "A sala de guerra",
         body: "Em incidentes graves o CEO, o suporte e o conselho escrevem. Publique uma atualização honesta na status page pública: ela acalma os clientes. Anunciar um progresso que não aconteceu custa reputação.",
       },
-      buildMode: {
-        title: "Modo Build",
-        body: "Abra o Modo Build para instalar hardware nos racks: um cache Redis reduz a latência, uma fila Kafka isola cascatas, uma réplica de leitura e o NGINX diminuem a chance de falha. Resiliência se compra antes da queda.",
+      serverRoom: {
+        title: "Sala de servidores pronta",
+        body: "A sala de servidores começa equipada. Selecione um rack para consultar a saúde do serviço, investigar um incidente ou tomar uma ação. Use a aba Melhorias para reforçar a operação.",
       },
       hiring: {
         title: "O engenheiro certo no rack certo",
@@ -600,7 +600,6 @@ export const core = {
     acknowledgeIncident: "Há um alerta esperando — reconheça antes que a multa comece a contar.",
     hireEngineer: "Contrate seu primeiro engenheiro de plantão na aba Equipe.",
     buyUpgrade: "Seu caixa já dá pra sua primeira melhoria — veja a aba Melhorias.",
-    tryBuildMode: "Experimente o Modo de Construção: instale seu primeiro módulo na sala de servidores.",
     earnAchievement: "Continue assim — sua primeira conquista de carreira está por perto.",
   },
   objectiveTracker: {
@@ -624,18 +623,13 @@ export const core = {
     play: "Reproduzir",
     pause: "Pausar",
   },
-  buildMode: {
-    toggle: "Modo de Construção",
+  hardware: {
     catalog: {
       redis_cache: { name: "Cluster de Cache Redis", description: "Absorve picos de leitura; reduz a latência upstream em 45%." },
       kafka_queue: { name: "Fila de Mensagens Kafka", description: "Desacopla serviços; evita falhas em cascata entre produtor e consumidor." },
       db_read_replica: { name: "Réplica de Leitura do Banco", description: "Divide a carga de consultas; reduz a probabilidade de deadlock em 60%." },
       nginx_lb: { name: "Balanceador de Carga NGINX", description: "Distribui o tráfego de borda entre nós de computação replicados." },
     },
-    selectTargetHint: "Clique em um rack de servidor para o alvo",
-    selectProducerHint: "Agora clique no rack produtor para desacoplar",
-    placed: "Módulo de infraestrutura instalado",
-    placementFailed: "Falha na instalação: orçamento insuficiente ou alvo inválido",
   },
   logTriage: {
     title: "Triagem de Logs — Causa Raiz",

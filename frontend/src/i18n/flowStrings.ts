@@ -61,7 +61,6 @@ export interface FlowStrings {
   shortcutCycle: string;
   shortcutTabs: string;
   shortcutDock: string;
-  shortcutBuild: string;
   shortcutHelp: string;
   // credits
   creditsDesign: string;
@@ -192,7 +191,6 @@ export const flowEn: FlowStrings = {
   shortcutCycle: "Previous / next incident",
   shortcutTabs: "Dock tabs",
   shortcutDock: "Collapse or expand the dock",
-  shortcutBuild: "Build mode",
   shortcutHelp: "Open the SRE Academy (help)",
   creditsDesign: "Design & simulation",
   creditsTech: "Built with",

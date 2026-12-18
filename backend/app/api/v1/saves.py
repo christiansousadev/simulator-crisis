@@ -2,7 +2,6 @@
 
 import json
 import math
-import random
 from contextlib import ExitStack
 from datetime import datetime, timezone
 from typing import Annotated
@@ -15,6 +14,7 @@ from sqlalchemy.exc import StatementError
 
 from app.api.v1.audits import interview_paths
 from app.core.database import SessionLocal
+from app.core.runtime import current_rng
 from app.engine.simulator import SimulationEngine
 from app.models import (
     AuditLog,
@@ -157,7 +157,7 @@ async def load(slot: Slot, payload: Owner, request: Request):
     runtime = json.loads(doc["session"]["runtime_json"] or "{}")
     doc["session"]["runtime_json"] = json.dumps({**runtime, "interview_revision": revision})
     with previous._db_write_lock, ExitStack() as rollback:
-        rollback.callback(random.setstate, random.getstate())
+        rollback.callback(current_rng().setstate, current_rng().getstate())
         try:
             with SessionLocal.begin() as db:
                 previous._archive_session_ledger(db)

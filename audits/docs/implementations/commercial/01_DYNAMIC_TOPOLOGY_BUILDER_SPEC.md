@@ -1,5 +1,7 @@
 # Dynamic Topology Builder & Infrastructure Expansion — Implementation Specification
 
+> Historical specification. The current game opens with a fixed server room. Older saves retain their hardware effects and the inspector can display those modules for reference.
+
 **Document ID:** IZ-COMM-01  
 **Classification:** Technical Specification / Infrastructure Topology  
 **Status:** Implementado e verificado contra o código (Outubro 2026)  

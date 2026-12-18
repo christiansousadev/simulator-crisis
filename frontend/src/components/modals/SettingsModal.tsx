@@ -80,7 +80,6 @@ export default function SettingsModal() {
     ["[ · ]", t.flow.shortcutCycle],
     ["I M C U R A G W", t.flow.shortcutTabs],
     ["D", t.flow.shortcutDock],
-    ["B", t.flow.shortcutBuild],
     ["? · H", t.flow.shortcutHelp],
   ];
 

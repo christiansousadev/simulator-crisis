@@ -6,6 +6,14 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Invite-only hosting, 2026-12-18
+
+- Added the standalone HTTPS/WSS stack, generated access keys, expiring sessions and per-account games, checkpoints, audit files and careers.
+- Added a hosted Chromium smoke test, bilingual invitation screenshots and a [recovery guide](docs/HOSPEDAGEM.md).
+- Moved the build and CI to Node 24, Vite 8, Vitest 5 and the updated PWA toolchain.
+
+- The server room opens fully equipped with its existing rack layout. Removed the construction controls and hardware editing endpoints. Hardware from older saves keeps its effects and remains visible in the rack inspector.
+
 ### December 15, 2026 — visual polish and living office
 
 - Fixed: engineers stuck staring at a rack after an incident resolved within the 2.6 s alarm beat (`useAlarmNotice`); animation cadence losing the residual (45 Hz ran at 30 Hz on 60 Hz displays); the zoom indicator lagging after snapped/reduced-motion/resized framings; manual camera input not deferring the P1 glide; the error-budget meter spilling into the cash counter; scene overlays covering each other; truncated HUD labels; duplicate toasts; roster cards squeezing names to one letter; the production animation spec reading removed markup.

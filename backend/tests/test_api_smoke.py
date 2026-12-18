@@ -66,12 +66,17 @@ def test_achievement_catalog_has_exactly_twelve_entries(client):
     assert len(resp.json()) == 12
 
 
-def test_infrastructure_placement_requires_valid_target(client):
-    resp = client.post(
+def test_server_room_cannot_be_edited_through_the_old_build_api(client):
+    before = client.get("/api/session/state").json()
+    response = client.post(
         "/api/infrastructure/nodes",
-        json={"node_type": "redis_cache", "grid_x": 1.0, "grid_y": 1.0, "target_service_id": "does-not-exist"},
+        json={"node_type": "redis_cache", "grid_x": 1.0, "grid_y": 1.0, "target_service_id": "srv-auth"},
     )
-    assert resp.status_code == 400
+    assert response.status_code == 404
+    assert client.delete("/api/infrastructure/nodes/old-module").status_code == 404
+    after = client.get("/api/session/state").json()
+    assert after["infrastructure_nodes"] == before["infrastructure_nodes"]
+    assert after["budget"] == before["budget"]
 
 
 def test_career_records_endpoint_returns_a_list(client):

@@ -5,7 +5,7 @@
 **System:** IncidentZero — SRE & IT Governance Crisis Simulator  
 **Applies to:** `backend/app/` (FastAPI simulation service) and `frontend/src/` (React operations console)  
 **Status:** Implementado (Revisão Técnica Atualizada)  
-**Last Updated:** Outubro 2026  
+**Last Updated:** 18 December 2026 (hosted mode and fixed room)
 **Verification note (Outubro 2026):** the REST/WebSocket surface (§ 4), the tick order (§ 3.1), the wire example (§ 3.3), the scenario and migration references (§ 2) and the security statements (§ 5) were re-derived by reading `backend/app/api/v1/*.py`, `backend/app/engine/simulator.py`, `backend/app/core/*.py` and `backend/alembic/versions/`. Frontend statements are limited to file locations and the data flow into the store; frontend runtime behaviour was not re-tested for this revision.
 
 ---
@@ -29,7 +29,7 @@ The core simulation loop is server-authoritative: the backend advances the world
 
 Governance objectives realized by this architecture:
 
-- **Non-repudiation of operator actions.** Every Acknowledge, Investigation Start (first triage submission), Runbook Execution, Upgrade Purchase, Infrastructure Node Placement/Removal, Engineer Hire/Shift Rotation, Cosmetic Unlock and CAB Dilemma Choice is attributed to a named actor and written synchronously to `audit_logs`. (A full session reset is *not* an audited event; see § 5.4.)
+- **Non-repudiation of operator actions.** Every Acknowledge, Investigation Start (first triage submission), Runbook Execution, Upgrade Purchase, Engineer Hire/Shift Rotation, Cosmetic Unlock and CAB Dilemma Choice is attributed to a named actor and written synchronously to `audit_logs`. (A full session reset is *not* an audited event; see § 5.4.)
 - **Deterministic, inspectable financial causality.** Every balance change flows through the central mutator `_apply_financial_event`, tracing directly to named formulas and categories (`operational_expense`, `incident_surcharge`, `regulatory_fine`, `mitigation_cost`, `hiring_cost`, `upgrade_purchase`, `infrastructure_purchase`, `dilemma_outcome`).
 - **Regulatory-grade incident lifecycle tracking.** MTTA and MTTR are tracked in whole ticks from incident generation. Post-mortems, executive PDFs, and AI auditor interviews share a single factual dossier (`_build_incident_dossier()`) anchored to `incident_id`.
 
@@ -137,7 +137,6 @@ Governance objectives realized by this architecture:
 │   POST /api/incidents/{id}/triage        ──► submit_triage()                 │
 │   POST /api/mitigations/execute          ──► apply_mitigation()              │
 │   POST /api/upgrades/{id}/purchase       ──► purchase_upgrade()              │
-│   POST /api/infrastructure/nodes         ──► place_infrastructure_node()     │
 │   POST /api/dilemmas/{id}/resolve        ──► resolve_dilemma()               │
 │   POST /api/staff/hire | /{id}/rotate-shift ► hire_engineer()/rotate_shift() │
 │   POST .../postmortem/{id}/interview     ──► AI auditor turn (no state push) │
@@ -332,9 +331,7 @@ Derived from the route decorators in `backend/app/api/v1/*.py` (15 REST routers,
 | `POST` | `/api/audits/postmortem/{id}/interview/apply-verdict` | `audits.apply_interview_verdict` | Applies the latest concluded verdict's backend-clamped fine/credit once (idempotent); `400` if the incident belongs to another session, no concluded verdict exists, or it was already applied. Success returns `{success, budget, verdict, applied_amount}` (positive fine, negative credit). |
 | `GET` | `/api/upgrades/catalog` | `upgrades.get_catalog` | Returns the tech tree upgrades catalog with costs and prerequisites. |
 | `POST` | `/api/upgrades/{id}/purchase` | `upgrades.purchase_upgrade` | Purchases a tech upgrade; applies the immediate effect and logs `UPGRADE_PURCHASED`; `400` on unknown id, duplicate, missing prerequisite or insufficient budget. |
-| `GET` | `/api/infrastructure/catalog` | `infrastructure.get_infrastructure_catalog` | Returns the build-mode hardware catalog (`redis_cache`, `kafka_queue`, `db_read_replica`, `nginx_lb`). |
-| `POST` | `/api/infrastructure/nodes` | `infrastructure.place_infrastructure_node` | Places a node (`node_type`, `grid_x`, `grid_y`, `target_service_id`, optional `producer_service_id`); validates catalog entry, target/producer service and budget; `400` on refusal. Placed nodes are read from telemetry (`infrastructure_nodes`). |
-| `DELETE` | `/api/infrastructure/nodes/{id}` | `infrastructure.remove_infrastructure_node` | Removes a placed node (no refund); logs `INFRASTRUCTURE_NODE_REMOVED`; `404` if unknown. |
+| `GET` | `/api/infrastructure/catalog` | `infrastructure.get_infrastructure_catalog` | Lists hardware types from older saves (`redis_cache`, `kafka_queue`, `db_read_replica`, `nginx_lb`). |
 | `POST` | `/api/staff/hire` | `staff.hire_engineer` | Hires an engineer (`core_competency` one of `auth`, `payments`, `gateway`, `db`; optional `assigned_service_id`) for a flat \$15,000; `400` on refusal. The roster is read from telemetry (`engineers`). |
 | `POST` | `/api/staff/{id}/rotate-shift` | `staff.rotate_shift` | Toggles an engineer between on-duty and resting (returning to duty requires stamina >= 40); `404` if unknown. |
 | `POST` | `/api/dilemmas/{id}/resolve` | `dilemmas.resolve_dilemma` | Submits the choice (`choice_id`) for the active CAB dilemma; applies budget/TDI/happiness/reputation deltas and any risk window; `400` if the dilemma is not the active one. Offers arrive as `DILEMMA_OFFERED` frames (there is no "get active dilemma" route). |
@@ -367,17 +364,17 @@ The client cannot fabricate financial credit, force incident resolution without 
 
 ### 5.2 Input Validation and Bounds Enforcement
 - **Speed Multiplier:** `SpeedRequest.multiplier` must satisfy `0 < multiplier <= 10`; anything else is rejected with `422`. The UI only offers `1x`, `2x` and `5x`.
-- **Topology Grid Coordinates:** `PlaceInfrastructureNodeRequest` bounds `grid_x` and `grid_y` to the float range `[-100.0, 100.0]` (rejecting NaN/Infinity and absurd values). There is **no 8x8 grid, occupancy or collision check** on the backend: coordinates are stored verbatim and the build-mode UI decides where nodes may be placed. The engine additionally validates the node type against the catalog, that `target_service_id` (and, for `kafka_queue`, `producer_service_id`) exist, and that the budget covers the node's cost.
+- **Legacy hardware:** Older saves retain their hardware effects. The rack inspector displays those modules for reference, while the room uses its fixed layout.
 - **Custom Scenarios:** `CustomScenarioConfig` enforces `duration_ticks` 10-100,000, `hazard_multiplier` 0-20, `budget_floor` in `[0, 250,000)`, at most 50 `chaos_injections` (each `at_tick` before `duration_ticks`, `service_id` in `CANONICAL_SERVICE_IDS`), optional `starting_budget` 1,000-2,000,000 (above the floor) and `starting_tech_debt` 0-100, all before any session reset.
 - **Other request bounds:** `scenario_id` must exist in the scenario registry; `player_id` matches `^[A-Za-z0-9_-]+$` (max 64); `core_competency` is a closed literal; the interview `message` is 1-2000 characters.
 - **AI Auditor Outputs:** Treated as untrusted external text. The verdict is restricted to `PENDING | VALID | JUSTIFIED | NON_COMPLIANT` (anything else becomes `PENDING`), the reply is truncated, and a malformed or unreachable model response fails into a neutral `PENDING` holding reply. The actual financial adjustment is computed deterministically by `formulas.eligible_audit_adjustment`, bounded by a severity-scaled ceiling, and applied at most once per verdict.
 
-### 5.3 Player Identification & Authentication Posture
-- **Perfil local.** O navegador identifica o perfil em comandos de início, reinício e salvamento. O backend usa `DEFAULT_PLAYER_ID = "local-player"` como padrão. O identificador local não autentica a pessoa.
-- **Sessão compartilhada.** Cada processo mantém uma sessão ativa em `incidentzero-alpha`. Todos os clientes acompanham a mesma operação. Uma conexão WebSocket por si só mantém o perfil ativo.
-- **Limitation (Documented Design Boundary):** No multi-tenant user authentication (OAuth2/JWT) or per-operator cryptographic signatures are implemented. Role strings in audit records (`VP_OF_INFRA`, `AUTOMATED_MONITOR`, `AUDIT_SYSTEM`, `BOARD_OF_DIRECTORS`, `PLATFORM_TEAM`, `PLATFORM`, `EXTERNAL_MONITOR`, `CI_PIPELINE`, `BORDER_FIREWALL`) identify system roles, not authenticated human principals. Any client reaching the REST surface can trigger actions. This design is appropriate for a single-operator crisis simulation console.
-- **CORS:** `backend/app/main.py` configures `allow_origins=["*"]` with `allow_credentials=True`, appropriate for local development only.
-- **Metered endpoint:** the only rate limiter is the in-process sliding window (10 calls / 60 s per client IP, resets on restart) in front of the LLM-backed interview endpoint; without `LLM_API_KEY` the endpoint is served by the offline rules auditor instead of an LLM.
+### 5.3 Player identification and authentication
+
+- Local mode shares a single `incidentzero-alpha` operation. Its profile ID is supplied by the browser. REST accepts loopback browser origins and configured origins with CORS credentials disabled. WebSockets also check browser origins.
+- Hosted mode exposes `POST /auth/login`, `GET /auth/session` and `POST /auth/logout`. Game routes in section 4 acquire the prefix `/play/{binding}`. A secure session cookie is required for both REST and telemetry. Only the configured HTTPS origin can issue browser writes or subscribe to telemetry.
+- Each provisioned account owns a distinct engine, RNG, SQLite file and report tree. Role names in the gameplay ledger identify simulated actors. Client profile IDs have meaning only within the selected account. See the [hosted audit](../reports/HOSTED_RELEASE_2026-12-18.md).
+- Interviews are limited to ten requests per minute per client key. Hosted keys include the account. The online deployment uses the offline auditor. Invalid login attempts receive HTTP 429 after thirty failures in a minute per worker.
 
 ### 5.4 Database Concurrency & Immutability
 - **Write Serialization:** Background snapshot commits execute via `asyncio.to_thread` protected by `_db_write_lock`, eliminating race conditions against concurrent synchronous API writes.

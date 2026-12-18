@@ -205,16 +205,8 @@ export interface ActiveScenario {
   objectives: ScenarioObjective[];
 }
 
-// build-mode infrastructure, mirrors app.engine.infrastructure.INFRASTRUCTURE_CATALOG
+// Infrastructure records loaded from older games.
 export type InfrastructureNodeType = "redis_cache" | "kafka_queue" | "db_read_replica" | "nginx_lb";
-
-export interface InfrastructureCatalogEntry {
-  node_type: InfrastructureNodeType;
-  name: string;
-  description: string;
-  cost: number;
-  requires_producer: boolean;
-}
 
 export interface InfrastructureNode {
   id: string;

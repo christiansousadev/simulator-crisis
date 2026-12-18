@@ -1,6 +1,7 @@
 """Difficulty, governance and restart coverage on the isolated database from conftest."""
 
 import asyncio
+import json
 from unittest.mock import patch
 
 from app.core.database import SessionLocal
@@ -8,6 +9,7 @@ from app.engine import dilemmas, formulas
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.scenarios.custom_scenario import CustomScenario
 from app.engine.simulator import DIFFICULTY_PRESETS, SimulationEngine
+from app.models.infrastructure import InfrastructureNode
 from app.models.session import GameSession
 
 SESSION_ID = "incidentzero-alpha"
@@ -134,7 +136,7 @@ def test_apply_mitigation_enforces_server_side_cooldown():
     assert after_cooldown["success"] is True
 
 
-def test_db_read_replica_node_reduces_effective_failure_probability():
+def test_restored_legacy_read_replica_still_reduces_failure_probability():
     engine = _fresh_engine()
     engine.budget = 100000.0
     engine.tech_debt = 25
@@ -146,12 +148,26 @@ def test_db_read_replica_node_reduces_effective_failure_probability():
         engine._evaluate_random_failures()
         assert any(s["id"] == "srv-auth" and s["status"] != "healthy" for s in engine.services)
 
-    # heal it back, then place a db_read_replica node targeting it: infrastructure's
-    # DB_READ_REPLICA_HAZARD_MULTIPLIER (0.40) drops the effective probability to 0.20, so the
-    # exact same 0.3 draw must no longer trigger a failure
-    engine.services = engine._init_default_services()
-    placement = engine.place_infrastructure_node("db_read_replica", 0, 0, target_service_id="srv-auth")
-    assert placement["success"] is True
+    # Simulate an older run with a persisted replica, then restart with that run intact.
+    engine = _fresh_engine()
+    engine.tech_debt = 25
+    engine.current_tick = 42
+    engine._persist_snapshot()
+    with SessionLocal.begin() as db:
+        db.add(
+            InfrastructureNode(
+                id="legacy-auth-replica",
+                session_id=SESSION_ID,
+                node_type="db_read_replica",
+                grid_x=0,
+                grid_y=0,
+                status="active",
+                config_json=json.dumps({"target_service_id": "srv-auth"}),
+            )
+        )
+
+    engine = SimulationEngine(session_id=SESSION_ID)
+    assert [node["id"] for node in engine.infrastructure_nodes] == ["legacy-auth-replica"]
 
     with patch("app.engine.formulas.cascading_failure_probability", return_value=0.5), patch(
         "random.random", return_value=0.3

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Clapperboard, Crosshair, Eye, Hammer, Map as MapIcon, MapPinned, Maximize, Undo2, Users } from "lucide-react";
+import { Clapperboard, Crosshair, Eye, Map as MapIcon, MapPinned, Maximize, Undo2, Users } from "lucide-react";
 import type { CameraStrings } from "../../../i18n/cameraStrings";
 import type { ZoomLevel } from "../cameraMath";
 import type { CameraState } from "../cameraController";
@@ -9,13 +9,11 @@ interface CameraToolbarProps {
   cam: CameraStrings;
   sectors: SectorStrings;
   state: CameraState;
-  labels: { focusService: string; centerOnCrisis: string; build: string; cameraHint: string };
+  labels: { focusService: string; centerOnCrisis: string; cameraHint: string };
   selectedServiceId: string | null;
   hasCrisis: boolean;
-  buildModeActive: boolean;
   onFocusService: (id: string) => void;
   onCenterOnCrisis: () => void;
-  onToggleBuild: () => void;
   onZoomLevel: (level: ZoomLevel) => void;
   onFrameOffice: () => void;
   onBack: () => void;
@@ -27,7 +25,7 @@ const BTN = "flex items-center justify-center rounded-md transition-colors focus
 const ICON_BTN = `${BTN} h-7 w-7 text-slate-300 hover:text-slate-50 hover:bg-slate-800/80 disabled:opacity-35 disabled:hover:bg-transparent disabled:cursor-not-allowed`;
 const ACTION = `${BTN} gap-1.5 h-7 px-2.5 border text-xs font-semibold active:scale-95`;
 
-// THE CAMERA TOOLBAR: contextual actions (focus the selected rack, centre on the crisis, build mode)
+// THE CAMERA TOOLBAR: contextual actions (focus the selected rack, centre on the crisis)
 // and the camera itself (three framings, whole office, back, sectors, cinematic tour). One compact
 // element in the scene HUD's left column, so it can never cover the inspector below it.
 export default function CameraToolbar(p: CameraToolbarProps) {
@@ -51,37 +49,27 @@ export default function CameraToolbar(p: CameraToolbarProps) {
 
   return (
     <div data-camera-ignore data-testid="camera-toolbar" className="flex flex-col gap-1.5" onClick={(e) => e.stopPropagation()}>
-      <div title={p.labels.cameraHint} className="flex flex-wrap items-center gap-1.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/85 backdrop-blur-md shadow-lg">
-        {p.selectedServiceId && (
-          <button
-            type="button"
-            onClick={() => p.onFocusService(p.selectedServiceId!)}
-            className={`${ACTION} border-sky-500/50 bg-sky-950/60 hover:bg-sky-900/80 text-sky-200`}
-            title={p.labels.focusService}
-          >
-            <Crosshair className="w-3.5 h-3.5" aria-hidden />
-            {p.labels.focusService}
-          </button>
-        )}
-        {p.hasCrisis && (
-          <button type="button" onClick={p.onCenterOnCrisis} className={`${ACTION} border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/80 text-rose-200`}>
-            <Crosshair className="w-3.5 h-3.5" aria-hidden />
-            {p.labels.centerOnCrisis}
-          </button>
-        )}
-        <button
-          type="button"
-          data-tour="build-toggle"
-          aria-pressed={p.buildModeActive}
-          onClick={p.onToggleBuild}
-          className={`${ACTION} ${
-            p.buildModeActive ? "bg-cyan-950/60 border-cyan-500/40 text-cyan-200" : "bg-slate-900/80 hover:bg-slate-800 border-slate-700/60 text-slate-200"
-          }`}
-        >
-          <Hammer className="w-3.5 h-3.5" aria-hidden />
-          {p.labels.build}
-        </button>
-      </div>
+      {(p.selectedServiceId || p.hasCrisis) && (
+        <div title={p.labels.cameraHint} className="flex flex-wrap items-center gap-1.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/85 backdrop-blur-md shadow-lg">
+          {p.selectedServiceId && (
+            <button
+              type="button"
+              onClick={() => p.onFocusService(p.selectedServiceId!)}
+              className={`${ACTION} border-sky-500/50 bg-sky-950/60 hover:bg-sky-900/80 text-sky-200`}
+              title={p.labels.focusService}
+            >
+              <Crosshair className="w-3.5 h-3.5" aria-hidden />
+              {p.labels.focusService}
+            </button>
+          )}
+          {p.hasCrisis && (
+            <button type="button" onClick={p.onCenterOnCrisis} className={`${ACTION} border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/80 text-rose-200`}>
+              <Crosshair className="w-3.5 h-3.5" aria-hidden />
+              {p.labels.centerOnCrisis}
+            </button>
+          )}
+        </div>
+      )}
 
       <div
         role="group"

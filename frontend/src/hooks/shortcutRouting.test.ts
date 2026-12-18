@@ -19,7 +19,7 @@ describe("routeShortcut", () => {
     expect(route({ key: " " })).toEqual({ type: "toggle-run" });
     expect(route({ key: "2" })).toEqual({ type: "set-speed", speed: 2 });
     expect(route({ key: "g" })).toEqual({ type: "dock-tab", tab: "metrics" });
-    expect(route({ key: "B" })).toEqual({ type: "toggle-build-mode" });
+    expect(route({ key: "B" })).toEqual({ type: "none" });
     expect(route({ key: "d" })).toEqual({ type: "toggle-dock" });
     expect(route({ key: "Escape" })).toEqual({ type: "toggle-pause-menu" });
   });

@@ -87,7 +87,7 @@ simulator-crisis/
         ├── utils/             # audioEngine/musicEngine/sound, modalStack, kpi bands, DEFCON, office clock ...
         └── components/
             ├── layout/        # Topbar, BottomDock, CorporateNewsTicker, ScreenTransition
-            ├── office/        # isometric SVG scene, camera, lighting, rooms, build mode
+            ├── office/        # isometric SVG scene, camera, lighting, and fixed rooms
             │   └── characters/  # procedural articulated characters: rig, animator, appearance, clock
             ├── dock/          # incidents, directives (runbooks), compliance ticker, upgrades tree, roster, achievements, metrics
             ├── modals/        # title, scenario select/builder/briefing, incident detail, triage, post-mortem, CAB, debrief ...
@@ -164,7 +164,7 @@ The product of all multipliers is clamped once, at the end, to $[0, 0.65]$.
 | `services` | The five fixed microservices and their live health. |
 | `incidents` | Incident lifecycle plus frozen forensic facts (`tech_debt_at_creation/resolution`, `accrued_surcharge`, triage state, the log stream and its answer key). |
 | `audit_logs` | Append-only governance ledger (38 event types; see the data dictionary). |
-| `engineers`, `purchased_upgrades`, `dilemma_events`, `infrastructure_nodes` | Session-scoped roster (with XP), tech-tree purchases, CAB history and placed build-mode nodes. |
+| `engineers`, `purchased_upgrades`, `dilemma_events`, `infrastructure_nodes` | Session-scoped roster (with XP), tech-tree purchases, CAB history and legacy hardware modules from older saves. |
 | `archived_audit_ledgers` | Checksummed summaries of ledgers purged by a session reset; not FK-linked to the session, so they survive the purge. |
 | `save_slots` | Checkpoints keyed by local player ID and slot number. Engine snapshots include the operation, staff, services, incidents, purchases, infrastructure, dilemmas and audit records. |
 | `achievements`, `unlocked_cosmetics`, `career_records` | Permanent career progression; **not** deleted by a session reset. |
@@ -191,7 +191,7 @@ Session-scoped rows are removed with their session by the ORM cascade on reset (
 +----------------------------------------------------------------------------------------------------+
 |                                                                                                    |
 |   ISOMETRIC OFFICE (SVG scene, pan / zoom camera, day-night + DEFCON lighting)                      |
-|   server racks per service, engineers, build-mode overlay, floating combat text, minimap           |
+|   server racks per service, engineers, floating combat text, minimap           |
 |                                                                                                    |
 +----------------------------------------------------------------------------------------------------+
 | BOTTOM DOCK (collapsible tabs): Incidents | Directives (runbooks) | Compliance (audit ticker) |    |
@@ -225,7 +225,7 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 - **Backend entry** runs Alembic, creates a paused `SimulationEngine` and mounts the REST and WebSocket routers. A successful command triggers a state push. CORS and WebSocket origin checks use the same local allowlist. See [SECURITY.md](SECURITY.md).
 - **Engine authority:** `SimulationEngine` owns all mutable game state and is the only place `budget` changes (`_apply_financial_event`); `formulas.py` is pure; scenarios plug in through `ScenarioEngine` hooks.
 - **Optional AI auditor:** `audits.py` calls an OpenAI-compatible chat-completions endpoint configured by `LLM_API_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`; with an empty key (or an unreachable API) the interview is answered by the deterministic, clearly-labelled offline rules auditor in `app/engine/offline_auditor.py`.
-- **Frontend entry:** `main.tsx` loads the stored language, then renders `App` (or `LiveOpsView` for `/live-ops`). Production build is Vite with a PWA shell (`vite-plugin-pwa`) and stable `vendor-react` / `locale-*` chunks.
+- **Frontend entry:** `main.tsx` checks hosted access and `start.tsx` loads the stored language, then renders `App` (or `LiveOpsView` for `/live-ops`). Production build is Vite with a PWA shell (`vite-plugin-pwa`) and stable `vendor-react` / `locale-*` chunks.
 
 ---
 
@@ -254,6 +254,14 @@ The authoritative decision record is [`docs/art-direction/GRAPHICS_ARCHITECTURE.
 - **Test contracts:** `window.__IZ_ACTORS__`, `__IZ_CAMERA__`, `__IZ_FRAME_STATS__`, `e2e/layoutProbe.ts` ([`docs/TESTING.md`](./docs/TESTING.md)).
 
 ## 7. QUALITY GATES & OPERATIONS
+
+### Hosted mode
+
+The single-engine diagrams describe one world. Local mode starts one via `app.main`. The [hosted stack](./compose.hosted.yml) runs `app.hosted:create_hosted` with one Uvicorn worker, one FastAPI game per provisioned account and one private SQLite file per game. Each world migrates before startup. The active resources travel with the request, tick task and snapshot worker via `ContextVar`. This keeps RNG rollback, report paths and database binds independent during simultaneous play.
+
+Caddy terminates TLS and sends `/auth/*` and `/play/*` to the private API. A session cookie and a per-login path binding select the API and telemetry stream. The service worker caches the static shell only. A new login, logout or timeout pauses the account and disconnects its clients. See [deployment](./docs/HOSPEDAGEM.md).
+
+### Local and automated validation
 
 - **CI** (`.github/workflows/ci.yml`): backend `ruff` + `pytest --cov`; frontend `eslint`, `tsc`, `vitest --coverage` and `vite build`. Local equivalents: `make lint`, `make test`.
 - **End-to-end:** Playwright specs in `frontend/e2e/` (`npm run test:e2e`). A second suite builds a temporary PWA bundle, checks the worker and opens the cached shell offline (`npm run test:production`). Neither suite uses the player database.

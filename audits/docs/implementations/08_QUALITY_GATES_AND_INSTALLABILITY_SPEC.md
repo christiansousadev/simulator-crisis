@@ -3,12 +3,12 @@
 **Document ID:** IZ-IMPL-08  
 **Classification:** Technical Specification / Quality Gates & Tooling  
 **Status:** Implementado e verificado contra o código (Outubro 2026)  
-**Last Updated:** Outubro 2026  
+**Last Updated:** 18 December 2026
 **Source of Truth:** `frontend/vite.config.ts`, `frontend/playwright.config.ts`, `frontend/src/test/setup.ts`, `.github/workflows/ci.yml`, `backend/pyproject.toml`, `frontend/src/components/layout/Topbar.tsx`, `frontend/src/components/layout/BottomDock.tsx`, `frontend/src/components/common/Modal.tsx`
 
 ---
 
-## Revisão de 12/12/2026 — Critérios de validação e instalação
+## Revisão de 18/12/2026 — Critérios de validação e instalação
 
 Use `backend/requirements-dev.txt` para os testes Python e `backend/requirements.txt` para a imagem de execução. Em `frontend/`, instale com `npm ci` e verifique `npm run lint`, `npx tsc --noEmit`, `npm run test:coverage`, `npm run build`, `npm run test:e2e` e `npm run test:production`. Consulte `.github/workflows/ci.yml` para os limites de cobertura, versões das ferramentas e verificação da imagem.
 
@@ -36,23 +36,17 @@ At the time of this update the suite is **354 tests in 52 files**, colocated wit
 
 ### 2.3 End-to-End Tests (Playwright)
 
-`frontend/e2e/` holds **8 tests in 6 spec files** (incident card click, mitigation cooldown toast, ping-pong ball sync, smoke, wandering employee movement, wheel zoom) plus a shared `helpers.ts`. `playwright.config.ts` runs Chromium at a 1600x1000 viewport, one worker and no parallelism (the specs share one live backend session and each resets it in `beforeEach`), one retry on CI, and its `webServer` block starts both servers itself (`npm run dev` on 5173 and `python -m uvicorn app.main:app` on 8000, with `reuseExistingServer` only outside CI). The suite drives the real app end to end (a real WebSocket and SQLite session), which is exactly the class of bug unit tests cannot see.
-
-Gate results observed during the October 2026 update are listed in `07_DIFFICULTY_REPUTATION_AND_SESSION_RESILIENCE_SPEC.md` § 7.
-
----
+The default Chromium suite has 32 gameplay, layout and gallery cases. Four further cases record visual evidence when `CAPTURE_EVIDENCE=1`. Each suite uses one worker, separate ports and temporary data. The production suite checks the compiled PWA and motion contract. See [the release audit](../../reports/HOSTED_RELEASE_2026-12-18.md).
 
 ## 3. Continuous Integration
 
-`.github/workflows/ci.yml`, triggered on every push to `main`/`master` and on every pull request, runs three independent jobs on `ubuntu-latest`:
+`.github/workflows/ci.yml` runs on pushes to `main`, `master` and `feature/**` and on pull requests. Five jobs cover the following areas.
 
-- **Backend (ruff, pytest + coverage)** — Python 3.12 with pip caching, `python -m pip install -r requirements-dev.txt`, `python -m ruff check .`, then `python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=74`.
-- **Frontend (eslint, typecheck, unit tests + coverage, build)** — Node 20 with npm caching, `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm run test:coverage`, `npm run build` (`tsc && vite build`).
-- **End-to-end (Playwright, real backend + frontend)** — installs both toolchains, `npx playwright install --with-deps chromium`, then `npm run test:e2e`; on failure it uploads `frontend/playwright-report/` as an artifact (7-day retention).
-
-`.github/dependabot.yml` keeps dependencies current. Nothing in the toolchain is Windows-specific (SQLite, FastAPI, Vite and Node run identically on Linux), so CI on Linux does not hide a platform gap from the Windows-based local dev loop. Lint is part of the same jobs as the tests it annotates rather than a separate job, so a lint regression fails the same check a reviewer is already looking at; at the time of this update the ruff step passes with no findings (see `07_...` § 7).
-
----
+- Backend on Python 3.12 with Ruff and pytest coverage.
+- Frontend on Node 24 with npm audit, ESLint, TypeScript, Vitest coverage and Vite build.
+- Chromium with the local stack and compiled PWA.
+- Standalone Docker image startup, migrations, postmortem and Nginx configuration.
+- Invite-only Compose stack with local TLS, WSS, session handling and two independent players.
 
 ## 4. PWA Installability
 

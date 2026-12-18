@@ -13,8 +13,6 @@ import {
   DifficultyPresetInfo,
   Engineer,
   Incident,
-  InfrastructureCatalogEntry,
-  InfrastructureNode,
   LogLine,
   SaveSlot,
   ScenarioCatalogEntry,
@@ -23,8 +21,11 @@ import {
 } from "../types/game";
 import { getOrCreatePlayerId } from "../utils/playerId";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
-export const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry";
+import { hosted, session } from "./access";
+
+const base = hosted ? `/play/${session?.binding ?? "locked"}` : "";
+const API_URL = hosted ? base : import.meta.env.VITE_API_URL || "http://localhost:8000";
+export const WS_URL = hosted ? `wss://${location.host}${base}/ws/telemetry` : import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry";
 
 // carries the http status (and Retry-After when the browser may read it) so callers can tell a
 // missing llm key (503) or a rate limit (429) from a plain failure; still an Error with the backend's message
@@ -44,6 +45,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
+  if (hosted && response.status === 401) location.reload();
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const retryAfter = Number(response.headers?.get?.("Retry-After"));
@@ -200,29 +202,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(config),
     }),
-
-  getInfrastructureCatalog: () => request<InfrastructureCatalogEntry[]>("/api/infrastructure/catalog"),
-
-  placeInfrastructureNode: (
-    nodeType: string,
-    gridX: number,
-    gridY: number,
-    targetServiceId: string,
-    producerServiceId?: string
-  ) =>
-    request<{ success: boolean; node: InfrastructureNode; budget: number }>("/api/infrastructure/nodes", {
-      method: "POST",
-      body: JSON.stringify({
-        node_type: nodeType,
-        grid_x: gridX,
-        grid_y: gridY,
-        target_service_id: targetServiceId,
-        producer_service_id: producerServiceId ?? null,
-      }),
-    }),
-
-  removeInfrastructureNode: (nodeId: string) =>
-    request<{ success: boolean }>(`/api/infrastructure/nodes/${nodeId}`, { method: "DELETE" }),
 
   getIncidentLogs: (incidentId: string) => request<{ lines: LogLine[] }>(`/api/incidents/${incidentId}/logs`),
 

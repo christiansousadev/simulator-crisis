@@ -208,7 +208,6 @@ Routing is a **pure function** over a snapshot (`routeShortcut`), so the rules a
 | Space | Pause/resume, **unless** a control reached with the keyboard has `:focus-visible` (it owns Space); a button merely clicked with the mouse does not |
 | 1 / 2 / 5 | Simulation speed |
 | `[` / `]` (also `{` `}`) | Cycle through incidents (selects the service) |
-| B | Toggle build mode |
 | D | Collapse/expand the dock |
 | I M C U R A G | Dock tabs: Incidents, Directives (M), Compliance, Upgrades, Roster, Achievements, Metrics (G) |
 
@@ -269,7 +268,7 @@ Rendering and lighting: IZ-IMPL-05. Interaction pieces:
 - **Scene transitions:** `useServiceTransitions` diffs each telemetry frame against the previous status snapshot (`serviceTransitions.ts`) and emits `degrade` / `fail` / `recover` run-animations with a TTL (1.4 / 1.8 / 2.0 s). Nothing is emitted for a session's first frame or an empty fleet, so loading mid-incident never replays a failure. The rack shake, cascade ripple and restore sequence read those run-animations. Tests: `serviceTransitions.test.ts`, `useServiceTransitions.test.tsx`.
 - **Roster in the scene:** engineers walk from reception to desks, to the vault when their incident is picked up, and to the lounge when resting (IZ-IMPL-05 §3). Vacant desks show a marker. A seated sprite leans in when an acknowledge is in flight.
 - **Rack radial menu** (`RackRadialMenu`): focus, log triage, incident detail, close; incident actions disabled with a reason when there is no open incident. The ring has its own keyboard handler.
-- **Build mode:** `BuildModeOverlay` arms a module type; `BuildPlacementGhost` shows a translucent preview on the shelf slot placement will really use (placement is slot-based, not cursor-based).
+- **Server room:** The player starts with all racks in place and can use the rack inspector to review service health and legacy modules.
 - **Hover:** racks and desks report the pointer to `officeHover`, which moves the tooltip without a render.
 
 ---

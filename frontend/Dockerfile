@@ -1,6 +1,8 @@
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 # vite inlines these at build time, so they must be available before `npm run build`
+ARG VITE_HOSTED=false
+ENV VITE_HOSTED=${VITE_HOSTED}
 ARG VITE_API_URL=http://localhost:8000
 ARG VITE_WS_URL=ws://localhost:8000/ws/telemetry
 ENV VITE_API_URL=${VITE_API_URL}
@@ -13,7 +15,7 @@ COPY . .
 RUN npm run build
 
 # Only static content and the HTTP server are needed at runtime.
-FROM nginx:1.28-alpine
+FROM nginx:stable-alpine
 
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf

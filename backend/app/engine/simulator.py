@@ -2,7 +2,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import random
 import threading
 import uuid
 from collections import deque
@@ -15,6 +14,7 @@ from fastapi import WebSocket
 from sqlalchemy.orm import Session as OrmSession
 
 from app.core.database import SessionLocal
+from app.core.runtime import current_rng
 from app.engine import achievements, cosmetics, dilemmas, formulas, infrastructure, staff, upgrades, war_room
 from app.engine.event_generator import build_audit_entry, build_incident, cause_category_for_root_cause
 from app.engine.scenarios import SCENARIO_REGISTRY
@@ -119,7 +119,7 @@ def _atomic_action(fn):
         backup = {k: v for k, v in vars(self).items() if k not in excluded}
         history = {k: list(backup.pop(k)) for k in ("audit_logs", "financial_ledger")}
         backup = deepcopy(backup, {id(self): self})
-        rng = random.getstate()
+        rng = current_rng().getstate()
         try:
             with self._write_unit() as db:
                 result = fn(self, *args, **kwargs)
@@ -132,7 +132,7 @@ def _atomic_action(fn):
                 self.pause()
                 backup["is_running"] = False
             vars(self).update(backup, **history)
-            random.setstate(rng)
+            current_rng().setstate(rng)
             raise
     return run
 
@@ -214,7 +214,7 @@ class SimulationEngine:
         self.feature_freeze_active: bool = False
 
         # cab dilemma engine
-        self.next_dilemma_tick: int = random.randint(
+        self.next_dilemma_tick: int = current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
         self.active_dilemma: Optional[Dict[str, Any]] = None
@@ -234,7 +234,7 @@ class SimulationEngine:
             if scenario_cls:
                 self.active_scenario = scenario_cls(self)
 
-        # build-mode infrastructure nodes, empty until explicitly placed
+        # Older runs may restore infrastructure modules and their effects.
         self.infrastructure_nodes: List[Dict[str, Any]] = []
 
         # achievements and career progression: rehydrated from prior runs, never wiped by reset()
@@ -444,7 +444,7 @@ class SimulationEngine:
             if row.random_state_json:
                 try:
                     version, internal_state, gauss_next = json.loads(row.random_state_json)
-                    random.setstate((version, tuple(internal_state), gauss_next))
+                    current_rng().setstate((version, tuple(internal_state), gauss_next))
                 except (ValueError, TypeError, IndexError):
                     # keep whatever fresh, os-seeded state random already has rather than crash
                     # on a corrupt/foreign blob
@@ -790,7 +790,7 @@ class SimulationEngine:
             "mitigation_cooldowns_json": json.dumps(self.mitigation_last_fired_tick),
             "temporary_hazard_effects_json": json.dumps(self._temporary_hazard_effects),
             "quiet_ticks": self.quiet_ticks,
-            "random_state_json": json.dumps(random.getstate()),
+            "random_state_json": json.dumps(current_rng().getstate()),
             "sla_window_json": json.dumps(list(self._sla_window)),
             "error_budget_history_json": json.dumps(self._error_budget_history),
         }
@@ -1098,28 +1098,6 @@ class SimulationEngine:
             )
             self._persist_session_scalars(db)
 
-    def _persist_infrastructure_node(self, node: Dict[str, Any]):
-        """RECORD A PLACED INFRASTRUCTURE NODE AS A NEW LEDGER ROW"""
-        with self._write_unit() as db:
-            db.add(
-                InfrastructureNode(
-                    id=node["id"],
-                    session_id=self.session_id,
-                    node_type=node["node_type"],
-                    grid_x=node["grid_x"],
-                    grid_y=node["grid_y"],
-                    status=node["status"],
-                    config_json=node["config_json"],
-                )
-            )
-
-    def _delete_infrastructure_node(self, node_id: str):
-        """PERMANENTLY REMOVE A PLACED INFRASTRUCTURE NODE ROW"""
-        with self._write_unit() as db:
-            existing = db.get(InfrastructureNode, node_id)
-            if existing:
-                db.delete(existing)
-
     def _persist_achievement(self, achievement_id: str):
         """RECORD AN UNLOCKED ACHIEVEMENT AS A NEW LEDGER ROW"""
         with self._write_unit() as db:
@@ -1341,7 +1319,7 @@ class SimulationEngine:
         self.error_budget_burn_rate = 0.0
         self.feature_freeze_active = False
 
-        self.next_dilemma_tick = random.randint(
+        self.next_dilemma_tick = current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
         self.active_dilemma = None
@@ -1671,7 +1649,7 @@ class SimulationEngine:
             # the only place this probability is capped -- after every multiplier above has been
             # folded in, never before (see cascading_failure_probability's docstring)
             failure_probability = formulas.clamp_probability(failure_probability)
-            if random.random() < failure_probability:
+            if current_rng().random() < failure_probability:
                 if "predictive_anomaly_detection" in self.purchased_upgrade_ids:
                     self._queue_pre_alert(srv)
                 else:
@@ -1690,10 +1668,10 @@ class SimulationEngine:
         # 0 = nothing published on the status page yet (see war_room.STATUS_STAGES)
         incident["status_page_rank"] = 0
         srv["status"] = "down" if incident["severity"] == "P1_CRITICAL" else "degraded"
-        srv["latency_ms"] = random.randint(850, 2400)
+        srv["latency_ms"] = current_rng().randint(850, 2400)
         if self._infrastructure_nodes_for(srv["id"], "redis_cache"):
             srv["latency_ms"] = int(srv["latency_ms"] * infrastructure.REDIS_LATENCY_DAMPENER)
-        srv["error_rate"] = round(random.uniform(0.15, 0.85), 4)
+        srv["error_rate"] = round(current_rng().uniform(0.15, 0.85), 4)
 
         self.incidents.append(incident)
         # persisted immediately (not just on the next periodic snapshot) so a crash in the
@@ -1965,7 +1943,7 @@ class SimulationEngine:
         )
 
         self.active_dilemma = None
-        self.next_dilemma_tick = self.current_tick + random.randint(
+        self.next_dilemma_tick = self.current_tick + current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
 
@@ -2007,9 +1985,7 @@ class SimulationEngine:
             return {"success": False, "error": "Insufficient budget runway"}
         if core_competency not in staff.CORE_COMPETENCIES:
             return {"success": False, "error": "Unknown core competency"}
-        # mirrors place_infrastructure_node's target_service_id check: a client-supplied service
-        # id must resolve to a real service before it's accepted and paid for, rather than being
-        # stored verbatim (an unassigned engineer, assigned_service_id=None, is still permitted)
+        # Verify the assigned service before charging. Engineers can also start unassigned.
         if assigned_service_id is not None and not any(s["id"] == assigned_service_id for s in self.services):
             return {"success": False, "error": "Assigned service not found"}
         engineer = staff.build_engineer(self.session_id, core_competency, assigned_service_id, self.current_tick)
@@ -2431,7 +2407,7 @@ class SimulationEngine:
 
         if fully_resolved:
             srv["status"] = "healthy"
-            srv["latency_ms"] = random.randint(25, 60)
+            srv["latency_ms"] = current_rng().randint(25, 60)
             srv["error_rate"] = 0.0001
         else:
             # partial fit: nudges the service toward health without fully clearing it, proportional
@@ -2545,60 +2521,6 @@ class SimulationEngine:
             audit_details={"upgrade_id": upgrade_id, "cost": upgrade["cost"], "category": upgrade["category"]},
         )
         return {"success": True, "upgrade_id": upgrade_id, "budget": self.budget}
-
-    # --- build-mode infrastructure -----------------------------------------
-
-    @_atomic_action
-    def place_infrastructure_node(
-        self, node_type: str, grid_x: float, grid_y: float, target_service_id: str, producer_service_id: Optional[str] = None
-    ) -> Dict[str, Any]:
-        """PLACE A NEW HARDWARE MODULE ON THE SERVER ROOM BUILD-MODE GRID"""
-        catalog_entry = infrastructure.find_infrastructure_type(node_type)
-        if not catalog_entry:
-            return {"success": False, "error": "Unknown infrastructure node type"}
-        if not any(s["id"] == target_service_id for s in self.services):
-            return {"success": False, "error": "Target service not found"}
-        if catalog_entry["requires_producer"]:
-            if not producer_service_id or not any(s["id"] == producer_service_id for s in self.services):
-                return {"success": False, "error": "Producer service required for this node type"}
-        if self.budget < catalog_entry["cost"]:
-            return {"success": False, "error": "Insufficient budget runway"}
-
-        node = {
-            "id": f"infra-{uuid.uuid4().hex[:8]}",
-            "session_id": self.session_id,
-            "node_type": node_type,
-            "grid_x": grid_x,
-            "grid_y": grid_y,
-            "status": "active",
-            "config_json": json.dumps({"target_service_id": target_service_id, "producer_service_id": producer_service_id}),
-        }
-        self.infrastructure_nodes.append(node)
-        self._persist_infrastructure_node(node)
-        self._apply_financial_event(
-            category="infrastructure_purchase",
-            amount=-catalog_entry["cost"],
-            reference=node["id"],
-            audit_event_type="INFRASTRUCTURE_NODE_PLACED",
-            audit_details={"node_id": node["id"], "node_type": node_type, "target_service_id": target_service_id, "cost": catalog_entry["cost"]},
-        )
-        return {"success": True, "node": node, "budget": self.budget}
-
-    @_atomic_action
-    def remove_infrastructure_node(self, node_id: str) -> Dict[str, Any]:
-        """REMOVE A PLACED INFRASTRUCTURE NODE, NO REFUND"""
-        node = next((n for n in self.infrastructure_nodes if n["id"] == node_id), None)
-        if not node:
-            return {"success": False, "error": "Infrastructure node not found"}
-        self.infrastructure_nodes = [n for n in self.infrastructure_nodes if n["id"] != node_id]
-        self._delete_infrastructure_node(node_id)
-        self._log_audit_event(
-            event_type="INFRASTRUCTURE_NODE_REMOVED",
-            actor="VP_OF_INFRA",
-            details={"node_id": node_id, "node_type": node["node_type"]},
-            compliance_flag=True,
-        )
-        return {"success": True}
 
     # --- achievements and career progression --------------------------------
 

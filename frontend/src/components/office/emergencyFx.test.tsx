@@ -209,6 +209,24 @@ describe("localized incident lighting", () => {
     }
   });
 
+  it("keeps a single light when a service fails again during fade-out", () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "error");
+    try {
+      setTelemetry([{ service: "srv-auth", severity: "P1_CRITICAL" }]);
+      const { container } = render(<svg><IncidentFloorPools /><IncidentEmitters /></svg>);
+      setTelemetry([]);
+      setTelemetry([{ service: "srv-auth", severity: "P1_CRITICAL" }]);
+      act(() => { vi.advanceTimersByTime(FADE_OUT_MS + 1); });
+      expect(container.querySelectorAll('[data-incident-light="srv-auth"]')).toHaveLength(1);
+      expect(container.querySelectorAll('[data-testid="incident-beacon"]')).toHaveLength(1);
+      expect(warning.mock.calls.some(([text]) => String(text).includes("same key"))).toBe(false);
+    } finally {
+      warning.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("draws nothing for a healthy office", () => {
     setTelemetry([]);
     const { container } = render(

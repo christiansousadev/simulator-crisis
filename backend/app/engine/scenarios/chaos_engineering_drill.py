@@ -1,8 +1,8 @@
 """chaos engineering drill scenario: randomized pod termination stress test"""
 
-import random
 from typing import Any, Dict, List, Optional
 
+from app.core.runtime import current_rng
 from app.engine.scenarios.base import ScenarioEngine, register_scenario
 
 
@@ -33,12 +33,12 @@ class ChaosEngineeringDrillScenario(ScenarioEngine):
 
     def on_tick(self) -> None:
         """RANDOMLY DEGRADE A HEALTHY SERVICE EACH TICK, INDEPENDENT OF THE NATURAL HAZARD MODEL"""
-        if random.random() >= self.CHAOS_STRIKE_PROBABILITY_PER_TICK:
+        if current_rng().random() >= self.CHAOS_STRIKE_PROBABILITY_PER_TICK:
             return
         healthy = [s for s in self.engine.services if s["status"] == "healthy"]
         if not healthy or not self.engine.has_incident_capacity():
             return
-        target = random.choice(healthy)
+        target = current_rng().choice(healthy)
         self.engine._trigger_service_failure(target)
         self.engine._log_audit_event(
             event_type="CHAOS_STRIKE",

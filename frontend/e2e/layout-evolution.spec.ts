@@ -38,8 +38,14 @@ async function setFreeze(page: Page, frozen: boolean) {
     const store = (window as unknown as { __GAME_STORE__: { getState: () => { telemetry: object }; setState: (s: object) => void } }).__GAME_STORE__;
     store.setState({ telemetry: { ...store.getState().telemetry, feature_freeze_active: f, error_budget_remaining_ratio: f ? 0 : 1, sla_percentage: f ? 61.5 : 100 } });
   }, frozen);
-  // the badge bump / band flash scale the parts for ~450 ms: measure the settled layout
-  await page.waitForTimeout(600);
+  await expect(page.locator('[data-part="freeze-badge"]')).toHaveCount(frozen ? 1 : 0);
+  // Measure the settled header after React commits the new badge and starts its feedback.
+  await page.locator("header").evaluate(async (header) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const feedback = header.getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+    await Promise.all(feedback.map((animation) => animation.finished.catch(() => undefined)));
+  });
 }
 
 // the HUD must keep every critical meter on screen at common laptop sizes: nothing may overflow its
