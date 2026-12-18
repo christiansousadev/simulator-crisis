@@ -11,10 +11,13 @@
 
 > **"Silencie os alarmes. Defenda o SLA. Sobreviva à auditoria."**
 
-IncidentZero é um jogo de estratégia e gestão tática de operações e confiabilidade de sistemas em tempo real. No papel de Head of Infrastructure / VP of Engineering, equilibre alta disponibilidade, latência, falhas em cascata de microsserviços, mitigações de runbook, acúmulo de dívida técnica, alocação de equipe em plantão e auditorias de conformidade sob fogo operacional ao vivo — tudo renderizado como um escritório isométrico dinâmico.
+Você comanda a infraestrutura de uma empresa de tecnologia em tempo real. Quando o primeiro alerta chega, precisa descobrir qual serviço falhou, escolher uma resposta e explicar o impacto. Cada hora de indisponibilidade pesa no caixa, na reputação da empresa e no ritmo da equipe.
 
-O loop principal de gameplay reflete o ciclo de vida real de resposta a incidentes:
-**Disparo do Incidente → Detecção → Reconhecimento (MTTA) → Investigação (Log Triage) → Diagnóstico de Causa Raiz → Mitigação (Runbooks) → Consequências Operacionais → Resolução (MTTR) → Dossiê de Pós-Incidente → Auditoria de Compliance → Progressão de Carreira**.
+A sala de servidores já vem equipada com cinco racks fixos. Selecione um deles para ver a telemetria, investigar os logs e executar um runbook.
+
+[Como jogar](#como-jogar-esta-versão) · [Instalação](#início-rápido) · [Capturas](#capturas-de-tela) · [Testes](#testes-e-controle-de-qualidade)
+
+![Escritório isométrico com cinco racks, equipe de plantão e indicadores de serviço](./docs/screenshots/office-hud-pt.png)
 
 ---
 
@@ -30,57 +33,55 @@ O loop principal de gameplay reflete o ciclo de vida real de resposta a incident
 
 Para vencer no modo livre, complete pelo menos 720 horas e alcance um SLA de 99% ou mais. Ao longo dos primeiros 15 dias o risco sobe de 65% para 115% do fator escolhido. A receita é de US$ 400 por hora, com mais US$ 75 se o SLA atingir 99,9%. O painel inferior mostra o progresso, a receita bruta e o risco. Na primeira ocorrência, reconheça o alerta, investigue os logs e selecione a ação de recuperação. Consulte o relatório no histórico depois de resolver o incidente.
 
-Selecione a empresa no alto à direita para criar ou trocar perfis locais. O navegador guarda os nomes e os identificadores. Preserve esses dados para manter o acesso ao histórico.
+**Partida local.** Use o menu de empresas no canto superior direito para criar ou trocar de perfil. Os nomes e identificadores ficam no navegador. Todos os perfis do mesmo servidor local compartilham uma operação ativa. Salve antes de começar outra.
 
-**Esc → Partidas salvas** permite nomear três pontos de retomada por perfil local depois da primeira hora. Ao carregar, a simulação fica pausada. Use o controle de tempo para continuar. O saldo da carreira, as conquistas e os itens cosméticos são permanentes. Cada partida entra no ranking uma vez. Há uma única operação ativa por servidor. Uma nova operação substitui o progresso que não foi salvo.
+**Partida por convite.** Entre com a chave recebida do responsável pelo servidor. Cada conta tem uma empresa, uma operação ativa, carreira e relatórios próprios. Entrar de novo encerra a sessão anterior da mesma conta. Use **Sair** no menu inicial para pausar a partida e encerrar a sessão. Fechar a aba pode deixar o relógio correndo.
+
+**Esc → Partidas salvas.** Depois da primeira hora, pause uma operação em andamento e escolha um dos três espaços do perfil ou da conta. A partida volta em pausa. O saldo da carreira, as conquistas e os cosméticos são preservados ao carregar.
 
 Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
 
 Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as faíscas, o tremor da câmera, o movimento reduzido e o som. A equipe usa passos ligados à distância percorrida, com apoio dos pés, viradas e gestos de trabalho. A câmera aproxima o serviço em crise e volta ao enquadramento anterior quando você fecha o detalhe.
 
-[Auditoria e validação de 12/12/2026](audits/2026-12-12/VALIDACAO.md) · [Galeria completa](docs/screenshots/README.md)
-
-
 ## Capturas de Tela
 
-![Tela inicial do IncidentZero](./docs/screenshots/title-screen-pt.png)
+[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 
-![A war room: escritório isométrico, HUD ao vivo e operação nominal](./docs/screenshots/office-hud-pt.png)
+### Entrada e partidas
 
-![Campanha e dificuldade](./docs/screenshots/campaign-pt.png)
+| Entrar com a chave de convite | Escolher uma empresa local |
+| --- | --- |
+| ![Entrar com a chave de convite](./docs/screenshots/access-pt.png) | ![Escolher uma empresa local](./docs/screenshots/title-screen-pt.png) |
+| **Escolher a missão e a dificuldade** | **Salvar ou retomar a partida** |
+| ![Escolher a missão e a dificuldade](./docs/screenshots/campaign-pt.png) | ![Salvar ou retomar a partida](./docs/screenshots/saved-games-pt.png) |
 
-<table>
-<tr>
-<td width="33%"><img src="./docs/screenshots/incident-detail-pt.png" alt="Detalhe do incidente — tri-bloco de contexto, impacto, ações e investigação"></td>
-<td width="33%"><img src="./docs/screenshots/mitigations-panel-pt.png" alt="Diretivas Operacionais: catálogo de runbooks e telemetria"></td>
-<td width="33%"><img src="./docs/screenshots/log-triage-pt.png" alt="Investigação e Log Triage via terminal CRT"></td>
-</tr>
-<tr>
-<td align="center"><sub>Detalhe do Incidente (Inspetor)</sub></td>
-<td align="center"><sub>Diretivas de Mitigação</sub></td>
-<td align="center"><sub>Terminal CRT de Log Triage</sub></td>
-</tr>
-<tr>
-<td width="33%"><img src="./docs/screenshots/tutorial-pt.png" alt="Tutorial interativo destacando o rack em falha"></td>
-<td width="33%"><img src="./docs/screenshots/upgrades-tree-pt.png" alt="Árvore de upgrades: três ramos lado a lado"></td>
-<td width="33%"><img src="./docs/screenshots/post-match-debrief-pt.png" alt="Debrief pós-partida com métricas, objetivos e carreira"></td>
-</tr>
-<tr>
-<td align="center"><sub>Tutorial Interativo</sub></td>
-<td align="center"><sub>Árvore de Upgrades</sub></td>
-<td align="center"><sub>Debrief Pós-Partida</sub></td>
-</tr>
-<tr>
-<td width="33%"><img src="./docs/screenshots/service-map-pt.png" alt="Mapa de dependências dos microsserviços"></td>
-<td width="33%"><img src="./docs/screenshots/war-room-pt.png" alt="Sala de Guerra e status page pública com stakeholders"></td>
-<td width="33%"><img src="./docs/screenshots/flight-academy-pt.png" alt="SRE Flight Academy: módulos de treinamento interativo"></td>
-</tr>
-<tr>
-<td align="center"><sub>Mapa de Serviços</sub></td>
-<td align="center"><sub>Sala de Guerra & Status Page</sub></td>
-<td align="center"><sub>SRE Flight Academy</sub></td>
-</tr>
-</table>
+### Treinamento e melhorias
+
+| Selecionar um módulo da academia | Seguir o tutorial no escritório |
+| --- | --- |
+| ![Selecionar um módulo da academia](./docs/screenshots/flight-academy-pt.png) | ![Seguir o tutorial no escritório](./docs/screenshots/tutorial-pt.png) |
+| **Consultar o glossário de SRE** | **Investir em melhorias** |
+| ![Consultar o glossário de SRE](./docs/screenshots/glossary-pt.png) | ![Investir em melhorias](./docs/screenshots/upgrades-tree-pt.png) |
+
+### Do alerta ao diagnóstico
+
+| Reconhecer o alerta de incidente | Rastrear dependências no mapa |
+| --- | --- |
+| ![Reconhecer o alerta de incidente](./docs/screenshots/active-incident-pt.png) | ![Rastrear dependências no mapa](./docs/screenshots/service-map-pt.png) |
+| **Inspecionar o serviço afetado** | **Investigar os logs** |
+| ![Inspecionar o serviço afetado](./docs/screenshots/incident-detail-pt.png) | ![Investigar os logs](./docs/screenshots/log-triage-pt.png) |
+
+### Recuperação e análise
+
+| Escolher um runbook de recuperação | Comunicar o andamento da resposta |
+| --- | --- |
+| ![Escolher um runbook de recuperação](./docs/screenshots/mitigations-panel-pt.png) | ![Comunicar o andamento da resposta](./docs/screenshots/war-room-pt.png) |
+| **Revisar a cadeia de causas** | **Conferir o resultado da missão** |
+| ![Revisar a cadeia de causas](./docs/screenshots/incident-causal-chain-pt.png) | ![Conferir o resultado da missão](./docs/screenshots/post-match-debrief-pt.png) |
+
+### Vídeos do jogo
+
+[Passeio pelo escritório](./audits/reports/visual-polish-and-living-office/evidence/video-office-calm-and-cinematic.webm) · [Movimentos dos personagens](./audits/reports/visual-polish-and-living-office/evidence/video-people-close-up.webm) · [Resposta a uma crise](./audits/reports/visual-polish-and-living-office/evidence/video-crisis.webm)
 
 ---
 
@@ -128,7 +129,7 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 
 ### 7. Carreira e Replayability
 - **Registros Permanentes de Carreira:** Armazenamento persistente (`CareerRecord`) no banco SQLite contendo resultados de partidas, dificuldade, SLA mantido, dias sobrevividos e prestígio acumulado.
-- **Hall da Fama:** Painel local de carreira rastreando recordes pessoais, histórico detalhado de runs e estatísticas consolidadas.
+- **Hall da Fama:** Painel de carreira rastreando recordes pessoais, histórico detalhado de runs e estatísticas consolidadas.
 - **Conquistas e Postos Operacionais:** 12 conquistas desbloqueáveis e 5 Postos Operacionais (Ranks) conquistados por excelência em governança.
 - **Cosméticos e Recomendação de Desafio:** Personalização visual do escritório e recomendação dinâmica do próximo desafio derivada do progresso da carreira, cenários concluídos, histórico de dificuldade e conquistas pendentes.
 
@@ -174,20 +175,20 @@ Os atalhos ficam mudos enquanto houver um diálogo aberto.
 
 ## Autoridade do Servidor e Persistência
 
-O IncidentZero adota **Arquitetura Autoritativa no Servidor**:
-- O motor de simulação em FastAPI é a única fonte de verdade para todos os cálculos matemáticos, avaliação de janela de SLA, saldo financeiro, ciclo de vida dos incidentes e objetivos de cenário. O frontend atua como um terminal tático reativo.
-- **Resiliência e Persistência de Sessão:** O estado da simulação é salvo periodicamente como snapshot atômico em SQLite. Reinicializações do backend ou recarregamentos do navegador restauram a partida em andamento sem perda de incidentes ativos, progresso de investigação, upgrades comprados, cooldowns, semente de RNG ou histórico da janela de SLA.
+O backend FastAPI calcula o SLA, movimenta o caixa, processa os incidentes e avalia os objetivos da missão. A interface envia comandos por HTTP e recebe o estado da partida pelo WebSocket.
+
+O motor grava o progresso no SQLite. Quando o servidor reinicia, o jogo recupera o último estado salvo e deixa o relógio pausado. A recuperação inclui incidentes, melhorias, histórico do SLA, tempos de espera das ações, mensagens da sala de crise e a etapa publicada na página de status. No modo hospedado, entre novamente para continuar.
 
 ---
 
 ## Visão Geral da Arquitetura
 
-- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons, gerenciamento de estado Zustand, cliente WebSocket. Testado com Vitest e Playwright.
+- **Frontend:** React 18, Vite 8, TypeScript, Tailwind CSS, Lucide Icons, gerenciamento de estado Zustand, cliente WebSocket. Testado com Vitest 5 e Playwright.
 - **Backend:** Python 3.12, FastAPI, motor de ticks determinístico (1 tick = 1 hora no jogo), SQLAlchemy, SQLite, Pydantic v2. Testado com pytest.
 - **Migrações de Banco de Dados:** O [Alembic](https://alembic.sqlalchemy.org/) controla o versionamento do schema e aplica migrações automaticamente na inicialização (`alembic upgrade head`).
-- **Stream de Telemetria:** Canal bidirecional WebSocket (`/ws/telemetry`) transmitindo deltas de tick, estados dos racks, métricas operacionais e alertas.
-- **Ledger de Compliance:** Log de auditoria somente de inserção, persistido no SQLite, rastreando 38 tipos distintos de eventos operacionais e de governança.
-- **Integração com IA (Opcional):** A entrevista do auditor no post-mortem fala com qualquer endpoint chat-completions compatível com OpenAI (`LLM_API_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`). Sem chave (ou se a API estiver fora do ar), um auditor offline determinístico por regras responde no lugar, identificado como "Auditor offline por regras" na interface, com os mesmos tetos de veredito.
+- **Telemetria.** O WebSocket transmite o estado dos racks, métricas, incidentes e alertas. As rotas de acesso estão na [referência da API](#principais-endpoints-da-api).
+- **Auditoria.** O SQLite registra os eventos operacionais e de governança. Ao reiniciar uma operação, o motor arquiva o histórico anterior com uma soma de verificação.
+- **Entrevista após o incidente.** O auditor por regras funciona sem chave. A instalação local permite configurar um provedor compatível com OpenAI por meio de `LLM_API_BASE_URL`, `LLM_API_KEY` e `LLM_MODEL_ID`. O Compose hospedado mantém essa integração externa desativada.
 
 Consulte o [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) para diagramas técnicos completos, fórmulas matemáticas e schemas do banco de dados.
 
@@ -197,9 +198,13 @@ Consulte o [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) para diagramas téc
 
 ### Hospedagem por convite
 
-Cada conta tem uma partida, carreira, relatórios e três slots próprios. O [guia de publicação e recuperação](./docs/HOSPEDAGEM.md) usa HTTPS e WSS pelo Caddy. A instalação local abaixo continua restrita a uma máquina de confiança. Para desenvolver, use Node 24.15+ da linha 24 e Python 3.12.
+Para um grupo pequeno, use [`compose.hosted.yml`](./compose.hosted.yml) separadamente do Compose local. O Caddy recebe HTTPS e WSS. O backend mantém um banco SQLite por conta. Siga o [guia de publicação e recuperação](./docs/HOSPEDAGEM.md) para configurar o domínio, emitir e trocar chaves, fazer backup e testar a restauração.
 
-### Opção A — Scripts de Inicialização Automática
+### Instalação local
+
+As opções abaixo iniciam uma partida sem login em uma máquina de confiança. Mantenha as portas locais privadas. Para os scripts e a instalação manual, use Python 3.12 e Node.js 24.x a partir de 24.15. Para a opção B, basta o Docker com Compose.
+
+#### Opção A — Scripts de Inicialização Automática
 
 ```bash
 # Windows PowerShell
@@ -211,7 +216,7 @@ bash start.sh
 
 Ambos os scripts verificam os pré-requisitos, criam o ambiente virtual do backend, instalam as dependências de Python e Node e iniciam simultaneamente os servidores de desenvolvimento do FastAPI e do Vite. Se a porta 8000 estiver ocupada, o backend passa automaticamente para a 8010 e o frontend é apontado para ela; os scripts exibem as URLs da API e da interface ao iniciar (`bash start.sh <porta_backend> <porta_frontend>` / `.\start.ps1 -Port <n> -FrontendPort <n>` escolhem as portas explicitamente).
 
-### Opção B — Docker Compose
+#### Opção B — Docker Compose
 
 ```bash
 docker compose up --build
@@ -219,17 +224,24 @@ docker compose up --build
 
 A interface fica em `http://localhost:5173` e a API em `http://localhost:8000`. O save SQLite fica no volume nomeado `backend-data` (`/app/data/incidentzero.db`), então sobrevive a `docker compose down` e a rebuilds do container (`docker compose down -v` apaga tudo). Os relatórios e entrevistas de post-mortem são gravados na pasta `./audits/` montada do host. O backend expõe um healthcheck em `/api/health` e o container do frontend só sobe depois que ele estiver saudável.
 
-### Opção C — Manual (Dois Terminais)
+#### Opção C — Manual (Dois Terminais)
 
-**Terminal do Backend**
-```bash
+**Terminal do backend.** A partir da raiz, crie o ambiente virtual e ative-o com o comando do seu sistema.
+
+```sh
 cd backend
 python -m venv .venv
-.\.venv\Scripts\activate        # Windows
-# source .venv/bin/activate     # Linux / macOS
-pip install -r requirements-dev.txt
-uvicorn app.main:app --reload --port 8000
 ```
+
+| Windows PowerShell | Linux / macOS (Bash) | Windows (Git Bash) |
+| --- | --- | --- |
+| `.\.venv\Scripts\Activate.ps1` | `source .venv/bin/activate` | `source .venv/Scripts/activate` |
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m uvicorn app.main:app --reload --port 8000
+```
+
 *As migrações de banco de dados rodam automaticamente na inicialização pelo Alembic.*
 
 **Terminal do Frontend**
@@ -241,7 +253,7 @@ npm run dev
 
 - Acesse `http://localhost:5173` para entrar na War Room.
 - A documentação interativa da API do backend (Swagger UI) fica disponível em `http://localhost:8000/docs`.
-- Todo comando REST que muda o estado também empurra um quadro novo de telemetria pelo WebSocket, então a tela atualiza na hora mesmo com o jogo pausado.
+- O WebSocket atualiza a interface após ações como reconhecer um incidente, mesmo com o relógio pausado.
 
 ---
 
@@ -259,6 +271,20 @@ A evolução do banco de dados é automatizada via Alembic:
 ---
 
 ## Testes e Controle de Qualidade
+
+Na [validação de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md), as cinco verificações da [CI do commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) passaram.
+
+| Verificação | Resultado |
+| --- | --- |
+| Backend | 161 testes aprovados e 84,47% de cobertura |
+| Frontend | 803 testes aprovados em 87 arquivos |
+| Playwright | 32 casos de jogo e interface, quatro de evidência visual e dois da PWA compilada |
+| Hospedagem | Duas contas simultâneas em HTTPS e WSS com partidas, relatórios e salvamentos isolados |
+| Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos verificada e partida retomada em pausa |
+
+A homologação usou um servidor local. A publicação em domínio público e os testes de capacidade em escala ficam para o ambiente de destino.
+
+### Repetir os testes
 
 ```bash
 # Backend — a partir de backend/ com ambiente virtual ativo
@@ -278,11 +304,11 @@ npx playwright install chromium
 npm run test:production
 npm run test:e2e       # Suíte Playwright E2E contra servidores reais e WebSocket
 
-# Verificações locais a partir da raiz
-make check             # lint + tsc + testes unitários + build + e2e (também: make lint | test | build | e2e)
+# Na raiz, com GNU Make e um shell POSIX
+make check             # lint, tipos, cobertura, build, E2E e PWA
 ```
 
-A suíte Playwright (`frontend/e2e/`) valida os fluxos reais da interface contra instâncias ativas do backend e WebSocket sem uso de mocks. O pipeline de CI valida linting, testes unitários, checagem de tipos e testes end-to-end a cada pull request (`.github/workflows/ci.yml`).
+O [fluxo de CI](./.github/workflows/ci.yml) roda em pull requests e pushes para `main`, `master` e `feature/**`. A validação do ambiente hospedado usa duas contas descartáveis. A captura de evidências visuais é opcional e usa `CAPTURE_EVIDENCE=1`. Veja [como executar as suítes](./docs/TESTING.md).
 
 ### Benchmarks de desempenho
 
@@ -303,18 +329,20 @@ A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 2
 
 ## Principais Endpoints da API
 
-O backend disponibiliza 42 endpoints REST em 15 roteadores de domínio, além do canal WebSocket. A documentação interativa pode ser explorada em `http://localhost:8000/docs`.
+**Modo local.** O OpenAPI de `app.main` lista **40 operações REST em 39 caminhos** distribuídos por 15 roteadores de domínio. São 20 operações GET, 19 POST e uma PUT. A telemetria usa um WebSocket separado. Consulte o Swagger em `http://localhost:8000/docs`.
+
+**Modo hospedado.** O navegador usa `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. A sessão autenticada fornece o identificador `binding`. Os caminhos da tabela recebem o prefixo `/play/{binding}`, inclusive `/play/{binding}/ws/telemetry`. O proxy mantém o Swagger e as rotas diretas de jogo privados.
 
 | Roteador | Caminho Base | Descrição |
 |---|---|---|
-| Sessões | `/api/session/*`, `/api/health` | Ciclo de vida da simulação (iniciar/pausar/resetar), velocidade e snapshots de estado |
-| Partidas | `/api/saves` | Listar, salvar e retomar três partidas por perfil |
-| Serviços | `/api/services` | Topologia da malha de microsserviços e métricas de integridade |
-| Incidentes | `/api/incidents/*` | Stream de incidentes ativos, reconhecimento, investigação e log triage |
+| Sessões | `/api/session/*`, `/api/health`, `/api/difficulty/presets` | Ciclo de vida da simulação (iniciar/pausar/resetar), velocidade e snapshots de estado |
+| Partidas | `/api/saves`, `/api/saves/{slot}`, `/api/saves/{slot}/load` | Listar, salvar e retomar partidas |
+| Serviços | `/api/services`, `/api/services/{service_id}/throttle` | Monitorar serviços e limitar tráfego em emergências |
+| Incidentes | `/api/incidents/*` | Consultar incidentes, reconhecer alertas, investigar logs e atualizar a página de status |
 | Mitigações | `/api/mitigations/*` | Catálogo e execução de runbooks de remediação |
-| Auditorias | `/api/audits/*` | Ledger de compliance, post-mortems em Markdown/PDF e entrevista com auditor IA |
+| Auditorias | `/api/audits/*` | Histórico de auditoria, relatórios em Markdown e PDF e entrevistas com o auditor |
 | Upgrades | `/api/upgrades/*` | Melhorias da tech tree em Observabilidade, Resiliência e Instalações |
-| Dilemmas | `/api/dilemmas/*` | Propostas e resolução de dilemas do Change Advisory Board (CAB) |
+| Dilemas | `/api/dilemmas/*` | Propostas e resolução de dilemas do Change Advisory Board (CAB) |
 | Equipe | `/api/staff/*` | Contratação de engenheiros, competências e rotação de turnos |
 | Cenários | `/api/scenarios/*` | Catálogo de cenários roteirizados, estado ativo e criador de cenários customizados |
 | Hardware legado | `GET /api/infrastructure/catalog` | Catálogo de consulta para partidas antigas |
@@ -328,7 +356,7 @@ O backend disponibiliza 42 endpoints REST em 15 roteadores de domínio, além do
 
 ## Documentação Técnica de Referência
 
-Para especificações detalhadas de engenharia e blueprints de arquitetura, consulte:
+- [Hospedagem e recuperação](./docs/HOSPEDAGEM.md) · [Auditoria de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) — Arquitetura de sistemas, fórmulas matemáticas e modelos de dados.
 - [`docs/art-direction/`](./docs/art-direction/) — Direção de arte e contrato de escala, ADR da arquitetura gráfica, sistema de animação dos personagens, origem dos assets.
 - [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Segunda evolução visual: escritório vivo, animação orgânica, correções de câmera e HUD, desempenho e benchmarks.
@@ -350,8 +378,11 @@ simulator-crisis/
 ├── backend/            Servidor FastAPI: motor, modelos, schemas, roteadores api/v1, migrações alembic e testes
 ├── frontend/           Dashboard em React + Vite + TypeScript, i18n (en/pt-BR/es), testes Vitest e Playwright e2e
 ├── audits/             Templates de post-mortem, relatórios gerados e especificações técnicas (audits/docs/)
-├── docs/screenshots/   Capturas de tela oficiais da war room
-├── .github/            Workflows do GitHub Actions para CI/CD, Dependabot e templates de issue
+├── docs/               Guias, hospedagem e galeria bilíngue em screenshots/
+├── deploy/Caddyfile    Proxy HTTPS e WSS
+├── docker-compose.yml  Instalação local
+├── compose.hosted.yml  Hospedagem por convite
+├── .github/            GitHub Actions, Dependabot e modelos de issues
 ├── LICENSE             Licença MIT
 ├── SECURITY.md         Política de segurança e relato de vulnerabilidades
 ├── CHANGELOG.md        Histórico de versões e notas de lançamento
@@ -374,9 +405,10 @@ simulator-crisis/
 
 ## Limitações Conhecidas
 
-- **Hospedagem por convite** [`compose.hosted.yml`](./compose.hosted.yml) · [Auditoria / Audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
-- **Escopo Local de Persistência:** Os registros de carreira, conquistas e o Hall da Fama são armazenados localmente na instância do banco SQLite.
-- **Tratamento de Snapshots Incompatíveis:** Snapshots de sessões corrompidos ou estruturalmente incompatíveis de versões antigas são movidos automaticamente para quarentena sem interface de reparo manual.
+- **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
+- **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
+- **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
+- **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---
 
