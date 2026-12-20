@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:26-alpine AS build
 
 # vite inlines these at build time, so they must be available before `npm run build`
 ARG VITE_API_URL=http://localhost:8000
