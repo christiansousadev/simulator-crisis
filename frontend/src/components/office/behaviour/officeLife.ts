@@ -50,7 +50,7 @@ export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: Re
     // support games: the support team is the cast; the server room stays ready and untouched
     const crisisService = supportCrisisService(t.support);
     return {
-      engineers: supportEngineerInputs(t.support),
+      engineers: supportEngineerInputs(t.support, t.is_running && t.tick_rate_seconds <= 0.25),
       crisis: supportCrisis(t.support),
       headcount: t.support.agents.length,
       upgrades: t.purchased_upgrades,

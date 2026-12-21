@@ -90,3 +90,52 @@ def play_full(run: SupportRun, strategy=play_tick) -> SupportRun:
         strategy(run)
         run.advance()
     return run
+
+
+# ---------------------------------------------------------------- M03 field support
+PART_FOR_CLUE = {
+    "printer_cartridge_empty": "cartridge", "monitor_no_signal_cable": "video_cable",
+    "reader_beeps_intermittently": "spare_reader", "rack_port_link_flapping": "network_cable",
+}
+FIELD_CATEGORY = {"reception_counter_down": "printing", "workstation_dark": "workstation", "rack_link_unstable": "network"}
+FIELD_PRIORITY = {"reception_counter_down": "P3", "workstation_dark": "P3", "rack_link_unstable": "P2"}
+
+
+def play_field_tick(run: SupportRun, reserve_n2: bool = True) -> None:
+    """A careful dispatcher: ask what is happening, take the right part, send the right level."""
+    state = run.mode_state
+    for part, stock in state["stock"].items():
+        if stock["free"] + stock["reserved"] < stock["capacity"]:
+            send(run, "order_part", part_id=part)
+    for tid in run.queue_order():
+        t = run.ticket(tid)
+        if t["status"] == "new":
+            send(run, "triage_ticket", ticket_id=tid, category_id=FIELD_CATEGORY[t["report_id"]],
+                 priority=FIELD_PRIORITY[t["report_id"]])
+        single = len(run.mode.public_ticket_extra(run, t)["compatible_parts"]) == 1
+        if t["status"] in ("new", "triaged") and not single and "error_message" not in t["asked"]                 and t["pending_question"] is None:
+            send(run, "ask_user", ticket_id=tid, question_id="error_message")
+        if single and t["first_response_tick"] is None:
+            send(run, "publish_update", ticket_id=tid, template_id="acknowledge")
+    for tid in run.queue_order():
+        t = run.ticket(tid)
+        if t["status"] != "triaged":
+            continue
+        part = next((PART_FOR_CLUE[a["answer_id"]] for a in t["answers"] if a["answer_id"] in PART_FOR_CLUE), None)
+        compatible = run.mode.public_ticket_extra(run, t)["compatible_parts"]
+        if part is None and len(compatible) == 1:
+            part = compatible[0]  # a rack only takes a network cable: no need to wait for the answer
+        if part is None or state["stock"][part]["free"] < 1:
+            continue
+        need = 2 if t["report_id"] == "rack_link_unstable" else 1
+        # keep the only N2 at base for racks (P2, 12-tick deadline, N2 only)
+        free = [a for a in run.data["agents"] if run.agent_busy_reason(a) is None and TIER_RANK[a["tier"]] >= need
+                and (need == 2 or a["tier"] == "N1" or not reserve_n2)]
+        if not free:
+            continue
+        agent = min(free, key=lambda a: (TIER_RANK[a["tier"]], a["agent_id"]))
+        # the panel shows when a destination is still taken by another visit
+        if run.mode.public_ticket_extra(run, t)["destination_busy_until"] is not None:
+            continue
+        if send(run, "assign_ticket", ticket_id=tid, agent_id=agent["agent_id"]):
+            send(run, "dispatch_visit", ticket_id=tid, agent_id=agent["agent_id"], part_id=part)

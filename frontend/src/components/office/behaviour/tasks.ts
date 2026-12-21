@@ -152,13 +152,15 @@ export function defaultRun(sim: LifeSim, a: Actor): Run | null {
     if (a.routine === "responding") {
       const critical = phase === "critical";
       const n = Math.floor((sim.elapsed / 7000) % 2);
-      const pose: Pose = { task: "respond", activity: n === 0 ? "inspect" : "diagnose", heading: "ne" };
+      // a field visit (support games) does what the server says this phase is: inspect, repair, test
+      const visitActivity = eng.duty?.fieldKit ? eng.duty.activity : undefined;
+      const pose: Pose = { task: "respond", activity: visitActivity ?? (n === 0 ? "inspect" : "diagnose"), heading: "ne" };
       return sim.newRun("respond", [go(eng.baseline.nodeId, "server"), act(7000, pose)], {
         secondary: false,
         crisis: true,
-        hurry: critical,
+        hurry: critical || Boolean(eng.duty?.hurry),
         priority: 10,
-        carry: critical ? { laptop: true } : {},
+        carry: critical || eng.duty?.fieldKit ? { laptop: true } : {},
       });
     }
     if (a.routine === "resting") {
@@ -180,7 +182,13 @@ export function defaultRun(sim: LifeSim, a: Actor): Run | null {
     if (duty && !duty.breakCoffee) {
       const dutyPose: Pose = { task: "support-duty", activity: duty.activity, typing: duty.typing ?? true };
       const hold = duty.activity === "relieved" || duty.activity === "talk" ? dur(a, 2600, 3600) : 60_000;
-      return sim.newRun("support-duty", [go(eng.baseline.nodeId, engineerPlace(a)), act(hold, dutyPose)], { secondary: false, priority: 8 });
+      // coming back from a field visit: the toolkit stays in hand until the person sits down
+      return sim.newRun("support-duty", [go(eng.baseline.nodeId, engineerPlace(a)), act(hold, dutyPose)], {
+        secondary: false,
+        priority: 8,
+        hurry: Boolean(duty.hurry),
+        carry: duty.fieldKit ? { laptop: true } : {},
+      });
     }
     // working or pinned: at the desk. a busy office glances at the monitors more often
     const pose: Pose = phase === "calm" || phase === "relief" ? { task: "default-work" } : { task: "default-work", gestures: ["look", "watch"] };

@@ -16,7 +16,7 @@ export default function ModeScene({ modeId, caption }: { modeId: string; caption
         <rect width="320" height="180" fill={`url(#floor-${modeId})`} rx="10" />
         {/* floor diamond */}
         <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
-        {modeId === "classic" ? <ClassicScene /> : <HelpDeskScene />}
+        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : <HelpDeskScene />}
       </svg>
       <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
     </figure>
@@ -54,6 +54,35 @@ function HelpDeskScene() {
       <g className="scene-walk">
         <path d="M244 118q8-8 16 0v18h-16Z" fill="#059669" />
         <circle cx="252" cy="108" r="7" fill="#c68642" />
+      </g>
+    </g>
+  );
+}
+
+function FieldScene() {
+  return (
+    <g>
+      {/* the rack the technician is heading to, its port light blinking */}
+      <g transform="translate(206 52)">
+        <path d="M0 10 14 4 28 10 14 16Z" fill="#475569" />
+        <path d="M0 10 14 16V70L0 64Z" fill="#1f2937" />
+        <path d="M14 16 28 10V64L14 70Z" fill="#111827" />
+        <circle cx="7" cy="30" r="2" fill="#fbbf24" className="scene-ring" />
+        <circle cx="7" cy="38" r="1.8" fill="#34d399" />
+      </g>
+      {/* corridor footprints */}
+      <g fill="#4b5563" opacity="0.6">
+        <ellipse cx="104" cy="142" rx="4" ry="2" />
+        <ellipse cx="124" cy="134" rx="4" ry="2" />
+        <ellipse cx="144" cy="126" rx="4" ry="2" />
+      </g>
+      {/* technician with the toolkit, walking toward the rack */}
+      <g className="scene-walk-in">
+        <ellipse cx="170" cy="128" rx="12" ry="4" fill="#0d0f18" opacity="0.4" />
+        <path d="M160 96q10-9 20 0v26h-20Z" fill="#7c3aed" />
+        <circle cx="170" cy="86" r="9" fill="#c68642" />
+        <rect x="178" y="108" width="14" height="10" rx="2" fill="#ffd77a" stroke="#b07a1c" strokeWidth="1.5" />
+        <path d="M181 108v-3h8v3" stroke="#b07a1c" strokeWidth="1.5" fill="none" />
       </g>
     </g>
   );

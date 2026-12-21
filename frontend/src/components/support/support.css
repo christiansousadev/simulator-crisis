@@ -5,6 +5,8 @@
 .mode-scene .scene-nod { animation: scene-nod 3.1s ease-in-out infinite; transform-origin: 146px 92px; }
 .mode-scene .scene-ring { animation: scene-ring 1.6s ease-out infinite; }
 .mode-scene .scene-walk { animation: scene-walk 6s ease-in-out infinite; }
+.mode-scene .scene-walk-in { animation: scene-walk-in 5s ease-in-out infinite; }
+@keyframes scene-walk-in { 0% { transform: translate(-40px, 18px); } 60%, 100% { transform: translate(0, 0); } }
 
 @keyframes scene-scroll { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes scene-nod { 0%, 70%, 100% { transform: rotate(0deg); } 80% { transform: rotate(-6deg); } 90% { transform: rotate(3deg); } }

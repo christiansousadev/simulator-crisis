@@ -497,7 +497,7 @@ class SupportRun:
         ticket = self._open_ticket_or_fail(payload["ticket_id"])
         if ticket["status"] not in ("triaged", "assigned", "in_progress"):
             raise SupportError("ticket_busy", ticket_id=ticket["ticket_id"], status=ticket["status"])
-        if ticket["solution_task_id"] is not None:
+        if ticket["solution_task_id"] is not None or self.mode.ticket_has_intervention(self, ticket):
             raise SupportError("intervention_in_progress", ticket_id=ticket["ticket_id"])
         target = payload["target_tier"]
         current_tier = self.agent(ticket["agent_id"])["tier"] if ticket["agent_id"] else ticket["min_tier"]
@@ -755,6 +755,7 @@ class SupportRun:
         if status == "assigned":
             actions.append("start_work")
         if status in ("triaged", "assigned", "in_progress") and ticket["solution_task_id"] is None \
+                and not self.mode.ticket_has_intervention(self, ticket) \
                 and ticket["min_tier"] != "N3" and "escalate_ticket" in allowed:
             actions.append("escalate_ticket")
         if status == "in_progress" and ticket["solution_task_id"] is None:

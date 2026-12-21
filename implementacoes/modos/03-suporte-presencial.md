@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M03` · **mode_id** `field_support`
+**Estado: Validada (local, 21/12/2026 · [relatório M03](../../audits/reports/implementacoes/M03/README.md))** · **ID** `M03` · **mode_id** `field_support`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

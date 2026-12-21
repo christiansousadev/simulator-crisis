@@ -220,6 +220,8 @@ export default function ModeCatalogModal() {
                         {f.min_closed !== undefined && <span className="iz-chip">{s.difficultyFacts.minClosed(f.min_closed)}</span>}
                         {f.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(f.min_sla)}</span>}
                         {f.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(f.min_csat)}</span>}
+                        {f.stock_per_part !== undefined && <span className="iz-chip">{s.difficultyFacts.stock(f.stock_per_part)}</span>}
+                        {f.restock_ticks !== undefined && <span className="iz-chip">{s.difficultyFacts.restock(f.restock_ticks * 5)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
                       </span>
@@ -244,6 +246,7 @@ export default function ModeCatalogModal() {
                       {facts?.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(facts.min_sla)}</span>}
                       {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
                       {mode.mode_id === "help_desk" && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
+                      {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
                     </dd>
                   </div>
                   <div className="iz-well p-3"><dt className="iz-label flex items-center gap-1"><AlertTriangle className="h-3 w-3" aria-hidden />{s.catalog.defeatLabel}</dt><dd className="mt-1 text-ink-100">{copy.defeat}</dd></div>

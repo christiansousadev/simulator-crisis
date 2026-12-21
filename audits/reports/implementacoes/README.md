@@ -13,5 +13,6 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | 2026-12-21 | [B05 · Menu e navegação](B05/README.md) | Catálogo, briefing, troca confirmada, resultado e histórico (em validação) |
 | 2026-12-21 | [M13 · Clássico e Livre](M13/README.md) | Acesso pelo catálogo, regressão da campanha, regra dos 720 ticks e restauração cruzada |
 | 2026-12-21 | [M01 · Central de Suporte](M01/README.md) | Turno completo nas três dificuldades, E2E e capturas EN/PT-BR |
+| 2026-12-21 | [M03 · Suporte Presencial](M03/README.md) | Visitas em fases, estoque, reposição, cancelamento, rotas reais, técnico com maleta, E2E, capturas e vídeo |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

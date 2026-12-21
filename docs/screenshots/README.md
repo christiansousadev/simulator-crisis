@@ -20,7 +20,12 @@ Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with se
 | [Recusa e prazo original](modos/help_desk/reopened-pt.png) | [Refusal and original deadline](modos/help_desk/reopened.png) |
 | [Resultado do turno](modos/help_desk/shift-result-pt.png) | [Shift result](modos/help_desk/shift-result.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk` em / in `frontend/`.
+| [Despacho com peça](modos/field_support/dispatch-pt.png) | [Dispatch with a part](modos/field_support/dispatch.png) |
+| [Técnica a caminho](modos/field_support/route-pt.png) | [Technician on the way](modos/field_support/route.png) |
+| [Reparo no rack](modos/field_support/repair-pt.png) | [Repair at the rack](modos/field_support/repair.png) |
+| [Volta à base](modos/field_support/return-pt.png) | [Back to base](modos/field_support/return.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 

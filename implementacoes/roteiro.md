@@ -15,7 +15,7 @@ O código da entrega serve para identificar dependências e relatórios. Trabalh
 | [B05 · Navegação](base/05-menu-e-navegacao.md) | B01 | Catálogo ligado ao servidor e retorno seguro ao menu | [Em validação](../audits/reports/implementacoes/B05/README.md) |
 | [M13 · Clássico e Livre](modos/13-classico-e-livre.md) | B05 | Acesso à campanha, modo livre, personalizados e slots antigos | [Validada (local)](../audits/reports/implementacoes/M13/README.md) |
 | [M01 · Central](modos/01-central-de-suporte.md) | B01–B03, B05, M13 | Primeiro turno completo com metas, resumo e nova tentativa | [Validada (local)](../audits/reports/implementacoes/M01/README.md) |
-| [M03 · Presencial](modos/03-suporte-presencial.md) | M01, B03 | Técnico vai ao destino com a peça, testa o reparo e retorna | Planejada |
+| [M03 · Presencial](modos/03-suporte-presencial.md) | M01, B03 | Técnico vai ao destino com a peça, testa o reparo e retorna | [Validada (local)](../audits/reports/implementacoes/M03/README.md) |
 | [B04 · Correlação](base/04-correlacao-e-eventos.md) | M01 | Agrupamento, confirmação individual e agenda determinística | Planejada |
 | [M02 · Investigação](modos/02-investigacao-tecnica.md) | M01, B04 | Hipótese sustentada por pistas, correção e validação da causa | Planejada |
 | [M11 · Carreira inicial](modos/11-carreira.md) | M01, M02, M03 | Cargos iniciais, XP persistente e promoção sem duplicação | Planejada |

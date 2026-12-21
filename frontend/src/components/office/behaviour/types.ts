@@ -75,7 +75,7 @@ export interface EngineerInput {
   fresh: boolean;
   // support games (B03): what the person visibly does for a server-confirmed piece of work; a
   // new key ends the current pose so the change shows at once
-  duty?: { key: string; activity?: PoseActivity; typing?: boolean; breakCoffee?: boolean };
+  duty?: { key: string; activity?: PoseActivity; typing?: boolean; breakCoffee?: boolean; fieldKit?: boolean; hurry?: boolean };
 }
 
 export interface WorldInput {

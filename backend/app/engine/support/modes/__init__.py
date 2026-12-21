@@ -3,12 +3,14 @@
 from typing import Dict
 
 from app.engine.support.modes.base import SupportMode
+from app.engine.support.modes.field_support import FieldSupportMode
 from app.engine.support.modes.help_desk import HelpDeskMode
 
 MODE_REGISTRY: Dict[str, SupportMode] = {
     mode.mode_id: mode
     for mode in (
         HelpDeskMode(),
+        FieldSupportMode(),
     )
 }
 

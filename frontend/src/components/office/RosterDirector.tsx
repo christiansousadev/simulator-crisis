@@ -23,7 +23,8 @@ export default function RosterDirector() {
   const supportKey = useGameStore((s) => {
     const support = s.telemetry.support;
     if (!support) return "";
-    return supportEngineerInputs(support).map((e) => `${e.id}:${e.baseline.nodeId}:${e.duty?.key ?? "-"}`).join("|");
+    const fast = s.telemetry.is_running && s.telemetry.tick_rate_seconds <= 0.25;
+    return supportEngineerInputs(support, fast).map((e) => `${e.id}:${e.baseline.nodeId}:${e.duty?.key ?? "-"}:${e.duty?.hurry ? 1 : 0}`).join("|");
   });
   const incidentKey = useGameStore((s) => s.telemetry.active_incidents.map((i) => `${i.service_id}:${i.severity}`).sort().join(","));
   const reduced = useReducedMotion();

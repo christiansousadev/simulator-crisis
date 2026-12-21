@@ -76,6 +76,8 @@ export function goalText(o: SupportObjective, t: SupportStrings): string {
       return t.difficultyFacts.minCsat(o.target);
     case "no_open_p1":
       return t.difficultyFacts.noOpenP1;
+    case "no_open_p2":
+      return t.difficultyFacts.noOpenP2;
     default:
       return objectiveText(o, t);
   }

@@ -16,6 +16,7 @@ import type {
 import { sendSupportCommand, sendSupportSequence } from "../../utils/supportCommands";
 import Modal, { ModalBody, ModalHeader } from "../common/Modal";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt } from "./supportFormat";
+import { FieldTicketSection } from "./FieldPanels";
 import "./support.css";
 
 const CATEGORIES: SupportCategory[] = ["printing", "access", "workstation", "sales", "erp", "network"];
@@ -66,6 +67,8 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
   }, [ticket.ticket_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const holder = ticket.agent_id ? support.agents.find((a) => a.agent_id === ticket.agent_id) : undefined;
+  // field support: assigning reserves someone at base; the trip starts with "send with part"
+  const field = ticket.destination !== undefined;
   const free = useMemo(() => support.agents.filter((a) => !a.busy_reason), [support.agents]);
   const q = (id: SupportQuestion) => t.question[id];
   const send = (action: Parameters<typeof sendSupportCommand>[0], payload: Record<string, unknown>) => void sendSupportCommand(action, { ticket_id: ticket.ticket_id, ...payload });
@@ -182,6 +185,8 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
         </Section>
       )}
 
+      <FieldTicketSection ticket={ticket} support={support} disabled={disabled} />
+
       {actions.has("assign_ticket") && (
         <Section title={t.ticket.assign} icon={<UserCheck className="h-3.5 w-3.5" aria-hidden />} testId="ticket-assign">
           <ul className="space-y-1.5">
@@ -196,11 +201,13 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
                   </span>
                   <button type="button" className="iz-btn iz-btn-secondary shrink-0 !px-2 !py-1 text-xs" data-testid={`assign-${a.agent_id}`}
                     disabled={disabled || !available || !qualified}
-                    onClick={() => void sendSupportSequence([
-                      ["assign_ticket", { ticket_id: ticket.ticket_id, agent_id: a.agent_id }],
-                      ["start_work", { ticket_id: ticket.ticket_id }],
-                    ])}>
-                    <Play className="h-3 w-3" aria-hidden /> {t.ticket.assignStart}
+                    onClick={() => void (field
+                      ? sendSupportCommand("assign_ticket", { ticket_id: ticket.ticket_id, agent_id: a.agent_id })
+                      : sendSupportSequence([
+                          ["assign_ticket", { ticket_id: ticket.ticket_id, agent_id: a.agent_id }],
+                          ["start_work", { ticket_id: ticket.ticket_id }],
+                        ]))}>
+                    <Play className="h-3 w-3" aria-hidden /> {field ? t.ticket.assign : t.ticket.assignStart}
                   </button>
                 </li>
               );
@@ -210,7 +217,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
         </Section>
       )}
 
-      {actions.has("start_work") && (
+      {actions.has("start_work") && !field && (
         <Section title={t.ticket.start}>
           <button type="button" className="iz-btn iz-btn-primary" disabled={disabled} data-testid="start-work" onClick={() => send("start_work", {})}>
             <Play className="h-4 w-4" aria-hidden /> {t.ticket.start}

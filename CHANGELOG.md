@@ -6,6 +6,10 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Field Support, 2026-12-21
+
+- **Field Support** (M03) is playable: technicians go on foot with one part per trip to the reception, a workstation or a rack. The server runs the trip (way there, inspection, repair, test, confirmation, way back), the shared parts shelf with restock orders and the call-back of a visit still on its way. A wrong part comes back unused with the clue. In the office the technician leaves the desk with the toolkit, walks the real corridors into the server room, crouches at the rack and returns.
+
 ### Support games core and Help Desk, 2026-12-21
 
 - **Help Desk** (M01) is playable: a 96-tick 08:00–16:00 shift with triage, replies and questions, N1/N2/N3 assignment, escalation, fixes confirmed or refused by the requester, energy and coffee breaks, three difficulties (seed 101 for tests) and a result screen with goals, indicators, what happened and what to try next.

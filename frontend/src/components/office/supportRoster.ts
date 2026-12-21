@@ -17,7 +17,12 @@ export interface SupportDuty {
   activity?: PoseActivity;
   typing?: boolean;
   breakCoffee?: boolean;
+  // M03: carrying the toolkit on a field visit (and hurrying at 5x so the walk keeps up)
+  fieldKit?: boolean;
+  hurry?: boolean;
 }
+
+const VISIT_ACTIVITY: Record<string, PoseActivity | undefined> = { inspect: "inspect", repair: "diagnose", test: "point-screen" };
 
 const TIER_LEVEL = { N1: 1, N2: 2, N3: 3 } as const;
 
@@ -31,7 +36,12 @@ export function supportSeatNode(agent: Pick<SupportAgent, "seat">): string {
 }
 
 // WHAT THE PERSON VISIBLY DOES, from the server state only (most recent first)
-export function supportDuty(support: SupportState, agent: SupportAgent): SupportDuty | undefined {
+export function supportDuty(support: SupportState, agent: SupportAgent, fast = false): SupportDuty | undefined {
+  const visit = agent.visit;
+  if (visit && visit.phase !== "done") {
+    if (visit.phase === "return") return { key: `visit:${visit.visit_id}:return`, fieldKit: true, typing: true, hurry: fast };
+    return { key: `visit:${visit.visit_id}:${visit.phase}`, fieldKit: true, activity: VISIT_ACTIVITY[visit.phase], hurry: fast };
+  }
   const recent = [...support.events].reverse().find(
     (e) => e.agent_id === agent.agent_id && e.tick >= support.tick - 1 && (e.kind === "confirmation_accepted" || e.kind === "escalated")
   );
@@ -61,15 +71,24 @@ export function supportStress(support: SupportState, agent: SupportAgent): numbe
   return ticket.impact === "P1" ? 75 : ticket.impact === "P2" ? 55 : 30;
 }
 
-export function supportEngineerInputs(support: SupportState): EngineerInput[] {
+// a visit on its way, inspecting, repairing or testing stands at the real destination node
+function onSite(agent: SupportAgent): string | null {
+  const v = agent.visit;
+  return v && v.phase !== "return" && v.phase !== "done" ? v.destination : null;
+}
+
+export function supportEngineerInputs(support: SupportState, fast = false): EngineerInput[] {
   return support.agents.map((agent) => {
     const onBreak = agent.task?.kind === "break";
-    const duty = supportDuty(support, agent);
+    const duty = supportDuty(support, agent, fast);
+    const site = onSite(agent);
     return {
       id: agent.agent_id,
       baseline: onBreak
         ? { nodeId: NODE.loungeCoffee, place: "lounge", serviceId: null }
-        : { nodeId: supportSeatNode(agent), place: supportSeatService(agent) ? "desk" : "reserve", serviceId: supportSeatService(agent) },
+        : site
+          ? { nodeId: site, place: "server", serviceId: null }
+          : { nodeId: supportSeatNode(agent), place: supportSeatService(agent) ? "desk" : "reserve", serviceId: supportSeatService(agent) },
       onCall: onBreak ? "resting" : "on_duty",
       stamina: agent.energy,
       stress: supportStress(support, agent),

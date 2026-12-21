@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the **Help Desk** support game, the six-mission campaign, sandbox and custom scenarios. The other support games in the roadmap are not playable yet.
+> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the **Help Desk** and **Field Support** support games, the six-mission campaign, sandbox and custom scenarios. The other support games in the roadmap are not playable yet.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ The server room comes equipped with five fixed racks. Select a rack to inspect t
 
 ## Playing this build
 
-**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk** under *Service desk* and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
+**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk** and **Field Support** under *Service desk*, and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
 
 | Level | Initial cash | Risk factor |
 | --- | ---: | ---: |
@@ -58,6 +58,16 @@ The **Team** tab shows each person's energy (below 20 a new task takes five more
 
 The game opens paused on a briefing; the clock runs after **Begin shift**. Hiding the tab pauses it. **Esc** offers restart, a new game, abandoning the shift (recorded as abandoned) and the saved games. The result screen explains what happened, how it affected the outcome and what to try next, and can replay the same seed. **Match history** (clock icon) lists every finished support game of the profile.
 
+### Field Support
+
+The same 08:00–16:00 shift, with one N1 and one N2 who fix things in person. Reports are vague (“The reception counter stopped working”): ask what is on the screen to learn which part is needed. Assign a technician who is at base, then **Send with part** — one unit per trip from a small shared shelf. The trip runs on the server: the way there, an inspection on arrival, the repair, a test, the requester's confirmation and the way back. A wrong part comes back unused (the inspection records the clue) while the deadline keeps running. A technician still on the way can be called back. The **Field** tab shows the shelf, lets you order a used part and lists every trip. Racks are P2 and need the N2; at 16:00 every P2 must be closed.
+
+| Level | Tickets | Parts per type | Restock | To win |
+| --- | ---: | ---: | ---: | --- |
+| Intern | 8 | 3 | 15 min | ≥ 6 closed, SLA ≥ 70%, no open P2 (recommended part shown) |
+| Standard | 12 | 2 | 20 min | ≥ 10 closed, SLA ≥ 80%, no open P2 |
+| Chaos | 16 | 1 | 30 min | ≥ 13 closed, SLA ≥ 85%, no open P2 |
+
 **Esc → Saved games.** After the first hour, pause an ongoing operation and choose one of three slots per profile or account. Loading a checkpoint leaves the clock paused and keeps your career balance, achievements and cosmetics.
 
 Use the button with three colored dots in the top bar to check tech debt, morale and reputation. At viewport widths of 2160 pixels and above, the top bar shows these values directly.
@@ -75,6 +85,12 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | ![Game catalog with Help Desk and Classic & Free](./docs/screenshots/modos/catalog/catalog.png) | ![Queue with two tickets of different impact and the ticket panel](./docs/screenshots/modos/help_desk/queue.png) |
 | **Escalation from N1 to N2** | **Shift result** |
 | ![Ticket escalated to N2 keeping history and deadline](./docs/screenshots/modos/help_desk/escalation.png) | ![Shift result with goals, indicators and advice](./docs/screenshots/modos/help_desk/shift-result.png) |
+
+### Field Support
+
+| On the way with the toolkit | Repairing at the rack |
+| --- | --- |
+| ![Technician walking the corridor with the toolkit](./docs/screenshots/modos/field_support/route.png) | ![Technician crouched at the rack inside the server room](./docs/screenshots/modos/field_support/repair.png) |
 
 ### Getting started
 
@@ -438,7 +454,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
-- **Support games.** Only Help Desk is playable. Field support, investigation, night shift, management, ISP, managed services, crisis room, time attack, survival, career and daily challenges are specified in [`implementacoes/`](./implementacoes/README.md) and not yet available.
+- **Support games.** Help Desk and Field Support are playable. Investigation, night shift, management, ISP, managed services, crisis room, time attack, survival, career and daily challenges are specified in [`implementacoes/`](./implementacoes/README.md) and not yet available.
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

@@ -27,7 +27,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [T] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots de suporte validados (inclui 1366/390/800 px e ES); pendem carreira, desafio (M11/M12) e Academia de suporte | [B05](../audits/reports/implementacoes/B05/README.md) |
 | [X] | M13 · Clássico e Livre | Catálogo → seletor clássico, regra dos 720 ticks, restauração cruzada, 10 capturas EN/PT-BR | [M13](../audits/reports/implementacoes/M13/README.md) |
 | [X] | M01 · Central de Suporte | Jogável; aceite backend, E2E, capturas EN/PT-BR, balanceamento observado | [M01](../audits/reports/implementacoes/M01/README.md) |
-| [ ] | M03 · Suporte Presencial | Depende de M01 e B03 | — |
+| [X] | M03 · Suporte Presencial | Visitas, estoque, reposição, cancelamento, rotas, maleta; 14 testes, E2E, capturas e vídeo | [M03](../audits/reports/implementacoes/M03/README.md) |
 | [ ] | B04 · Correlação e eventos | Depende de M01 | — |
 | [ ] | M02 · Investigação Técnica | Depende de M01 e B04 | — |
 | [ ] | M11 · Carreira (inicial) | Depende de M01–M03 | — |
@@ -78,8 +78,8 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Implementar **M03 · Suporte Presencial** (`field_support`): visitas com fases (ida, inspeção, reparo, teste, retorno), estoque por tipo, reposição, cancelamento, rotas reais do escritório e técnico caminhando com maleta.
+Implementar **B04 · Correlação e eventos** junto com **M02 · Investigação Técnica** (`technical_investigation`): fixture de investigação, coleta de evidências, vínculo de relatos, hipótese sustentada, procedimento do N3, confirmações individuais e precisão/cobertura.
 
 ## Último ponto de continuidade
 
-2026-12-21 — commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.
+2026-12-21 — M03 validado (commit seguinte a `8a3db5c`). Antes: commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.

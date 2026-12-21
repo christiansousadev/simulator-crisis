@@ -17,10 +17,10 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await page.goto("/");
   await page.getByTestId("new-game").click();
   const catalog = page.getByTestId("mode-catalog");
-  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(2);
+  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(3);
   await expect(page.getByTestId("mode-help_desk")).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByTestId("mode-classic")).toBeFocused();
+  await expect(page.getByTestId("mode-field_support")).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("mode-difficulty-intern")).toBeFocused();

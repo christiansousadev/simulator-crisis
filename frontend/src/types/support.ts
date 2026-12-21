@@ -14,7 +14,7 @@ export type TicketStatus =
   | "resolved"
   | "closed";
 export type SupportCategory = "printing" | "access" | "workstation" | "sales" | "erp" | "network";
-export type SupportQuestion = "scope" | "workaround" | "other_device" | "recent_change" | "identity" | "error_message";
+export type SupportQuestion = "scope" | "workaround" | "other_device" | "recent_change" | "identity" | "error_message" | "inspection";
 export type UpdateTemplate = "acknowledge" | "investigating" | "workaround" | "eta" | "resolved_check";
 export type EscalationReason = "needs_tier" | "needs_access" | "needs_specialist" | "second_opinion";
 export type SupportAction =
@@ -26,7 +26,44 @@ export type SupportAction =
   | "escalate_ticket"
   | "apply_solution"
   | "schedule_break"
-  | "abandon_run";
+  | "abandon_run"
+  | "dispatch_visit"
+  | "recall_visit"
+  | "order_part";
+
+export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
+export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
+
+// M03: one trip of a technician (server-computed phases; repair/test times appear after inspection)
+export interface FieldVisit {
+  visit_id: string;
+  ticket_id: string;
+  agent_id: string;
+  part_id: FieldPart;
+  destination: string;
+  location: "reception" | "station" | "rack";
+  phase: VisitPhase;
+  depart_tick: number;
+  arrive_tick: number;
+  inspect_end: number;
+  repair_end?: number | null;
+  test_end?: number | null;
+  return_end: number | null;
+  frees_at: number;
+  travel: number;
+  outcome: "fixed" | "wrong_part" | "recalled" | null;
+  recalled: boolean;
+  back_tick?: number;
+}
+
+export interface FieldModeState {
+  base_node: string;
+  stock: Record<FieldPart, { free: number; reserved: number; consumed: number; capacity: number }>;
+  orders: { part_id: FieldPart; due_tick: number }[];
+  restock_ticks: number;
+  visits: FieldVisit[];
+  parts: FieldPart[];
+}
 
 export interface SupportHistoryEntry {
   tick: number;
@@ -95,8 +132,15 @@ export interface SupportTicket {
   solutions: SupportSolutionOption[];
   allowed_actions: SupportAction[];
   breach_risk: number | null;
-  hints: { useful_question?: SupportQuestion; explain_priority?: SupportPriority; category?: SupportCategory };
+  hints: { useful_question?: SupportQuestion; explain_priority?: SupportPriority; category?: SupportCategory; recommended_part?: FieldPart };
   task: SupportTask | null;
+  // M03 field support
+  destination?: { location: "reception" | "station" | "rack"; service: string | null; node: string };
+  compatible_parts?: FieldPart[];
+  travel_ticks?: number;
+  visit_id?: string | null;
+  destination_busy_until?: number | null;
+  visits?: number;
 }
 
 export interface SupportAgent {
@@ -114,6 +158,9 @@ export interface SupportAgent {
   busy_reason: string | null;
   task: SupportTask | null;
   tired: boolean;
+  // M03 field support
+  visit?: FieldVisit | null;
+  at_base?: boolean;
 }
 
 export interface Ratio {
@@ -211,6 +258,8 @@ export interface ModeDifficultyInfo {
   min_sla?: number;
   min_csat?: number;
   hints?: boolean;
+  stock_per_part?: number;
+  restock_ticks?: number;
   [key: string]: unknown;
 }
 

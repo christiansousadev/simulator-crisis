@@ -1,4 +1,5 @@
-import { BarChart2, ChevronDown, ChevronUp, Coffee, Inbox, ListChecks, MapPin, ScrollText, Users } from "lucide-react";
+import { BarChart2, ChevronDown, ChevronUp, Coffee, Inbox, ListChecks, MapPin, Package, ScrollText, Users } from "lucide-react";
+import { FieldDockPanel } from "./FieldPanels";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -9,9 +10,10 @@ import { focusSupportAgent } from "./supportScene";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt, deadlineState, formatRatio } from "./supportFormat";
 import "./support.css";
 
-const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" }[] = [
+const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field"; modes?: string[] }[] = [
   { id: "queue", icon: Inbox, key: "queueTab" },
   { id: "team", icon: Users, key: "teamTab" },
+  { id: "field", icon: Package, key: "field", modes: ["field_support"] },
   { id: "indicators", icon: BarChart2, key: "indicatorsTab" },
   { id: "log", icon: ScrollText, key: "logTab" },
 ];
@@ -242,13 +244,13 @@ export default function SupportDock() {
   return (
     <section ref={rootRef} className="hud-dock relative z-20 flex flex-col border-t border-ink-700/60 bg-ink-900/90" aria-label={t.hud.objectives} data-testid="support-dock">
       <div role="tablist" aria-label={t.hud.objectives} className="flex items-center gap-1 overflow-x-auto px-2 pt-1.5 [scrollbar-width:none]">
-        {TABS.map(({ id, icon: Icon, key }) => (
+        {TABS.filter((tab) => !tab.modes || tab.modes.includes(support.mode_id)).map(({ id, icon: Icon, key }) => (
           <button key={id} type="button" role="tab" id={`support-tab-${id}`} aria-selected={tab === id} aria-controls={`support-panel-${id}`}
             data-testid={`support-tab-${id}`}
             onClick={() => setTab(id)}
             className={`hud-dock-tab flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold ${tab === id ? "text-brand-200" : "text-ink-300"}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
-            {t.hud[key]}
+            {key === "field" ? t.field.tab : t.hud[key]}
             {id === "queue" && openCount > 0 && <span className="rounded-full bg-crit-500 px-1.5 text-[10px] text-white tabular-nums">{openCount}</span>}
           </button>
         ))}
@@ -267,6 +269,7 @@ export default function SupportDock() {
           {tab === "team" && <TeamPanel support={support} />}
           {tab === "indicators" && <div className="h-full overflow-y-auto px-2 pb-2"><IndicatorsGrid metrics={support.metrics} /></div>}
           {tab === "log" && <LogPanel support={support} />}
+          {tab === "field" && <FieldDockPanel support={support} />}
         </div>
       )}
     </section>

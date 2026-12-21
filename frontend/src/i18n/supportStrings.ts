@@ -46,6 +46,9 @@ export interface SupportStrings {
   difficulty: Record<"intern" | "standard" | "chaos", { name: string; blurb: string }>;
   difficultyFacts: {
     tickets: (n: number) => string;
+    noOpenP2: string;
+    stock: (n: number) => string;
+    restock: (minutes: number) => string;
     staff: (summary: string) => string;
     minClosed: (n: number) => string;
     minSla: (n: number) => string;
@@ -195,6 +198,32 @@ export interface SupportStrings {
     empty: string;
     columns: { when: string; mode: string; difficulty: string; outcome: string; closed: string; sla: string; csat: string };
   };
+  field: {
+    tab: string;
+    stock: string;
+    visits: string;
+    noVisits: string;
+    part: Record<string, string>;
+    location: Record<"reception" | "station" | "rack", string>;
+    team: Record<string, string>;
+    phase: Record<string, string>;
+    dispatch: string;
+    dispatchHint: string;
+    partLabel: string;
+    recall: string;
+    order: string;
+    ordered: (clock: string) => string;
+    stockLine: (free: number, reserved: number, capacity: number) => string;
+    eta: (clock: string) => string;
+    back: (clock: string) => string;
+    busyUntil: (clock: string) => string;
+    recommended: string;
+    atBase: string;
+    onVisit: (where: string) => string;
+    travel: (minutes: number) => string;
+    assignFirst: string;
+    outcome: Record<string, string>;
+  };
   pause: {
     abandon: string;
     abandonConfirm: string;
@@ -212,6 +241,15 @@ export interface SupportStrings {
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    field_support: {
+      title: "Field Support",
+      tagline: "Technicians on foot, parts in hand, 08:00–16:00",
+      decision: "Who do you send, with which part, and in what order?",
+      description:
+        "Printers, screens, counter readers and rack links fail around the building. Find out what is happening, take the right part from a small shelf, send someone qualified and follow the trip: the way there, the inspection, the repair, the test and the way back. A wrong part means a wasted trip while the deadline keeps running.",
+      defeat: "At 16:00 missing the closed tickets or the SLA, or any P2 still open.",
+      scene: "A technician picks up the toolkit, walks to the rack, crouches and tests the link.",
+    },
     classic: {
       title: "Classic & Free play",
       tagline: "Six missions, the open shift and custom scenarios",
@@ -279,6 +317,9 @@ export const supportEn: SupportStrings = {
     noOpenP1: "No P1 left open",
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
+    noOpenP2: "No P2 left open",
+    stock: (n) => `${n} unit${n === 1 ? "" : "s"} of each part`,
+    restock: (m) => `Restock in ${m} min`,
   },
   briefing: {
     kicker: "Shift briefing",
@@ -316,6 +357,7 @@ export const supportEn: SupportStrings = {
     paused: "Paused",
   },
   objectives: {
+    no_open_p2: (v) => (v === "0" ? "No open P2" : `${v} P2 open`),
     closed: (v, t) => `Closed ${v}/${t}`,
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
@@ -358,6 +400,9 @@ export const supportEn: SupportStrings = {
   },
   impactUnknown: "Reach unknown — ask the requester",
   report: {
+    reception_counter_down: (n) => `${n}: “The reception counter stopped working.”`,
+    workstation_dark: (n) => `${n}: “My workstation shows nothing.”`,
+    rack_link_unstable: (n) => `${n}: “The connection to a rack keeps dropping.”`,
     printer_stopped: (n) => `${n}: “The printer stopped.”`,
     cannot_sell: (n) => `${n}: “I can't sell anything!”`,
     forgot_password: (n) => `${n}: “I forgot my password.”`,
@@ -368,6 +413,7 @@ export const supportEn: SupportStrings = {
     network_down: (n) => `${n}: “The company has no network!”`,
   },
   question: {
+    inspection: "On-site inspection",
     scope: "Is anyone else affected?",
     workaround: "Is there an alternative you can use meanwhile?",
     other_device: "Does it happen on another computer?",
@@ -376,6 +422,17 @@ export const supportEn: SupportStrings = {
     error_message: "What exactly is on the screen?",
   },
   answer: {
+    printer_cartridge_empty: "“The printer says the cartridge is empty.”",
+    monitor_no_signal_cable: "“The monitor says ‘no signal’ and the cable looks loose.”",
+    reader_beeps_intermittently: "“The barcode reader beeps and then stops reading.”",
+    rack_port_link_flapping: "“The port light on the rack blinks on and off.”",
+    only_reception_counter: "“Only the reception counter.”",
+    customers_waiting_at_counter: "“Customers are waiting at the counter.”",
+    only_my_desk: "“Only my desk.”",
+    laptop_screen_ok: "“My laptop screen works.”",
+    typing_codes_by_hand: "“We are typing the codes by hand.”",
+    service_dropping_for_everyone: "“The service drops for everyone using it.”",
+    nothing_changed_in_rack: "“Nobody touched the rack today.”",
     another_printer_available: "“There's another printer on this floor that works.”",
     only_sales_station_locked: "“Only this register is locked — it's the only one we have.”",
     identity_validated: "“Done, the verification flow confirmed it's me.”",
@@ -406,6 +463,7 @@ export const supportEn: SupportStrings = {
     generic_error_message: "“Nothing special on the screen.”",
   },
   solution: {
+    field_visit: "On-site repair",
     redirect_print_queue: "Redirect the print queue",
     replace_toner: "Replace the toner",
     access_recovery: "Guided access recovery",
@@ -478,6 +536,11 @@ export const supportEn: SupportStrings = {
     hintTitle: "Hint",
   },
   historyKind: {
+    visit_dispatched: () => "Technician sent",
+    visit_arrived: () => "Technician on site",
+    inspection_ok: () => "Inspection: right part",
+    inspection_failed: () => "Inspection: wrong part — back to the queue",
+    visit_recalled: () => "Visit called back",
     opened: (e) => `Opened by ${String(e.channel ?? "")}`,
     triaged: (e) => `${e.corrected ? "Reclassified" : "Triaged"} as ${String(e.category)} · ${String(e.priority)}`,
     update: (e) => `Reply sent${e.first_response ? " (first response)" : ""}${e.repeated ? " · repeated" : ""}`,
@@ -524,6 +587,15 @@ export const supportEn: SupportStrings = {
     refusals: (n) => `${n} refusal${n === 1 ? "" : "s"}`,
   },
   events: {
+    visit_dispatched: (e) => `${e.agent} left for ${e.ticket}`,
+    visit_arrived: (e) => `${e.agent} arrived for ${e.ticket}`,
+    inspection_ok: (e) => `${e.ticket}: right part, repairing`,
+    inspection_failed: (e) => `${e.ticket}: wrong part, coming back`,
+    repair_done: (e) => `${e.ticket}: repaired, testing`,
+    visit_recalled: (e) => `${e.agent} called back from ${e.ticket}`,
+    visit_back: (e) => `${e.agent} is back at base`,
+    part_ordered: () => "Part ordered",
+    part_delivered: () => "Part delivered to the shelf",
     ticket_arrived: (e) => `New ticket ${e.ticket} (${String(e.data?.priority ?? "")})`,
     ticket_triaged: (e) => `${e.ticket} triaged`,
     update_published: (e) => `Reply sent on ${e.ticket}`,
@@ -543,6 +615,15 @@ export const supportEn: SupportStrings = {
     run_finished: () => "Shift over",
   },
   errors: {
+    unknown_part: "Unknown part.",
+    agent_not_at_base: "That technician is not back at base yet.",
+    part_not_compatible: "That part does not fit this location.",
+    part_unavailable: "No unit of that part on the shelf.",
+    destination_busy: "Someone is already working at that spot.",
+    unknown_visit: "Visit not found.",
+    visit_not_recallable: "Only a technician still on the way can be called back.",
+    order_pending: "There is already an order for that part.",
+    stock_full: "The shelf is full for that part.",
     run_not_active: "This game is no longer active. The screen was refreshed.",
     run_finished: "The shift has already ended.",
     stale_revision: "Something changed before your decision arrived. Review and decide again.",
@@ -588,6 +669,10 @@ export const supportEn: SupportStrings = {
     howAffected: "How it affected the result",
     tryNext: "Try next time",
     insight: {
+      field_trips: (n) => `${n} trip${n === 1 ? "" : "s"} out of base.`,
+      wrong_parts: (n, t) => `${n} trip${n === 1 ? "" : "s"} with the wrong part (${t}).`,
+      second_visits: (n, t) => `${n} ticket${n === 1 ? "" : "s"} needed a second visit (${t}).`,
+      p2_open: (n, t) => `${n} P2 still open at the end (${t}).`,
       late_responses: (n, t) => `${n} ticket${n === 1 ? "" : "s"} got the first response late (${t}).`,
       late_closures: (n, t) => `${n} ticket${n === 1 ? "" : "s"} confirmed after the deadline (${t}).`,
       refused_solutions: (n, t) => `${n} fix${n === 1 ? " was" : "es were"} refused by the requester (${t}).`,
@@ -597,6 +682,7 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      lost_trips: "A wasted trip keeps the person away while the deadline keeps running.",
       csat_and_sla: "Late answers cost satisfaction and the SLA.",
       sla: "Late confirmations count against the SLA.",
       reopen_and_csat: "Each refusal reopens the ticket and lowers satisfaction.",
@@ -606,6 +692,8 @@ export const supportEn: SupportStrings = {
       none: "Nothing held the shift back.",
     },
     tryIt: {
+      ask_before_leaving: "Ask what is happening before leaving — the answer tells you the part.",
+      send_n2_to_racks: "Keep the N2 free for racks: they are P2 and only N2 can fix them.",
       answer_first: "Reply or ask as soon as a ticket arrives — triage alone is not a response.",
       prioritize_by_deadline: "Work the queue by nearest deadline, not by arrival.",
       ask_useful_question: "Ask the question that separates causes before choosing a fix.",
@@ -626,6 +714,32 @@ export const supportEn: SupportStrings = {
     title: "Support match history",
     empty: "No finished support games yet.",
     columns: { when: "When", mode: "Game", difficulty: "Difficulty", outcome: "Result", closed: "Closed", sla: "SLA", csat: "CSAT" },
+  },
+  field: {
+    tab: "Field",
+    stock: "Parts shelf",
+    visits: "Trips",
+    noVisits: "No trips yet.",
+    part: { cartridge: "Toner cartridge", video_cable: "Video cable", spare_reader: "Spare barcode reader", network_cable: "Network cable" },
+    location: { reception: "Reception counter", station: "Workstation", rack: "Server rack" },
+    team: { "srv-auth": "Identity", "srv-payment": "Payments", "srv-api-gw": "API", "srv-search": "Search", "srv-notify": "Notifications" },
+    phase: { outbound: "On the way", inspect: "Inspecting", repair: "Repairing", test: "Testing", return: "Coming back", done: "Back at base" },
+    dispatch: "Send with part",
+    dispatchHint: "One unit per trip. The technician inspects on arrival; a wrong part comes back unused.",
+    partLabel: "Part",
+    recall: "Call back",
+    order: "Order",
+    ordered: (c) => `arrives ${c}`,
+    stockLine: (f, r, c) => `${f} free · ${r} out · capacity ${c}`,
+    eta: (c) => `arrives ${c}`,
+    back: (c) => `back ${c}`,
+    busyUntil: (c) => `Spot taken until ${c}`,
+    recommended: "recommended",
+    atBase: "At base",
+    onVisit: (w) => `On a trip · ${w}`,
+    travel: (m) => `${m} min each way`,
+    assignFirst: "Assign a technician who is at base, then choose the part.",
+    outcome: { fixed: "Fixed", wrong_part: "Wrong part", recalled: "Called back" },
   },
   pause: {
     abandon: "Abandon the shift",

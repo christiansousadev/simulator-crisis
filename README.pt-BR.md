@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui o jogo de suporte **Central de Suporte**, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos de suporte do roteiro ainda não estão jogáveis.
+> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os jogos de suporte **Central de Suporte** e **Suporte Presencial**, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos de suporte do roteiro ainda não estão jogáveis.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ A sala de servidores já vem equipada com cinco racks fixos. Selecione um deles 
 
 ## Como jogar esta versão
 
-**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte**, em *Atendimento*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
+**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte** e **Suporte Presencial**, em *Atendimento*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
 
 | Dificuldade | Caixa inicial | Fator de risco |
 | --- | ---: | ---: |
@@ -58,6 +58,16 @@ A aba **Equipe** mostra a energia de cada pessoa (abaixo de 20, uma nova tarefa 
 
 A partida abre pausada em um briefing; o relógio corre depois de **Começar o turno**. Esconder a aba pausa o jogo. **Esc** oferece reiniciar, novo jogo, abandonar o turno (registrado como abandono) e as partidas salvas. A tela de resultado explica o que aconteceu, como isso afetou o resultado e o que experimentar, e permite repetir com a mesma semente. O **Histórico de partidas** (ícone de relógio) lista todos os jogos de suporte concluídos do perfil.
 
+### Suporte Presencial
+
+O mesmo turno das 08h às 16h, com um N1 e um N2 que resolvem no local. Os relatos são vagos (“O balcão da recepção parou”): pergunte o que aparece na tela para saber qual peça levar. Atribua um técnico que esteja na base e use **Enviar com peça** — uma unidade por viagem, de um estoque pequeno e compartilhado. A viagem corre no servidor: ida, inspeção ao chegar, reparo, teste, confirmação do solicitante e volta. Peça errada volta sem uso (a inspeção registra a pista) enquanto o prazo continua correndo. Quem ainda está a caminho pode ser chamado de volta. A aba **Campo** mostra o estoque, permite encomendar uma peça usada e lista as viagens. Racks são P2 e exigem o N2; às 16h todo P2 precisa estar fechado.
+
+| Dificuldade | Chamados | Peças por tipo | Reposição | Para vencer |
+| --- | ---: | ---: | ---: | --- |
+| Estagiário | 8 | 3 | 15 min | ≥ 6 fechados, SLA ≥ 70%, nenhum P2 aberto (peça recomendada indicada) |
+| Padrão | 12 | 2 | 20 min | ≥ 10 fechados, SLA ≥ 80%, nenhum P2 aberto |
+| Caos | 16 | 1 | 30 min | ≥ 13 fechados, SLA ≥ 85%, nenhum P2 aberto |
+
 **Esc → Partidas salvas.** Depois da primeira hora, pause uma operação em andamento e escolha um dos três espaços do perfil ou da conta. A partida volta em pausa. O saldo da carreira, as conquistas e os cosméticos são preservados ao carregar.
 
 Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
@@ -75,6 +85,12 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | ![Catálogo com Central de Suporte e Clássico e Livre](./docs/screenshots/modos/catalog/catalog-pt.png) | ![Fila com dois chamados de impactos diferentes e o painel do chamado](./docs/screenshots/modos/help_desk/queue-pt.png) |
 | **Escalonamento de N1 para N2** | **Resultado do turno** |
 | ![Chamado escalado para N2 mantendo histórico e prazo](./docs/screenshots/modos/help_desk/escalation-pt.png) | ![Resultado do turno com metas, indicadores e orientações](./docs/screenshots/modos/help_desk/shift-result-pt.png) |
+
+### Suporte Presencial
+
+| A caminho com a maleta | Reparo no rack |
+| --- | --- |
+| ![Técnica caminhando pelo corredor com a maleta](./docs/screenshots/modos/field_support/route-pt.png) | ![Técnica agachada diante do rack dentro da sala de servidores](./docs/screenshots/modos/field_support/repair-pt.png) |
 
 ### Entrada e partidas
 
@@ -438,7 +454,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
-- **Jogos de suporte.** Somente a Central de Suporte está jogável. Suporte presencial, investigação, plantão, gestão, provedor, empresa de suporte, sala de crise, contra o relógio, sobrevivência, carreira e desafios diários estão especificados em [`implementacoes/`](./implementacoes/README.md) e ainda não estão disponíveis.
+- **Jogos de suporte.** Central de Suporte e Suporte Presencial estão jogáveis. Investigação, plantão, gestão, provedor, empresa de suporte, sala de crise, contra o relógio, sobrevivência, carreira e desafios diários estão especificados em [`implementacoes/`](./implementacoes/README.md) e ainda não estão disponíveis.
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---
