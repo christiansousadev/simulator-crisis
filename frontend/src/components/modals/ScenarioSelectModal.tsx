@@ -208,6 +208,7 @@ export default function ScenarioSelectModal() {
       <ModalFooter className="justify-between">
         <button
           type="button"
+          data-testid="open-builder"
           onClick={openScenarioBuilder}
           className="iz-btn iz-btn-ghost border-dashed !border-ink-600/70"
         >

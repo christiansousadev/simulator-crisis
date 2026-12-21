@@ -2,7 +2,7 @@
 
 [Índice](../README.md) · [Roteiro](../roteiro.md) · [Validação](../qualidade/validacao.md)
 
-**Estado: Planejado** · **ID** `B03` · IncidentZero — IT Support & Operations Simulator
+**Estado: Validada no escopo de M01** (21/12/2026; visita, plantão e reuniões entram com M03/M04/M05/M08 · [relatório B03](../../audits/reports/implementacoes/B03/README.md)) · **ID** `B03` · IncidentZero — IT Support & Operations Simulator
 
 Esta base liga a escala de suporte às pessoas que o jogador vê no escritório. A primeira entrega deve mostrar um atendimento de [M01](../modos/01-central-de-suporte.md) completo, da solicitação de ajuda até a confirmação. Preparar os mesmos componentes para a visita de [M03](../modos/03-suporte-presencial.md), o plantão de [M04](../modos/04-plantao-noturno.md) e as reuniões dos modos de gestão e crise. Seguir [B01](01-motor-e-persistencia.md) para relógio e persistência e [B02](02-chamados-e-indicadores.md) para as transições dos chamados.
 

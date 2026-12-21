@@ -1,0 +1,258 @@
+// mirrors backend/app/engine/support/run.py SupportRun.public_view() -- the public projection of a
+// support game. The server never sends the correct answer, the future queue or another account's data.
+
+export type SupportPriority = "P1" | "P2" | "P3" | "P4";
+export type SupportTier = "N1" | "N2" | "N3";
+export type SupportDifficulty = "intern" | "standard" | "chaos";
+export type TicketStatus =
+  | "new"
+  | "triaged"
+  | "waiting_user"
+  | "assigned"
+  | "in_progress"
+  | "waiting_external"
+  | "resolved"
+  | "closed";
+export type SupportCategory = "printing" | "access" | "workstation" | "sales" | "erp" | "network";
+export type SupportQuestion = "scope" | "workaround" | "other_device" | "recent_change" | "identity" | "error_message";
+export type UpdateTemplate = "acknowledge" | "investigating" | "workaround" | "eta" | "resolved_check";
+export type EscalationReason = "needs_tier" | "needs_access" | "needs_specialist" | "second_opinion";
+export type SupportAction =
+  | "triage_ticket"
+  | "publish_update"
+  | "ask_user"
+  | "assign_ticket"
+  | "start_work"
+  | "escalate_ticket"
+  | "apply_solution"
+  | "schedule_break"
+  | "abandon_run";
+
+export interface SupportHistoryEntry {
+  tick: number;
+  kind: string;
+  [key: string]: unknown;
+}
+
+export interface SupportSolutionOption {
+  solution_id: string;
+  min_tier: SupportTier;
+  ticks: number;
+  onsite: boolean;
+}
+
+export interface SupportTask {
+  task_id: string;
+  kind: string;
+  start_tick: number;
+  end_tick: number;
+  agent_id?: string;
+  ticket_id?: string;
+  solution_id?: string;
+  phase?: string;
+  destination?: string;
+}
+
+export interface SupportTicket {
+  ticket_id: string;
+  report_id: string;
+  requester: { id: string; name: string; sector: string };
+  channel: "phone" | "chat" | "email" | "walk_in";
+  category_declared: SupportCategory | null;
+  priority_declared: SupportPriority | null;
+  // effective impact once known (null in chaos until the reach is asked)
+  impact: SupportPriority | null;
+  impact_known: boolean;
+  created_tick: number;
+  response_due_tick: number;
+  resolution_due_tick: number;
+  first_response_tick: number | null;
+  resolved_tick: number | null;
+  closed_tick: number | null;
+  status: TicketStatus;
+  prev_status: TicketStatus | null;
+  agent_id: string | null;
+  last_agent_id: string | null;
+  incident_id: string | null;
+  min_tier: SupportTier;
+  escalations: { tick: number; from_agent: string | null; target_tier: SupportTier; reason_id: EscalationReason }[];
+  transfers: number;
+  bad_escalations: number;
+  attempts: number;
+  refusals: number;
+  confirmations: number;
+  work_ticks: number;
+  asked: SupportQuestion[];
+  answers: { question_id: SupportQuestion; answer_id: string; tick: number }[];
+  updates: UpdateTemplate[];
+  pending_question: { question_id: SupportQuestion; answer_tick: number } | null;
+  solution_task_id: string | null;
+  last_solution_id: string | null;
+  response_violated: boolean;
+  resolution_violated: boolean;
+  csat: number | null;
+  history: SupportHistoryEntry[];
+  solutions: SupportSolutionOption[];
+  allowed_actions: SupportAction[];
+  breach_risk: number | null;
+  hints: { useful_question?: SupportQuestion; explain_priority?: SupportPriority; category?: SupportCategory };
+  task: SupportTask | null;
+}
+
+export interface SupportAgent {
+  agent_id: string;
+  name: string;
+  tier: SupportTier;
+  role: string;
+  specialties: string[];
+  work_mode: "onsite" | "remote";
+  shift_state: string;
+  energy: number;
+  ticket_id: string | null;
+  worked_ticks: number;
+  seat: number;
+  busy_reason: string | null;
+  task: SupportTask | null;
+  tired: boolean;
+}
+
+export interface Ratio {
+  value: number | null;
+  numerator: number;
+  denominator: number;
+}
+
+export interface SupportMetrics {
+  tick: number;
+  tickets_total: number;
+  closed: number;
+  sla: Ratio;
+  csat: Ratio;
+  tme_minutes: Ratio;
+  tma_minutes: Ratio;
+  lead_time_minutes: Ratio;
+  fcr: Ratio;
+  reopen_rate: Ratio;
+  refusals_total: number;
+  backlog: { open: number; overdue: number; oldest_ticket_id: string | null; by_priority: Record<SupportPriority, number> };
+}
+
+export interface SupportObjective {
+  id: string;
+  target: number;
+  value: number | null;
+  met: boolean;
+  numerator?: number;
+  denominator?: number;
+  tickets?: string[];
+}
+
+export interface SupportEvent {
+  seq: number;
+  tick: number;
+  kind: string;
+  ticket_id?: string;
+  agent_id?: string;
+  data?: Record<string, unknown>;
+}
+
+export interface SupportInsight {
+  id: string;
+  count: number;
+  tickets?: string[];
+  effect: string;
+  try: string;
+}
+
+export interface SupportResult {
+  outcome: "victory" | "defeat" | "abandoned";
+  finished_tick: number;
+  objectives: SupportObjective[];
+  metrics: SupportMetrics;
+  insights: SupportInsight[];
+  summary: Record<string, unknown>;
+  decisions: number;
+  score?: number;
+}
+
+export interface SupportState {
+  run_id: string;
+  mode_id: string;
+  variant: "standalone" | "career" | "daily_challenge";
+  rules_version: string;
+  difficulty: SupportDifficulty;
+  seed: number | null;
+  mission_id: string | null;
+  challenge_id: string | null;
+  revision: number;
+  tick: number;
+  end_tick: number;
+  shift_index: number;
+  shift_tick: number;
+  clock_minute: number;
+  start_minute: number;
+  phase: "running" | "finished";
+  tickets: SupportTicket[];
+  queue_order: string[];
+  agents: SupportAgent[];
+  metrics: SupportMetrics;
+  objectives: SupportObjective[];
+  events: SupportEvent[];
+  allowed_actions: SupportAction[];
+  questions: SupportQuestion[];
+  mode_state: Record<string, unknown>;
+  result: SupportResult | null;
+}
+
+export interface ModeDifficultyInfo {
+  tickets?: number;
+  staff?: SupportTier[];
+  min_closed?: number;
+  min_sla?: number;
+  min_csat?: number;
+  hints?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ModeCatalogEntry {
+  mode_id: string;
+  group: "support" | "operations" | "crisis" | "classic" | "progression";
+  rules_version: string;
+  duration_ticks: number | null;
+  real_seconds_1x: number | null;
+  difficulties: Partial<Record<SupportDifficulty, ModeDifficultyInfo>>;
+  capabilities: string[];
+  reference_seed?: number;
+  best?: Partial<Record<SupportDifficulty, { outcome: string; closed: number; sla: number | null; csat: number | null }>>;
+}
+
+export interface ModeCatalog {
+  tick_seconds_1x: number;
+  modes: ModeCatalogEntry[];
+}
+
+export interface CommandReceipt {
+  command_id: string;
+  run_id: string;
+  revision: number;
+  action: string;
+  tick: number;
+  events: SupportEvent[];
+}
+
+export interface SupportRecord {
+  run_id: string;
+  mode_id: string;
+  variant: string;
+  difficulty: SupportDifficulty;
+  rules_version: string;
+  seed: number;
+  outcome: string;
+  finished_tick: number;
+  closed: number;
+  sla: number | null;
+  csat: number | null;
+  score: number | null;
+  recorded_at: string | null;
+  result: SupportResult;
+}

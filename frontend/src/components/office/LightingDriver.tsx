@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useGameStore } from "../../store/useGameStore";
 import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
 import { computeDefconLevel } from "../../utils/defcon";
-import { getHourOfDay } from "../../utils/officeClock";
+import { sceneHour } from "../../utils/officeClock";
 import { isReducedMotionNow } from "../../hooks/useReducedMotion";
 import {
   computeLightTargets,
@@ -22,7 +22,7 @@ function readTargets(): LightTargets {
   const { telemetry } = useGameStore.getState();
   const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
   const forced = getLightingOverride();
-  const hour = forced?.hour ?? getHourOfDay(telemetry.tick);
+  const hour = forced?.hour ?? sceneHour(telemetry);
   let weather = weatherAt(telemetry.tick, budget.weather);
   if (forced?.rain !== undefined) {
     const rain = budget.weather ? Math.min(1, Math.max(0, forced.rain)) : 0;

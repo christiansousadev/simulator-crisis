@@ -1,0 +1,121 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { BACKEND_URL } from "../playwright.config";
+import { resetSession, withCleanLocalStorage } from "./helpers";
+import { command, state } from "./supportHelpers";
+
+// M01 Help desk through the real interface (B01/B02/B03/B05): catalog by keyboard, start paused,
+// a full ticket from triage to the requester's confirmation, a stale decision, two tabs, abandon,
+// result, history and the way back to the classic game.
+
+test.beforeEach(async ({ request }) => {
+  await resetSession(request, { pause: true });
+});
+
+test("catalog by keyboard opens the help desk paused on its briefing", async ({ page, request }) => {
+  await withCleanLocalStorage(page);
+  await page.goto("/");
+  await page.getByTestId("new-game").click();
+  const catalog = page.getByTestId("mode-catalog");
+  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(2);
+  await expect(page.getByTestId("mode-help_desk")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("mode-classic")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("mode-difficulty-intern")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("mode-difficulty-standard")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("catalog-next").click();
+  await expect(page.getByTestId("mode-briefing")).toContainText("≥ 11");
+  await page.getByTestId("catalog-start").click();
+  await expect(page.getByTestId("support-briefing")).toBeVisible();
+  const opened = await state(request);
+  expect(opened.support.tick).toBe(0);
+  expect(opened.is_running).toBe(false);
+  expect(opened.support.tickets).toHaveLength(2);
+  await page.waitForTimeout(1500);
+  expect((await state(request)).support.tick).toBe(0);
+  await page.getByTestId("support-begin").click();
+  await expect.poll(async () => (await state(request)).is_running).toBe(true);
+  await expect(page.getByTestId("support-topbar")).toBeVisible();
+  await expect(page.getByTestId("support-queue").locator("li")).toHaveCount(2);
+});
+
+test("a ticket goes from triage to confirmation and stale decisions are refused", async ({ page, request, browser }) => {
+  test.setTimeout(120_000);
+  await withCleanLocalStorage(page);
+  await page.goto("/");
+  await page.getByTestId("new-game").click();
+  await page.getByTestId("mode-help_desk").click();
+  await page.getByTestId("catalog-next").click();
+  await page.getByTestId("catalog-start").click();
+  await page.getByTestId("support-begin").click();
+  await page.getByRole("button", { name: "5x" }).click();
+
+  await page.getByTestId("ticket-T-002").click();
+  await page.getByTestId("triage-category").selectOption("sales");
+  await page.getByTestId("triage-P2").click();
+  await page.getByTestId("triage-save").click();
+  await page.getByTestId("ask-scope").click();
+  await expect(page.getByTestId("ticket-clues")).toContainText("Only this register", { timeout: 8000 });
+  await page.getByTestId("assign-A-01").click();
+  await page.getByTestId("solve-recover_terminal_session").click();
+  await expect.poll(async () => (await state(request)).support.tickets.find((t: { ticket_id: string }) => t.ticket_id === "T-002").status, {
+    timeout: 20_000,
+  }).toBe("closed");
+  await expect(page.getByTestId("ticket-T-002")).toContainText("satisfaction 100");
+  // a second tab sees the same game (it pauses it while its title screen is open, as in the classic)
+  const other = await browser.newPage();
+  await withCleanLocalStorage(other);
+  await other.goto("/");
+  await other.getByTestId("title-primary").click();
+  await expect(other.getByTestId("ticket-T-002")).toContainText("satisfaction 100");
+
+  // a decision built on an old revision is refused without touching the game
+  await page.getByRole("button", { name: "5x" }).click();
+  await request.post(`${BACKEND_URL}/api/session/pause`);
+  const before = (await state(request)).support;
+  const stale = await request.post(`${BACKEND_URL}/api/support/commands`, {
+    data: { command_id: randomUUID(), run_id: before.run_id, expected_revision: before.revision - 1, action: "publish_update",
+      payload: { ticket_id: "T-001", template_id: "acknowledge" } },
+  });
+  expect(stale.status()).toBe(409);
+  expect((await stale.json()).detail.code).toBe("stale_revision");
+  const after = (await state(request)).support;
+  expect(after.revision).toBe(before.revision);
+  // a decision taken while paused reaches both tabs at once (pushed after the command)
+  expect((await command(request, "publish_update", { ticket_id: "T-001", template_id: "acknowledge" })).ok()).toBeTruthy();
+  await other.getByTestId("ticket-T-001").click();
+  await expect(other.getByTestId("ticket-history")).toContainText("first response");
+  await other.close();
+});
+
+test("abandon, result, history and back to the classic game", async ({ page, request }) => {
+  await withCleanLocalStorage(page);
+  await page.goto("/");
+  await page.getByTestId("new-game").click();
+  await page.getByTestId("mode-help_desk").click();
+  await page.getByTestId("mode-difficulty-intern").click();
+  await page.getByTestId("catalog-next").click();
+  await page.getByTestId("catalog-start").click();
+  await page.getByTestId("support-begin").click();
+  await expect(page.getByTestId("support-briefing")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /Abandon the shift/ }).click();
+  await page.getByTestId("abandon-confirm").click();
+  await expect(page.getByTestId("support-result")).toHaveAttribute("data-outcome", "abandoned");
+  await expect(page.getByTestId("result-insights")).toBeVisible();
+  await page.getByTestId("result-history").click();
+  await expect(page.getByTestId("support-history")).toContainText("Help Desk");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("result-menu").click();
+  await page.getByTestId("new-game").click();
+  await page.getByTestId("mode-classic").click();
+  await expect(page.locator('[data-testid^="chapter-"]')).toHaveCount(7);
+  await page.getByTestId("chapter-sandbox").click();
+  await page.getByTestId("launch-mission").click();
+  await expect.poll(async () => (await state(request)).support).toBeNull();
+  expect((await state(request)).services).toHaveLength(5);
+});

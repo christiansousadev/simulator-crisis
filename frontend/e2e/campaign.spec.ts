@@ -8,6 +8,7 @@ test("campaign launches at the selected level and resumes a named checkpoint pau
   await withCleanLocalStorage(page);
   await page.goto("/");
   await page.getByTestId("new-game").click();
+  await page.getByTestId("mode-classic").click();
   await expect(page.locator('[data-testid^="chapter-"]')).toHaveCount(7);
   await page.getByTestId("chapter-third_party_outage").click();
   await expect(page.getByTestId("launch-mission")).toBeDisabled();

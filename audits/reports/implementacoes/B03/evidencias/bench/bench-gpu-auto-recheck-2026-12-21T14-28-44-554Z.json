@@ -1,0 +1,111 @@
+{
+  "opts": {
+    "scenarios": [
+      "staff-8"
+    ],
+    "runs": 2,
+    "warmup": 25,
+    "sample": 8,
+    "renderer": "gpu",
+    "tier": "auto",
+    "width": 1600,
+    "height": 1000,
+    "url": null,
+    "api": null,
+    "label": "recheck",
+    "profile": false
+  },
+  "results": [
+    {
+      "scenario": "staff-8",
+      "staged": {
+        "hired": 8,
+        "bought": 0
+      },
+      "lighting": "default",
+      "fpsAvg": 39.5,
+      "fpsMin": 7.5,
+      "frameMedianMs": 16.7,
+      "frameP95Ms": 66.7,
+      "frameP99Ms": 116.6,
+      "frames": 319,
+      "titleReadyMs": 974,
+      "officeReadyMs": 3853,
+      "heapMB": 45.2,
+      "svgNodes": 10584,
+      "people": 18,
+      "peopleVisible": 18,
+      "characterHz": 7.7,
+      "characterHzMin": 4.9,
+      "walkerHz": -5.6,
+      "animCostMs": 3.2,
+      "scriptMsPerS": 146.6,
+      "styleMsPerS": 125.7,
+      "layoutMsPerS": 35,
+      "taskMsPerS": 803.2,
+      "zoom": "operational",
+      "tier": "low",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hotspots": null,
+      "run": 1
+    },
+    {
+      "scenario": "staff-8",
+      "staged": {
+        "hired": 8,
+        "bought": 0
+      },
+      "lighting": "default",
+      "fpsAvg": 36.4,
+      "fpsMin": 7.5,
+      "frameMedianMs": 16.7,
+      "frameP95Ms": 66.6,
+      "frameP99Ms": 100,
+      "frames": 292,
+      "titleReadyMs": 893,
+      "officeReadyMs": 1367,
+      "heapMB": 42.6,
+      "svgNodes": 10588,
+      "people": 18,
+      "peopleVisible": 18,
+      "characterHz": 8.8,
+      "characterHzMin": 1,
+      "walkerHz": 1.3,
+      "animCostMs": 3.1,
+      "scriptMsPerS": 158.9,
+      "styleMsPerS": 140.3,
+      "layoutMsPerS": 39.5,
+      "taskMsPerS": 858.5,
+      "zoom": "operational",
+      "tier": "low",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hotspots": null,
+      "run": 2
+    }
+  ],
+  "summary": [
+    {
+      "scenario": "staff-8",
+      "runs": 2,
+      "fpsAvg": 39.5,
+      "fpsMin": 7.5,
+      "frameMedianMs": 16.7,
+      "frameP95Ms": 66.7,
+      "frameP99Ms": 116.6,
+      "heapMB": 45.2,
+      "svgNodes": 10588,
+      "peopleVisible": 18,
+      "characterHz": 8.8,
+      "walkerHz": 1.3,
+      "animCostMs": 3.2,
+      "scriptMsPerS": 158.9,
+      "styleMsPerS": 140.3,
+      "layoutMsPerS": 39.5,
+      "titleReadyMs": 974,
+      "officeReadyMs": 3853,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "tier": "low",
+      "lighting": "default"
+    }
+  ]
+}

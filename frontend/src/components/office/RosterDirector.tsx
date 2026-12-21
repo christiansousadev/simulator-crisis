@@ -5,6 +5,7 @@ import { workedServiceIds } from "./rosterPlan";
 import { isRedAlertLevel, selectDefconLevel } from "../../utils/defcon";
 import { setRosterUrgency } from "./rosterStage";
 import { FRESH_HIRE_TICKS, officeLife, readWorld } from "./behaviour/officeLife";
+import { supportEngineerInputs } from "./supportRoster";
 
 export { FRESH_HIRE_TICKS };
 
@@ -18,6 +19,12 @@ export default function RosterDirector() {
     s.telemetry.engineers.map((e) => `${e.id}:${e.assigned_service_id ?? "-"}:${e.on_call_status}:${e.hired_at_tick}`).join("|")
   );
   const workedKey = useGameStore((s) => workedServiceIds(s.telemetry.active_incidents).join(","));
+  // support games: who holds what, who is on a break, and every confirmed change of work
+  const supportKey = useGameStore((s) => {
+    const support = s.telemetry.support;
+    if (!support) return "";
+    return supportEngineerInputs(support).map((e) => `${e.id}:${e.baseline.nodeId}:${e.duty?.key ?? "-"}`).join("|");
+  });
   const incidentKey = useGameStore((s) => s.telemetry.active_incidents.map((i) => `${i.service_id}:${i.severity}`).sort().join(","));
   const reduced = useReducedMotion();
   // on red alert (DEFCON 2 or worse) only engineers dispatched to a failing rack hurry
@@ -30,7 +37,7 @@ export default function RosterDirector() {
   useEffect(() => {
     officeLife.start(() => readWorld(useGameStore.getState(), { reduced }));
     officeLife.step();
-  }, [rosterKey, workedKey, incidentKey, urgent, reduced]);
+  }, [rosterKey, workedKey, incidentKey, supportKey, urgent, reduced]);
 
   useEffect(() => () => officeLife.stop(), []);
 

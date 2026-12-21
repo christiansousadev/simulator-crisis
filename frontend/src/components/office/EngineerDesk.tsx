@@ -3,7 +3,7 @@ import { memo, useEffect, useRef } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { Service } from "../../types/game";
-import { getHourOfDay } from "../../utils/officeClock";
+import { sceneHour } from "../../utils/officeClock";
 import { DeskLamp, FABRIC, GroundShadow, INK, METAL, PcTower, StickyNote, tint, useRichInterior } from "./OfficeProps";
 import IsoBox, { IsoCylinder, Slab, facePoints, quadPoints } from "./IsoBox";
 import { deskScreenColor, isLampHour, isNightHour } from "./officeLifeUtils";
@@ -543,8 +543,8 @@ function EngineerDesk({ service, x, y, selected, onSelect, onHover, onLeave }: E
   const dismissRunAnimation = useGameStore((s) => s.dismissRunAnimation);
   const ergonomic = useGameStore((s) => s.telemetry.purchased_upgrades.includes("ergonomic_chairs"));
   const assigned = useGameStore((s) => s.telemetry.engineers.some((e) => e.assigned_service_id === service.id));
-  const night = useGameStore((s) => isNightHour(getHourOfDay(s.telemetry.tick)));
-  const lampOn = useGameStore((s) => isLampHour(getHourOfDay(s.telemetry.tick)));
+  const night = useGameStore((s) => isNightHour(sceneHour(s.telemetry)));
+  const lampOn = useGameStore((s) => isLampHour(sceneHour(s.telemetry)));
   const ackAnim = useGameStore((s) => s.runAnimations.find((a) => a.serviceId === service.id && a.kind === "acknowledge"));
   const mitigating = useGameStore((s) => s.runAnimations.some((a) => a.serviceId === service.id && a.kind === "mitigate"));
   const investigating = useGameStore((s) =>

@@ -124,7 +124,8 @@ const dur = (a: Actor, min: number, max: number) => Math.round(a.rng.range(min, 
 // ---- default routines --------------------------------------------------------------------------
 
 function restSpots(sim: LifeSim, a: Actor): Spot[] {
-  const pref = a.traits.breakPreference;
+  // a confirmed coffee break (support games) goes to the machine first
+  const pref = a.eng?.duty?.breakCoffee ? "coffee" : a.traits.breakPreference;
   const order: SpotUse[] =
     pref === "cafe" ? ["stool", "sofa", "rest-seat", "beanbag", "coffee", "chat", "window"]
       : pref === "coffee" ? ["coffee", "chat", "rest-seat", "stool", "sofa", "beanbag", "window"]
@@ -163,11 +164,23 @@ export function defaultRun(sim: LifeSim, a: Actor): Run | null {
     if (a.routine === "resting") {
       const current = sim.spot(a.nodeId);
       let spot = current && sim.spotUsable(current.id, a.id) && a.rng.chance(0.6) && restSpots(sim, a).includes(current) ? current : undefined;
+      // a confirmed coffee break (support games) goes to the nearby lounge espresso when it is free
+      if (!spot && eng.duty?.breakCoffee) {
+        const own = sim.spot(eng.baseline.nodeId);
+        if (own && sim.spotUsable(own.id, a.id)) spot = own;
+      }
       spot ??= restSpots(sim, a)[0];
       if (!spot) return null;
       return sim.newRun("default-rest", [go(spot.id, "lounge"), act(dur(a, 30_000, 80_000), restPose(spot))], {
         carry: spot.uses.includes("coffee") || spot.uses.includes("stool") ? { mug: true } : {},
       });
+    }
+    // support games: the pose follows the confirmed work (call, listening, fix, relief, call-over)
+    const duty = eng.duty;
+    if (duty && !duty.breakCoffee) {
+      const dutyPose: Pose = { task: "support-duty", activity: duty.activity, typing: duty.typing ?? true };
+      const hold = duty.activity === "relieved" || duty.activity === "talk" ? dur(a, 2600, 3600) : 60_000;
+      return sim.newRun("support-duty", [go(eng.baseline.nodeId, engineerPlace(a)), act(hold, dutyPose)], { secondary: false, priority: 8 });
     }
     // working or pinned: at the desk. a busy office glances at the monitors more often
     const pose: Pose = phase === "calm" || phase === "relief" ? { task: "default-work" } : { task: "default-work", gestures: ["look", "watch"] };

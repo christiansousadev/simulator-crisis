@@ -8,6 +8,7 @@ import type { SaveSlot } from "../../types/game";
 import { getDayNumber } from "../../utils/officeClock";
 import { getOrCreatePlayerId } from "../../utils/playerId";
 import { scenarioName } from "../../utils/scenarioName";
+import { formatClock } from "../support/supportFormat";
 import { simPause } from "../../utils/simPause";
 import { playUiConfirmSound } from "../../utils/sound";
 import Modal, { ModalBody, ModalHeader } from "../common/Modal";
@@ -101,13 +102,21 @@ export default function SaveMenu() {
                 <h3 className={`iz-title text-[15px] truncate ${item ? "" : "!text-ink-200"}`}>{item?.name ?? empty}</h3>
                 {!item && <p className="flex items-center gap-1.5 text-xs text-ink-400"><Inbox className="h-3.5 w-3.5" aria-hidden />{polish.emptySlotHint}</p>}
                 {item?.incompatible && <p className="text-sm text-warn-300" title={polish.incompatibleReason}>{incompatible}</p>}
-                {item && !item.incompatible && <p className="text-ink-300 text-xs leading-relaxed">{scenarioName(t, item.scenario_id)} · {t.difficulty[item.difficulty]} · {t.common.day} {getDayNumber(item.tick)}
-                  <br />{new Date(item.saved_at).toLocaleString(language)} · ${Math.round(item.budget).toLocaleString(language)}</p>}
+                {item && !item.incompatible && item.game_mode === "support" && (
+                  <p className="text-ink-300 text-xs leading-relaxed" data-testid={`slot-support-${slot}`}>
+                    {t.support.modes[item.mode_id ?? ""]?.title ?? item.mode_id} · {t.support.difficulty[item.difficulty].name} · {t.support.hud.shift(item.shift_index ?? 1)} · {formatClock(item.clock_minute ?? 480)}
+                    <br />{new Date(item.saved_at).toLocaleString(language)}
+                    {item.pending_objectives?.length ? ` · ${t.support.hud.objectives}: ${item.pending_objectives.length}` : ""}
+                  </p>
+                )}
+                {item && !item.incompatible && item.game_mode !== "support" && <p className="text-ink-300 text-xs leading-relaxed">{scenarioName(t, item.scenario_id)} · {t.difficulty[item.difficulty]} · {t.common.day} {getDayNumber(item.tick)}
+                  <br />{new Date(item.saved_at).toLocaleString(language)} · ${Math.round(item.budget ?? 0).toLocaleString(language)}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button type="button" className={actionClass} disabled={!canSave || busy}
                   title={!canSave ? tip : undefined} aria-describedby={!canSave ? tipId : undefined} onClick={() => {
-                  setName(item?.name ?? scenarioName(t, useGameStore.getState().telemetry.active_scenario?.scenario_id));
+                  const live = useGameStore.getState().telemetry;
+                  setName(item?.name ?? (live.support ? t.support.modes[live.support.mode_id]?.title ?? live.support.mode_id : scenarioName(t, live.active_scenario?.scenario_id)));
                   setPending({ slot, load: false });
                 }}><Save size={14} aria-hidden />{save}</button>
                 {item && <button type="button" className={actionClass} disabled={busy || item.incompatible}

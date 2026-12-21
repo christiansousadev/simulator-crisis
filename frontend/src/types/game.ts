@@ -267,7 +267,16 @@ export interface SaveSlot {
   tick: number;
   scenario_id: string | null;
   difficulty: DifficultyId;
-  budget: number;
+  // null for a support game (no cash in US$)
+  budget: number | null;
+  // support games (B01): what the slot holds
+  game_mode?: "classic" | "support";
+  mode_id?: string;
+  shift_index?: number;
+  shift_tick?: number;
+  end_tick?: number;
+  clock_minute?: number;
+  pending_objectives?: string[];
 }
 
 export interface TelemetryState {
@@ -312,6 +321,9 @@ export interface TelemetryState {
   stakeholder_feed?: StakeholderMessage[];
   // service_id -> tick the emergency throttle was last fired
   throttle_cooldowns?: Record<string, number>;
+  // "support" while an IT support game owns the session (implementacoes/base/01)
+  game_mode?: "classic" | "support";
+  support?: import("./support").SupportState | null;
 }
 
 // mirrors backend audits._build_causal_chain: the teaching view of why an incident happened

@@ -19,6 +19,8 @@ from app.engine import achievements, cosmetics, dilemmas, formulas, infrastructu
 from app.engine.event_generator import build_audit_entry, build_incident, cause_category_for_root_cause
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.scenarios.custom_scenario import CustomScenario
+from app.engine.support.constants import SUPPORT_TICK_SECONDS
+from app.engine.support.run import SupportRun
 from app.models.achievement import Achievement
 from app.models.archived_ledger import ArchivedAuditLedger
 from app.models.audit import AuditLog
@@ -226,6 +228,12 @@ class SimulationEngine:
         # staff on-call roster, empty until explicitly hired
         self.engineers: List[Dict[str, Any]] = []
 
+        # IT support game in progress (implementacoes/base/01). None = classic operation. The
+        # classic tick never runs while a support game owns the session, and vice versa.
+        self.support: Optional[SupportRun] = None
+        # last POST /api/modes/start request served: {"request_id", "hash", "run_id"}
+        self._support_start: Optional[Dict[str, Any]] = None
+
         # scenario orchestration, none for the default sandbox
         self.active_scenario: Optional[Any] = None
         self._scenario_hazard_multiplier: float = 1.0
@@ -393,6 +401,30 @@ class SimulationEngine:
                 row.next_dilemma_tick if row.next_dilemma_tick is not None else row.current_tick + self.next_dilemma_tick
             )
             runtime = json.loads(row.runtime_json or "{}")
+            # validate the support block before anything else is replaced; a broken block makes
+            # the whole snapshot non-resumable (the save stays recoverable, see saves._decode)
+            support_block = runtime.get("support")
+            if support_block is not None:
+                try:
+                    self.support = SupportRun.from_dict(support_block)
+                except (ValueError, KeyError, TypeError, IndexError) as exc:
+                    if restore_db is not None:
+                        raise ValueError("Incompatible support block") from exc
+                    self._log_audit_event(
+                        event_type="SNAPSHOT_VERSION_MISMATCH",
+                        actor="PLATFORM",
+                        details={"found_version": "support", "expected_version": "support-1"},
+                        compliance_flag=False,
+                    )
+                    self._quarantine_incompatible_snapshot(db)
+                    self.audit_logs.clear()
+                    self.support = None
+                    self.run_id = uuid.uuid4().hex
+                    self.player_id = DEFAULT_PLAYER_ID
+                    return False
+            else:
+                self.support = None
+            self._support_start = runtime.get("support_start")
             self.interview_revision = runtime.get("interview_revision", "")
             self.throttle_last_tick = runtime.get("throttle_last_tick", {})
             self.stakeholder_feed = runtime.get("stakeholder_feed", [])
@@ -773,6 +805,9 @@ class SimulationEngine:
                 "stakeholder_feed": self.stakeholder_feed,
                 "scenario_hazard_multiplier": self._scenario_hazard_multiplier,
                 "tick_rate_seconds": self.tick_rate_seconds,
+                # absent/None = classic operation (B01: the block has its own version)
+                "support": self.support.to_dict() if self.support else None,
+                "support_start": self._support_start,
             }),
             "player_name": self.player_name,
             "budget": self.budget,
@@ -1182,7 +1217,9 @@ class SimulationEngine:
         """COMPOSE SERIALIZABLE STATE PAYLOAD"""
         return {
             "type": "TICK_BROADCAST",
-            "fresh_session": self.fresh_session and not self.audit_logs,
+            "fresh_session": self.fresh_session and not self.audit_logs and self.support is None,
+            "game_mode": "support" if self.support else "classic",
+            "support": self.support.public_view() if self.support else None,
             "session_id": self.session_id,
             "player_id": self.player_id,
             "run_id": self.run_id,
@@ -1247,6 +1284,8 @@ class SimulationEngine:
         if self.status in ("bankrupted", "victory"):
             # terminal states require an explicit reset before resuming
             return
+        if self.support is not None and self.support.finished:
+            return
         if not self.is_running:
             self.fresh_session = False
             self.loop_failed = False
@@ -1279,6 +1318,15 @@ class SimulationEngine:
         The prior session's governance ledger is archived BEFORE the cascade delete in
         _persist_bootstrap, and a SESSION_ARCHIVED_AND_PURGED event is appended to the fresh
         ledger afterwards, so a manual restart never silently erases audit history."""
+        self._reset_state(scenario_id, player_id, difficulty, custom_config)
+        self._persist_bootstrap()
+        self.start()
+
+    def _reset_state(
+        self, scenario_id: Optional[str] = None, player_id: Optional[str] = None,
+        difficulty: Optional[str] = None, custom_config: Optional[Dict[str, Any]] = None,
+    ):
+        """Replace the in-memory run (classic reset or the base of a new support game)."""
         self.pause()
         # The outgoing tick may be waiting in a snapshot worker. Capture its final
         # counters inside this reset transaction before replacing them in memory.
@@ -1350,17 +1398,21 @@ class SimulationEngine:
 
         self._pending_broadcasts = []
         self._recovered_from_snapshot = False
-
-        self._persist_bootstrap()
-        self.start()
+        # a classic reset always leaves support mode (B01)
+        self.support = None
+        self._support_start = None
 
     async def _run_loop(self):
         """PRIMARY TICK ADVANCEMENT AND STATE PROPAGATION LOOP"""
         try:
             while self.is_running:
-                await asyncio.sleep(self.tick_rate_seconds)
-                self.current_tick += 1
-                self._update_simulation_tick()
+                # support ticks are five virtual minutes: 6 s at 1x, 3 s at 2x, 1.2 s at 5x
+                await asyncio.sleep(self.tick_rate_seconds * (SUPPORT_TICK_SECONDS if self.support else 1.0))
+                if self.support is not None:
+                    self._advance_support()
+                else:
+                    self.current_tick += 1
+                    self._update_simulation_tick()
                 # kwargs are materialized here, synchronously, on the main thread -- only the
                 # resulting plain-value copies (never self.services/self.incidents/self.engineers
                 # themselves) are handed to the background thread, so a concurrent request handler
@@ -2571,6 +2623,96 @@ class SimulationEngine:
     # --- custom scenario sandbox --------------------------------------------
 
     @_atomic_action
+    # --- support games (implementacoes/base/01) ------------------------------
+
+    @_atomic_action
+    def start_support_mode(
+        self, *, mode_id: str, difficulty: str, player_id: str, seed: int, variant: str = "standalone",
+        mission_id: Optional[str] = None, challenge_id: Optional[str] = None,
+        params_override: Optional[Dict[str, Any]] = None, start_request: Optional[Dict[str, Any]] = None,
+    ) -> SupportRun:
+        """Close the current run and open a support game, paused at tick 0."""
+        self._reset_state(None, player_id, difficulty, None)
+        self.current_tick = 0
+        self.support = SupportRun.create(
+            mode_id, run_id=self.run_id, difficulty=difficulty, seed=seed, player_id=self.player_id,
+            variant=variant, mission_id=mission_id, challenge_id=challenge_id, params_override=params_override,
+        )
+        self._support_start = dict(start_request, run_id=self.run_id) if start_request else None
+        self._persist_bootstrap()
+        self._log_audit_event(
+            event_type="SUPPORT_RUN_STARTED",
+            actor="SUPPORT_DESK",
+            details={"run_id": self.run_id, "mode_id": mode_id, "difficulty": difficulty, "variant": variant,
+                     "rules_version": self.support.data["rules_version"]},
+            compliance_flag=True,
+        )
+        return self.support
+
+    @_atomic_action
+    def support_command(self, *, command_id: str, run_id: str, expected_revision: int, action: str,
+                        payload: Dict[str, Any]) -> Dict[str, Any]:
+        """One player decision, committed together with its receipt (or not at all)."""
+        if self.support is None:
+            from app.engine.support.run import SupportError
+
+            raise SupportError("run_not_active")
+        receipt = self.support.command(
+            command_id=command_id, run_id=run_id, expected_revision=expected_revision, action=action, payload=payload
+        )
+        if self.support.finished:
+            self.is_running = False
+            self.pause()
+            self._record_support_result()
+        return receipt
+
+    def _advance_support(self) -> None:
+        """One support tick. The classic mechanics (traffic, finances, failures) stay frozen."""
+        support = self.support
+        support.advance()
+        self.current_tick = support.tick
+        if support.finished:
+            self.is_running = False
+            self._record_support_result()
+
+    def _record_support_result(self) -> None:
+        """Write the run's result once (idempotent by run_id, e.g. when a slot replays the end)."""
+        from app.models.support_record import SupportRunRecord
+
+        support = self.support
+        result = support.data["result"] or {}
+        with self._write_unit() as db:
+            if db.get(SupportRunRecord, support.run_id) is not None:
+                return
+            m = result.get("metrics", {})
+            db.add(SupportRunRecord(
+                id=support.run_id,
+                player_id=self.player_id,
+                mode_id=support.data["mode_id"],
+                variant=support.data["variant"],
+                difficulty=support.data["difficulty"],
+                rules_version=support.data["rules_version"],
+                seed=support.data["seed"],
+                mission_id=support.data.get("mission_id"),
+                challenge_id=support.data.get("challenge_id"),
+                outcome=result.get("outcome", "defeat"),
+                finished_tick=result.get("finished_tick", support.tick),
+                closed=m.get("closed", 0),
+                sla=(m.get("sla") or {}).get("value"),
+                csat=(m.get("csat") or {}).get("value"),
+                score=result.get("score"),
+                result_json=json.dumps(result),
+                decisions_json=json.dumps(support.data["decisions"][-2000:]),
+            ))
+            self._log_audit_event(
+                event_type="SUPPORT_RUN_FINISHED",
+                actor="SUPPORT_DESK",
+                details={"run_id": support.run_id, "outcome": result.get("outcome"), "tick": support.tick},
+                compliance_flag=result.get("outcome") == "victory",
+                db=db,
+            )
+            self._persist_session_scalars(db)
+
     def load_custom_scenario(self, config: Dict[str, Any]):
         """ATTACH A DATA-DRIVEN CUSTOM SCENARIO BUILT FROM A PLAYER-SUPPLIED CONFIGURATION"""
         self.active_scenario = CustomScenario(self, config)

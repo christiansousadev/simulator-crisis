@@ -1,0 +1,146 @@
+"""Synthetic support cases shared by the support games (catalog of M01, reused by M02-M10).
+
+Everything here is fictitious. The rule data (effective priority, minimum tier, correct solution,
+useful question) stays on the server. The client only receives ids of the report, of revealed
+answers and of the solutions offered for the category the player chose; all wording is localized
+in the frontend (``frontend/src/i18n/support*``).
+"""
+
+from dataclasses import dataclass, field
+from typing import Dict, Mapping, Optional, Tuple
+
+CATEGORIES = ("printing", "access", "workstation", "sales", "erp", "network")
+
+# question ids the desk can ask any requester (``ask_user``)
+QUESTIONS = ("scope", "workaround", "other_device", "recent_change", "identity", "error_message")
+
+
+@dataclass(frozen=True)
+class Solution:
+    solution_id: str
+    category: str
+    min_tier: str
+    ticks: int
+    # the person must be physically at the device (field visits of M03); help desk work is remote
+    onsite: bool = False
+
+
+SOLUTIONS: Dict[str, Solution] = {
+    s.solution_id: s
+    for s in (
+        Solution("redirect_print_queue", "printing", "N1", 2),
+        Solution("replace_toner", "printing", "N1", 2),
+        Solution("access_recovery", "access", "N1", 2),
+        Solution("unlock_account", "access", "N1", 1),
+        Solution("end_stuck_task", "workstation", "N1", 3),
+        Solution("reimage_workstation", "workstation", "N2", 6),
+        Solution("recover_terminal_session", "sales", "N1", 3),
+        Solution("reinstall_pos_app", "sales", "N1", 4),
+        Solution("sales_continuity", "sales", "N3", 3),
+        Solution("sync_erp_profile", "erp", "N2", 4),
+        Solution("clear_erp_cache", "erp", "N1", 2),
+        Solution("sector_contingency", "network", "N2", 4),
+        Solution("activate_backup_link", "network", "N3", 3),
+    )
+}
+
+
+@dataclass(frozen=True)
+class CaseTemplate:
+    case_id: str
+    # id of the opening report (what the requester says) -- describes the symptom, not the cause
+    report_id: str
+    category: str
+    priority: str
+    min_tier: str
+    solution_id: str
+    useful_question: str
+    clue_id: str
+    sector: Optional[str] = None
+    # in ``chaos`` the reach of an ambiguous case is only shown after asking the useful question
+    ambiguous: bool = False
+    # answer id for every other question (consistent, never contradicts the clue)
+    answers: Mapping[str, str] = field(default_factory=dict)
+
+    def answer_for(self, question_id: str) -> str:
+        if question_id == self.useful_question:
+            return self.clue_id
+        return self.answers.get(question_id, f"generic_{question_id}")
+
+    @property
+    def solution(self) -> Solution:
+        return SOLUTIONS[self.solution_id]
+
+
+CASES: Dict[str, CaseTemplate] = {
+    c.case_id: c
+    for c in (
+        CaseTemplate(
+            "print_queue", "printer_stopped", "printing", "P4", "N1", "redirect_print_queue",
+            "workaround", "another_printer_available",
+            answers={"scope": "only_me_printing", "error_message": "job_stuck_in_queue"},
+        ),
+        CaseTemplate(
+            "sales_terminal", "cannot_sell", "sales", "P2", "N1", "recover_terminal_session",
+            "scope", "only_sales_station_locked", sector="sales", ambiguous=True,
+            answers={"error_message": "session_expired_on_terminal", "workaround": "no_other_terminal"},
+        ),
+        CaseTemplate(
+            "account_access", "forgot_password", "access", "P4", "N1", "access_recovery",
+            "identity", "identity_validated",
+            answers={"workaround": "can_use_colleague_computer_later", "scope": "only_me_access"},
+        ),
+        CaseTemplate(
+            "slow_device", "computer_frozen", "workstation", "P3", "N1", "end_stuck_task",
+            "other_device", "only_this_device_slow",
+            answers={"scope": "only_me_device", "workaround": "no_spare_computer"},
+        ),
+        CaseTemplate(
+            "erp_profile", "erp_denied", "erp", "P3", "N2", "sync_erp_profile",
+            "recent_change", "permission_approved_not_applied",
+            answers={"scope": "only_me_erp", "error_message": "erp_access_denied_screen"},
+        ),
+        CaseTemplate(
+            "finance_network", "finance_offline", "network", "P2", "N2", "sector_contingency",
+            "scope", "only_finance_isolated", sector="finance", ambiguous=True,
+            answers={"workaround": "no_offline_option", "error_message": "no_network_icon"},
+        ),
+        CaseTemplate(
+            "sales_outage", "stores_down", "sales", "P1", "N3", "sales_continuity",
+            "scope", "all_stores_payments_down", sector="sales", ambiguous=True,
+            answers={"workaround": "cash_only_queue", "error_message": "payment_declined_everywhere"},
+        ),
+        CaseTemplate(
+            "company_network", "network_down", "network", "P1", "N3", "activate_backup_link",
+            "scope", "no_route_all_areas", sector="operations", ambiguous=True,
+            answers={"workaround": "no_offline_option", "error_message": "no_network_icon"},
+        ),
+    )
+}
+
+# sectors a requester may belong to when the case does not impose one
+SECTORS = ("reception", "sales", "finance", "hr", "logistics", "marketing", "operations")
+CHANNELS = ("phone", "chat", "email", "walk_in")
+
+# fictitious requesters (names are not translated)
+REQUESTER_NAMES: Tuple[str, ...] = (
+    "Ana Ribeiro", "Bruno Costa", "Carla Mendes", "Diego Alves", "Elisa Faria", "Fabio Nunes",
+    "Gabriela Rocha", "Hugo Martins", "Ines Prado", "Joao Teixeira", "Karen Lopes", "Lucas Moreira",
+    "Marina Souza", "Nina Barros", "Otavio Reis", "Paula Duarte", "Rita Gomes", "Samuel Viana",
+)
+
+# fictitious support staff (stable per index so the same seat always has the same person)
+AGENT_NAMES: Tuple[str, ...] = (
+    "Rafa Lima", "Bia Santos", "Theo Araujo", "Lia Campos", "Caio Freitas", "Duda Moura",
+    "Igor Pires", "Vera Lins",
+)
+
+# escalation reasons accepted by ``escalate_ticket``
+ESCALATION_REASONS = ("needs_tier", "needs_access", "needs_specialist", "second_opinion")
+
+# templates accepted by ``publish_update``
+UPDATE_TEMPLATES = ("acknowledge", "investigating", "workaround", "eta", "resolved_check")
+
+
+def solutions_for_category(category: str) -> Tuple[Solution, ...]:
+    return tuple(s for s in SOLUTIONS.values() if s.category == category)

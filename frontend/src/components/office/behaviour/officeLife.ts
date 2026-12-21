@@ -12,6 +12,7 @@ import { RosterChoreographer, rosterChoreographer } from "../rosterStage";
 import { LifeSim, TICK_MS, rackPoint } from "./lifeSim";
 import { officeReservations } from "./reservations";
 import type { BehaviourEntry, EngineerInput, NocStageName, WorldInput } from "./types";
+import { supportCrisis, supportCrisisService, supportEngineerInputs } from "../supportRoster";
 
 // a hire this young (in ticks) walks in through reception; anyone older was already on the books
 export const FRESH_HIRE_TICKS = 2;
@@ -45,6 +46,21 @@ type StoreView = { telemetry: TelemetryState };
 // THE WORLD AS THE BEHAVIOUR SYSTEM SEES IT: everything comes from telemetry, nothing is written back
 export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: ReadonlySet<WalkerBand> }): WorldInput {
   const t = state.telemetry;
+  if (t.support) {
+    // support games: the support team is the cast; the server room stays ready and untouched
+    const crisisService = supportCrisisService(t.support);
+    return {
+      engineers: supportEngineerInputs(t.support),
+      crisis: supportCrisis(t.support),
+      headcount: t.support.agents.length,
+      upgrades: t.purchased_upgrades,
+      nocStage: nocStageOf(t.purchased_upgrades),
+      reduced: opts.reduced,
+      bands: opts.bands ?? mountedBands(),
+      crisisPoint: crisisService ? rackPoint(crisisService) : null,
+      ambientCap: TIER_BUDGETS[useGraphicsStore.getState().tier].ambientPeople,
+    };
+  }
   const worked = new Set(workedServiceIds(t.active_incidents));
   const plan = new Map(planTargets(t.engineers, worked).map((p) => [p.id, p]));
   const alarmed = new Set<string>();

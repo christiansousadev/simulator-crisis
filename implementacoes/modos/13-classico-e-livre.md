@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M13` · **mode_id** `classic`
+**Estado: Validada** (local, 21/12/2026 · [relatório M13](../../audits/reports/implementacoes/M13/README.md)) · **ID** `M13` · **mode_id** `classic`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

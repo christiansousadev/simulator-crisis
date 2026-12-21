@@ -6,6 +6,14 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Support games core and Help Desk, 2026-12-21
+
+- **Help Desk** (M01) is playable: a 96-tick 08:00–16:00 shift with triage, replies and questions, N1/N2/N3 assignment, escalation, fixes confirmed or refused by the requester, energy and coffee breaks, three difficulties (seed 101 for tests) and a result screen with goals, indicators, what happened and what to try next.
+- New game catalog behind **New Game** (B05): only validated games are listed; mode → difficulty → briefing → confirmation before replacing a game in progress → start paused. **Classic & Free** opens the existing chapter selector (M13); the six missions, sandbox, custom scenarios and saves are unchanged.
+- Server core for every support game (B01/B02/B03): one loop per session (support tick = 5 virtual minutes), `POST /api/support/commands` with receipts and revision, ticket states and SLA/CSAT/TME/TMA/FCR/reopen/backlog computed on the server, permanent `support_run_records` (Alembic `a9c1d2e3f4b5`), support blocks inside save slots, classic mutations blocked during a support game.
+- The support team lives in the office: one actor per agent, seated call/headset, listening, relief and call-over poses, typing the fix and walking to the coffee machine on a break; the lighting follows the support clock.
+- English, Brazilian Portuguese and Spanish copy for the catalog, tickets, answers, fixes, events, errors and results.
+
 ### Product identity and support game plans, 2026-12-21
 
 - Updated the title screen, browser and sharing metadata, PWA, API and guides to **IncidentZero — IT Support & Operations Simulator**. Kept the short name, storage keys and saved games.

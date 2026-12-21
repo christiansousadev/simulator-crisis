@@ -19,6 +19,7 @@ import {
   TelemetryState,
   Upgrade,
 } from "../types/game";
+import type { CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
 import { getOrCreatePlayerId } from "../utils/playerId";
 
 import { hosted, session } from "./access";
@@ -32,6 +33,8 @@ export const WS_URL = hosted ? `wss://${location.host}${base}/ws/telemetry` : im
 export class ApiError extends Error {
   status: number;
   retryAfterSeconds: number | null;
+  code: string | null = null;
+  params: Record<string, unknown> = {};
   constructor(message: string, status: number, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = "ApiError";
@@ -49,11 +52,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const retryAfter = Number(response.headers?.get?.("Retry-After"));
-    throw new ApiError(
-      typeof body.detail === "string" && body.detail ? body.detail : `Request failed: ${response.status}`,
+    const coded = body.detail && typeof body.detail === "object" && typeof body.detail.code === "string" ? body.detail : null;
+    const error = new ApiError(
+      typeof body.detail === "string" && body.detail ? body.detail : coded ? coded.code : `Request failed: ${response.status}`,
       response.status,
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null
     );
+    // support routes answer with a stable, localizable code (see i18n/supportStrings errors)
+    if (coded) {
+      error.code = coded.code;
+      error.params = coded.params ?? {};
+    }
+    throw error;
   }
   return response.json() as Promise<T>;
 }
@@ -90,7 +100,42 @@ export interface ApplyVerdictResponse {
   applied_amount?: number;
 }
 
+export interface StartModeBody {
+  request_id: string;
+  mode_id: string;
+  difficulty: SupportDifficulty;
+  variant?: "standalone";
+  seed?: number;
+  replace_run_id?: string;
+}
+
+export interface CommandEnvelope {
+  command_id: string;
+  run_id: string;
+  expected_revision: number;
+  action: string;
+  payload: Record<string, unknown>;
+}
+
 export const api = {
+  // ---- support games (B01) ----
+  getModes: () => request<ModeCatalog>(`/api/modes?player_id=${encodeURIComponent(getOrCreatePlayerId())}`),
+  startMode: (body: StartModeBody) =>
+    request<{ run_id: string; replayed: boolean; state: TelemetryState }>("/api/modes/start", {
+      method: "POST",
+      body: JSON.stringify({ ...body, player_id: getOrCreatePlayerId() }),
+    }),
+  supportCommand: (envelope: CommandEnvelope) =>
+    request<{ receipt: CommandReceipt; support: SupportState }>("/api/support/commands", {
+      method: "POST",
+      body: JSON.stringify(envelope),
+    }),
+  supportRecords: (modeId?: string) => {
+    const params = new URLSearchParams({ player_id: getOrCreatePlayerId() });
+    if (modeId) params.set("mode_id", modeId);
+    return request<SupportRecord[]>(`/api/support/records?${params.toString()}`);
+  },
+
   health: () => request<{ status: string; engine_active: boolean; current_tick: number }>("/api/health"),
 
   // full telemetry snapshot, same shape as a websocket TICK_BROADCAST frame -- used to keep the

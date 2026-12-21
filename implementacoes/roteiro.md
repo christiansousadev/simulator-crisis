@@ -9,12 +9,12 @@ O código da entrega serve para identificar dependências e relatórios. Trabalh
 | Entrega | Depende de | Resultado que permite concluir | Situação |
 | --- | --- | --- | --- |
 | P00 · Identidade e plano | Projeto atual | Marca aplicada, abertura capturada e documentação verificada | [Validada no escopo descrito](../audits/reports/implementacoes/P00/README.md) |
-| [B01 · Motor](base/01-motor-e-persistencia.md) | P00 | Sessão de teste isolada com relógio, comando, salvamento e retomada | Planejada |
-| [B02 · Atendimento](base/02-chamados-e-indicadores.md) | B01 | Um chamado completo, uma recusa e os indicadores calculados no servidor | Planejada |
-| [B03 · Equipe](base/03-equipe-e-animacoes.md) | B02 | N1/N2/N3, pausas, trabalho e retorno com movimento reduzido | Planejada |
-| [B05 · Navegação](base/05-menu-e-navegacao.md) | B01 | Catálogo ligado ao servidor e retorno seguro ao menu | Planejada |
-| [M13 · Clássico e Livre](modos/13-classico-e-livre.md) | B05 | Acesso à campanha, modo livre, personalizados e slots antigos | Planejada |
-| [M01 · Central](modos/01-central-de-suporte.md) | B01–B03, B05, M13 | Primeiro turno completo com metas, resumo e nova tentativa | Planejada |
+| [B01 · Motor](base/01-motor-e-persistencia.md) | P00 | Sessão de teste isolada com relógio, comando, salvamento e retomada | [Validada (local)](../audits/reports/implementacoes/B01/README.md) |
+| [B02 · Atendimento](base/02-chamados-e-indicadores.md) | B01 | Um chamado completo, uma recusa e os indicadores calculados no servidor | [Validada](../audits/reports/implementacoes/B02/README.md) |
+| [B03 · Equipe](base/03-equipe-e-animacoes.md) | B02 | N1/N2/N3, pausas, trabalho e retorno com movimento reduzido | [Validada no escopo de M01](../audits/reports/implementacoes/B03/README.md) |
+| [B05 · Navegação](base/05-menu-e-navegacao.md) | B01 | Catálogo ligado ao servidor e retorno seguro ao menu | [Em validação](../audits/reports/implementacoes/B05/README.md) |
+| [M13 · Clássico e Livre](modos/13-classico-e-livre.md) | B05 | Acesso à campanha, modo livre, personalizados e slots antigos | [Validada (local)](../audits/reports/implementacoes/M13/README.md) |
+| [M01 · Central](modos/01-central-de-suporte.md) | B01–B03, B05, M13 | Primeiro turno completo com metas, resumo e nova tentativa | [Validada (local)](../audits/reports/implementacoes/M01/README.md) |
 | [M03 · Presencial](modos/03-suporte-presencial.md) | M01, B03 | Técnico vai ao destino com a peça, testa o reparo e retorna | Planejada |
 | [B04 · Correlação](base/04-correlacao-e-eventos.md) | M01 | Agrupamento, confirmação individual e agenda determinística | Planejada |
 | [M02 · Investigação](modos/02-investigacao-tecnica.md) | M01, B04 | Hipótese sustentada por pistas, correção e validação da causa | Planejada |

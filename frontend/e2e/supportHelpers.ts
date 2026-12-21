@@ -1,0 +1,92 @@
+import type { APIRequestContext } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { BACKEND_URL } from "../playwright.config";
+
+// SUPPORT GAME HELPERS FOR BROWSER TESTS. They use only the public HTTP contract (the same routes
+// the interface calls), never a debug route.
+
+export async function state(request: APIRequestContext) {
+  return (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+export async function startMode(
+  request: APIRequestContext,
+  opts: { modeId?: string; difficulty?: string; seed?: number; playerId?: string } = {}
+) {
+  const current = await state(request);
+  const response = await request.post(`${BACKEND_URL}/api/modes/start`, {
+    data: {
+      request_id: randomUUID(),
+      mode_id: opts.modeId ?? "help_desk",
+      difficulty: opts.difficulty ?? "standard",
+      player_id: opts.playerId ?? current.player_id ?? "local-player",
+      seed: opts.seed ?? 101,
+      replace_run_id: current.run_id,
+    },
+  });
+  if (!response.ok()) throw new Error(`start failed ${response.status()} ${await response.text()}`);
+  return (await response.json()).state;
+}
+
+export async function command(request: APIRequestContext, action: string, payload: Record<string, unknown>) {
+  const s = (await state(request)).support;
+  return request.post(`${BACKEND_URL}/api/support/commands`, {
+    data: { command_id: randomUUID(), run_id: s.run_id, expected_revision: s.revision, action, payload },
+  });
+}
+
+// the same reasoning a player follows: read the report, ask the matching question, infer the fix
+export const QUESTION_FOR_REPORT: Record<string, string> = {
+  printer_stopped: "workaround", cannot_sell: "scope", forgot_password: "identity", computer_frozen: "other_device",
+  erp_denied: "recent_change", finance_offline: "scope", stores_down: "scope", network_down: "scope",
+};
+export const CATEGORY_FOR_REPORT: Record<string, string> = {
+  printer_stopped: "printing", cannot_sell: "sales", forgot_password: "access", computer_frozen: "workstation",
+  erp_denied: "erp", finance_offline: "network", stores_down: "sales", network_down: "network",
+};
+export const PRIORITY_FOR_REPORT: Record<string, string> = {
+  printer_stopped: "P4", forgot_password: "P4", computer_frozen: "P3", erp_denied: "P3", cannot_sell: "P2",
+  finance_offline: "P2", stores_down: "P1", network_down: "P1",
+};
+export const SOLUTION_FOR_ANSWER: Record<string, string> = {
+  another_printer_available: "redirect_print_queue", only_sales_station_locked: "recover_terminal_session",
+  identity_validated: "access_recovery", only_this_device_slow: "end_stuck_task",
+  permission_approved_not_applied: "sync_erp_profile", only_finance_isolated: "sector_contingency",
+  all_stores_payments_down: "sales_continuity", no_route_all_areas: "activate_backup_link",
+};
+const RANK: Record<string, number> = { N1: 1, N2: 2, N3: 3 };
+const TIER_OF: Record<string, string> = {
+  redirect_print_queue: "N1", recover_terminal_session: "N1", access_recovery: "N1", end_stuck_task: "N1",
+  sync_erp_profile: "N2", sector_contingency: "N2", sales_continuity: "N3", activate_backup_link: "N3",
+};
+
+// one round of decisions on the current state; `skip` leaves some tickets alone (to stage scenes)
+export async function playRound(request: APIRequestContext, skip: (ticket: any) => boolean = () => false) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const s = (await state(request)).support;
+  if (!s || s.phase === "finished") return;
+  for (const id of s.queue_order) {
+    const t = s.tickets.find((x: any) => x.ticket_id === id); // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!t || skip(t)) continue;
+    if (t.status === "new") await command(request, "triage_ticket", { ticket_id: id, category_id: CATEGORY_FOR_REPORT[t.report_id], priority: PRIORITY_FOR_REPORT[t.report_id] });
+    if ((t.status === "new" || t.status === "triaged") && t.asked.length === 0 && !t.pending_question) {
+      await command(request, "ask_user", { ticket_id: id, question_id: QUESTION_FOR_REPORT[t.report_id] });
+    }
+  }
+  const fresh = (await state(request)).support;
+  for (const id of fresh.queue_order) {
+    const t = fresh.tickets.find((x: any) => x.ticket_id === id); // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!t || skip(t) || t.status !== "triaged") continue;
+    const answer = t.answers.map((a: any) => SOLUTION_FOR_ANSWER[a.answer_id]).find(Boolean); // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!answer) continue;
+    const need = Math.max(RANK[TIER_OF[answer]], RANK[t.min_tier]);
+    const live = (await state(request)).support;
+    const agent = live.agents
+      .filter((a: any) => !a.busy_reason && RANK[a.tier] >= need) // eslint-disable-line @typescript-eslint/no-explicit-any
+      .sort((a: any, b: any) => RANK[a.tier] - RANK[b.tier])[0]; // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!agent) continue;
+    if ((await command(request, "assign_ticket", { ticket_id: id, agent_id: agent.agent_id })).ok()) {
+      await command(request, "start_work", { ticket_id: id });
+      await command(request, "apply_solution", { ticket_id: id, solution_id: answer });
+    }
+  }
+}

@@ -56,6 +56,9 @@ export const SCENARIOS = {
   "speed-5x": { ...BASE, speed: 5 },
   "staff-8-frozen-characters": { ...BASE, freeze: "characters" },
   "staff-8-static-scene": { ...BASE, freeze: "scene" },
+  // support games (B03): the help desk on chaos, two agents on calls/fixes, the classic roster empty
+  "support-desk": { ...BASE, hires: 0, support: "chaos" },
+  "support-desk-5x": { ...BASE, hires: 0, support: "chaos", speed: 5 },
 };
 
 // ---- args ---------------------------------------------------------------------------------------
@@ -140,7 +143,30 @@ async function post(api, path, body) {
   const r = await fetch(`${api}${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
   return r.ok ? r.json().catch(() => ({})) : { success: false, status: r.status };
 }
+async function stageSupport(api, sc) {
+  const read = async () => (await fetch(`${api}/api/session/state`)).json();
+  const st = await read();
+  await post(api, "/api/modes/start", {
+    request_id: crypto.randomUUID(), mode_id: "help_desk", difficulty: sc.support, seed: 101,
+    player_id: st.player_id ?? "local-player", replace_run_id: st.run_id,
+  });
+  const cmd = async (action, payload) => {
+    const s = (await read()).support;
+    return post(api, "/api/support/commands", { command_id: crypto.randomUUID(), run_id: s.run_id, expected_revision: s.revision, action, payload });
+  };
+  await cmd("triage_ticket", { ticket_id: "T-001", category_id: "printing", priority: "P4" });
+  await cmd("triage_ticket", { ticket_id: "T-002", category_id: "sales", priority: "P2" });
+  await cmd("assign_ticket", { ticket_id: "T-001", agent_id: "A-01" });
+  await cmd("assign_ticket", { ticket_id: "T-002", agent_id: "A-02" });
+  await cmd("start_work", { ticket_id: "T-002" });
+  await cmd("apply_solution", { ticket_id: "T-002", solution_id: "reinstall_pos_app" });
+  await post(api, "/api/session/speed", { multiplier: sc.speed });
+  if (sc.running) await post(api, "/api/session/start");
+  return { hired: (await read()).support.agents.length, bought: 0 };
+}
+
 async function stage(api, sc) {
+  if (sc.support) return stageSupport(api, sc);
   const services = ["srv-auth", "srv-payment", "srv-api-gw", "srv-search", "srv-notify"];
   await post(api, "/api/scenarios/custom/load?difficulty=intern", {
     duration_ticks: 100000,

@@ -3,7 +3,7 @@ import { memo, useRef } from "react";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import { useGameStore } from "../../store/useGameStore";
 import { useGraphicsStore } from "../../store/useGraphicsStore";
-import { getHourOfDay } from "../../utils/officeClock";
+import { sceneHour } from "../../utils/officeClock";
 import IsoBox, { IsoCylinder, Slab, quadPoints } from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
 import { project, shade } from "./isoMath";
@@ -195,7 +195,7 @@ export function WasteBin({ x, y, z = 0 }: PropPosition) {
 // The hands follow the game hour (one tick is one game hour), agreeing with the top bar clock.
 export function WallClock({ x, y, z = 0.6, axis = "x" }: PropPosition & { axis?: "x" | "y" }) {
   const p = project(x, y, z);
-  const hour = useGameStore((s) => getHourOfDay(s.telemetry.tick));
+  const hour = useGameStore((s) => sceneHour(s.telemetry));
   const angles = clockHandAngles(hour);
   // keep the angle growing across 12 o'clock so the hand never whips backwards through a full turn
   const turns = useRef({ last: angles.hour, extra: 0 });

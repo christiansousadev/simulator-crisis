@@ -6,6 +6,34 @@ Chromium · 1600 × 1000 · [Abertura / Opening · 2026-12-21](../../audits/repo
 
 [Plano dos novos modos / Planned modes](../../implementacoes/README.md) · Inclua as cenas de cada jogo após a validação. Add each game's screenshots after validation.
 
+## Jogos de suporte / Support games · 2026-12-21
+
+Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with seed 101 · [Auditoria M01](../../audits/reports/implementacoes/M01/README.md) · [Auditoria B05](../../audits/reports/implementacoes/B05/README.md)
+
+| Português | English |
+| --- | --- |
+| [Catálogo de jogos](modos/catalog/catalog-pt.png) | [Game catalog](modos/catalog/catalog.png) |
+| [Dificuldades da Central](modos/catalog/difficulty-pt.png) | [Help Desk difficulties](modos/catalog/difficulty.png) |
+| [Briefing antes de iniciar](modos/catalog/briefing-pt.png) | [Briefing before starting](modos/catalog/briefing.png) |
+| [Fila com dois impactos](modos/help_desk/queue-pt.png) | [Queue with two impacts](modos/help_desk/queue.png) |
+| [Escalonamento de N1 para N2](modos/help_desk/escalation-pt.png) | [Escalation from N1 to N2](modos/help_desk/escalation.png) |
+| [Recusa e prazo original](modos/help_desk/reopened-pt.png) | [Refusal and original deadline](modos/help_desk/reopened.png) |
+| [Resultado do turno](modos/help_desk/shift-result-pt.png) | [Shift result](modos/help_desk/shift-result.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk` em / in `frontend/`.
+
+## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
+
+| Português | English |
+| --- | --- |
+| [Seletor de capítulos](modos/classic/chapter-select-pt.png) | [Chapter select](modos/classic/chapter-select.png) |
+| [Briefing da Black Friday](modos/classic/classic-briefing-pt.png) | [Black Friday briefing](modos/classic/classic-briefing.png) |
+| [Modo livre](modos/classic/sandbox-office-pt.png) | [Sandbox office](modos/classic/sandbox-office.png) |
+| [Editor de cenário](modos/classic/custom-config-pt.png) | [Scenario builder](modos/classic/custom-config.png) |
+| [Partida restaurada](modos/classic/restored-checkpoint-pt.png) | [Restored checkpoint](modos/classic/restored-checkpoint.png) |
+
+## Jogo clássico / Classic game
+
 | Português | English |
 | --- | --- |
 | [Acesso por convite](access-pt.png) | [Invitation sign-in](access.png) |

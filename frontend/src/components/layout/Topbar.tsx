@@ -46,7 +46,7 @@ const OfficeClock = memo(function OfficeClock() {
   );
 });
 
-const ConnectionPill = memo(function ConnectionPill() {
+export const ConnectionPill = memo(function ConnectionPill() {
   const t = useTranslation();
   const connected = useGameStore((s) => s.connected);
   return (
@@ -186,7 +186,7 @@ export const HallOfFameButton = memo(function HallOfFameButton() {
   );
 });
 
-const SpeedControls = memo(function SpeedControls() {
+export const SpeedControls = memo(function SpeedControls() {
   const t = useTranslation();
   const isRunning = useGameStore((s) => s.telemetry.is_running);
   const multiplier = useGameStore((s) => (s.telemetry.is_running ? Math.round(1 / s.telemetry.tick_rate_seconds) : 0));

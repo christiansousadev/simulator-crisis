@@ -2,7 +2,7 @@
 
 [Índice](../README.md) · [Motor](01-motor-e-persistencia.md) · [M01](../modos/01-central-de-suporte.md) · [Validação](../qualidade/validacao.md)
 
-**Estado** · Planejado. Estes critérios valem para o atendimento nos jogos M01–M10, inclusive quando iniciados pela carreira ou pelo desafio diário. Usar os objetivos e variações definidos na ficha de cada modalidade.
+**Estado** · Validada em 21/12/2026 ([relatório B02](../../audits/reports/implementacoes/B02/README.md)); espera externa, vínculo a investigação e passagem de turno entram com B04/M02/M04/M06. Estes critérios valem para o atendimento nos jogos M01–M10, inclusive quando iniciados pela carreira ou pelo desafio diário. Usar os objetivos e variações definidos na ficha de cada modalidade.
 
 ## O que chega à central
 

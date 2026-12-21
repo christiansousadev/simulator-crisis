@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · These specifications cover future releases. The playable build includes the six-mission campaign, sandbox and custom scenarios.
+> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the **Help Desk** support game, the six-mission campaign, sandbox and custom scenarios. The other support games in the roadmap are not playable yet.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ The server room comes equipped with five fixed racks. Select a rack to inspect t
 
 ## Playing this build
 
-**New Game** opens a six-mission campaign. The target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
+**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk** under *Service desk* and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
 
 | Level | Initial cash | Risk factor |
 | --- | ---: | ---: |
@@ -39,6 +39,25 @@ To win in sandbox mode, survive at least 720 hours and reach an SLA of 99% or hi
 
 **Invite-only play.** Enter the key from the server operator. Each account has its own company, active operation, career and reports. Signing in again ends the previous session for that account. Choose **Sign out** on the title screen to pause and end the session. Closing the tab can leave the clock running.
 
+### Help Desk
+
+One 08:00–16:00 shift (96 ticks of five virtual minutes; about 10 minutes at 1×). Calls, chats and e-mails arrive in the **Queue** at the bottom. Open a ticket to read who is affected and the two deadlines, then:
+
+1. **Triage** — choose category and priority. Triage alone is not a response.
+2. **Reply or ask** — a reply or a question counts as the first response. The requester answers five minutes later; the right question reveals the cause (in *Chaos*, also the reach).
+3. **Assign and start** — pick someone with the required level (N1, N2, N3). Choose the fix from the category's options; a wrong fix is refused by the requester and the ticket returns with the original deadline. N1 can escalate to N2, N2 to N3.
+4. **Watch the confirmation** — the requester confirms five minutes after the work ends.
+
+The **Team** tab shows each person's energy (below 20 a new task takes five more minutes) and offers a 15-minute coffee break that someone else must cover. The **Indicators** tab shows SLA, satisfaction, first response, handling time, first-contact resolution, reopen rate and backlog, always with the sample. The people at the desks act out what the server confirms: a call at the ear, listening, typing the fix, relief after a confirmation, calling a colleague over, a walk to the coffee machine.
+
+| Level | Tickets | Team | To win at 16:00 |
+| --- | ---: | --- | --- |
+| Intern | 10 | 2 N1 · 1 N2 · 1 N3 | ≥ 7 closed, SLA ≥ 70%, satisfaction ≥ 65, no open P1 (with hints) |
+| Standard | 14 | 2 N1 · 1 N2 · 1 N3 | ≥ 11 closed, SLA ≥ 80%, satisfaction ≥ 75, no open P1 |
+| Chaos | 18 | 1 N1 · 1 N2 · 1 N3 | ≥ 15 closed, SLA ≥ 85%, satisfaction ≥ 80, no open P1 (reach hidden until asked) |
+
+The game opens paused on a briefing; the clock runs after **Begin shift**. Hiding the tab pauses it. **Esc** offers restart, a new game, abandoning the shift (recorded as abandoned) and the saved games. The result screen explains what happened, how it affected the outcome and what to try next, and can replay the same seed. **Match history** (clock icon) lists every finished support game of the profile.
+
 **Esc → Saved games.** After the first hour, pause an ongoing operation and choose one of three slots per profile or account. Loading a checkpoint leaves the clock paused and keeps your career balance, achievements and cosmetics.
 
 Use the button with three colored dots in the top bar to check tech debt, morale and reputation. At viewport widths of 2160 pixels and above, the top bar shows these values directly.
@@ -48,6 +67,14 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 ## Screenshots
 
 [Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 18, 2026 validation](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+
+### Help Desk
+
+| The game catalog | The first tickets of the shift |
+| --- | --- |
+| ![Game catalog with Help Desk and Classic & Free](./docs/screenshots/modos/catalog/catalog.png) | ![Queue with two tickets of different impact and the ticket panel](./docs/screenshots/modos/help_desk/queue.png) |
+| **Escalation from N1 to N2** | **Shift result** |
+| ![Ticket escalated to N2 keeping history and deadline](./docs/screenshots/modos/help_desk/escalation.png) | ![Shift result with goals, indicators and advice](./docs/screenshots/modos/help_desk/shift-result.png) |
 
 ### Getting started
 
@@ -331,7 +358,7 @@ Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. S
 
 ## Key API Endpoints
 
-**Local mode.** The `app.main` OpenAPI schema lists **40 REST operations across 39 paths** in 15 domain routers. These comprise 20 GET, 19 POST and one PUT. Telemetry uses a separate WebSocket. Open Swagger at `http://localhost:8000/docs`.
+**Local mode.** The `app.main` OpenAPI schema lists **44 REST operations across 43 paths** in 16 domain routers. These comprise 22 GET, 21 POST and one PUT. Telemetry uses a separate WebSocket. Open Swagger at `http://localhost:8000/docs`.
 
 **Hosted mode.** The browser uses `POST /auth/login`, `GET /auth/session` and `POST /auth/logout`. The authenticated session supplies a `binding` identifier. The paths below take the prefix `/play/{binding}`, including `/play/{binding}/ws/telemetry`. The proxy keeps Swagger and the direct game routes private.
 
@@ -352,6 +379,7 @@ Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. S
 | Cosmetics | `/api/cosmetics/*` | Office cosmetic catalog and prestige-point purchases |
 | Career | `/api/career/*` | Hall of Fame records, career summary, personal bests, next challenges |
 | Tutorial | `/api/tutorial/incident` | Spawns a deterministic practice incident for the interactive tutorial |
+| Support games | `GET /api/modes`, `POST /api/modes/start`, `POST /api/support/commands`, `GET /api/support/records` | Game catalog, idempotent start (paused), every support decision with receipt and revision, finished-game history |
 | Telemetry | `/ws/telemetry` | Real-time WebSocket stream for simulation ticks and telemetry |
 
 ---
@@ -410,6 +438,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
+- **Support games.** Only Help Desk is playable. Field support, investigation, night shift, management, ISP, managed services, crisis room, time attack, survival, career and daily challenges are specified in [`implementacoes/`](./implementacoes/README.md) and not yet available.
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

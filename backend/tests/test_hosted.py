@@ -110,3 +110,30 @@ def test_rotation_replacement_and_expiry(keys, monkeypatch, tmp_path):
         assert client.get(prefix + "/api/session/state").is_success
         time.sleep(1.1)
         assert client.get(prefix + "/api/session/state", headers={"cookie": f"{COOKIE}={token}"}).status_code == 401
+
+
+def test_support_games_are_isolated_per_account(keys):
+    """B01: two hosted accounts using the same player_id keep separate support games."""
+    from uuid import uuid4
+
+    with TestClient(create_hosted(), base_url=ORIGIN, headers=HEADERS) as client:
+        alice, alice_token = login(client, keys[0])
+        bob, bob_token = login(client, keys[1])
+        body = {"request_id": str(uuid4()), "mode_id": "help_desk", "difficulty": "standard", "player_id": "same",
+                "seed": 101}
+        client.cookies.clear()
+        client.cookies.set(COOKIE, bob_token)
+        started = client.post(bob + "/api/modes/start", json=body)
+        assert started.is_success
+        run = started.json()["state"]["support"]
+        client.cookies.clear()
+        client.cookies.set(COOKIE, alice_token)
+        assert client.get(alice + "/api/session/state").json()["support"] is None
+        envelope = {"command_id": str(uuid4()), "run_id": run["run_id"], "expected_revision": run["revision"],
+                    "action": "triage_ticket", "payload": {"ticket_id": "T-001", "category_id": "printing", "priority": "P4"}}
+        denied = client.post(alice + "/api/support/commands", json=envelope)
+        assert denied.status_code == 409 and denied.json()["detail"]["code"] == "run_not_active"
+        assert client.get(alice + "/api/support/records", params={"player_id": "same"}).json() == []
+        client.cookies.clear()
+        client.cookies.set(COOKIE, bob_token)
+        assert client.post(bob + "/api/support/commands", json=envelope).is_success

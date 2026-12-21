@@ -2,7 +2,7 @@
 
 Esta pasta reúne as especificações para transformar o IncidentZero em uma coleção de jogos de suporte e operações de TI. A primeira experiência nova será comandar uma central de chamados durante um turno. O jogador poderá depois investigar falhas, atender pessoalmente, assumir plantões e administrar equipes e contratos.
 
-**Situação do projeto** · A identidade P00 já foi aplicada. A versão jogável inclui seis missões clássicas, modo livre e cenários personalizados. Os dez jogos de suporte, a carreira, os desafios diários e a nova navegação descritos aqui são entregas planejadas. [Verificação da marca](../audits/reports/implementacoes/P00/README.md) · [Jogo atual](../README.pt-BR.md) · [Galeria atual](../docs/screenshots/README.md).
+**Situação do projeto** · A identidade P00 já foi aplicada. A versão jogável inclui a **Central de Suporte (M01)** sobre o núcleo de suporte (B01/B02), o novo catálogo de jogos e o acesso às seis missões clássicas, ao modo livre e aos cenários personalizados. Os demais nove jogos de suporte, a carreira e os desafios diários seguem planejados. Acompanhe o [registro de progresso](PROGRESSO.md). [Verificação da marca](../audits/reports/implementacoes/P00/README.md) · [Jogo atual](../README.pt-BR.md) · [Galeria atual](../docs/screenshots/README.md).
 
 ## Comece aqui
 

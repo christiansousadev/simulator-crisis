@@ -2,7 +2,7 @@
 
 [Índice](../README.md) · [Roteiro](../roteiro.md) · [Validação](../qualidade/validacao.md)
 
-**Estado** · Planejado. Implementar o menor fluxo completo de [M01](../modos/01-central-de-suporte.md) enquanto se constrói esta base. Os nomes que envolvem `support` e `modes` abaixo são propostas. Conferir a revisão de [arquitetura](../../ARCHITECTURE.md) em uso antes de editar.
+**Estado** · Validada localmente em 21/12/2026 ([relatório B01](../../audits/reports/implementacoes/B01/README.md)). Implementada junto com [M01](../modos/01-central-de-suporte.md) em `backend/app/engine/support/` e `backend/app/api/v1/support.py`. Ajuste registrado: `revision` sobe a cada decisão aceita e na restauração, não a cada tick (ver relatório). Conferir a revisão de [arquitetura](../../ARCHITECTURE.md) em uso antes de editar.
 
 ## Separação entre os motores
 

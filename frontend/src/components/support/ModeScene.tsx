@@ -1,0 +1,75 @@
+import "./support.css";
+
+// SHORT, SPECIFIC SCENE OF A GAME IN THE CATALOG (B05). Original vector art in the office palette.
+// The motion is a gentle loop on the focused preview only; with reduced motion the same frame is
+// shown static (support.css). Purely decorative: the caption carries the meaning.
+export default function ModeScene({ modeId, caption }: { modeId: string; caption: string }) {
+  return (
+    <figure className="mode-scene iz-well overflow-hidden p-3" data-mode={modeId}>
+      <svg viewBox="0 0 320 180" className="h-auto w-full" role="img" aria-label={caption}>
+        <defs>
+          <linearGradient id={`floor-${modeId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2a2f45" />
+            <stop offset="1" stopColor="#1b1f30" />
+          </linearGradient>
+        </defs>
+        <rect width="320" height="180" fill={`url(#floor-${modeId})`} rx="10" />
+        {/* floor diamond */}
+        <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
+        {modeId === "classic" ? <ClassicScene /> : <HelpDeskScene />}
+      </svg>
+      <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
+    </figure>
+  );
+}
+
+function HelpDeskScene() {
+  return (
+    <g>
+      {/* desk */}
+      <path d="M110 112 190 82 236 104 156 136Z" fill="#b07a1c" />
+      <path d="M110 112 156 136V146L110 122Z" fill="#7a5414" />
+      <path d="M156 136 236 104V114L156 146Z" fill="#8f6418" />
+      {/* monitor with a moving ticket list */}
+      <path d="M170 70 212 54 212 86 170 102Z" fill="#11131d" stroke="#ffd77a" strokeWidth="1.5" />
+      <g className="scene-scroll">
+        <path d="M175 74 206 62" stroke="#f87171" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 81 206 69" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 88 206 76" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 95 206 83" stroke="#94a3b8" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* operator with headset */}
+      <ellipse cx="146" cy="128" rx="18" ry="6" fill="#0d0f18" opacity="0.4" />
+      <path d="M134 96q12-10 24 0v26h-24Z" fill="#2563eb" />
+      <circle cx="146" cy="84" r="10" fill="#e0ac82" className="scene-nod" />
+      <path d="M136 82q10-14 20 0" stroke="#1c1c1c" strokeWidth="3" fill="none" className="scene-nod" />
+      <path d="M135 84v6l5 2" stroke="#ffd77a" strokeWidth="2" fill="none" className="scene-nod" />
+      {/* ringing phone waves */}
+      <g className="scene-ring" stroke="#ffd77a" strokeWidth="2" fill="none" strokeLinecap="round">
+        <path d="M96 76q-6 6 0 12" />
+        <path d="M90 72q-10 10 0 20" />
+      </g>
+      <rect x="98" y="78" width="12" height="8" rx="2" fill="#ffd77a" />
+      {/* colleague walking over */}
+      <g className="scene-walk">
+        <path d="M244 118q8-8 16 0v18h-16Z" fill="#059669" />
+        <circle cx="252" cy="108" r="7" fill="#c68642" />
+      </g>
+    </g>
+  );
+}
+
+function ClassicScene() {
+  return (
+    <g>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i} transform={`translate(${92 + i * 30} ${70 + (i % 2) * 6})`}>
+          <path d="M0 10 14 4 28 10 14 16Z" fill="#475569" />
+          <path d="M0 10 14 16V60L0 54Z" fill="#1f2937" />
+          <path d="M14 16 28 10V54L14 60Z" fill="#111827" />
+          <circle cx="7" cy={24 + (i % 3) * 6} r="1.8" fill={i === 2 ? "#f87171" : "#34d399"} className={i === 2 ? "scene-ring" : ""} />
+        </g>
+      ))}
+    </g>
+  );
+}

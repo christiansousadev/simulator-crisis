@@ -26,6 +26,8 @@ import { companies, getOrCreatePlayerId } from "../../utils/playerId";
 import CompanyMenu from "./CompanyMenu";
 import SaveMenu from "./SaveMenu";
 import { scenarioName } from "../../utils/scenarioName";
+import { useSupportStore } from "../../store/useSupportStore";
+import { formatClock } from "../support/supportFormat";
 
 // stagger step of the staged entrance (logo -> title -> tagline -> pillars -> buttons)
 const STEP_MS = 52;
@@ -100,6 +102,10 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
   const difficulty = useGameStore((s) => s.telemetry.difficulty);
   const scenarioId = useGameStore((s) => s.telemetry.active_scenario?.scenario_id ?? null);
   const openIncidents = useGameStore((s) => s.telemetry.active_incidents.length);
+  // a support game in progress (B05 "Continue": mode, difficulty, shift and pending goal)
+  const support = useGameStore((s) => s.telemetry.support ?? null);
+  const openCatalog = useSupportStore((s) => s.openCatalog);
+  const openBriefing = useSupportStore((s) => s.openBriefing);
 
   const [muted, setMutedState] = useState(isAudioMuted());
   const [backendVersion, setBackendVersion] = useState<string | null>(null);
@@ -159,7 +165,8 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
   const [player, setPlayer] = useState(getOrCreatePlayerId);
   const owner = useGameStore((s) => s.telemetry.player_id);
   const otherCompany = owner !== player && companies().some((row) => row.id === owner);
-  const hasProgress = tick > 0 && !otherCompany;
+  const hasProgress = (tick > 0 || (support !== null && support.phase !== "finished")) && !otherCompany;
+  const pendingGoal = support?.objectives.find((o) => !o.met);
   const scenarioTitle = scenarioName(t, scenarioId);
   const clock = `${t.common.day} ${getDayNumber(tick)} · ${getHourOfDay(tick).toString().padStart(2, "0")}:00`;
 
@@ -222,10 +229,24 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               onActivate={withMusicStart(() => {
                 if (otherCompany) return openScenarioSelect();
                 if (useGameStore.getState().telemetry.fresh_session) simPause.rebase({ running: true, speed: 1 });
+                // a support game that never started reopens on its briefing
+                const live = useGameStore.getState().telemetry;
+                if (live.support && live.support.tick === 0 && !live.is_running && live.support.phase !== "finished") openBriefing(live.support.run_id);
                 hideTitleScreen();
               })}
             >
-              {hasProgress && (
+              {hasProgress && support && (
+                <span className="cover-run mt-2.5 grid grid-cols-3 gap-x-3 gap-y-1.5 px-3 py-2 text-xs font-semibold tabular-nums" data-testid="continue-support">
+                  <span className="col-span-3 truncate text-xs font-bold text-ink-50">
+                    {t.support.modes[support.mode_id]?.title ?? support.mode_id} · {t.support.difficulty[support.difficulty].name}
+                  </span>
+                  <span>{formatClock(support.clock_minute)} · {t.support.hud.shift(support.shift_index)}</span>
+                  <span>{t.support.metrics.backlog}: {support.metrics.backlog.open}</span>
+                  <span>{t.support.metrics.sla} {support.metrics.sla.value === null ? "—" : `${support.metrics.sla.value.toFixed(1)}%`}</span>
+                  {pendingGoal && <span className="col-span-3 text-warn-200">{t.support.objectives[pendingGoal.id]?.(String(pendingGoal.value ?? "—"), String(pendingGoal.target))}</span>}
+                </span>
+              )}
+              {hasProgress && !support && (
                 <span className="cover-run mt-2.5 grid grid-cols-3 gap-x-3 gap-y-1.5 px-3 py-2 text-xs font-semibold tabular-nums">
                   <span className="col-span-3 truncate text-xs font-bold text-ink-50">
                     {scenarioTitle} · {translateDifficulty(difficulty ?? "standard", language)}
@@ -251,7 +272,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               testId="new-game"
               label={t.titleScreen.newGame}
               hint={t.flow.campaignHint}
-              onActivate={withMusicStart(openScenarioSelect)}
+              onActivate={withMusicStart(openCatalog)}
             />
           </div>
 

@@ -1,0 +1,149 @@
+import { describe, expect, it } from "vitest";
+import { supportEn } from "../../i18n/supportStrings";
+import { supportPt } from "../../i18n/locales/pt-BR/support";
+import { supportEs } from "../../i18n/locales/es/support";
+import type { SupportAgent, SupportState, SupportTicket } from "../../types/support";
+import { pauseReasons } from "../../hooks/useSimulationHolds";
+import { sceneHour } from "../../utils/officeClock";
+import { isStaleSupport } from "../../utils/supportCommands";
+import { supportCrisis, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
+import { clockAt, deadlineState, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
+
+function ticket(over: Partial<SupportTicket> = {}): SupportTicket {
+  return {
+    ticket_id: "T-001", report_id: "printer_stopped", requester: { id: "R-001", name: "Ana", sector: "hr" }, channel: "phone",
+    category_declared: null, priority_declared: null, impact: "P4", impact_known: true, created_tick: 0,
+    response_due_tick: 8, resolution_due_tick: 48, first_response_tick: null, resolved_tick: null, closed_tick: null,
+    status: "new", prev_status: null, agent_id: null, last_agent_id: null, incident_id: null, min_tier: "N1", escalations: [],
+    transfers: 0, bad_escalations: 0, attempts: 0, refusals: 0, confirmations: 0, work_ticks: 0, asked: [], answers: [],
+    updates: [], pending_question: null, solution_task_id: null, last_solution_id: null, response_violated: false,
+    resolution_violated: false, csat: null, history: [], solutions: [], allowed_actions: [], breach_risk: 8, hints: {}, task: null,
+    ...over,
+  };
+}
+
+function agent(over: Partial<SupportAgent> = {}): SupportAgent {
+  return {
+    agent_id: "A-01", name: "Rafa Lima", tier: "N1", role: "agent", specialties: [], work_mode: "onsite", shift_state: "on_shift",
+    energy: 100, ticket_id: null, worked_ticks: 0, seat: 0, busy_reason: null, task: null, tired: false, ...over,
+  };
+}
+
+function support(over: Partial<SupportState> = {}): SupportState {
+  const ratio = { value: null, numerator: 0, denominator: 0 };
+  return {
+    run_id: "r1", mode_id: "help_desk", variant: "standalone", rules_version: "1.0.0", difficulty: "standard", seed: 101,
+    mission_id: null, challenge_id: null, revision: 3, tick: 10, end_tick: 96, shift_index: 1, shift_tick: 10,
+    clock_minute: 530, start_minute: 480, phase: "running", tickets: [ticket()], queue_order: ["T-001"], agents: [agent()],
+    metrics: {
+      tick: 10, tickets_total: 1, closed: 0, sla: ratio, csat: ratio, tme_minutes: ratio, tma_minutes: ratio,
+      lead_time_minutes: ratio, fcr: ratio, reopen_rate: ratio, refusals_total: 0,
+      backlog: { open: 1, overdue: 0, oldest_ticket_id: "T-001", by_priority: { P1: 0, P2: 0, P3: 0, P4: 1 } },
+    },
+    objectives: [], events: [], allowed_actions: [], questions: [], mode_state: {}, result: null, ...over,
+  };
+}
+
+describe("support formatting", () => {
+  it("formats the five-minute shift clock", () => {
+    expect(formatClock(480)).toBe("08:00");
+    expect(formatClock(1445)).toBe("00:05");
+    expect(clockAt(support(), 96)).toBe("16:00");
+  });
+
+  it("classifies deadlines from the server risk", () => {
+    expect(deadlineState(ticket({ breach_risk: 8 }))).toBe("ok");
+    expect(deadlineState(ticket({ breach_risk: 2 }))).toBe("soon");
+    expect(deadlineState(ticket({ breach_risk: -1 }))).toBe("late");
+    expect(deadlineState(ticket({ status: "closed" }))).toBe("done");
+  });
+
+  it("shows goals, samples and staff", () => {
+    expect(objectiveText({ id: "sla", target: 80, value: null, met: false }, supportEn)).toBe("SLA No sample / 80%");
+    expect(objectiveText({ id: "closed", target: 11, value: 4, met: false }, supportPt)).toBe("Fechados 4/11");
+    expect(goalText({ id: "no_open_p1", target: 0, value: 0, met: true }, supportEs)).toBe("Ningún P1 abierto");
+    expect(staffSummary(["N1", "N1", "N2", "N3"])).toBe("2 N1 · 1 N2 · 1 N3");
+  });
+});
+
+describe("support client contract", () => {
+  it("drops frames older than the screen", () => {
+    const now = support({ revision: 5, tick: 12 });
+    expect(isStaleSupport(now, support({ revision: 4, tick: 13 }))).toBe(true);
+    expect(isStaleSupport(now, support({ revision: 5, tick: 11 }))).toBe(true);
+    expect(isStaleSupport(now, support({ revision: 5, tick: 12 }))).toBe(false);
+    expect(isStaleSupport(now, support({ run_id: "other", revision: 1, tick: 0 }))).toBe(false);
+  });
+
+  it("pauses under the catalog and the shift briefing", () => {
+    expect(
+      pauseReasons({ titleScreenVisible: false, pauseMenuOpen: false, scenarioBriefingOpen: false, supportBriefingOpen: true, catalogOpen: true })
+    ).toEqual(["support-briefing", "catalog"]);
+  });
+
+  it("lights the office with the support clock", () => {
+    expect(sceneHour({ tick: 23, support: { clock_minute: 575 } })).toBeCloseTo(9.583, 2);
+    expect(sceneHour({ tick: 2 })).toBe(10);
+  });
+});
+
+describe("support team in the office (B03)", () => {
+  it("maps confirmed work to visible duties", () => {
+    const s = support();
+    expect(supportDuty(s, agent())).toBeUndefined();
+    const held = support({ tickets: [ticket({ status: "assigned", agent_id: "A-01" })] });
+    expect(supportDuty(held, agent({ ticket_id: "T-001" }))?.activity).toBe("phone");
+    const working = support({ tickets: [ticket({ status: "in_progress", agent_id: "A-01" })] });
+    expect(supportDuty(working, agent({ ticket_id: "T-001" }))?.activity).toBe("listen");
+    const fixing = agent({ ticket_id: "T-001", task: { task_id: "K-1", kind: "solution", start_tick: 9, end_tick: 12 } });
+    expect(supportDuty(working, fixing)).toMatchObject({ typing: true, key: "fix:K-1" });
+    const relief = support({ events: [{ seq: 9, tick: 10, kind: "confirmation_accepted", agent_id: "A-01" }] });
+    expect(supportDuty(relief, agent())?.activity).toBe("relieved");
+    const brk = agent({ task: { task_id: "K-2", kind: "break", start_tick: 9, end_tick: 12 }, busy_reason: "break" });
+    expect(supportDuty(s, brk)?.breakCoffee).toBe(true);
+  });
+
+  it("seats each agent once and sends breaks to the coffee corner", () => {
+    const s = support({
+      agents: [agent(), agent({ agent_id: "A-02", seat: 1, task: { task_id: "K-3", kind: "break", start_tick: 1, end_tick: 4 } })],
+    });
+    const inputs = supportEngineerInputs(s);
+    expect(inputs.map((i) => i.id)).toEqual(["A-01", "A-02"]);
+    expect(inputs[0].baseline.nodeId).toBe(supportSeatNode({ seat: 0 }));
+    expect(inputs[1].baseline.place).toBe("lounge");
+    expect(inputs[1].onCall).toBe("resting");
+    expect(supportEngineerView(s, "A-01")).toBe(supportEngineerView(s, "A-01"));
+  });
+
+  it("only visible impacts raise the crowd's urgency", () => {
+    const s = support({
+      tickets: [ticket({ impact: "P1", status: "triaged" }), ticket({ ticket_id: "T-002", impact: null, impact_known: false })],
+    });
+    expect(supportCrisis(s)).toMatchObject({ p1: 1, redAlert: true });
+  });
+});
+
+describe("support copy covers every server id", () => {
+  // mirrors backend/app/engine/support/cases.py (reports, answers, solutions) and run.py events
+  const REPORTS = ["printer_stopped", "cannot_sell", "forgot_password", "computer_frozen", "erp_denied", "finance_offline", "stores_down", "network_down"];
+  const SOLUTIONS = [
+    "redirect_print_queue", "replace_toner", "access_recovery", "unlock_account", "end_stuck_task", "reimage_workstation",
+    "recover_terminal_session", "reinstall_pos_app", "sales_continuity", "sync_erp_profile", "clear_erp_cache", "sector_contingency",
+    "activate_backup_link",
+  ];
+  const EVENTS = [
+    "ticket_arrived", "ticket_triaged", "update_published", "question_asked", "answer_received", "ticket_assigned", "work_started",
+    "escalated", "solution_started", "solution_finished", "confirmation_accepted", "confirmation_refused", "violation_response",
+    "violation_resolution", "break_started", "break_finished", "run_finished",
+  ];
+  const QUESTIONS = ["scope", "workaround", "other_device", "recent_change", "identity", "error_message"];
+  for (const [name, copy] of [["en", supportEn], ["pt-BR", supportPt], ["es", supportEs]] as const) {
+    it(`${name} has every report, solution, event and question`, () => {
+      for (const id of REPORTS) expect(copy.report[id]?.("X")).toContain("X");
+      for (const id of SOLUTIONS) expect(copy.solution[id]).toBeTruthy();
+      for (const id of EVENTS) expect(copy.events[id]?.({ ticket: "T-1", agent: "A" })).toBeTruthy();
+      for (const id of QUESTIONS) expect(copy.question[id]).toBeTruthy();
+      expect(Object.keys(copy.answer).sort()).toEqual(Object.keys(supportEn.answer).sort());
+    });
+  }
+});

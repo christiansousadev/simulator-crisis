@@ -260,7 +260,7 @@ export const flowEn: FlowStrings = {
   comparisonLoading: "Loading your history…",
   titleKicker: "An IT operations management game",
   tagline: "Lead your team. Contain the crisis. Keep the city online.",
-  campaignHint: "Campaign",
+  campaignHint: "All games",
   graphicsQuality: "Graphics quality",
   graphicsQualityHint: "Only changes how the office is drawn, never the simulation. Auto measures your frame rate and picks a level.",
   graphicsOptions: { auto: "Auto", low: "Economy", medium: "Medium", high: "High", ultra: "Ultra" },

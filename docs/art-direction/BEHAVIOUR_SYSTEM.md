@@ -134,6 +134,21 @@ operator with `apm_tracing`, a second with the full NOC; a cafe guest from 2 hir
 3, a CFO from 5 hires (or 4 upgrades), a second guest from 6; one visitor and one technician at a
 time. Hard cap: `AMBIENT_CAP = 8`.
 
+## 8b. Support games (`../../frontend/src/components/office/supportRoster.ts`)
+
+During an IT support game the cast's staff are the server's support agents (`telemetry.support.agents`), one actor per agent id, seated at the engineering desks by `seat`. `readWorld()` builds `EngineerInput`s from them; each carries an optional `duty` derived only from confirmed server state:
+
+| Confirmed state | Duty | What the person does |
+| --- | --- | --- |
+| Holding a ticket in `assigned` | `phone` | Seated call: hand on the headset cup, head tilted, irregular nods, free hand noting on the keyboard |
+| Holding a ticket being worked (`in_progress`, `waiting_user`) | `listen` | Same seated call posture without the hand at the ear |
+| A `solution` task running | typing | Typing the fix at the desk |
+| `confirmation_accepted` in the last tick | `relieved` | Leans back, hands behind the head (2.6–3.6 s) |
+| `escalated` in the last tick | `talk` | Turns and raises a hand to call a colleague over |
+| A `break` task | `breakCoffee` | Walks to the coffee machine first (rest spot preference), drinks, returns |
+
+Holding any work sets `alarm`, so the routine is `pinned` and a pastime in progress is ended. A change of duty key ends a desk pose (`default-work`/`support-duty`) at once but never interrupts a walk already under way. The animation decides nothing: deadlines, energy and results come from the server.
+
 ## 9. Known limits
 
 * The boardroom has no walker band (its people are drawn by `BoardRoom`), so meetings use the huddle

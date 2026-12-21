@@ -30,6 +30,12 @@ import { useScenarioObjectives } from "./hooks/useScenarioObjectives";
 import { useSimulationSocket } from "./hooks/useSimulationSocket";
 import { useGameStore } from "./store/useGameStore";
 import { computeDefconLevel } from "./utils/defcon";
+import ModeCatalogModal from "./components/support/ModeCatalogModal";
+import SupportDock from "./components/support/SupportDock";
+import SupportTopbar from "./components/support/SupportTopbar";
+import TicketPanel from "./components/support/TicketPanel";
+import { SupportAbandonDialog, SupportBriefing, SupportHistoryModal, SupportResultModal } from "./components/support/SupportOverlays";
+import { useSupportSession } from "./hooks/useSupportSession";
 
 // every dialog that is not needed for the first paint is code-split in components/flow/lazyModals.ts
 // (LazyDialogs + the hosts below); the title screen warms the chunks while idle, and LazyModalHost
@@ -49,6 +55,9 @@ export default function App() {
   useGameShortcuts();
   useSimulationHolds();
   useRunAchievements();
+  useSupportSession();
+  // an IT support game owns the session: its own top bar, queue dock and ticket panel (B05)
+  const supportMode = useGameStore((s) => Boolean(s.telemetry.support));
 
   const status = useGameStore((s) => s.telemetry.status);
   // select the derived level only: subscribing to the whole telemetry object re-rendered the
@@ -124,6 +133,8 @@ export default function App() {
         <ScenarioSelectModal />
       </LazyModalHost>
       <LazyDialogs />
+      <ModeCatalogModal />
+      <SupportHistoryModal />
     </>
   );
 
@@ -139,24 +150,34 @@ export default function App() {
       {effects && <ImpactFlash />}
       <IncidentResolutionSummary />
 
-      <Topbar />
-      <CorporateNewsTicker />
+      {supportMode ? <SupportTopbar /> : <Topbar />}
+      {!supportMode && <CorporateNewsTicker />}
       </>}
       {/* wrapper for the title's slow camera drift: a transform on this div never touches the
           office's own pan/zoom camera inside it */}
       <div className={`flex-1 min-h-0 flex flex-col overflow-hidden ${titleScreenVisible ? "title-stage" : ""}`} aria-hidden={titleScreenVisible || undefined}>
         <div className={`flex-1 min-h-0 flex flex-col ${title.mounted ? (title.closing ? "flow-title-drift-out" : "flow-title-drift") : ""}`}>
-          {!titleScreenVisible && stageView === "graph" ? <ServiceMapView /> : <IsometricOffice />}
+          {!titleScreenVisible && stageView === "graph" && !supportMode ? <ServiceMapView /> : <IsometricOffice />}
         </div>
       </div>
-      {!titleScreenVisible && <BottomDock />}
+      {!titleScreenVisible && (supportMode ? <SupportDock /> : <BottomDock />)}
+      {!titleScreenVisible && supportMode && (
+        <>
+          <TicketPanel />
+          <SupportBriefing />
+          <SupportResultModal />
+          <SupportAbandonDialog />
+        </>
+      )}
+      {/* one polite announcement per support event batch (sound is never the only cue) */}
+      <div id="support-announcer" role="status" aria-live="polite" className="sr-only" />
 
       <FloatingCombatText />
       {/* Living Main Menu Overlay */}
       {title.mounted && <TitleScreen closing={title.closing} />}
       <ScreenTransition />
 
-      {!titleScreenVisible && <CABDilemmaModal />}
+      {!titleScreenVisible && !supportMode && <CABDilemmaModal />}
       <OnboardingModal />
       <AcademyModal />
       <GlossaryModal />

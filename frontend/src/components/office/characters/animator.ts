@@ -1190,6 +1190,13 @@ export class CharacterAnimator {
         this.handTo(T, -1, -2.5, 7.5, -1, hw);
         this.anchor(T, 1, 6, 1, 6, hw);
         T[P.headPitch] = -0.08;
+      } else if (seatedIn && (act === "phone" || act === "listen")) {
+        // a call at the desk: headset or handset at the ear, the free hand notes on the keyboard
+        this.deskCallPose(T, tm, hw, reduced, act === "phone");
+      } else if (seatedIn && act === "relieved") {
+        this.deskReliefPose(T, at, hw, reduced);
+      } else if (seatedIn && act === "talk") {
+        this.deskCallOverPose(T, tm, hw, reduced);
       } else if (inp.typing && seatedIn) {
         this.deskPose(T, tm, hw, reduced, posture);
       } else if (seatedIn) {
@@ -1917,6 +1924,51 @@ export class CharacterAnimator {
     T[P.elbowOut] = 0.5;
     T[P.anchorL] = 0;
     T[P.anchorR] = 0;
+  }
+
+  // SEATED CALL (support desk): the hand on the ear presses the headset cup or holds the handset,
+  // the head tilts toward it and nods now and then; the other hand writes a note in short bursts
+  private deskCallPose(T: Pose, tm: number, hw: number, reduced: boolean, handOnEar: boolean) {
+    const P = PI_;
+    T[P.spinePitch] = 0.12;
+    T[P.elbowOut] = handOnEar ? 0.85 : 0.35;
+    const burst = reduced ? 0 : wobble(tm * 0.45, 5) > 0.15 ? 1 : 0;
+    const tap = reduced ? 0.3 : burst * Math.max(0, Math.sin(tm * 2.6 * Math.PI * 2)) * 0.6;
+    this.anchor(T, -1, DESK_KEY_F - 1.2, -2.8, DESK_KEY_U + 0.9 + tap, hw);
+    if (handOnEar) {
+      T[P.anchorR] = 0;
+      this.handTo(T, 1, 1.6, -1.1, 8.1, hw);
+      T[P.headRoll] = 0.1;
+    } else {
+      this.anchor(T, 1, DESK_KEY_F - 1.4, 5.5, DESK_KEY_U + 0.9, hw);
+    }
+    // listening nods: slow, irregular, never in lockstep with a colleague (seeded phase)
+    const nod = reduced ? 0 : Math.max(0, wobble(tm * 0.7, 2)) * Math.sin(tm * 5.2);
+    T[P.headPitch] = 0.06 + nod * 0.08;
+  }
+
+  // SEATED RELIEF after a confirmed fix: lean back, hands behind the head, a long exhale
+  private deskReliefPose(T: Pose, at: number, hw: number, reduced: boolean) {
+    const P = PI_;
+    const into = reduced ? 1 : smoothstep(0, 0.6, at);
+    T[P.spinePitch] = 0.1 - 0.24 * into;
+    T[P.headPitch] = -0.12 * into;
+    T[P.anchorL] = 0;
+    T[P.anchorR] = 0;
+    T[P.elbowOut] = 1.1 * into;
+    this.handTo(T, -1, -1.2, 1.4, 10.2, hw * into);
+    this.handTo(T, 1, -1.2, -1.4, 10.2, hw * into);
+  }
+
+  // SEATED CALL-OVER when escalating: turn toward the colleague and raise a hand
+  private deskCallOverPose(T: Pose, tm: number, hw: number, reduced: boolean) {
+    const P = PI_;
+    T[P.chestYaw] = 0.32;
+    T[P.headYaw] = 0.45;
+    T[P.anchorR] = 0;
+    const wave = reduced ? 0 : Math.sin(tm * 6) * 0.8;
+    this.handTo(T, 1, 3.2, 3.6, 9.4 + wave, hw);
+    this.anchor(T, -1, DESK_KEY_F - 1.2, -2.8, DESK_KEY_U + 0.9, hw);
   }
 
   private phonePose(T: Pose) {

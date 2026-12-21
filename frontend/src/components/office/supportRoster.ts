@@ -1,0 +1,126 @@
+// SUPPORT GAMES IN THE LIVING OFFICE (B03). Projects the server's support agents onto the same
+// behaviour system and sprites the classic roster uses: one actor per agent id, seated at the
+// engineering desks, walking to the coffee corner on a confirmed break, and posing according to the
+// confirmed state of their work (call at the ear, listening, typing the fix, relief, calling a
+// colleague over). The animation never decides anything: it only reflects telemetry.support.
+
+import type { Engineer } from "../../types/game";
+import type { SupportAgent, SupportState } from "../../types/support";
+import type { CrisisSignal } from "./behaviour/crisis";
+import type { EngineerInput, PoseActivity } from "./behaviour/types";
+import { DESK_ORDER } from "./officeGeometry";
+import { NODE, reserveSeatNodeId, seatNodeId } from "./waypointGraph";
+
+export interface SupportDuty {
+  // changes whenever the confirmed work changes (a new pose must start)
+  key: string;
+  activity?: PoseActivity;
+  typing?: boolean;
+  breakCoffee?: boolean;
+}
+
+const TIER_LEVEL = { N1: 1, N2: 2, N3: 3 } as const;
+
+export function supportSeatService(agent: Pick<SupportAgent, "seat">): string | null {
+  return agent.seat < DESK_ORDER.length ? DESK_ORDER[agent.seat] : null;
+}
+
+export function supportSeatNode(agent: Pick<SupportAgent, "seat">): string {
+  const service = supportSeatService(agent);
+  return service ? seatNodeId(service) : reserveSeatNodeId(agent.seat - DESK_ORDER.length);
+}
+
+// WHAT THE PERSON VISIBLY DOES, from the server state only (most recent first)
+export function supportDuty(support: SupportState, agent: SupportAgent): SupportDuty | undefined {
+  const recent = [...support.events].reverse().find(
+    (e) => e.agent_id === agent.agent_id && e.tick >= support.tick - 1 && (e.kind === "confirmation_accepted" || e.kind === "escalated")
+  );
+  if (agent.task?.kind === "break") return { key: `break:${agent.task.task_id}`, breakCoffee: true };
+  if (recent && !agent.task) {
+    return recent.kind === "confirmation_accepted"
+      ? { key: `relief:${recent.seq}`, activity: "relieved", typing: false }
+      : { key: `callover:${recent.seq}`, activity: "talk", typing: false };
+  }
+  if (agent.task?.kind === "solution") return { key: `fix:${agent.task.task_id}`, typing: true };
+  if (agent.ticket_id) {
+    const ticket = support.tickets.find((t) => t.ticket_id === agent.ticket_id);
+    if (ticket?.status === "assigned") return { key: `call:${ticket.ticket_id}`, activity: "phone", typing: false };
+    if (ticket) return { key: `listen:${ticket.ticket_id}:${ticket.status}`, activity: "listen", typing: false };
+  }
+  return undefined;
+}
+
+function heldTicket(support: SupportState, agent: SupportAgent) {
+  return agent.ticket_id ? support.tickets.find((t) => t.ticket_id === agent.ticket_id) : undefined;
+}
+
+export function supportStress(support: SupportState, agent: SupportAgent): number {
+  const ticket = heldTicket(support, agent);
+  if (!ticket) return support.metrics.backlog.overdue > 2 ? 45 : 15;
+  if (ticket.response_violated || ticket.resolution_violated) return 85;
+  return ticket.impact === "P1" ? 75 : ticket.impact === "P2" ? 55 : 30;
+}
+
+export function supportEngineerInputs(support: SupportState): EngineerInput[] {
+  return support.agents.map((agent) => {
+    const onBreak = agent.task?.kind === "break";
+    const duty = supportDuty(support, agent);
+    return {
+      id: agent.agent_id,
+      baseline: onBreak
+        ? { nodeId: NODE.loungeCoffee, place: "lounge", serviceId: null }
+        : { nodeId: supportSeatNode(agent), place: supportSeatService(agent) ? "desk" : "reserve", serviceId: supportSeatService(agent) },
+      onCall: onBreak ? "resting" : "on_duty",
+      stamina: agent.energy,
+      stress: supportStress(support, agent),
+      level: TIER_LEVEL[agent.tier],
+      // someone with confirmed work never wanders off
+      alarm: Boolean(agent.ticket_id || agent.task),
+      fresh: false,
+      duty,
+    };
+  });
+}
+
+// the crowd's sense of urgency follows the open tickets the player can already see
+// ordinary P2-P4 work keeps the floor calm; only a breached deadline (or a P1) raises the pace
+export function supportCrisis(support: SupportState): CrisisSignal {
+  const open = support.tickets.filter((t) => t.status !== "closed" && t.impact);
+  const late = open.filter((t) => t.response_violated || t.resolution_violated);
+  const count = (list: typeof open, p: string) => list.filter((t) => t.impact === p).length;
+  return { p1: count(open, "P1"), p2: count(late, "P2"), p3: count(late, "P3") + count(late, "P4"), redAlert: count(open, "P1") > 0 };
+}
+
+// the rack people glance at during a company-wide stop (the room itself never changes)
+export function supportCrisisService(support: SupportState): string | null {
+  const p1 = support.tickets.find((t) => t.status !== "closed" && t.impact === "P1");
+  if (!p1) return null;
+  return p1.report_id === "stores_down" ? "srv-payment" : p1.report_id === "network_down" ? "srv-api-gw" : null;
+}
+
+// AN ENGINEER-SHAPED VIEW for the shared sprite, cached so unchanged people keep their identity
+const cache = new Map<string, { sig: string; eng: Engineer }>();
+
+export function supportEngineerView(support: SupportState | null | undefined, id: string): Engineer | undefined {
+  const agent = support?.agents.find((a) => a.agent_id === id);
+  if (!support || !agent) return undefined;
+  const stress = supportStress(support, agent);
+  const onBreak = agent.task?.kind === "break";
+  const sig = `${agent.energy}:${stress}:${onBreak}:${agent.tier}:${agent.name}`;
+  const hit = cache.get(id);
+  if (hit && hit.sig === sig) return hit.eng;
+  const eng: Engineer = {
+    id,
+    session_id: support.run_id,
+    name: agent.name,
+    assigned_service_id: supportSeatService(agent),
+    core_competency: "gateway",
+    stress_index: stress,
+    stamina: agent.energy,
+    on_call_status: onBreak ? "resting" : "on_duty",
+    hired_at_tick: 0,
+    level: TIER_LEVEL[agent.tier],
+  };
+  cache.set(id, { sig, eng });
+  return eng;
+}

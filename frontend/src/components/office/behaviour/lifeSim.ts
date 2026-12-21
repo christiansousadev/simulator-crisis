@@ -345,8 +345,13 @@ export class LifeSim {
         this.refreshHomeClaims(a);
         if (eng.fresh) this.log(`${eng.id} walks in through reception (new hire)`);
       }
+      const dutyChanged = (a.eng?.duty?.key ?? null) !== (eng.duty?.key ?? null);
       a.eng = eng;
       a.traits = deriveTraits(eng.id, { stamina: eng.stamina, stress: eng.stress, level: eng.level });
+      // confirmed support work changed: drop the current desk pose (never a walk already under way)
+      if (dutyChanged && a.run && (a.run.task === "default-work" || a.run.task === "support-duty")) {
+        this.endRun(a, "support duty changed");
+      }
       const routine = this.routineOf(a, eng);
       // a resting engineer picks their own spot: the plan's lounge slot does not move them
       const baselineMoved = a.home !== eng.baseline.nodeId && routine !== "resting";
@@ -530,7 +535,10 @@ export class LifeSim {
 
   private decide(a: Actor): void {
     const candidates: Array<{ def: TaskDef; score: number }> = [];
+    // a confirmed support coffee break is exactly that: no other pastime replaces it
+    const confirmedBreak = Boolean(a.eng?.duty?.breakCoffee);
     for (const def of TASKS) {
+      if (confirmedBreak) break;
       if (!def.roles.includes(a.role)) continue;
       if (!def.routines.includes(a.routine)) continue;
       if (!def.phases.includes(this.phase)) continue;

@@ -7,5 +7,11 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | Data | Entrega | Escopo verificado |
 | --- | --- | --- |
 | 2026-12-21 | [P00 · Identidade e plano](P00/README.md) | Nome do produto, abertura, documentação e testes locais selecionados |
+| 2026-12-21 | [B01 · Motor, API e persistência](B01/README.md) | Laço único, comandos com recibo e revisão, bloco `support` v1, migração, saves, rollback, reinício e duas contas hospedadas (TestClient) |
+| 2026-12-21 | [B02 · Chamados e indicadores](B02/README.md) | Oito estados, prazos P1–P4 e fórmulas de SLA, CSAT, TME, TMA, FCR, reabertura e backlog com o exemplo da ficha |
+| 2026-12-21 | [B03 · Equipe e animações](B03/README.md) | Regras de energia, pausa e cobertura; atores e poses de atendimento, pausa para café, movimento reduzido, vídeos e A/B de desempenho |
+| 2026-12-21 | [B05 · Menu e navegação](B05/README.md) | Catálogo, briefing, troca confirmada, resultado e histórico (em validação) |
+| 2026-12-21 | [M13 · Clássico e Livre](M13/README.md) | Acesso pelo catálogo, regressão da campanha, regra dos 720 ticks e restauração cruzada |
+| 2026-12-21 | [M01 · Central de Suporte](M01/README.md) | Turno completo nas três dificuldades, E2E e capturas EN/PT-BR |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

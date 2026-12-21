@@ -125,7 +125,7 @@ export const flowEs = {
   comparisonLoading: "Cargando tu historial…",
   titleKicker: "Un juego de gestión de operaciones de TI",
   tagline: "Lidera el equipo. Contén la crisis. Mantén la ciudad conectada.",
-  campaignHint: "Campaña",
+  campaignHint: "Todos los juegos",
   graphicsQuality: "Calidad gráfica",
   graphicsQualityHint: "Solo cambia cómo se dibuja la oficina, nunca la simulación. Automático mide los fotogramas y elige un nivel.",
   graphicsOptions: { auto: "Automático", low: "Económico", medium: "Medio", high: "Alto", ultra: "Ultra" },

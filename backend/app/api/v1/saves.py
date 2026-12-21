@@ -16,6 +16,8 @@ from app.api.v1.audits import interview_paths
 from app.core.database import SessionLocal
 from app.core.runtime import current_rng
 from app.engine.simulator import SimulationEngine
+from app.engine.support.constants import clock_minute
+from app.engine.support.run import SupportRun
 from app.models import (
     AuditLog,
     DilemmaEvent,
@@ -57,6 +59,12 @@ def _decode(saved):
                 or not math.isfinite(float(session["budget"]))
                 or not isinstance(json.loads(session["runtime_json"] or "{}"), dict)):
             raise ValueError
+        # support games: validate the whole block before anything is replaced (B01)
+        support = json.loads(session["runtime_json"] or "{}").get("support")
+        if support is not None:
+            run = SupportRun.from_dict(support)
+            if run.finished or run.data.get("player_id") != saved.player_id:
+                raise ValueError
         for table in [SESSION, *CHILDREN]:
             records = [session] if table is SESSION else doc[table.name]
             if not isinstance(records, list):
@@ -88,11 +96,24 @@ def _summary(saved, *, listing=False):
         if listing and exc.status_code == 409:
             return {**metadata, "incompatible": True}
         raise
-    return {
+    summary = {
         **metadata,
         "tick": session["current_tick"], "scenario_id": session["scenario_id"],
         "difficulty": session["difficulty"], "budget": float(session["budget"]),
+        "game_mode": "classic", "mode_id": "classic",
     }
+    support = json.loads(session["runtime_json"] or "{}").get("support")
+    if support is not None:
+        run = SupportRun.from_dict(support)
+        pending = [o["id"] for o in run.mode.objectives(run) if not o["met"]]
+        summary.update({
+            "game_mode": "support", "mode_id": run.data["mode_id"], "variant": run.data["variant"],
+            "difficulty": run.data["difficulty"], "shift_index": run.mode.shift_index(run),
+            "shift_tick": run.mode.shift_tick(run), "end_tick": run.data["end_tick"],
+            "clock_minute": clock_minute(run.tick, run.data["start_minute"]),
+            "pending_objectives": pending, "budget": None,
+        })
+    return summary
 
 
 @router.get("")
@@ -106,7 +127,9 @@ async def list_slots(player_id: Annotated[Player, Query()]):
 @router.put("/{slot}")
 async def save(slot: Slot, payload: SaveRequest, request: Request):
     engine = request.app.state.engine
-    if engine.is_running or engine.status in ("bankrupted", "victory") or engine.current_tick < 1:
+    if engine.is_running or engine.status in ("bankrupted", "victory") or engine.current_tick < 1 or (
+        engine.support is not None and engine.support.finished
+    ):
         raise HTTPException(409, "Pause an active operation after the first tick")
     if payload.player_id != engine.player_id:
         raise HTTPException(409, "This operation belongs to a different local profile")
@@ -155,6 +178,11 @@ async def load(slot: Slot, payload: Owner, request: Request):
     # A rollback removes only files created exclusively by this attempt.
     revision = uuid4().hex
     runtime = json.loads(doc["session"]["runtime_json"] or "{}")
+    if runtime.get("support"):
+        # restored timeline: a revision above anything the previous screen saw invalidates the
+        # commands of the discarded line (they carry an older expected_revision)
+        seen = previous.support.revision if previous.support is not None else 0
+        runtime["support"]["revision"] = max(runtime["support"]["revision"], seen) + 1
     doc["session"]["runtime_json"] = json.dumps({**runtime, "interview_revision": revision})
     with previous._db_write_lock, ExitStack() as rollback:
         rollback.callback(current_rng().setstate, current_rng().getstate())

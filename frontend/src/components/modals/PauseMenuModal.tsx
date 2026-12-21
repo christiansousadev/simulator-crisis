@@ -1,5 +1,8 @@
 import SaveMenu from "./SaveMenu";
-import { AlertTriangle, Building2, Compass, DollarSign, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
+import { AlertTriangle, Building2, Compass, DollarSign, Flag, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
+import { useSupportStore } from "../../store/useSupportStore";
+import { formatClock, formatRatio } from "../support/supportFormat";
+import { launchSupportMode } from "../../utils/supportLaunch";
 import { KeyboardEvent, ReactNode, RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -43,13 +46,16 @@ export default function PauseMenuModal() {
   const open = useGameStore((s) => s.pauseMenuOpen);
   const closePauseMenu = useGameStore((s) => s.closePauseMenu);
   const showTitleScreen = useGameStore((s) => s.showTitleScreen);
-  const openScenarioSelect = useGameStore((s) => s.openScenarioSelect);
   const openSettings = useGameStore((s) => s.openSettings);
   const openAcademy = useGameStore((s) => s.openAcademy);
   const tick = useGameStore((s) => s.telemetry.tick);
   const sla = useGameStore((s) => s.telemetry.sla_percentage);
   const budget = useGameStore((s) => s.telemetry.budget);
   const activeIncidents = useGameStore((s) => s.telemetry.active_incidents.length);
+  // support games keep their own clock, indicators and restart path (B01/B05)
+  const support = useGameStore((s) => s.telemetry.support ?? null);
+  const openCatalog = useSupportStore((s) => s.openCatalog);
+  const setAbandonOpen = useSupportStore((s) => s.setAbandonOpen);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -76,6 +82,17 @@ export default function PauseMenuModal() {
 
   const handleRestart = () => {
     const s = useGameStore.getState();
+    if (s.telemetry.support) {
+      const run = s.telemetry.support;
+      void launchSupportMode({
+        modeId: run.mode_id,
+        difficulty: run.difficulty,
+        seed: run.seed,
+        label: t.support.catalog.starting,
+        replaceRunId: run.run_id,
+      });
+      return;
+    }
     const scenarioId = s.telemetry.active_scenario?.scenario_id ?? null;
     const label = scenarioName(t, scenarioId);
     void launchScenario({ scenarioId, difficulty: s.telemetry.difficulty ?? "standard", label, skipBriefing: true });
@@ -112,8 +129,26 @@ export default function PauseMenuModal() {
       </ModalHeader>
 
       <ModalBody className="p-5 flex flex-col gap-4">
-        <p className="text-xs font-semibold text-ink-300 tabular-nums -mb-1">{dayStr}</p>
+        <p className="text-xs font-semibold text-ink-300 tabular-nums -mb-1">
+          {support ? `${t.support.modes[support.mode_id]?.title ?? support.mode_id} · ${formatClock(support.clock_minute)}` : dayStr}
+        </p>
 
+        {support ? (
+          <div className="iz-well grid grid-cols-3 gap-2.5 p-3 text-center" data-testid="pause-support-stats">
+            <div className="flex flex-col items-center gap-1">
+              <span className="iz-label">{t.support.metrics.sla}</span>
+              <span className="iz-num text-lg leading-none text-ink-50">{support.metrics.sla.value === null ? t.support.metrics.noSample : `${formatRatio(support.metrics.sla, t.support)}%`}</span>
+            </div>
+            <div className="flex flex-col items-center gap-1 border-x border-ink-700/70">
+              <span className="iz-label">{t.support.metrics.csat}</span>
+              <span className="iz-num text-lg leading-none text-ink-50">{formatRatio(support.metrics.csat, t.support)}</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <span className="iz-label">{t.support.metrics.backlog}</span>
+              <span className="iz-num text-lg leading-none text-ink-50">{support.metrics.backlog.open}</span>
+            </div>
+          </div>
+        ) : (
         <div className="iz-well grid grid-cols-3 gap-2.5 p-3 text-center">
           <div className="flex flex-col items-center gap-1">
             <span className="iz-label flex items-center gap-1">
@@ -136,6 +171,7 @@ export default function PauseMenuModal() {
             </span>
           </div>
         </div>
+        )}
 
         <div ref={listRef} onKeyDown={onListKeyDown} className="flex flex-col gap-2">
           <button
@@ -184,7 +220,7 @@ export default function PauseMenuModal() {
           ) : (
             <MenuRow
               icon={<RotateCcw className="w-4 h-4 text-ink-400" aria-hidden="true" />}
-              label={t.flow.restart}
+              label={support ? t.support.pause.restartMode : t.flow.restart}
               buttonRef={restartRef}
               onClick={() => setConfirmRestart(true)}
             />
@@ -193,8 +229,19 @@ export default function PauseMenuModal() {
           <MenuRow
             icon={<Compass className="w-4 h-4 text-info-400" aria-hidden="true" />}
             label={t.flow.changeMission}
-            onClick={openScenarioSelect}
+            onClick={() => {
+              // B05: "new game" always goes through the game catalog
+              closePauseMenu();
+              openCatalog();
+            }}
           />
+          {support && support.phase !== "finished" && (
+            <MenuRow
+              icon={<Flag className="w-4 h-4 text-crit-300" aria-hidden="true" />}
+              label={t.support.pause.abandon}
+              onClick={() => setAbandonOpen(true)}
+            />
+          )}
           <MenuRow
             icon={<Settings className="w-4 h-4 text-ink-400" aria-hidden="true" />}
             label={t.flow.audioDisplayPrefs}

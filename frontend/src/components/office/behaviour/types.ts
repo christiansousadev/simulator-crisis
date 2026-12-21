@@ -73,6 +73,9 @@ export interface EngineerInput {
   alarm: boolean;
   // a brand-new hire walking in through reception
   fresh: boolean;
+  // support games (B03): what the person visibly does for a server-confirmed piece of work; a
+  // new key ends the current pose so the change shows at once
+  duty?: { key: string; activity?: PoseActivity; typing?: boolean; breakCoffee?: boolean };
 }
 
 export interface WorldInput {

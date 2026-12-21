@@ -53,6 +53,10 @@ pose. `diagnose` cycles crouch → laptop → look up at the LEDs; `relieved` ex
 and relaxes. The props a person holds (mug, phone, laptop) come from `anim.props`, so `drink`, `brew`
 and `diagnose` always show the right object. See `BEHAVIOUR_SYSTEM.md` for who does what and when.
 
+### Seated support activities (December 2026)
+
+`phone`, `listen`, `relieved` and `talk` also work **seated** (`PathfindingEmployee` forwards them while `seated`): `deskCallPose` (hand to the ear at body-local F 1.6 / R −1.1 / U 8.1 for `phone`, irregular seeded nods, left hand tapping notes), `deskReliefPose` (recline, both hands behind the head) and `deskCallOverPose` (chest and head turned, raised waving hand). Reduced motion keeps the representative frame without nods or waves.
+
 ## 4. Locomotion and foot locking
 
 * The root follows the travel segment the scene requested (position, duration, easing). Speed comes

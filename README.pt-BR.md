@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · As especificações descrevem as próximas entregas. A versão jogável inclui a campanha de seis missões, o modo livre e os cenários personalizados.
+> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui o jogo de suporte **Central de Suporte**, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos de suporte do roteiro ainda não estão jogáveis.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ A sala de servidores já vem equipada com cinco racks fixos. Selecione um deles 
 
 ## Como jogar esta versão
 
-**Novo jogo** abre uma campanha com seis missões. O alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
+**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte**, em *Atendimento*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
 
 | Dificuldade | Caixa inicial | Fator de risco |
 | --- | ---: | ---: |
@@ -39,6 +39,25 @@ Para vencer no modo livre, complete pelo menos 720 horas e alcance um SLA de 99%
 
 **Partida por convite.** Entre com a chave recebida do responsável pelo servidor. Cada conta tem uma empresa, uma operação ativa, carreira e relatórios próprios. Entrar de novo encerra a sessão anterior da mesma conta. Use **Sair** no menu inicial para pausar a partida e encerrar a sessão. Fechar a aba pode deixar o relógio correndo.
 
+### Central de Suporte
+
+Um turno das 08h às 16h (96 ticks de cinco minutos virtuais; cerca de 10 minutos em 1×). Ligações, chats e e-mails chegam à **Fila**, na parte de baixo. Abra um chamado para ver quem foi afetado e os dois prazos e então:
+
+1. **Triagem** — escolha categoria e prioridade. A triagem sozinha não conta como resposta.
+2. **Responder ou perguntar** — uma mensagem ou uma pergunta é a primeira resposta. O solicitante responde cinco minutos depois; a pergunta certa revela a causa (no *Caos*, também o alcance).
+3. **Atribuir e iniciar** — escolha alguém com o nível necessário (N1, N2, N3) e a solução entre as opções da categoria. Uma solução errada é recusada pelo solicitante e o chamado volta com o prazo original. N1 escala para N2, N2 para N3.
+4. **Acompanhar a confirmação** — o solicitante confirma cinco minutos depois do fim do trabalho.
+
+A aba **Equipe** mostra a energia de cada pessoa (abaixo de 20, uma nova tarefa leva cinco minutos a mais) e oferece uma pausa para café de 15 minutos, desde que outra pessoa fique de plantão. A aba **Indicadores** mostra SLA, satisfação, primeira resposta, tempo de atendimento, resolução no primeiro contato, reabertura e backlog, sempre com a amostra. As pessoas nas mesas encenam o que o servidor confirma: ligação ao ouvido, escuta, digitação da solução, alívio após a confirmação, chamar um colega, ida até a máquina de café.
+
+| Dificuldade | Chamados | Equipe | Para vencer às 16h |
+| --- | ---: | --- | --- |
+| Estagiário | 10 | 2 N1 · 1 N2 · 1 N3 | ≥ 7 fechados, SLA ≥ 70%, satisfação ≥ 65, nenhum P1 aberto (com dicas) |
+| Padrão | 14 | 2 N1 · 1 N2 · 1 N3 | ≥ 11 fechados, SLA ≥ 80%, satisfação ≥ 75, nenhum P1 aberto |
+| Caos | 18 | 1 N1 · 1 N2 · 1 N3 | ≥ 15 fechados, SLA ≥ 85%, satisfação ≥ 80, nenhum P1 aberto (alcance oculto até perguntar) |
+
+A partida abre pausada em um briefing; o relógio corre depois de **Começar o turno**. Esconder a aba pausa o jogo. **Esc** oferece reiniciar, novo jogo, abandonar o turno (registrado como abandono) e as partidas salvas. A tela de resultado explica o que aconteceu, como isso afetou o resultado e o que experimentar, e permite repetir com a mesma semente. O **Histórico de partidas** (ícone de relógio) lista todos os jogos de suporte concluídos do perfil.
+
 **Esc → Partidas salvas.** Depois da primeira hora, pause uma operação em andamento e escolha um dos três espaços do perfil ou da conta. A partida volta em pausa. O saldo da carreira, as conquistas e os cosméticos são preservados ao carregar.
 
 Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
@@ -48,6 +67,14 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 ## Capturas de Tela
 
 [Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+
+### Central de Suporte
+
+| O catálogo de jogos | Os primeiros chamados do turno |
+| --- | --- |
+| ![Catálogo com Central de Suporte e Clássico e Livre](./docs/screenshots/modos/catalog/catalog-pt.png) | ![Fila com dois chamados de impactos diferentes e o painel do chamado](./docs/screenshots/modos/help_desk/queue-pt.png) |
+| **Escalonamento de N1 para N2** | **Resultado do turno** |
+| ![Chamado escalado para N2 mantendo histórico e prazo](./docs/screenshots/modos/help_desk/escalation-pt.png) | ![Resultado do turno com metas, indicadores e orientações](./docs/screenshots/modos/help_desk/shift-result-pt.png) |
 
 ### Entrada e partidas
 
@@ -331,7 +358,7 @@ A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 2
 
 ## Principais Endpoints da API
 
-**Modo local.** O OpenAPI de `app.main` lista **40 operações REST em 39 caminhos** distribuídos por 15 roteadores de domínio. São 20 operações GET, 19 POST e uma PUT. A telemetria usa um WebSocket separado. Consulte o Swagger em `http://localhost:8000/docs`.
+**Modo local.** O OpenAPI de `app.main` lista **44 operações REST em 43 caminhos** distribuídos por 16 roteadores de domínio. São 22 operações GET, 21 POST e uma PUT. A telemetria usa um WebSocket separado. Consulte o Swagger em `http://localhost:8000/docs`.
 
 **Modo hospedado.** O navegador usa `POST /auth/login`, `GET /auth/session` e `POST /auth/logout`. A sessão autenticada fornece o identificador `binding`. Os caminhos da tabela recebem o prefixo `/play/{binding}`, inclusive `/play/{binding}/ws/telemetry`. O proxy mantém o Swagger e as rotas diretas de jogo privados.
 
@@ -352,6 +379,7 @@ A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 2
 | Cosméticos | `/api/cosmetics/*` | Catálogo de cosméticos visuais do escritório e compras por prestígio |
 | Carreira | `/api/career/*` | Hall da Fama, resumo de carreira, recordes pessoais e recomendação de desafio |
 | Tutorial | `/api/tutorial/incident` | Cria um incidente de treino determinístico para o tutorial interativo |
+| Jogos de suporte | `GET /api/modes`, `POST /api/modes/start`, `POST /api/support/commands`, `GET /api/support/records` | Catálogo de jogos, início idempotente (em pausa), toda decisão de suporte com recibo e revisão, histórico de partidas concluídas |
 | Telemetria | `/ws/telemetry` | Canal WebSocket em tempo real para transmissão de ticks e telemetria |
 
 ---
@@ -410,6 +438,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
+- **Jogos de suporte.** Somente a Central de Suporte está jogável. Suporte presencial, investigação, plantão, gestão, provedor, empresa de suporte, sala de crise, contra o relógio, sobrevivência, carreira e desafios diários estão especificados em [`implementacoes/`](./implementacoes/README.md) e ainda não estão disponíveis.
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---

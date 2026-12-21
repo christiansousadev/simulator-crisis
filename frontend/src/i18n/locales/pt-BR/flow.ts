@@ -125,7 +125,7 @@ export const flowPt = {
   comparisonLoading: "Carregando seu histórico…",
   titleKicker: "Um jogo de gestão de operações de TI",
   tagline: "Lidere a equipe. Contenha a crise. Mantenha a cidade online.",
-  campaignHint: "Campanha",
+  campaignHint: "Todos os jogos",
   graphicsQuality: "Qualidade gráfica",
   graphicsQualityHint: "Muda só como o escritório é desenhado, nunca a simulação. Automático mede a taxa de quadros e escolhe um nível.",
   graphicsOptions: { auto: "Automático", low: "Econômico", medium: "Médio", high: "Alto", ultra: "Ultra" },

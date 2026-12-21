@@ -12,9 +12,11 @@ import { appearanceFor } from "./rosterPlan";
 import type { WalkerView } from "./rosterStage";
 import type { IdleGesture } from "./workerRig";
 import { NODE } from "./waypointGraph";
+import { supportEngineerView } from "./supportRoster";
 import { RACK_ORDER, rackOrigin } from "./officeGeometry";
 
 const DESK_GESTURES: IdleGesture[] = ["look", "watch", "sip"];
+const SEATED_ACTIVITIES: ReadonlySet<string> = new Set(["phone", "listen", "relieved", "talk"]);
 const DESK_GESTURES_BUSY: IdleGesture[] = ["look"];
 
 interface PathfindingEmployeeProps {
@@ -31,7 +33,8 @@ interface PathfindingEmployeeProps {
 // acknowledge or a mitigation override whatever pastime the behaviour layer picked.
 function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
   const t = useTranslation();
-  const engineer = useGameStore((s) => s.telemetry.engineers.find((e) => e.id === view.id));
+  const supportAgent = useGameStore((s) => s.telemetry.support?.agents.find((a) => a.agent_id === view.id));
+  const engineer = useGameStore((s) => s.telemetry.engineers.find((e) => e.id === view.id) ?? supportEngineerView(s.telemetry.support, view.id));
   const behaviour = useBehaviourStage((s) => s.entries[view.id]);
   const serviceId = engineer?.assigned_service_id ?? null;
   const serviceStatus = useGameStore((s) =>
@@ -108,7 +111,9 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
   // at a rack they work on it: inspect, crouch, laptop (the behaviour layer alternates with diagnose)
   const atRack = place === "server" && view.nodeId.startsWith("rack-front-") && still;
   const heading = pose?.heading ?? (atSeat ? "ne" : view.heading);
-  const activity = view.seated ? undefined : atRack ? (pose?.activity ?? "inspect") : pose?.activity;
+  // seated people can still be on a call, listening, relieved or calling a colleague (support desk)
+  const seatedActivity = pose?.activity && SEATED_ACTIVITIES.has(pose.activity) ? pose.activity : undefined;
+  const activity = view.seated ? seatedActivity : atRack ? (pose?.activity ?? "inspect") : pose?.activity;
   const screen = atOwnSeat ? deskScreenColor({ status: serviceStatus, investigating, mitigating, engineerPresent: true }) : null;
 
   // nobody stops for coffee while their own service is burning
@@ -117,7 +122,9 @@ function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
   const lookAt = noticing && rackPoint ? { x: rackPoint.x + 0.27, y: rackPoint.y + 0.27 } : pose?.lookAt;
 
   const placeLabel = t.officeLife.places[place];
-  const statusText = `${t.staff.competencies[engineer.core_competency]} · ${t.staff.onCallStatus[engineer.on_call_status]} · ${placeLabel}`.toUpperCase();
+  const statusText = (supportAgent
+    ? `${t.support.tier[supportAgent.tier]} · ${supportAgent.busy_reason ? (t.support.agent.busy[supportAgent.busy_reason] ?? supportAgent.busy_reason) : t.support.agent.free} · ${placeLabel}`
+    : `${t.staff.competencies[engineer.core_competency]} · ${t.staff.onCallStatus[engineer.on_call_status]} · ${placeLabel}`).toUpperCase();
 
   return (
     <OfficeWorker

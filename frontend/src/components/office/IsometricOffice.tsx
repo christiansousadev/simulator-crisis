@@ -369,6 +369,8 @@ const CRISIS_VAULT_SCALE = 1.5;
 // FULL-BLEED 2.5D ISOMETRIC OFFICE FLOOR, THE MAIN GAME VIEW
 export default function IsometricOffice() {
   const t = useTranslation();
+  // support games keep the scene but not the classic SRE objective overlays
+  const supportMode = useGameStore((s) => Boolean(s.telemetry.support));
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
   const selectService = useGameStore((s) => s.selectService);
   const focusedServiceId = useGameStore((s) => s.selectedIncident?.service_id ?? null);
@@ -736,7 +738,7 @@ export default function IsometricOffice() {
             {!focusedServiceId && <NodeInspector onFocusService={handleFocusService} />}
           </>
         }
-        leftBottom={<ObjectiveHint />}
+        leftBottom={supportMode ? null : <ObjectiveHint />}
         centerTop={
           <>
             {/* Feature Freeze banner — more visible than the tiny topbar indicator, in its own region */}
@@ -786,8 +788,8 @@ export default function IsometricOffice() {
         }
         rightTop={
           <>
-            <ObjectiveTracker />
-            <IncidentAlertStack onFocusService={handleAlertFocus} />
+            {!supportMode && <ObjectiveTracker />}
+            {!supportMode && <IncidentAlertStack onFocusService={handleAlertFocus} />}
           </>
         }
         rightBottom={
