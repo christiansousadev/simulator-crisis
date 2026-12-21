@@ -1,4 +1,4 @@
-import { ArrowLeft, Briefcase, Gamepad2, Headset, Play, Shield, Timer, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Briefcase, Gamepad2, GraduationCap, Headset, Play, Shield, Timer, AlertTriangle } from "lucide-react";
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -30,6 +30,7 @@ export default function ModeCatalogModal() {
   const s = t.support;
   const open = useSupportStore((st) => st.catalogOpen);
   const close = useSupportStore((st) => st.closeCatalog);
+  const openCareer = useSupportStore((st) => st.openCareer);
   const openScenarioSelect = useGameStore((st) => st.openScenarioSelect);
   const [catalog, setCatalog] = useState<ModeCatalogEntry[] | null>(null);
   const [error, setError] = useState(false);
@@ -140,7 +141,13 @@ export default function ModeCatalogModal() {
         <div onKeyDown={onKeyDown}>
           {step === "mode" && (
             <>
-              <p className="mb-4 text-sm text-ink-300">{s.catalog.subtitle}</p>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-ink-300">{s.catalog.subtitle}</p>
+                {/* M11: the career is reachable from here too; it is the same progress */}
+                <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-career" onClick={() => { close(); openCareer(); }}>
+                  <GraduationCap className="h-4 w-4" aria-hidden /> {t.career.menu}
+                </button>
+              </div>
               {!catalog && !error && <p role="status" className="text-sm text-ink-300">{s.catalog.loading}</p>}
               {error && (
                 <div role="alert" className="iz-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-crit-200">

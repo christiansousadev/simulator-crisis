@@ -1,5 +1,5 @@
 import SaveMenu from "./SaveMenu";
-import { AlertTriangle, Building2, Compass, DollarSign, Flag, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
+import { AlertTriangle, Building2, Compass, DollarSign, Flag, GraduationCap, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
 import { useSupportStore } from "../../store/useSupportStore";
 import { formatClock, formatRatio } from "../support/supportFormat";
 import { launchSupportMode } from "../../utils/supportLaunch";
@@ -55,6 +55,7 @@ export default function PauseMenuModal() {
   // support games keep their own clock, indicators and restart path (B01/B05)
   const support = useGameStore((s) => s.telemetry.support ?? null);
   const openCatalog = useSupportStore((s) => s.openCatalog);
+  const openCareer = useSupportStore((s) => s.openCareer);
   const setAbandonOpen = useSupportStore((s) => s.setAbandonOpen);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const resumeRef = useRef<HTMLButtonElement>(null);
@@ -233,6 +234,14 @@ export default function PauseMenuModal() {
               // B05: "new game" always goes through the game catalog
               closePauseMenu();
               openCatalog();
+            }}
+          />
+          <MenuRow
+            icon={<GraduationCap className="w-4 h-4 text-brand-300" aria-hidden="true" />}
+            label={t.career.menu}
+            onClick={() => {
+              closePauseMenu();
+              openCareer();
             }}
           />
           {support && support.phase !== "finished" && (

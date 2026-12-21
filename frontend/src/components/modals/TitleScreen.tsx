@@ -3,6 +3,7 @@ import {
   Building2,
   ChevronRight,
   Compass,
+  GraduationCap,
   Info,
   Play,
   Settings,
@@ -105,6 +106,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
   // a support game in progress (B05 "Continue": mode, difficulty, shift and pending goal)
   const support = useGameStore((s) => s.telemetry.support ?? null);
   const openCatalog = useSupportStore((s) => s.openCatalog);
+  const openCareer = useSupportStore((s) => s.openCareer);
   const openBriefing = useSupportStore((s) => s.openBriefing);
 
   const [muted, setMutedState] = useState(isAudioMuted());
@@ -273,6 +275,16 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               label={t.titleScreen.newGame}
               hint={t.flow.campaignHint}
               onActivate={withMusicStart(openCatalog)}
+            />
+          </div>
+
+          <div className="animate-slide-up-in" style={stage(6)}>
+            <MenuRow
+              icon={<GraduationCap className="w-4 h-4 text-brand-300" aria-hidden="true" />}
+              testId="career"
+              label={t.career.menu}
+              hint={t.career.menuHint}
+              onActivate={withMusicStart(openCareer)}
             />
           </div>
 

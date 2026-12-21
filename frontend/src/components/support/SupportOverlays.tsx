@@ -8,6 +8,7 @@ import type { SupportRecord, SupportState } from "../../types/support";
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { beginSupportShift, launchSupportMode } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
 import { IndicatorsGrid } from "./SupportDock";
 import { formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -106,15 +107,36 @@ export function SupportResultModal() {
   const openHistory = useSupportStore((s) => s.openHistory);
   const showTitleScreen = useGameStore((s) => s.showTitleScreen);
   const [busy, setBusy] = useState(false);
+  const careerReceipt = useSupportStore((s) => s.careerReceipt);
+  const openCareer = useSupportStore((s) => s.openCareer);
+  useCareerReceiptSync();
   const open = Boolean(support?.result && dismissed !== support.run_id);
+  const receipt = careerReceipt && support && careerReceipt.run_id === support.run_id ? careerReceipt : null;
+  // a receipt without promotion is acknowledged once the result shows it; a promotion is
+  // acknowledged by its own overlay
+  useEffect(() => {
+    if (open && receipt && !receipt.promoted && !receipt.acknowledged) {
+      void api.ackCareerReceipt(receipt.run_id).catch(() => undefined);
+    }
+  }, [open, receipt]);
   if (!support || !support.result) return null;
   const outcome = support.result.outcome;
+  const career = support.variant === "career" && Boolean(support.mission_id);
+  // "Try again" is another legitimate attempt: same game and level; a career attempt gets a new
+  // server-drawn seed, a standalone game repeats its seed
   const again = async () => {
+    if (career && receipt?.promoted) {
+      // the mission is done: the next attempt belongs to the next promotion
+      dismiss(support.run_id);
+      openCareer();
+      return;
+    }
     setBusy(true);
     await launchSupportMode({
       modeId: support.mode_id,
       difficulty: support.difficulty,
-      seed: support.seed,
+      seed: career ? null : support.seed,
+      missionId: career ? support.mission_id : null,
       label: t.catalog.starting,
       replaceRunId: support.run_id,
     });
@@ -132,12 +154,18 @@ export function SupportResultModal() {
         <span className="iz-chip">{t.result.subtitle(t.modes[support.mode_id]?.title ?? support.mode_id, t.difficulty[support.difficulty].name)}</span>
       </ModalHeader>
       <ModalBody className="px-5 py-4" data-testid="support-result" data-outcome={outcome}>
+        {receipt && <div className="mb-4"><CareerReceiptCard receipt={receipt} /></div>}
         <ResultBody support={support} />
       </ModalBody>
       <ModalFooter className="flex-wrap">
         <button type="button" className="iz-btn iz-btn-ghost" onClick={() => { dismiss(support.run_id); showTitleScreen(); }} data-testid="result-menu">
           <Home className="h-4 w-4" aria-hidden /> {t.result.backToMenu}
         </button>
+        {career && (
+          <button type="button" className="iz-btn iz-btn-secondary" onClick={() => { dismiss(support.run_id); openCareer(); }} data-testid="result-career">
+            {tr.career.receipt.openCareer}
+          </button>
+        )}
         <button type="button" className="iz-btn iz-btn-secondary" onClick={openHistory} data-testid="result-history">
           <History className="h-4 w-4" aria-hidden /> {t.result.history}
         </button>

@@ -136,6 +136,12 @@ export class OfficeLifeDriver {
     }
   }
 
+  // M11: a short applause at the huddle space after a career promotion (skipped in a crisis)
+  celebratePromotion(): void {
+    this.sim.clocks.set("promotion-due", this.sim.now);
+    this.step();
+  }
+
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;

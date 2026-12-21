@@ -26,6 +26,8 @@ export interface SupportLaunch {
   requestId?: string;
   // training options (B04 unexpected events)
   events?: boolean;
+  // M11: a career attempt of this promotion mission (the server validates it and draws the seed)
+  missionId?: string | null;
 }
 
 export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutcome> {
@@ -36,9 +38,10 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
       request_id: opts.requestId ?? newCommandId(),
       mode_id: opts.modeId,
       difficulty: opts.difficulty,
-      ...(opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
+      ...(opts.missionId ? { variant: "career" as const, mission_id: opts.missionId } : {}),
+      ...(!opts.missionId && opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
       ...(opts.replaceRunId ? { replace_run_id: opts.replaceRunId } : {}),
-      ...(opts.events ? { options: { events: true } } : {}),
+      ...(opts.events && !opts.missionId ? { options: { events: true } } : {}),
     });
     const game = useGameStore.getState();
     game.setTelemetry(response.state);
@@ -47,7 +50,9 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
     const support = response.state.support;
     const ui = useSupportStore.getState();
     ui.resetForRun();
-    ui.setLastStart({ modeId: opts.modeId, difficulty: opts.difficulty, seed: support?.seed ?? null });
+    ui.setLastStart({ modeId: opts.modeId, difficulty: opts.difficulty, seed: support?.seed ?? null, missionId: opts.missionId ?? null });
+    ui.setCareerReceipt(null);
+    ui.closeCareer();
     ui.openBriefing(response.run_id);
     ui.closeCatalog();
     game.closeScenarioSelect();

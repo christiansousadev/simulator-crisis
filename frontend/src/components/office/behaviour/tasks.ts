@@ -539,6 +539,27 @@ const celebrate: DirectorTask = (sim) => {
   if (!ok) sim.clocks.set("celebrate-due", sim.now + 2000);
 };
 
+// CAREER PROMOTION (M11): colleagues gather at the huddle space for a short round of applause.
+// Requested from outside through the "promotion-due" clock; never during a critical period.
+const promotion: DirectorTask = (sim) => {
+  const due = sim.clocks.get("promotion-due");
+  if (due === undefined || due > sim.now) return;
+  if (sim.phase === "critical" || sim.now - due > 20_000) {
+    sim.clocks.delete("promotion-due");
+    return;
+  }
+  const free = sim.actors().filter((o) => crisisFree(sim, o) && sim.isFree(o, 0));
+  const team = free.sort((x, y) => y.traits.sociability - x.traits.sociability).slice(0, 4);
+  const spots = [LIVE.huddleBoard, LIVE.huddleA, LIVE.huddleB, LIVE.huddleC].filter((id) => sim.spotUsable(id));
+  if (team.length < 2 || spots.length < team.length) {
+    sim.clocks.set("promotion-due", sim.now + 1500);
+    return;
+  }
+  const ok = startInteraction(sim, "celebrate", "celebrate", team.map((m, i) => ({ actor: m, nodeId: spots[i], place: "desk" as const, lead: i === 0 })), Math.round(sim.random().range(6000, 8000)), { gatherMs: 20_000 });
+  sim.clocks.delete("promotion-due");
+  if (!ok) sim.clocks.set("promotion-due", sim.now + 1500);
+};
+
 // A NEW HIRE IS WELCOMED: a colleague comes over, the newcomer stands up, they greet and chat
 const welcome: DirectorTask = (sim) => {
   if (sim.phase === "critical") return;
@@ -657,6 +678,6 @@ const technician: DirectorTask = (sim) => {
   sim.startRuns([[t, run]]);
 };
 
-export const DIRECTOR_TASKS: DirectorTask[] = [warRoom, nocBriefing, celebrate, welcome, visitor, hostVisitor, technician];
+export const DIRECTOR_TASKS: DirectorTask[] = [warRoom, nocBriefing, celebrate, promotion, welcome, visitor, hostVisitor, technician];
 
 export type { Pose };

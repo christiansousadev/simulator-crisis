@@ -36,7 +36,15 @@ Investigação Técnica com a semente 202 / Technical Investigation with seed 20
 | [Hipótese sustentada e procedimento](modos/technical_investigation/diagnosis-pt.png) | [Backed hypothesis and procedure](modos/technical_investigation/diagnosis.png) |
 | [Recuperação e recusa do caso local](modos/technical_investigation/verification-pt.png) | [Recovery and the local refusal](modos/technical_investigation/verification.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
+Carreira em TI com a semente de fixture 1111 / IT career with fixture seed 1111 · [Auditoria M11](../../audits/reports/implementacoes/M11/README.md)
+
+| Português | English |
+| --- | --- |
+| [Primeiro dia](modos/career/first-day-pt.png) | [First day](modos/career/first-day.png) |
+| [Entrega do crachá](modos/career/promotion-pt.png) | [Badge handover](modos/career/promotion.png) |
+| [Próxima missão e linha do tempo](modos/career/mission-progress-pt.png) | [Next mission and timeline](modos/career/mission-progress.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 

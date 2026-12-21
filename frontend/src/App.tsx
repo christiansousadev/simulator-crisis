@@ -30,6 +30,8 @@ import { useScenarioObjectives } from "./hooks/useScenarioObjectives";
 import { useSimulationSocket } from "./hooks/useSimulationSocket";
 import { useGameStore } from "./store/useGameStore";
 import { computeDefconLevel } from "./utils/defcon";
+import CareerModal from "./components/support/CareerModal";
+import { CareerPromotionOverlay } from "./components/support/CareerReceipt";
 import ModeCatalogModal from "./components/support/ModeCatalogModal";
 import SupportDock from "./components/support/SupportDock";
 import SupportTopbar from "./components/support/SupportTopbar";
@@ -136,6 +138,8 @@ export default function App() {
       <LazyDialogs />
       <ModeCatalogModal />
       <SupportHistoryModal />
+      <CareerModal />
+      <CareerPromotionOverlay />
     </>
   );
 

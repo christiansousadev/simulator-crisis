@@ -98,6 +98,14 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | --- | --- |
 | ![Investigação com uma leitura de métricas e a pista do solicitante selecionadas](./docs/screenshots/modos/technical_investigation/evidence-pt.png) | ![Hipótese sustentada com o N3 aplicando o procedimento](./docs/screenshots/modos/technical_investigation/diagnosis-pt.png) |
 
+### Carreira em TI
+
+Comece como estagiário e suba de cargo vencendo missões reais: a Central, a Central com cinco fechamentos de primeiro contato, o Suporte Presencial com três visitas de primeira e a Investigação com uma hipótese certa na primeira tentativa. O XP e cada promoção são decididos pelo servidor e contam uma única vez; partidas avulsas servem de treino e não mudam a carreira. Os cargos seguintes, até CTO, abrem com os próximos jogos.
+
+| Entrega do crachá | Próxima missão e linha do tempo |
+| --- | --- |
+| ![Promoção a Técnico de Suporte com a entrega do crachá](./docs/screenshots/modos/career/promotion-pt.png) | ![Painel da carreira com XP, missão de Analista N1 e linha do tempo](./docs/screenshots/modos/career/mission-progress-pt.png) |
+
 ### Entrada e partidas
 
 | Entrar com a chave de convite | Escolher uma empresa local |

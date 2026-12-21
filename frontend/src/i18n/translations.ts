@@ -6,6 +6,7 @@ import { officeLifeEn, OfficeLifeCopy } from "./officeLife";
 import { uiGapsEn, UiGapsCopy } from "./uiGaps";
 import { flowEn, FlowStrings } from "./flowStrings";
 import { evolutionEn, EvolutionCopy } from "./evolution";
+import { careerEn, CareerStrings } from "./careerStrings";
 import { supportEn, SupportStrings } from "./supportStrings";
 
 // mitigation action ids mirror app.engine.formulas.MITIGATION_CATALOG on the backend
@@ -52,6 +53,7 @@ export type TutorialCauseKey = "deploy_regression" | "capacity_saturation" | "de
 export interface Translations {
   flow: FlowStrings;
   support: SupportStrings;
+  career: CareerStrings;
   auditorChat: AuditorChatCopy;
   gameplayModals: GameplayModalsCopy;
   hud: HudCopy;
@@ -573,6 +575,7 @@ export interface Translations {
 const en: Translations = {
   flow: flowEn,
   support: supportEn,
+  career: careerEn,
   auditorChat: auditorChatEn,
   gameplayModals: gameplayModalsEn,
   hud: hudEn,
@@ -1263,7 +1266,7 @@ const en: Translations = {
 };
 
 // every key whose copy lives in its own per-namespace module; a locale assembles core + these four
-export type NamespaceKey = "auditorChat" | "flow" | "gameplayModals" | "hud" | "officeLife" | "uiGaps" | "evolution" | "support";
+export type NamespaceKey = "auditorChat" | "flow" | "gameplayModals" | "hud" | "officeLife" | "uiGaps" | "evolution" | "support" | "career";
 // the locale modules type their inline dictionary against this, then assemble the full Translations
 export type CoreTranslations = Omit<Translations, NamespaceKey>;
 

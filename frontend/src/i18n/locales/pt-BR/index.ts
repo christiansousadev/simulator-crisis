@@ -3,6 +3,7 @@ import { auditorChatPt } from "./auditorChat";
 import { core } from "./core";
 import { dynamicPt } from "./dynamic";
 import { evolutionPt } from "./evolution";
+import { careerPt } from "./career";
 import { supportPt } from "./support";
 import { flowPt } from "./flow";
 import { gameplayModalsPt } from "./gameplayModals";
@@ -16,6 +17,7 @@ export const translations = {
   ...core,
   evolution: evolutionPt,
   support: supportPt,
+  career: careerPt,
   flow: flowPt,
   auditorChat: auditorChatPt,
   gameplayModals: gameplayModalsPt,

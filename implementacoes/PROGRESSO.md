@@ -24,13 +24,13 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | B01 · Motor, API e persistência | Núcleo `backend/app/engine/support/`, rotas `/api/modes*` e `/api/support/*`, bloco `runtime_json.support` v1, migração `a9c1d2e3f4b5`. Validação local e hospedada em TestClient; Docker não executado | [B01](../audits/reports/implementacoes/B01/README.md) |
 | [X] | B02 · Chamados, SLA e indicadores | Oito estados, prazos P1–P4, SLA/CSAT/TME/TMA/FCR/reabertura/backlog no servidor | [B02](../audits/reports/implementacoes/B02/README.md) |
 | [X] | B03 · Equipe e animações | Validada no escopo de M01: energia/pausa/cobertura, atores e poses (ligação, escuta, digitação, alívio, chamar colega, café), movimento reduzido, vídeos 1×/5×, A/B de desempenho sem regressão demonstrada | [B03](../audits/reports/implementacoes/B03/README.md) |
-| [T] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots de suporte validados (inclui 1366/390/800 px e ES); pendem carreira, desafio (M11/M12) e Academia de suporte | [B05](../audits/reports/implementacoes/B05/README.md) |
+| [T] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots de suporte validados (inclui 1366/390/800 px e ES); carreira entregue com M11 inicial (menu, pausa e catálogo); pendem desafio (M12) e Academia de suporte | [B05](../audits/reports/implementacoes/B05/README.md) |
 | [X] | M13 · Clássico e Livre | Catálogo → seletor clássico, regra dos 720 ticks, restauração cruzada, 10 capturas EN/PT-BR | [M13](../audits/reports/implementacoes/M13/README.md) |
 | [X] | M01 · Central de Suporte | Jogável; aceite backend, E2E, capturas EN/PT-BR, balanceamento observado | [M01](../audits/reports/implementacoes/M01/README.md) |
 | [X] | M03 · Suporte Presencial | Visitas, estoque, reposição, cancelamento, rotas, maleta; 14 testes, E2E, capturas e vídeo | [M03](../audits/reports/implementacoes/M03/README.md) |
 | [X] | B04 · Correlação e eventos | Correlação (investigações, vínculos, reteste, recusa, precisão/cobertura) e baralho de imprevistos (8 cartas elegíveis na Central, decisão com prazo e opção automática, contagens fechadas preservadas). Pendências registradas: lição da Academia, `open_investigation` na fila livre, contato em lote | [B04](../audits/reports/implementacoes/B04/README.md) |
 | [X] | M02 · Investigação Técnica | Ondas, três cenários, coleta, hipótese, procedimento, recuperação, caso local; 12 testes, E2E, capturas EN/PT-BR e vídeo | [M02](../audits/reports/implementacoes/M02/README.md) |
-| [ ] | M11 · Carreira (inicial) | Depende de M01–M03 | — |
+| [X] | M11 · Carreira (inicial) | Estagiário → Analista N3 com os jogos reais; XP, marcos e recibo únicos no servidor; promoção animada e acessível; 13 testes + isolamento hospedado, E2E, capturas EN/PT-BR e vídeo | [M11](../audits/reports/implementacoes/M11/README.md) |
 | [ ] | M04 · Plantão Noturno | Depende de M01–M03 | — |
 | [ ] | M09 · Contra o Relógio | Depende de M01 | — |
 | [ ] | M08 · Sala de Crise | Depende de M01, M02 | — |
@@ -55,6 +55,8 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 9. **Imprevistos não somam chamados.** As cartas de B04 convertem ou antecipam casos já previstos (contagens fechadas da ficha); sem caso previsto, a fila fica como estava.
 10. **Rack só na exibição.** O diagnóstico de M02 recolore o rack na projeção (`_displayed_services`); o estado clássico dos serviços nunca é alterado por um jogo de suporte.
 11. **N3 com relato vinculado.** `apply_runbook` aceita o N3 que segura um relato da mesma investigação (ajuste à ficha, coberto por teste).
+12. **Carreira fora dos slots.** Perfil (`support_career_profiles`) e recibos (`support_career_receipts`, PK = `run_id` original) liquidados na transação do resultado. Missão desatualizada paga 0 (`mission_outdated`); falha de gravação é refeita ao abrir a carreira. Semente da carreira sorteada no servidor (`SUPPORT_FIXTURE_SEED` só fora de produção).
+13. **Fatos de carreira medidos no servidor.** Gancho `career_facts` por modo (`first_contact_closures` = numerador do FCR, `first_time_visits`, `first_try_hypotheses`) gravado em `result.facts`.
 
 ## Arquivos principais
 
@@ -81,7 +83,12 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Implementar **B04 · Correlação e eventos** junto com **M02 · Investigação Técnica** (`technical_investigation`): fixture de investigação, coleta de evidências, vínculo de relatos, hipótese sustentada, procedimento do N3, confirmações individuais e precisão/cobertura.
+Implementar **M04 · Plantão Noturno** (`night_shift`): passagem de turno com pendências e equipe de sobreaviso (ficha `modos/04-plantao-noturno.md`). Ao entregar, liberar o requisito `night_handover` da carreira (medida `valid_handover` em `career_facts`).
+
+## Pendências abertas
+
+- **Capturas M02 ausentes:** relatório M02, galeria e guias citam `correlation`, `diagnosis` e `verification` em `docs/screenshots/modos/technical_investigation/`, mas os arquivos em disco (`ticket`, `evidence`, `runbook`, `recovered`) vieram de uma versão anterior de `capture-technical-investigation.spec.ts`. Regenerar com `UPDATE_SCREENSHOTS=1 npx playwright test capture-technical-investigation`, conferir e remover os quatro nomes antigos (sem referências). Preencher também os marcadores `RESULTADO_*` da seção Execuções do relatório M02.
+- **Suíte E2E completa** interrompida por falta de memória (25/40, sem falha até ali) em 21/12; repetir com uma única instância do Chromium e nada mais aberto.
 
 ## Último ponto de continuidade
 

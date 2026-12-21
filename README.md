@@ -98,6 +98,14 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | --- | --- |
 | ![Investigation card with a metrics reading and a requester clue selected](./docs/screenshots/modos/technical_investigation/evidence.png) | ![Backed hypothesis with the N3 running the procedure](./docs/screenshots/modos/technical_investigation/diagnosis.png) |
 
+### IT career
+
+Start as an intern and climb by winning real missions: the Help Desk, the Help Desk with five first-contact closures, Field Support with three visits solved on the first trip and the Technical Investigation with a hypothesis right on the first try. XP and every promotion are decided by the server and count once; standalone games are practice and never change the career. The next roles, up to CTO, open with the upcoming games.
+
+| Badge handover | Next mission and timeline |
+| --- | --- |
+| ![Promotion to Support Technician with the badge handover](./docs/screenshots/modos/career/promotion.png) | ![Career panel with XP, the Analyst N1 mission and the timeline](./docs/screenshots/modos/career/mission-progress.png) |
+
 ### Getting started
 
 | Sign in with an invitation key | Choose a local company |

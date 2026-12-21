@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SupportDifficulty } from "../types/support";
+import type { CareerReceipt, SupportDifficulty } from "../types/support";
 
 // PRESENTATIONAL STATE OF THE SUPPORT GAMES (selection, open panels, in-flight decision). The game
 // state itself only lives on the server and arrives in telemetry.support -- nothing here decides a
@@ -10,6 +10,9 @@ export type QueueFilter = "all" | "overdue" | "unassigned" | "agent";
 interface SupportUiState {
   catalogOpen: boolean;
   historyOpen: boolean;
+  // M11 career panel and the receipt of the career attempt that just finished (server-confirmed)
+  careerOpen: boolean;
+  careerReceipt: CareerReceipt | null;
   // run id whose in-game briefing is open (the game opens paused on it)
   briefingRunId: string | null;
   // result dialog dismissed for this run (the player went back to the office to read it)
@@ -22,8 +25,11 @@ interface SupportUiState {
   filter: QueueFilter;
   sending: number;
   // last conditions used to start, for "play again" with the same seed
-  lastStart: { modeId: string; difficulty: SupportDifficulty; seed: number | null } | null;
+  lastStart: { modeId: string; difficulty: SupportDifficulty; seed: number | null; missionId?: string | null } | null;
 
+  openCareer: () => void;
+  closeCareer: () => void;
+  setCareerReceipt: (receipt: CareerReceipt | null) => void;
   openCatalog: () => void;
   closeCatalog: () => void;
   openHistory: () => void;
@@ -46,6 +52,8 @@ interface SupportUiState {
 export const useSupportStore = create<SupportUiState>((set) => ({
   catalogOpen: false,
   historyOpen: false,
+  careerOpen: false,
+  careerReceipt: null,
   briefingRunId: null,
   resultDismissedRunId: null,
   abandonOpen: false,
@@ -57,6 +65,9 @@ export const useSupportStore = create<SupportUiState>((set) => ({
   sending: 0,
   lastStart: null,
 
+  openCareer: () => set({ careerOpen: true }),
+  closeCareer: () => set({ careerOpen: false }),
+  setCareerReceipt: (receipt) => set({ careerReceipt: receipt }),
   openCatalog: () => set({ catalogOpen: true }),
   closeCatalog: () => set({ catalogOpen: false }),
   openHistory: () => set({ historyOpen: true }),

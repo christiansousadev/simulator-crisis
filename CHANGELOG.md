@@ -6,6 +6,12 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### IT career (initial), 2026-12-21
+
+- **IT career** (M11, initial track) from the title screen, the pause menu and the game catalog: a first day at the desk turns the profile into an IT intern, and each promotion needs a real career attempt plus experience: win the Help Desk (Support Technician), win it again with at least five first-contact closures (Analyst N1), win Field Support with three visits solved on the first trip (Analyst N2) and win the Technical Investigation with a hypothesis right on the first try (Analyst N3). Victories give 100/125/150 XP by level; a finished defeat teaches 20 XP once per mission and level; abandoning, standalone games and replays give nothing.
+- The server validates the mission, draws the seed and settles each attempt once, in the same transaction as the result (`support_career_profiles`, `support_career_receipts`, migration `b2c3d4e5f6a7`). A second tab, a restored slot or a restart finds the receipt and never pays again; a failed write is retried when the career is opened.
+- Promotions hand over the new badge with a handshake while colleagues gather for a short applause at the huddle space; with reduced motion the badge is static with an announcement and a continue button. The result screen shows XP before and after and each mission condition with its measured value. Roles beyond Analyst N3 explain that they open with the next games and keep the XP.
+
 ### Technical Investigation and unexpected events, 2026-12-21
 
 - **Technical Investigation** (M02) is playable: waves of five look-alike complaints where four share a cause and one is a local problem. Ask whether it happens on another station, link the shared reports to the wave's investigation, have an N2 or N3 read the change history, metrics or logs, back a cause with one requester clue and one technical reading, and let the N3 run the matching procedure. Every linked person still confirms individually; the local look-alike refuses the shared fix and loses its link. The true cause never reaches the browser.

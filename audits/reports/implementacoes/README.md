@@ -16,5 +16,6 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | 2026-12-21 | [B04 · Correlação e eventos](B04/README.md) | Investigações com vínculos, reteste, recusa e precisão/cobertura; baralho de imprevistos com decisão, prazo e opção automática; pendências registradas |
 | 2026-12-21 | [M02 · Investigação Técnica](M02/README.md) | Ondas de relatos parecidos, caso local, leitura de fontes, hipótese, procedimento do N3, recuperação, E2E, capturas e vídeo |
 | 2026-12-21 | [M03 · Suporte Presencial](M03/README.md) | Visitas em fases, estoque, reposição, cancelamento, rotas reais, técnico com maleta, E2E, capturas e vídeo |
+| 2026-12-21 | [M11 · Carreira em TI (inicial)](M11/README.md) | Estagiário a Analista N3 com os jogos reais, XP e recibo únicos no servidor (abas, slot, reinício, falha de gravação, contas), promoção animada e acessível, E2E, capturas e vídeo |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

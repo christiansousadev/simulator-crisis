@@ -308,3 +308,38 @@ describe("the world the living office sees", () => {
     expect(world.engineers[0].baseline.nodeId).toBe(seatNodeId("srv-auth"));
   });
 });
+
+describe("career promotion (M11)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-21T09:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("a promotion request gathers colleagues for a short applause in a calm office", () => {
+    const stage = new RosterChoreographer(OFFICE_GRAPH, { publish: () => undefined, checkIn: () => undefined });
+    const sim = new LifeSim({ book: new ReservationBook(), seed: 11 });
+    const sc = scenario(8, false);
+    let celebratedAt: number | null = null;
+    let cheering = false;
+    const phases = new Set<string>();
+    for (let t = 0; t <= 4 * 60_000; t += TICK_MS) {
+      vi.advanceTimersByTime(TICK_MS);
+      if (t === 120_000) sim.clocks.set("promotion-due", sim.now);
+      const out = sim.tick(Date.now(), worldAt(sc, t, 8), stage as Mover);
+      if (out.targetsChanged) stage.sync(out.targets, { instant: false });
+      for (const ix of sim.interactions.values()) {
+        if (ix.kind !== "celebrate") continue;
+        celebratedAt ??= t;
+        phases.add(ix.phase);
+        const entry = (id: string) => out.entries.get(id)?.pose;
+        if (ix.phase === "active" && ix.members.some((m) => entry(m.actorId)?.activity === "clap" || entry(m.actorId)?.cheering)) cheering = true;
+      }
+    }
+    expect(celebratedAt).not.toBeNull();
+    expect(celebratedAt!).toBeGreaterThanOrEqual(120_000);
+    expect([...phases]).toContain("active");
+    expect(cheering).toBe(true);
+    expect(sim.clocks.has("promotion-due")).toBe(false);
+  });
+});

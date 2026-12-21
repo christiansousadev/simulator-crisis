@@ -55,7 +55,8 @@ export default defineConfig({
     {
       command: `"${pythonBin}" e2e_server.py ${BACKEND_PORT}`,
       cwd: backendDir,
-      env: { PYTHONPATH: backendDir },
+      // M11: career attempts use the fixture seed 1111 decided on the server
+      env: { PYTHONPATH: backendDir, SUPPORT_FIXTURE_SEED: "1111" },
       url: `${BACKEND_URL}/api/health`,
       reuseExistingServer: false,
       timeout: 30_000,

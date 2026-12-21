@@ -19,7 +19,7 @@ import {
   TelemetryState,
   Upgrade,
 } from "../types/game";
-import type { CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
+import type { CareerView, CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
 import { getOrCreatePlayerId } from "../utils/playerId";
 
 import { hosted, session } from "./access";
@@ -104,7 +104,8 @@ export interface StartModeBody {
   request_id: string;
   mode_id: string;
   difficulty: SupportDifficulty;
-  variant?: "standalone";
+  variant?: "standalone" | "career";
+  mission_id?: string;
   seed?: number;
   replace_run_id?: string;
   options?: { events?: boolean };
@@ -130,6 +131,24 @@ export const api = {
     request<{ receipt: CommandReceipt; support: SupportState }>("/api/support/commands", {
       method: "POST",
       body: JSON.stringify(envelope),
+    }),
+  // ---- IT career (M11) ----
+  getCareer: (page = 1) =>
+    request<CareerView>(`/api/support/career?player_id=${encodeURIComponent(getOrCreatePlayerId())}&page=${page}`),
+  beginCareer: () =>
+    request<CareerView>("/api/support/career/begin", {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId() }),
+    }),
+  careerIntroSeen: (rankId: string) =>
+    request<{ ok: boolean }>("/api/support/career/intro", {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId(), rank_id: rankId }),
+    }),
+  ackCareerReceipt: (runId: string) =>
+    request<{ ok: boolean }>(`/api/support/career/receipts/${encodeURIComponent(runId)}/ack`, {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId() }),
     }),
   supportRecords: (modeId?: string) => {
     const params = new URLSearchParams({ player_id: getOrCreatePlayerId() });

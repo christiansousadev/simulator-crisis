@@ -366,3 +366,82 @@ export interface DeckEvent {
   auto: boolean;
   effect: Record<string, unknown> | null;
 }
+
+// M11 IT career (server-confirmed; the client never computes XP or a promotion)
+export interface CareerRequirement {
+  requirement_id: string;
+  mode_id: string;
+  measure: string | null;
+  minimum: number;
+  met: boolean;
+  available: boolean;
+}
+
+export interface CareerMission {
+  mission_id: string;
+  rank_id: string;
+  xp_required: number;
+  xp_missing: number;
+  requirements: CareerRequirement[];
+  rewards: string[];
+  available: boolean;
+  blocked_reason: "version_limit" | null;
+}
+
+export interface CareerCondition {
+  requirement_id: string;
+  measure: string | null;
+  minimum: number;
+  value: number | null;
+  victory: boolean;
+  met: boolean;
+}
+
+export interface CareerReceipt {
+  run_id: string;
+  mission_id: string;
+  mode_id: string;
+  difficulty: SupportDifficulty;
+  outcome: "victory" | "defeat" | "abandoned";
+  xp_before: number;
+  xp_awarded: number;
+  xp_after: number;
+  rank_before: string;
+  rank_after: string;
+  promoted: boolean;
+  rewards: string[];
+  conditions: CareerCondition[];
+  reason: "mission_outdated" | "learning_already_paid" | "abandoned" | "xp_short" | "condition_missing" | null;
+  rules_version: string;
+  acknowledged: boolean;
+  recorded_at: string | null;
+}
+
+export interface CareerRank {
+  rank_id: string;
+  xp: number;
+  mission_id: string | null;
+  rewards: string[];
+  stage: "initial" | "complete";
+}
+
+export interface CareerView {
+  started: boolean;
+  player_id: string;
+  ladder: CareerRank[];
+  victory_xp: Record<SupportDifficulty, number>;
+  learning_xp: number;
+  rules_version: string;
+  rank_id?: string;
+  rank_index?: number;
+  xp?: number;
+  milestones?: { kind: "rank" | "requirement"; rank_id?: string; requirement_id?: string; run_id: string | null }[];
+  rewards?: string[];
+  progress?: string[];
+  intro_pending?: boolean;
+  next_mission?: CareerMission | null;
+  complete?: boolean;
+  learning_paid?: string[];
+  pending_receipt?: CareerReceipt | null;
+  history?: { page: number; page_size: number; total: number; items: CareerReceipt[] };
+}

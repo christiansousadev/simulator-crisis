@@ -34,3 +34,66 @@
 :root[data-reduce-motion="on"] .mode-scene *,
 :root[data-reduce-motion="on"] .ticket-row.is-new,
 :root[data-reduce-motion="on"] .support-panel-in { animation: none !important; }
+
+/* ---------------------------------------------------------------- M11 career */
+.career-badge-icon {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 0.75rem;
+  color: rgb(255 215 122); background: linear-gradient(160deg, rgb(255 215 122 / 0.22), rgb(255 215 122 / 0.06));
+  box-shadow: inset 0 0 0 1px rgb(255 215 122 / 0.35);
+}
+
+.career-timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.375rem; }
+.career-step {
+  position: relative; display: flex; flex-direction: column; gap: 0.125rem; padding: 0.5rem 0.625rem 0.5rem 1.75rem;
+  border-radius: 0.5rem; background: rgb(255 255 255 / 0.03); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.career-step-dot {
+  position: absolute; left: 0.5rem; top: 0.65rem; display: inline-grid; place-items: center;
+  width: 0.875rem; height: 0.875rem; border-radius: 999px; background: rgb(148 163 184 / 0.35);
+}
+.career-step-name { font-size: 0.75rem; font-weight: 700; color: rgb(226 232 240); line-height: 1.2; }
+.career-step-xp { font-size: 0.6875rem; color: rgb(148 163 184); font-variant-numeric: tabular-nums; }
+.career-step[data-state="done"] .career-step-dot { background: rgb(52 211 153); color: rgb(6 30 22); }
+.career-step[data-state="now"] { background: rgb(255 215 122 / 0.12); box-shadow: inset 0 0 0 1px rgb(255 215 122 / 0.6); }
+.career-step[data-state="now"] .career-step-dot { background: rgb(255 215 122); }
+.career-step[data-state="next"] .career-step-dot { background: transparent; box-shadow: inset 0 0 0 2px rgb(255 215 122 / 0.8); }
+.career-step[data-state="version"], .career-step[data-state="later"] { opacity: 0.55; }
+.career-step[data-state="version"] .career-step-dot { color: rgb(15 23 42); }
+
+/* badge handover: the desk lead (left) passes the badge to you (right), then a handshake */
+.career-handover { position: relative; width: 15rem; height: 6.5rem; }
+.career-person {
+  position: absolute; bottom: 0; width: 3.25rem; height: 5.75rem; border-radius: 1.6rem 1.6rem 0.6rem 0.6rem;
+  background: linear-gradient(180deg, rgb(71 85 105) 0 38%, rgb(51 65 85) 38%);
+}
+.career-person::before {
+  content: ""; position: absolute; left: 50%; top: -1.1rem; width: 1.9rem; height: 1.9rem; margin-left: -0.95rem;
+  border-radius: 999px; background: rgb(240 198 160);
+}
+.career-person-lead { left: 1.5rem; background: linear-gradient(180deg, rgb(59 130 246) 0 38%, rgb(30 64 175) 38%); }
+.career-person-you { right: 1.5rem; background: linear-gradient(180deg, rgb(245 158 11) 0 38%, rgb(180 83 9) 38%); }
+.career-badge {
+  position: absolute; left: 50%; top: 1.6rem; margin-left: -1.35rem; display: inline-grid; place-items: center;
+  width: 2.7rem; height: 2.7rem; border-radius: 0.6rem; color: rgb(66 32 6); background: rgb(255 215 122);
+  box-shadow: 0 0 0 3px rgb(255 215 122 / 0.25), 0 8px 18px rgb(0 0 0 / 0.35);
+  animation: career-badge-pass 1600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.career-person-lead { animation: career-lead-step 1600ms ease-out both; }
+.career-person-you { animation: career-you-step 1600ms ease-out both; }
+.career-sparkle { position: absolute; right: 2.4rem; top: 0; color: rgb(255 215 122); animation: career-sparkle 1400ms 1300ms ease-out both; }
+@keyframes career-badge-pass {
+  0% { transform: translateX(-4.6rem) scale(0.6) rotate(-12deg); opacity: 0; }
+  25% { transform: translateX(-4.2rem) scale(0.9) rotate(-6deg); opacity: 1; }
+  70% { transform: translateX(0.4rem) scale(1.08) rotate(4deg); }
+  100% { transform: translateX(0) scale(1) rotate(0); }
+}
+@keyframes career-lead-step { 0% { transform: translateX(-0.6rem); } 60%, 100% { transform: translateX(0.6rem); } }
+@keyframes career-you-step { 0%, 40% { transform: translateX(0.4rem); } 75% { transform: translateX(-0.5rem) translateY(-0.2rem); } 100% { transform: translateX(-0.3rem); } }
+@keyframes career-sparkle { 0% { transform: scale(0.2); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.2) translateY(-0.5rem); opacity: 0; } }
+
+/* reduced motion: a static badge between the two people */
+.career-handover-static .career-badge, .career-handover-static .career-person { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-reduce-motion="off"]) .career-handover * { animation: none !important; }
+}
+:root[data-reduce-motion="on"] .career-handover * { animation: none !important; }
