@@ -10,7 +10,7 @@ export const flowEs = {
   launchFailed: "No se pudo iniciar la partida. ¿Está accesible el servidor?",
   deploying: (name) => `Desplegando ${name}…`,
   shiftStarted: (day, time) => `Turno iniciado · Día ${day} · ${time}`,
-  productLine: "Simulador de Crisis",
+  productLine: "Simulador de Soporte y Operaciones de TI",
   startOperation: "Iniciar operación",
   startOperationHint: "Turno libre",
   scenariosHint: "Black Friday · Caos · Ransomware",

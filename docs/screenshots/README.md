@@ -2,7 +2,9 @@
 
 [Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação](../../audits/reports/HOSTED_RELEASE_2026-12-18.md)
 
-Chromium · 1600 × 1000 · 18 de dezembro de 2026
+Chromium · 1600 × 1000 · [Abertura / Opening · 2026-12-21](../../audits/reports/implementacoes/P00/README.md) · Demais cenas / Other scenes · 2026-12-18
+
+[Plano dos novos modos / Planned modes](../../implementacoes/README.md) · Inclua as cenas de cada jogo após a validação. Add each game's screenshots after validation.
 
 | Português | English |
 | --- | --- |

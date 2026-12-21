@@ -145,7 +145,7 @@ export const flowEn: FlowStrings = {
   launchFailed: "Could not start the run. Is the server reachable?",
   deploying: (name) => `Deploying ${name}…`,
   shiftStarted: (day, time) => `Shift started · Day ${clock(day, time)}`,
-  productLine: "Crisis Simulator",
+  productLine: "IT Support & Operations Simulator",
   startOperation: "Start operation",
   startOperationHint: "Sandbox shift",
   scenariosHint: "Black Friday · Chaos · Ransomware",

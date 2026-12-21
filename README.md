@@ -1,4 +1,6 @@
-# INCIDENTZERO: SRE & IT GOVERNANCE SIMULATOR
+# IncidentZero — IT Support & Operations Simulator
+
+> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · These specifications cover future releases. The playable build includes the six-mission campaign, sandbox and custom scenarios.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 

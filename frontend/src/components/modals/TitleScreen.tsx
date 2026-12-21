@@ -185,7 +185,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
             <path d="M26 28 44 18V36L26 46Z" fill="#b07a1c"/>
             <path d="M3 26H12L15.5 19 20 34 25.5 22 29 26H45" stroke="#1a1d2c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
-          <span className="iz-label !text-xs !tracking-[.19em] text-ink-200">{t.flow.productLine}</span>
+          <span className="iz-label hidden sm:inline !text-xs !tracking-[.12em] text-ink-200">{t.flow.productLine}</span>
         </div>
         <div className="flex items-center gap-3">
         {session ? <button type="button" data-testid="sign-out" onClick={signOut}

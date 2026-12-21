@@ -10,6 +10,11 @@ test("compiled PWA connects, updates its worker and reopens the shell offline", 
   await page.goto("/");
   await expect(page.getByTestId("title-server-status")).toContainText(/online/i);
   const manifest = await (await request.get("/manifest.webmanifest")).json();
+  const brand = "IncidentZero — IT Support & Operations Simulator";
+  await expect(page).toHaveTitle(brand);
+  await expect(page.getByTestId("title-screen")).toContainText("IT Support & Operations Simulator");
+  expect(manifest.name).toBe(brand);
+  expect(manifest.short_name).toBe("IncidentZero");
   for (const icon of manifest.icons) {
     const response = await request.get(icon.src);
     expect(response.headers()["content-type"]).toMatch(/^image\//);

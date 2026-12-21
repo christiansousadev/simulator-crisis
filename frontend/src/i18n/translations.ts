@@ -1026,7 +1026,7 @@ const en: Translations = {
     close: "Close",
   },
   titleScreen: {
-    tagline: "SRE Crisis Management, Gamified",
+    tagline: "IT Support & Operations Simulator",
     pillars: ["Incidents", "Infrastructure", "Decisions", "Tech Debt", "Runway", "Roster", "Consequences"],
     continue: "Continue",
     newGame: "New Game / Select Mode",

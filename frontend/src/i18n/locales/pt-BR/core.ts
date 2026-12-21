@@ -451,7 +451,7 @@ export const core = {
     close: "Fechar",
   },
   titleScreen: {
-    tagline: "Gestão de Crises SRE, em Formato de Jogo",
+    tagline: "Simulador de Suporte e Operações de TI",
     pillars: ["Incidentes", "Infraestrutura", "Decisões", "Dívida Técnica", "Caixa", "Equipe", "Consequências"],
     continue: "Continuar",
     newGame: "Novo Jogo / Selecionar Modo",

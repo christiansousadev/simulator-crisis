@@ -6,6 +6,12 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Product identity and support game plans, 2026-12-21
+
+- Updated the title screen, browser and sharing metadata, PWA, API and guides to **IncidentZero — IT Support & Operations Simulator**. Kept the short name, storage keys and saved games.
+- Refreshed the [English](docs/screenshots/title-screen.png) and [Portuguese](docs/screenshots/title-screen-pt.png) opening screenshots.
+- Added [implementation plans in Portuguese](implementacoes/README.md) for ten support games, career progression, daily challenges and classic compatibility. These features are planned. The playable modes remain unchanged.
+
 ### Invite-only hosting, 2026-12-18
 
 - Added the standalone HTTPS/WSS stack, generated access keys, expiring sessions and per-account games, checkpoints, audit files and careers.

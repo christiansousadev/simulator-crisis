@@ -17,9 +17,9 @@ export default defineConfig({
         "maskable-icon-512x512.png",
       ],
       manifest: {
-        name: "IncidentZero Corp.",
+        name: "IncidentZero — IT Support & Operations Simulator",
         short_name: "IncidentZero",
-        description: "A tycoon simulation of SRE crisis management and IT governance.",
+        description: "Lead an IT support team, investigate service outages and keep operations running in a real-time isometric office.",
         theme_color: "#0f172a",
         background_color: "#0f172a",
         display: "standalone",

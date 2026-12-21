@@ -10,7 +10,7 @@ export const flowPt = {
   launchFailed: "Não foi possível iniciar a partida. O servidor está acessível?",
   deploying: (name) => `Implantando ${name}…`,
   shiftStarted: (day, time) => `Turno iniciado · Dia ${day} · ${time}`,
-  productLine: "Simulador de Crises",
+  productLine: "Simulador de Suporte e Operações de TI",
   startOperation: "Iniciar operação",
   startOperationHint: "Turno livre",
   scenariosHint: "Black Friday · Caos · Ransomware",

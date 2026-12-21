@@ -1,4 +1,4 @@
-# INCIDENTZERO: ARCHITECTURAL BLUEPRINT & SRE CRISIS SIMULATOR SPECIFICATION
+# IncidentZero — IT Support & Operations Simulator · Architecture
 
 **Status:** Implementado — blueprint reconciled with the code (Revisão Técnica Atualizada)  
 **Last Updated:** December 12, 2026

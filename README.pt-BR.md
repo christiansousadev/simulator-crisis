@@ -1,4 +1,6 @@
-# INCIDENTZERO: SIMULADOR DE SRE E GOVERNANÇA DE TI
+# IncidentZero — IT Support & Operations Simulator
+
+> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · As especificações descrevem as próximas entregas. A versão jogável inclui a campanha de seis missões, o modo livre e os cenários personalizados.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 

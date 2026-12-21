@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="IncidentZero: SRE & IT Governance Simulator API",
+    title="IncidentZero — IT Support & Operations Simulator API",
     version=get_app_version(),
     description="Real-time crisis management simulation engine and audit telemetry pipeline",
     lifespan=lifespan,

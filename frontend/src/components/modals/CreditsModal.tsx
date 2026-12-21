@@ -29,7 +29,7 @@ export default function CreditsModal() {
         <div className="iz-icon-tile iz-icon-tile-lg text-info-400">
           <Building2 className="w-8 h-8" aria-hidden="true" />
         </div>
-        <p className="font-display font-black text-3xl tracking-wider text-white">IncidentZero Corp.</p>
+        <p className="font-display font-black text-3xl tracking-wider text-white">IncidentZero</p>
         <p className="text-xs font-num text-ink-400">{t.titleScreen.tagline}</p>
       </div>
       {sections.map((section) => (
