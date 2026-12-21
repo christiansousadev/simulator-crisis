@@ -5,6 +5,7 @@ from typing import Dict
 from app.engine.support.modes.base import SupportMode
 from app.engine.support.modes.field_support import FieldSupportMode
 from app.engine.support.modes.help_desk import HelpDeskMode
+from app.engine.support.modes.night_shift import NightShiftMode
 from app.engine.support.modes.technical_investigation import TechnicalInvestigationMode
 
 MODE_REGISTRY: Dict[str, SupportMode] = {
@@ -13,6 +14,7 @@ MODE_REGISTRY: Dict[str, SupportMode] = {
         HelpDeskMode(),
         FieldSupportMode(),
         TechnicalInvestigationMode(),
+        NightShiftMode(),
     )
 }
 
