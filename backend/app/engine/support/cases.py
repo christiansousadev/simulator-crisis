@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Mapping, Optional, Tuple
 
 CATEGORIES = ("printing", "access", "workstation", "sales", "erp", "network")
+FIELD_CATEGORY = "field"
 
 # question ids the desk can ask any requester (``ask_user``)
 QUESTIONS = ("scope", "workaround", "other_device", "recent_change", "identity", "error_message")
@@ -41,6 +42,8 @@ SOLUTIONS: Dict[str, Solution] = {
         Solution("clear_erp_cache", "erp", "N1", 2),
         Solution("sector_contingency", "network", "N2", 4),
         Solution("activate_backup_link", "network", "N3", 3),
+        # field support (M03): the fix is a visit with the right part, never a remote solution
+        Solution("field_visit", "field", "N1", 0, onsite=True),
     )
 }
 
@@ -115,7 +118,36 @@ CASES: Dict[str, CaseTemplate] = {
             "scope", "no_route_all_areas", sector="operations", ambiguous=True,
             answers={"workaround": "no_offline_option", "error_message": "no_network_icon"},
         ),
+        # M03 field support: the reports are deliberately ambiguous about the part needed; asking
+        # what is happening ("error_message") reveals it
+        CaseTemplate(
+            "field_reception_printer", "reception_counter_down", "printing", "P3", "N1", "field_visit",
+            "error_message", "printer_cartridge_empty", sector="reception",
+            answers={"scope": "only_reception_counter", "workaround": "customers_waiting_at_counter"},
+        ),
+        CaseTemplate(
+            "field_station_monitor", "workstation_dark", "workstation", "P3", "N1", "field_visit",
+            "error_message", "monitor_no_signal_cable", answers={"scope": "only_my_desk", "other_device": "laptop_screen_ok"},
+        ),
+        CaseTemplate(
+            "field_counter_reader", "reception_counter_down", "sales", "P3", "N1", "field_visit",
+            "error_message", "reader_beeps_intermittently", sector="reception",
+            answers={"scope": "only_reception_counter", "workaround": "typing_codes_by_hand"},
+        ),
+        CaseTemplate(
+            "field_rack_link", "rack_link_unstable", "network", "P2", "N2", "field_visit",
+            "error_message", "rack_port_link_flapping", sector="operations",
+            answers={"scope": "service_dropping_for_everyone", "recent_change": "nothing_changed_in_rack"},
+        ),
     )
+}
+
+# M03: parts carried on a visit (one unit per trip) and which locations each one fits
+FIELD_PARTS = ("cartridge", "video_cable", "spare_reader", "network_cable")
+LOCATION_PARTS = {
+    "reception": ("cartridge", "spare_reader"),
+    "station": ("video_cable", "network_cable"),
+    "rack": ("network_cable",),
 }
 
 # sectors a requester may belong to when the case does not impose one
