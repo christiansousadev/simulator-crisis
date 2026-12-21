@@ -17,6 +17,7 @@ import { sendSupportCommand, sendSupportSequence } from "../../utils/supportComm
 import Modal, { ModalBody, ModalHeader } from "../common/Modal";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt } from "./supportFormat";
 import { FieldTicketSection } from "./FieldPanels";
+import { InvestigationTicketSection } from "./InvestigationPanels";
 import "./support.css";
 
 const CATEGORIES: SupportCategory[] = ["printing", "access", "workstation", "sales", "erp", "network"];
@@ -186,6 +187,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
       )}
 
       <FieldTicketSection ticket={ticket} support={support} disabled={disabled} />
+      <InvestigationTicketSection ticket={ticket} support={support} disabled={disabled} />
 
       {actions.has("assign_ticket") && (
         <Section title={t.ticket.assign} icon={<UserCheck className="h-3.5 w-3.5" aria-hidden />} testId="ticket-assign">

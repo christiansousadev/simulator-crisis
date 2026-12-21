@@ -16,8 +16,8 @@ O código da entrega serve para identificar dependências e relatórios. Trabalh
 | [M13 · Clássico e Livre](modos/13-classico-e-livre.md) | B05 | Acesso à campanha, modo livre, personalizados e slots antigos | [Validada (local)](../audits/reports/implementacoes/M13/README.md) |
 | [M01 · Central](modos/01-central-de-suporte.md) | B01–B03, B05, M13 | Primeiro turno completo com metas, resumo e nova tentativa | [Validada (local)](../audits/reports/implementacoes/M01/README.md) |
 | [M03 · Presencial](modos/03-suporte-presencial.md) | M01, B03 | Técnico vai ao destino com a peça, testa o reparo e retorna | [Validada (local)](../audits/reports/implementacoes/M03/README.md) |
-| [B04 · Correlação](base/04-correlacao-e-eventos.md) | M01 | Agrupamento, confirmação individual e agenda determinística | Planejada |
-| [M02 · Investigação](modos/02-investigacao-tecnica.md) | M01, B04 | Hipótese sustentada por pistas, correção e validação da causa | Planejada |
+| [B04 · Correlação](base/04-correlacao-e-eventos.md) | M01 | Agrupamento, confirmação individual e agenda determinística | [Validada com pendências (local)](../audits/reports/implementacoes/B04/README.md) |
+| [M02 · Investigação](modos/02-investigacao-tecnica.md) | M01, B04 | Hipótese sustentada por pistas, correção e validação da causa | [Validada (local)](../audits/reports/implementacoes/M02/README.md) |
 | [M11 · Carreira inicial](modos/11-carreira.md) | M01, M02, M03 | Cargos iniciais, XP persistente e promoção sem duplicação | Planejada |
 | [M04 · Plantão](modos/04-plantao-noturno.md) | M01–M03 | Passagem de turno com pendências e equipe de sobreaviso | Planejada |
 | [M09 · Contra o Relógio](modos/09-contra-o-relogio.md) | M01 | Prova de 48 ticks e recorde reproduzível | Planejada |

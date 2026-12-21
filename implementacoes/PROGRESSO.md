@@ -28,8 +28,8 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | M13 · Clássico e Livre | Catálogo → seletor clássico, regra dos 720 ticks, restauração cruzada, 10 capturas EN/PT-BR | [M13](../audits/reports/implementacoes/M13/README.md) |
 | [X] | M01 · Central de Suporte | Jogável; aceite backend, E2E, capturas EN/PT-BR, balanceamento observado | [M01](../audits/reports/implementacoes/M01/README.md) |
 | [X] | M03 · Suporte Presencial | Visitas, estoque, reposição, cancelamento, rotas, maleta; 14 testes, E2E, capturas e vídeo | [M03](../audits/reports/implementacoes/M03/README.md) |
-| [ ] | B04 · Correlação e eventos | Depende de M01 | — |
-| [ ] | M02 · Investigação Técnica | Depende de M01 e B04 | — |
+| [X] | B04 · Correlação e eventos | Correlação (investigações, vínculos, reteste, recusa, precisão/cobertura) e baralho de imprevistos (8 cartas elegíveis na Central, decisão com prazo e opção automática, contagens fechadas preservadas). Pendências registradas: lição da Academia, `open_investigation` na fila livre, contato em lote | [B04](../audits/reports/implementacoes/B04/README.md) |
+| [X] | M02 · Investigação Técnica | Ondas, três cenários, coleta, hipótese, procedimento, recuperação, caso local; 12 testes, E2E, capturas EN/PT-BR e vídeo | [M02](../audits/reports/implementacoes/M02/README.md) |
 | [ ] | M11 · Carreira (inicial) | Depende de M01–M03 | — |
 | [ ] | M04 · Plantão Noturno | Depende de M01–M03 | — |
 | [ ] | M09 · Contra o Relógio | Depende de M01 | — |
@@ -52,6 +52,9 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 6. **Resultado permanente.** `support_run_records` (PK = `run_id`) fora dos slots; gravação idempotente.
 7. **Personagens.** Agentes de suporte entram no mesmo `LifeSim` como atores `engineer` com ID do agente; o campo `duty` traduz o estado confirmado em pose (telefone/headset, escuta, digitação da solução, alívio, chamar colega, café). Novas poses sentadas no animador: `deskCallPose`, `deskReliefPose`, `deskCallOverPose`.
 8. **Iluminação.** `sceneHour()` usa `support.clock_minute` no suporte; o clássico mantém 1 hora por tick.
+9. **Imprevistos não somam chamados.** As cartas de B04 convertem ou antecipam casos já previstos (contagens fechadas da ficha); sem caso previsto, a fila fica como estava.
+10. **Rack só na exibição.** O diagnóstico de M02 recolore o rack na projeção (`_displayed_services`); o estado clássico dos serviços nunca é alterado por um jogo de suporte.
+11. **N3 com relato vinculado.** `apply_runbook` aceita o N3 que segura um relato da mesma investigação (ajuste à ficha, coberto por teste).
 
 ## Arquivos principais
 

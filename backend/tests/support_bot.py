@@ -139,3 +139,82 @@ def play_field_tick(run: SupportRun, reserve_n2: bool = True) -> None:
             continue
         if send(run, "assign_ticket", ticket_id=tid, agent_id=agent["agent_id"]):
             send(run, "dispatch_visit", ticket_id=tid, agent_id=agent["agent_id"], part_id=part)
+
+
+# ---------------------------------------------------------------- M02 technical investigation
+SIGNAL_CAUSE = {
+    "auth_config_changed_before_failures": "auth_config_regression", "auth_errors_spike": "auth_config_regression",
+    "auth_rejects_new_config_tokens": "auth_config_regression",
+    "payment_queue_grows_with_traffic": "payment_capacity", "payment_workers_saturated": "payment_capacity",
+    "payment_version_stable_no_change": "payment_capacity",
+    "gateway_waits_concentrated_on_search": "search_dependency_slow", "search_timeouts_from_gateway": "search_dependency_slow",
+    "no_change_on_search": "search_dependency_slow",
+}
+CAUSE_RUNBOOK = {"auth_config_regression": "restore_previous_config", "payment_capacity": "scale_replicas",
+                 "search_dependency_slow": "isolate_search"}
+INV_CATEGORY = {"session_dropped": "access", "payments_slow": "sales", "search_hangs": "network"}
+
+
+def play_investigation_tick(run: SupportRun) -> None:
+    """An analyst who compares on another station, links the shared reports, reads one technical
+    source, states the cause the signal points to and has the N3 run the matching procedure."""
+    view = run.mode.public_state(run)
+    invs = {i["incident_id"]: i for i in view["investigations"]}
+    agents = {a["agent_id"]: a for a in run.data["agents"]}
+    free = lambda tier: [a for a in run.data["agents"] if a["tier"] == tier and run.agent_busy_reason(a) is None]  # noqa: E731
+    for tid in run.queue_order():
+        t = run.ticket(tid)
+        if t["status"] == "closed":
+            continue
+        if t["status"] == "new":
+            send(run, "triage_ticket", ticket_id=tid, category_id=INV_CATEGORY[t["report_id"]], priority="P2")
+        if "other_device" not in t["asked"] and t["pending_question"] is None and t["status"] in ("new", "triaged"):
+            send(run, "ask_user", ticket_id=tid, question_id="other_device")
+            continue
+        answers = {a["answer_id"] for a in t["answers"]}
+        local = "works_on_other_station" in answers
+        wave_inv = next(w["incident_id"] for w in view["waves"] if w["index"] == run.mode.wave_of(t))
+        if not answers:
+            continue
+        if local:
+            if t["status"] == "triaged" and t["category_declared"] != "erp":
+                send(run, "triage_ticket", ticket_id=tid, category_id="erp", priority="P3")
+            if t["status"] == "triaged" and free("N2"):
+                if send(run, "assign_ticket", ticket_id=tid, agent_id=free("N2")[0]["agent_id"]):
+                    send(run, "start_work", ticket_id=tid)
+            if t["status"] == "in_progress" and t["solution_task_id"] is None and agents[t["agent_id"]]["tier"] == "N2":
+                send(run, "apply_solution", ticket_id=tid, solution_id="sync_erp_profile")
+            continue
+        if not t.get("incident_id") and t["status"] not in ("resolved",):
+            send(run, "link_incident", ticket_id=tid, incident_id=wave_inv)
+    for inv_id, inv in invs.items():
+        if inv["status"] == "recovered" or not inv["links"]:
+            continue
+        observations = [o for o in view["observations"] if o["obs_id"] in inv["evidence"]]
+        if not observations:
+            holder = next((run.ticket(t) for t in inv["links"] if run.ticket(t)["agent_id"]
+                           and agents[run.ticket(t)["agent_id"]]["tier"] in ("N2", "N3")), None)
+            analysts = free("N2") or free("N3")  # either level can read a source
+            if holder is None and analysts:
+                target = next((run.ticket(t) for t in inv["links"] if run.ticket(t)["status"] == "triaged"), None)
+                if target and send(run, "assign_ticket", ticket_id=target["ticket_id"], agent_id=analysts[0]["agent_id"]):
+                    send(run, "start_work", ticket_id=target["ticket_id"])
+                    send(run, "collect_evidence", ticket_id=target["ticket_id"], source_id="metrics")
+            elif holder is not None and run.agent_task(holder["agent_id"]) is None:
+                send(run, "collect_evidence", ticket_id=holder["ticket_id"], source_id="metrics")
+            continue
+        hyp = inv["hypothesis"]
+        if hyp is None or hyp["status"] != "sustained":
+            clue = next((f"CLUE-{t}-{a['question_id']}" for t in inv["links"] for a in run.ticket(t)["answers"]), None)
+            if not clue or not send(run, "submit_hypothesis", incident_id=inv_id,
+                                    cause_id=SIGNAL_CAUSE[observations[0]["signal"]],
+                                    evidence_ids=[clue, observations[0]["obs_id"]]):
+                continue
+            hyp = run.mode.public_state(run)["investigations"][int(inv_id[4:]) - 1]["hypothesis"]
+            if hyp["status"] != "sustained":
+                continue
+        n3 = [a for a in run.data["agents"] if a["tier"] == "N3" and (run.agent_busy_reason(a) is None or (
+            run.agent_busy_reason(a) == "assigned" and a["ticket_id"] in inv["links"]))]
+        if inv["runbook_task_id"] is None and n3:
+            send(run, "apply_runbook", incident_id=inv_id, agent_id=n3[0]["agent_id"],
+                 runbook_id=CAUSE_RUNBOOK[hyp["cause_id"]])

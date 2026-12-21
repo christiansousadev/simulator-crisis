@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M02` · **mode_id** `technical_investigation`
+**Estado: Validada (local, 21/12/2026 · [relatório M02](../../audits/reports/implementacoes/M02/README.md))** · **ID** `M02` · **mode_id** `technical_investigation`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

@@ -29,7 +29,13 @@ export type SupportAction =
   | "abandon_run"
   | "dispatch_visit"
   | "recall_visit"
-  | "order_part";
+  | "order_part"
+  | "collect_evidence"
+  | "link_incident"
+  | "unlink_incident"
+  | "submit_hypothesis"
+  | "apply_runbook"
+  | "respond_event";
 
 export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
 export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
@@ -141,6 +147,9 @@ export interface SupportTicket {
   visit_id?: string | null;
   destination_busy_until?: number | null;
   visits?: number;
+  // M02
+  wave?: number;
+  clue_refs?: string[];
 }
 
 export interface SupportAgent {
@@ -304,4 +313,56 @@ export interface SupportRecord {
   score: number | null;
   recorded_at: string | null;
   result: SupportResult;
+}
+
+// M02 technical investigation (B04 correlation). The true cause never appears here.
+export interface Observation {
+  obs_id: string;
+  source: "change_history" | "metrics" | "logs";
+  wave: number;
+  service: string;
+  signal: string;
+  lines: string[];
+  tick: number;
+}
+
+export interface Investigation {
+  incident_id: string;
+  wave: number | null;
+  origin: string;
+  status: "open" | "recovered";
+  links: string[];
+  evidence: string[];
+  hypothesis: { cause_id: string; evidence_ids: string[]; status: "sustained" | "contradicted"; contradiction?: string; tick: number } | null;
+  lead_agent_id: string | null;
+  runbook_task_id: string | null;
+  runbook_attempts: { runbook_id: string; tick: number; ok: boolean }[];
+  recovered_tick: number | null;
+  opened_tick: number;
+  service?: string;
+}
+
+export interface InvestigationModeState {
+  investigations: Investigation[];
+  observations: Observation[];
+  waves: { index: number; tick: number; incident_id: string | null }[];
+  causes: string[];
+  runbooks: string[];
+  sources: string[];
+  suggestions: { key: string; tickets: string[]; reason: string }[];
+}
+
+// B04 deck of unexpected events (help desk training)
+export interface DeckEvent {
+  event_id: string;
+  code: string;
+  warning_tick: number;
+  start_tick: number;
+  deadline_tick: number;
+  options: string[];
+  default_option: string;
+  status: "warned" | "open" | "resolved";
+  choice: string | null;
+  auto: boolean;
+  effect: Record<string, unknown> | null;
 }

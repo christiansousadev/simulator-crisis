@@ -17,7 +17,7 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await page.goto("/");
   await page.getByTestId("new-game").click();
   const catalog = page.getByTestId("mode-catalog");
-  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(3);
+  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(4);
   await expect(page.getByTestId("mode-help_desk")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("mode-field_support")).toBeFocused();

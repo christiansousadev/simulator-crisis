@@ -78,6 +78,10 @@ export function goalText(o: SupportObjective, t: SupportStrings): string {
       return t.difficultyFacts.noOpenP1;
     case "no_open_p2":
       return t.difficultyFacts.noOpenP2;
+    case "causes_recovered":
+      return t.objectives.causes_recovered(String(o.target), String(o.target));
+    case "local_cases_closed":
+      return t.objectives.local_cases_closed("0", "0");
     default:
       return objectiveText(o, t);
   }

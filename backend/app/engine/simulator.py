@@ -1195,6 +1195,16 @@ class SimulationEngine:
         for payload in queued:
             await self._broadcast_json(payload)
 
+    def _displayed_services(self) -> List[Dict[str, Any]]:
+        """Support games may only RECOLOUR a rack (e.g. M02's confirmed diagnosis); the classic
+        service state itself is never changed by them."""
+        if self.support is None:
+            return self.services
+        overrides = (self.support.mode.public_state(self.support) or {}).get("service_status") or {}
+        if not overrides:
+            return self.services
+        return [{**s, "status": overrides.get(s["id"], s["status"])} for s in self.services]
+
     def public_incident(self, inc: Dict[str, Any]) -> Dict[str, Any]:
         """THE WIRE-SAFE VIEW OF ONE INCIDENT: NO ANSWER KEY (log_lines, root_cause_line_id), AND THE
         ROOT CAUSE NARRATIVE WITHHELD UNTIL ITS INVESTIGATION IS SOLVED"""
@@ -1243,7 +1253,7 @@ class SimulationEngine:
             "status": self.status,
             "is_running": self.is_running,
             "tick_rate_seconds": self.tick_rate_seconds,
-            "services": self.services,
+            "services": self._displayed_services(),
             "active_incidents": self.public_incidents(),
             "recent_audits": self.audit_logs[-15:],
             "purchased_upgrades": sorted(self.purchased_upgrade_ids),

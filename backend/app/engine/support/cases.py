@@ -44,6 +44,8 @@ SOLUTIONS: Dict[str, Solution] = {
         Solution("activate_backup_link", "network", "N3", 3),
         # field support (M03): the fix is a visit with the right part, never a remote solution
         Solution("field_visit", "field", "N1", 0, onsite=True),
+        # technical investigation (M02): shared causes are fixed by a runbook on the investigation
+        Solution("investigation", "investigation", "N1", 0),
     )
 }
 
@@ -138,6 +140,32 @@ CASES: Dict[str, CaseTemplate] = {
             "field_rack_link", "rack_link_unstable", "network", "P2", "N2", "field_visit",
             "error_message", "rack_port_link_flapping", sector="operations",
             answers={"scope": "service_dropping_for_everyone", "recent_change": "nothing_changed_in_rack"},
+        ),
+        # M02 technical investigation: four shared reports and one local look-alike per wave. The
+        # report text is the same; only asking whether it happens on another station tells them apart.
+        CaseTemplate(
+            "inv_session_shared", "session_dropped", "access", "P2", "N1", "investigation",
+            "other_device", "error_follows_account", answers={"scope": "colleagues_also_logged_out"},
+        ),
+        CaseTemplate(
+            "inv_session_local", "session_dropped", "erp", "P3", "N2", "sync_erp_profile",
+            "other_device", "works_on_other_station", answers={"scope": "only_me_it_seems"},
+        ),
+        CaseTemplate(
+            "inv_payment_shared", "payments_slow", "sales", "P2", "N1", "investigation",
+            "scope", "catalog_ok_payments_slow", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "inv_payment_local", "payments_slow", "erp", "P3", "N2", "sync_erp_profile",
+            "other_device", "works_on_other_station", answers={"scope": "only_me_it_seems"},
+        ),
+        CaseTemplate(
+            "inv_search_shared", "search_hangs", "network", "P2", "N1", "investigation",
+            "scope", "other_services_fine_search_hangs", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "inv_search_local", "search_hangs", "erp", "P3", "N2", "sync_erp_profile",
+            "other_device", "works_on_other_station", answers={"scope": "only_me_it_seems"},
         ),
     )
 }

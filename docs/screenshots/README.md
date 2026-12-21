@@ -25,7 +25,18 @@ Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with se
 | [Reparo no rack](modos/field_support/repair-pt.png) | [Repair at the rack](modos/field_support/repair.png) |
 | [Volta à base](modos/field_support/return-pt.png) | [Back to base](modos/field_support/return.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
+| [Imprevisto para decidir](modos/help_desk/event-pt.png) | [Unexpected event to decide](modos/help_desk/event.png) |
+
+Investigação Técnica com a semente 202 / Technical Investigation with seed 202 · [Auditoria M02](../../audits/reports/implementacoes/M02/README.md) · [Auditoria B04](../../audits/reports/implementacoes/B04/README.md)
+
+| Português | English |
+| --- | --- |
+| [Relatos parecidos e vínculo](modos/technical_investigation/correlation-pt.png) | [Look-alike reports and link](modos/technical_investigation/correlation.png) |
+| [Evidência e pista selecionadas](modos/technical_investigation/evidence-pt.png) | [Evidence and clue selected](modos/technical_investigation/evidence.png) |
+| [Hipótese sustentada e procedimento](modos/technical_investigation/diagnosis-pt.png) | [Backed hypothesis and procedure](modos/technical_investigation/diagnosis.png) |
+| [Recuperação e recusa do caso local](modos/technical_investigation/verification-pt.png) | [Recovery and the local refusal](modos/technical_investigation/verification.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 

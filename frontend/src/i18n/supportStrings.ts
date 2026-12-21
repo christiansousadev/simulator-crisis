@@ -47,6 +47,7 @@ export interface SupportStrings {
   difficultyFacts: {
     tickets: (n: number) => string;
     noOpenP2: string;
+    waves: (n: number) => string;
     stock: (n: number) => string;
     restock: (minutes: number) => string;
     staff: (summary: string) => string;
@@ -198,6 +199,52 @@ export interface SupportStrings {
     empty: string;
     columns: { when: string; mode: string; difficulty: string; outcome: string; closed: string; sla: string; csat: string };
   };
+  investigation: {
+    tab: string;
+    incident: (id: string) => string;
+    noIncidents: string;
+    links: string;
+    evidence: string;
+    noEvidence: string;
+    hypothesis: string;
+    cause: string;
+    proposeCause: string;
+    chooseEvidence: string;
+    sustained: string;
+    contradicted: (why: string) => string;
+    runbook: string;
+    applyRunbook: string;
+    runbookRunning: (clock: string) => string;
+    recovered: (clock: string) => string;
+    attempts: string;
+    link: string;
+    unlink: string;
+    linkedTo: (id: string) => string;
+    collect: string;
+    source: Record<string, string>;
+    signal: Record<string, string>;
+    context: Record<string, string>;
+    causeName: Record<string, string>;
+    runbookName: Record<string, string>;
+    contradiction: Record<string, string>;
+    suggestion: (n: number) => string;
+    clueFrom: (ticket: string) => string;
+    wave: (n: number) => string;
+    needsN3: string;
+    precision: string;
+    coverage: string;
+  };
+  deck: {
+    title: string;
+    warning: (when: string) => string;
+    decideBy: (when: string) => string;
+    automatic: string;
+    resolved: (option: string) => string;
+    toggle: string;
+    toggleHint: string;
+    card: Record<string, { title: string; body: string }>;
+    option: Record<string, string>;
+  };
   field: {
     tab: string;
     stock: string;
@@ -241,6 +288,15 @@ export interface SupportStrings {
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    technical_investigation: {
+      title: "Technical Investigation",
+      tagline: "Waves of look-alike complaints, 08:00–16:00",
+      decision: "What evidence separates a local problem from a shared outage?",
+      description:
+        "Five people complain at once about the same symptom. Four share a cause; one has a local problem that only looks the same. Compare on another station, group the shared reports in the investigation, read a technical source, state the cause the evidence supports and let the N3 run the matching procedure. Every person still confirms individually.",
+      defeat: "At 16:00 a shared cause not recovered, a local case open, or the closed tickets or SLA below the minimum.",
+      scene: "An analyst turns to the side monitor, follows the log and points the service out to a colleague.",
+    },
     field_support: {
       title: "Field Support",
       tagline: "Technicians on foot, parts in hand, 08:00–16:00",
@@ -318,6 +374,7 @@ export const supportEn: SupportStrings = {
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
     noOpenP2: "No P2 left open",
+    waves: (n) => `${n} waves of 5 reports`,
     stock: (n) => `${n} unit${n === 1 ? "" : "s"} of each part`,
     restock: (m) => `Restock in ${m} min`,
   },
@@ -357,6 +414,8 @@ export const supportEn: SupportStrings = {
     paused: "Paused",
   },
   objectives: {
+    causes_recovered: (v, t) => `Causes recovered ${v}/${t}`,
+    local_cases_closed: (v) => (v === "0" ? "No local case open" : `${v} local case${v === "1" ? "" : "s"} open`),
     no_open_p2: (v) => (v === "0" ? "No open P2" : `${v} P2 open`),
     closed: (v, t) => `Closed ${v}/${t}`,
     sla: (v, t) => `SLA ${v} / ${t}%`,
@@ -400,6 +459,9 @@ export const supportEn: SupportStrings = {
   },
   impactUnknown: "Reach unknown — ask the requester",
   report: {
+    session_dropped: (n) => `${n}: “The system keeps logging me out.”`,
+    payments_slow: (n) => `${n}: “Payment confirmations take forever.”`,
+    search_hangs: (n) => `${n}: “Searching freezes the screen.”`,
     reception_counter_down: (n) => `${n}: “The reception counter stopped working.”`,
     workstation_dark: (n) => `${n}: “My workstation shows nothing.”`,
     rack_link_unstable: (n) => `${n}: “The connection to a rack keeps dropping.”`,
@@ -422,6 +484,13 @@ export const supportEn: SupportStrings = {
     error_message: "What exactly is on the screen?",
   },
   answer: {
+    error_follows_account: "“On another computer it logs me out too — it follows my account.”",
+    colleagues_also_logged_out: "“My colleagues are being logged out as well.”",
+    works_on_other_station: "“On another station it works fine.”",
+    only_me_it_seems: "“It seems to be only me.”",
+    catalog_ok_payments_slow: "“The catalog loads fine; only payments hang.”",
+    same_on_other_station: "“Same thing on another station.”",
+    other_services_fine_search_hangs: "“Everything else works; only search hangs.”",
     printer_cartridge_empty: "“The printer says the cartridge is empty.”",
     monitor_no_signal_cable: "“The monitor says ‘no signal’ and the cable looks loose.”",
     reader_beeps_intermittently: "“The barcode reader beeps and then stops reading.”",
@@ -463,6 +532,7 @@ export const supportEn: SupportStrings = {
     generic_error_message: "“Nothing special on the screen.”",
   },
   solution: {
+    investigation: "Fix through the investigation",
     field_visit: "On-site repair",
     redirect_print_queue: "Redirect the print queue",
     replace_toner: "Replace the toner",
@@ -536,6 +606,10 @@ export const supportEn: SupportStrings = {
     hintTitle: "Hint",
   },
   historyKind: {
+    linked: (e) => `Linked to ${String(e.incident_id)}`,
+    unlinked: (e) => `Unlinked from ${String(e.incident_id)}`,
+    evidence_requested: () => "Technical source requested",
+    evidence: () => "Technical evidence recorded",
     visit_dispatched: () => "Technician sent",
     visit_arrived: () => "Technician on site",
     inspection_ok: () => "Inspection: right part",
@@ -587,6 +661,21 @@ export const supportEn: SupportStrings = {
     refusals: (n) => `${n} refusal${n === 1 ? "" : "s"}`,
   },
   events: {
+    investigation_opened: (e) => `Investigation ${String(e.data?.incident ?? "")} opened`,
+    ticket_linked: (e) => `${e.ticket} linked to ${String(e.data?.incident ?? "")}`,
+    ticket_unlinked: (e) => `${e.ticket} unlinked`,
+    evidence_requested: (e) => `${e.agent} is reading a source for ${e.ticket}`,
+    evidence_collected: (e) => `New evidence on ${e.ticket}`,
+    evidence_recalled: () => "Same reading as before (no cost)",
+    hypothesis_sustained: (e) => `Hypothesis backed on ${String(e.data?.incident ?? "")}`,
+    hypothesis_contradicted: (e) => `Hypothesis contradicted on ${String(e.data?.incident ?? "")}`,
+    runbook_started: (e) => `${e.agent} started a procedure`,
+    runbook_failed: () => "The procedure did not fix it",
+    service_recovered: (e) => `Service recovered (${String(e.data?.service ?? "")})`,
+    event_warning: () => "Something is about to happen",
+    event_started: () => "An unexpected event needs a decision",
+    event_resolved: () => "Event handled",
+    agent_back: (e) => `${e.agent} is back on shift`,
     visit_dispatched: (e) => `${e.agent} left for ${e.ticket}`,
     visit_arrived: (e) => `${e.agent} arrived for ${e.ticket}`,
     inspection_ok: (e) => `${e.ticket}: right part, repairing`,
@@ -615,6 +704,21 @@ export const supportEn: SupportStrings = {
     run_finished: () => "Shift over",
   },
   errors: {
+    unknown_incident: "Investigation not found.",
+    already_linked: "That report is already in an investigation.",
+    not_linked: "That report is not linked.",
+    incident_recovered: "That investigation is already recovered.",
+    duplicate_evidence: "The same evidence was chosen twice.",
+    invalid_evidence: "Choose evidence from this investigation's wave.",
+    needs_requester_clue: "Include something a requester told you.",
+    needs_technical_evidence: "Include a technical reading.",
+    hypothesis_required: "Back a hypothesis first.",
+    needs_linked_report: "Link at least one report first.",
+    unknown_event: "Event not found.",
+    event_not_open: "That event is not waiting for a decision.",
+    unknown_option: "Unknown option.",
+    power_outage: "No power: fixes cannot start yet.",
+    option_unavailable: "That option is not available for this game.",
     unknown_part: "Unknown part.",
     agent_not_at_base: "That technician is not back at base yet.",
     part_not_compatible: "That part does not fit this location.",
@@ -669,6 +773,9 @@ export const supportEn: SupportStrings = {
     howAffected: "How it affected the result",
     tryNext: "Try next time",
     insight: {
+      link_quality: (n) => `${n} correct link${n === 1 ? "" : "s"} in an investigation.`,
+      wrong_actions: (n) => `${n} action${n === 1 ? "" : "s"} wasted on a wrong hypothesis or procedure.`,
+      local_open: (n, t) => `${n} local case${n === 1 ? "" : "s"} left open (${t}).`,
       field_trips: (n) => `${n} trip${n === 1 ? "" : "s"} out of base.`,
       wrong_parts: (n, t) => `${n} trip${n === 1 ? "" : "s"} with the wrong part (${t}).`,
       second_visits: (n, t) => `${n} ticket${n === 1 ? "" : "s"} needed a second visit (${t}).`,
@@ -682,6 +789,8 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      refusals_or_retests: "Wrong links are refused; missing ones need a retest.",
+      lost_time: "Each wrong attempt kept the specialist busy.",
       lost_trips: "A wasted trip keeps the person away while the deadline keeps running.",
       csat_and_sla: "Late answers cost satisfaction and the SLA.",
       sla: "Late confirmations count against the SLA.",
@@ -692,6 +801,9 @@ export const supportEn: SupportStrings = {
       none: "Nothing held the shift back.",
     },
     tryIt: {
+      compare_other_station: "Ask whether it happens on another station before linking.",
+      read_discriminant_signal: "Read the signal that tells the causes apart before proposing.",
+      fix_local_with_n2: "The local look-alike needs its own fix by an N2.",
       ask_before_leaving: "Ask what is happening before leaving — the answer tells you the part.",
       send_n2_to_racks: "Keep the N2 free for racks: they are P2 and only N2 can fix them.",
       answer_first: "Reply or ask as soon as a ticket arrives — triage alone is not a response.",
@@ -714,6 +826,100 @@ export const supportEn: SupportStrings = {
     title: "Support match history",
     empty: "No finished support games yet.",
     columns: { when: "When", mode: "Game", difficulty: "Difficulty", outcome: "Result", closed: "Closed", sla: "SLA", csat: "CSAT" },
+  },
+  investigation: {
+    tab: "Investigations",
+    incident: (id) => `Investigation ${id}`,
+    noIncidents: "No investigation yet.",
+    links: "Linked reports",
+    evidence: "Evidence",
+    noEvidence: "No technical reading yet. Assign the report to an N2 or N3 and read a source.",
+    hypothesis: "Hypothesis",
+    cause: "Cause",
+    proposeCause: "Propose the cause",
+    chooseEvidence: "Pick one requester clue and one technical reading",
+    sustained: "Backed by the evidence",
+    contradicted: (why) => `Contradicted: ${why}`,
+    runbook: "Procedure",
+    applyRunbook: "Run with the N3",
+    runbookRunning: (c) => `Procedure running until ${c}`,
+    recovered: (c) => `Recovered at ${c}`,
+    attempts: "Attempts",
+    link: "Link to investigation",
+    unlink: "Unlink",
+    linkedTo: (id) => `Linked to ${id}`,
+    collect: "Read a source",
+    source: { change_history: "Change history", metrics: "Metrics", logs: "Logs" },
+    signal: {
+      auth_config_changed_before_failures: "A login configuration change went out minutes before the failures",
+      auth_errors_spike: "Login errors spiked at the same time",
+      auth_rejects_new_config_tokens: "The login service rejects tokens issued by the new configuration",
+      payment_version_stable_no_change: "Payments are on the same version; nothing was deployed",
+      payment_queue_grows_with_traffic: "The payment queue grows with traffic",
+      payment_workers_saturated: "All payment workers are busy",
+      no_change_on_search: "No recent change on search",
+      gateway_waits_concentrated_on_search: "The gateway's waits are all on calls to search",
+      search_timeouts_from_gateway: "Search calls from the gateway time out",
+    },
+    context: {
+      ctx_healthcheck_ok: "health check ok", ctx_cache_hit_ratio_steady: "cache hit ratio steady", ctx_disk_usage_normal: "disk usage normal",
+      ctx_cron_job_finished: "scheduled job finished", ctx_tls_certificate_valid: "certificate valid", ctx_backup_completed: "backup completed",
+      ctx_dns_resolution_ok: "DNS resolution ok", ctx_cpu_within_range: "CPU within range", ctx_queue_consumer_online: "queue consumer online",
+      ctx_config_reload_skipped: "config reload skipped (no change)", ctx_session_cleanup_ran: "session cleanup ran", ctx_mail_relay_ok: "mail relay ok",
+    },
+    causeName: {
+      auth_config_regression: "Incompatible login configuration", payment_capacity: "Not enough payment capacity",
+      search_dependency_slow: "Slow search dependency", network_partition: "Network split", database_lock: "Database locks",
+    },
+    runbookName: {
+      restore_previous_config: "Restore the previous configuration", scale_replicas: "Add replicas",
+      isolate_search: "Isolate search and check recovery", restart_service: "Restart the service", failover_database: "Fail over the database",
+    },
+    contradiction: {
+      no_auth_change_recorded: "no login change was recorded", payment_queue_normal: "the payment queue is normal",
+      search_latency_normal: "search latency is normal", network_traffic_normal: "network traffic is normal",
+      database_locks_normal: "database locks are normal",
+      auth_errors_persist: "login errors persist", payment_queue_still_growing: "the payment queue is still growing",
+      search_waits_persist: "the waits on search persist",
+    },
+    suggestion: (n) => `${n} recent reports share a symptom — investigate them together?`,
+    clueFrom: (t) => `Requester clue · ${t}`,
+    wave: (n) => `Wave ${n}`,
+    needsN3: "Only an N3 can run a procedure",
+    precision: "Precision",
+    coverage: "Coverage",
+  },
+  deck: {
+    title: "Unexpected event",
+    warning: (w) => `Coming at ${w}`,
+    decideBy: (w) => `Decide by ${w}`,
+    automatic: "Decided automatically",
+    resolved: (o) => `Chosen: ${o}`,
+    toggle: "Unexpected events",
+    toggleHint: "Training with 1/2/3 events per shift drawn by the seed.",
+    card: {
+      monday_rush: { title: "Monday rush", body: "Phones ring at the opening: two tickets arrive early." },
+      back_from_vacation: { title: "Back from vacation", body: "People return and ask for access." },
+      sick_leave: { title: "Sick leave", body: "A technician has to leave for 12 ticks." },
+      power_outage: { title: "Power outage", body: "Emergency lights on: switch to backup or wait." },
+      new_hires: { title: "New hires", body: "The reception is full of new people needing access." },
+      erp_update: { title: "ERP update", body: "A scheduled change meets the slowness." },
+      director_urgent: { title: "The director is in a hurry", body: "An individual request interrupts the plan." },
+      month_close: { title: "Month close", body: "Reports and queries compete for the system." },
+      office_move: { title: "Office move", body: "People wait to be reconnected at a new desk." },
+      equipment_end_of_life: { title: "End of life", body: "A workstation is due for replacement." },
+      client_threatens_cancel: { title: "Client threatens to cancel", body: "An account at risk asks for a call back." },
+      internet_down: { title: "Internet down", body: "Many users lost access." },
+    },
+    option: {
+      keep_queue: "Keep the normal queue", prepare_triage: "Prepare the triage", individual: "Handle one by one",
+      group_notice: "Send one group notice", redistribute: "Redistribute the work", wait_power: "Wait for power (30 min)",
+      switch_backup: "Switch to backup (N2, 10 min)", onboarding: "Onboarding session (N1, 15 min)", postpone: "Postpone 1 hour",
+      update_now: "Update now", explain_deadline: "Explain the deadline", divert_agent: "Divert someone now",
+      watch_batch: "Watch the batch (N2, 10 min)", run_investigation: "Look into it now", single_route: "One route for both",
+      reserve_part: "Reserve a part", offer_credit: "Offer the contract credit", prioritize: "Prioritize the account",
+      regional_check: "Check the region",
+    },
   },
   field: {
     tab: "Field",

@@ -34,6 +34,7 @@ import ModeCatalogModal from "./components/support/ModeCatalogModal";
 import SupportDock from "./components/support/SupportDock";
 import SupportTopbar from "./components/support/SupportTopbar";
 import TicketPanel from "./components/support/TicketPanel";
+import EventBanner from "./components/support/EventBanner";
 import { SupportAbandonDialog, SupportBriefing, SupportHistoryModal, SupportResultModal } from "./components/support/SupportOverlays";
 import { useSupportSession } from "./hooks/useSupportSession";
 
@@ -164,6 +165,7 @@ export default function App() {
       {!titleScreenVisible && supportMode && (
         <>
           <TicketPanel />
+          <EventBanner />
           <SupportBriefing />
           <SupportResultModal />
           <SupportAbandonDialog />

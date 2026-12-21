@@ -92,6 +92,12 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | --- | --- |
 | ![Técnica caminhando pelo corredor com a maleta](./docs/screenshots/modos/field_support/route-pt.png) | ![Técnica agachada diante do rack dentro da sala de servidores](./docs/screenshots/modos/field_support/repair-pt.png) |
 
+### Investigação Técnica
+
+| Evidência e a pista do solicitante | Hipótese sustentada, procedimento em andamento |
+| --- | --- |
+| ![Investigação com uma leitura de métricas e a pista do solicitante selecionadas](./docs/screenshots/modos/technical_investigation/evidence-pt.png) | ![Hipótese sustentada com o N3 aplicando o procedimento](./docs/screenshots/modos/technical_investigation/diagnosis-pt.png) |
+
 ### Entrada e partidas
 
 | Entrar com a chave de convite | Escolher uma empresa local |

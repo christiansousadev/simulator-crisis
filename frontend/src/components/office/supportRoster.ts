@@ -52,6 +52,10 @@ export function supportDuty(support: SupportState, agent: SupportAgent, fast = f
       : { key: `callover:${recent.seq}`, activity: "talk", typing: false };
   }
   if (agent.task?.kind === "solution") return { key: `fix:${agent.task.task_id}`, typing: true };
+  // M02: reading a source, reviewing a hypothesis or running a procedure is screen work at the desk
+  if (agent.task && ["collect", "hypothesis_review", "runbook", "backup_power", "batch_watch", "onboarding"].includes(agent.task.kind)) {
+    return { key: `${agent.task.kind}:${agent.task.task_id}`, typing: agent.task.kind !== "hypothesis_review", activity: agent.task.kind === "hypothesis_review" ? "talk" : undefined };
+  }
   if (agent.ticket_id) {
     const ticket = support.tickets.find((t) => t.ticket_id === agent.ticket_id);
     if (ticket?.status === "assigned") return { key: `call:${ticket.ticket_id}`, activity: "phone", typing: false };
@@ -80,21 +84,25 @@ function onSite(agent: SupportAgent): string | null {
 export function supportEngineerInputs(support: SupportState, fast = false): EngineerInput[] {
   return support.agents.map((agent) => {
     const onBreak = agent.task?.kind === "break";
-    const duty = supportDuty(support, agent, fast);
+    // B04 sick leave: the technician leaves through the entrance until the server says they are back
+    const away = (agent.shift_state ?? "on_shift") !== "on_shift";
+    const duty = away ? undefined : supportDuty(support, agent, fast);
     const site = onSite(agent);
     return {
       id: agent.agent_id,
-      baseline: onBreak
+      baseline: away
+        ? { nodeId: NODE.entrance, place: "reserve", serviceId: null }
+        : onBreak
         ? { nodeId: NODE.loungeCoffee, place: "lounge", serviceId: null }
         : site
           ? { nodeId: site, place: "server", serviceId: null }
           : { nodeId: supportSeatNode(agent), place: supportSeatService(agent) ? "desk" : "reserve", serviceId: supportSeatService(agent) },
-      onCall: onBreak ? "resting" : "on_duty",
+      onCall: onBreak || away ? "resting" : "on_duty",
       stamina: agent.energy,
       stress: supportStress(support, agent),
       level: TIER_LEVEL[agent.tier],
       // someone with confirmed work never wanders off
-      alarm: Boolean(agent.ticket_id || agent.task),
+      alarm: !away && Boolean(agent.ticket_id || agent.task),
       fresh: false,
       duty,
     };

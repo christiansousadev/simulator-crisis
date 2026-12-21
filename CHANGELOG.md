@@ -6,6 +6,12 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Technical Investigation and unexpected events, 2026-12-21
+
+- **Technical Investigation** (M02) is playable: waves of five look-alike complaints where four share a cause and one is a local problem. Ask whether it happens on another station, link the shared reports to the wave's investigation, have an N2 or N3 read the change history, metrics or logs, back a cause with one requester clue and one technical reading, and let the N3 run the matching procedure. Every linked person still confirms individually; the local look-alike refuses the shared fix and loses its link. The true cause never reaches the browser.
+- **Unexpected events** (B04): Help Desk training can draw 1/2/3 event cards per shift from the seed (Monday rush, back from vacation, sick leave, power outage, new hires, ERP update, an urgent director, month close). Each card warns ahead, waits for a decision until its deadline and otherwise applies the automatic option; cards convert planned cases instead of adding tickets.
+- A technician on sick leave leaves through the entrance and returns when the server says so; reading a source or running a procedure is visible desk work.
+
 ### Field Support, 2026-12-21
 
 - **Field Support** (M03) is playable: technicians go on foot with one part per trip to the reception, a workstation or a rack. The server runs the trip (way there, inspection, repair, test, confirmation, way back), the shared parts shelf with restock orders and the call-back of a visit still on its way. A wrong part comes back unused with the clue. In the office the technician leaves the desk with the toolkit, walks the real corridors into the server room, crouches at the rack and returns.

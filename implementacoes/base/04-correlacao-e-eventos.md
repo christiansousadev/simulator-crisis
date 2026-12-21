@@ -2,7 +2,7 @@
 
 [Índice](../README.md) · [Chamados](02-chamados-e-indicadores.md) · [M02](../modos/02-investigacao-tecnica.md) · [Validação](../qualidade/validacao.md)
 
-**Estado** · Planejado. Construir o agrupamento depois da primeira central funcional. Começar com os casos fixos de M02. Habilitar eventos adicionais conforme cada modo declarar sua capacidade.
+**Estado** · Validada com pendências (local, 21/12/2026 · [relatório B04](../../audits/reports/implementacoes/B04/README.md)): correlação usada por M02 e baralho de imprevistos no treino da Central; a lição da Academia, `open_investigation` na fila livre e o contato em lote aguardam os modos que declararem essas capacidades. Construir o agrupamento depois da primeira central funcional. Começar com os casos fixos de M02. Habilitar eventos adicionais conforme cada modo declarar sua capacidade.
 
 ## Laboratório de causa compartilhada
 

@@ -39,6 +39,7 @@ export default function ModeCatalogModal() {
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [events, setEvents] = useState(false);
   const requestId = useRef<string>(newCommandId());
   const firstRef = useRef<HTMLButtonElement>(null);
 
@@ -95,6 +96,7 @@ export default function ModeCatalogModal() {
       label: s.catalog.starting,
       replaceRunId: replaceRunId ?? null,
       requestId: requestId.current,
+      events: events && mode.capabilities.includes("events"),
     });
     setBusy(false);
     if (outcome.kind === "conflict") {
@@ -222,6 +224,7 @@ export default function ModeCatalogModal() {
                         {f.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(f.min_csat)}</span>}
                         {f.stock_per_part !== undefined && <span className="iz-chip">{s.difficultyFacts.stock(f.stock_per_part)}</span>}
                         {f.restock_ticks !== undefined && <span className="iz-chip">{s.difficultyFacts.restock(f.restock_ticks * 5)}</span>}
+                        {Array.isArray(f.waves) && <span className="iz-chip">{s.difficultyFacts.waves(f.waves.length)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
                       </span>
@@ -247,9 +250,16 @@ export default function ModeCatalogModal() {
                       {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
                       {mode.mode_id === "help_desk" && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
                       {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
+                      {mode.mode_id === "technical_investigation" && <span className="iz-chip">{s.objectives.local_cases_closed("0", "0")}</span>}
                     </dd>
                   </div>
                   <div className="iz-well p-3"><dt className="iz-label flex items-center gap-1"><AlertTriangle className="h-3 w-3" aria-hidden />{s.catalog.defeatLabel}</dt><dd className="mt-1 text-ink-100">{copy.defeat}</dd></div>
+                  {mode.capabilities.includes("events") && (
+                    <label className="iz-well flex items-start gap-2 p-3 text-sm text-ink-100">
+                      <input type="checkbox" checked={events} onChange={(e) => setEvents(e.target.checked)} data-testid="catalog-events" className="mt-1" />
+                      <span><span className="font-semibold">{s.deck.toggle}</span><span className="block text-xs text-ink-400">{s.deck.toggleHint}</span></span>
+                    </label>
+                  )}
                   {mode.duration_ticks && mode.real_seconds_1x && (
                     <div className="iz-well p-3 text-ink-200">
                       <Timer className="mr-1 inline h-3 w-3" aria-hidden />

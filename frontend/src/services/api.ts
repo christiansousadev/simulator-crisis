@@ -107,6 +107,7 @@ export interface StartModeBody {
   variant?: "standalone";
   seed?: number;
   replace_run_id?: string;
+  options?: { events?: boolean };
 }
 
 export interface CommandEnvelope {

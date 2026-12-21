@@ -115,6 +115,25 @@ describe("support team in the office (B03)", () => {
     expect(supportEngineerView(s, "A-01")).toBe(supportEngineerView(s, "A-01"));
   });
 
+  it("a technician on sick leave leaves through the entrance and stops working", () => {
+    const s = support({ agents: [agent({ shift_state: "off", ticket_id: null })] });
+    const [input] = supportEngineerInputs(s);
+    expect(input.baseline.nodeId).toBe("entrance");
+    expect(input.onCall).toBe("resting");
+    expect(input.duty).toBeUndefined();
+    expect(input.alarm).toBe(false);
+  });
+
+  it("every event card, option and investigation key is translated in the three languages", () => {
+    for (const lang of [supportPt, supportEs]) {
+      expect(Object.keys(lang.deck.card).sort()).toEqual(Object.keys(supportEn.deck.card).sort());
+      expect(Object.keys(lang.deck.option).sort()).toEqual(Object.keys(supportEn.deck.option).sort());
+      expect(Object.keys(lang.investigation.signal).sort()).toEqual(Object.keys(supportEn.investigation.signal).sort());
+      expect(Object.keys(lang.investigation.context).sort()).toEqual(Object.keys(supportEn.investigation.context).sort());
+      expect(Object.keys(lang.investigation.contradiction).sort()).toEqual(Object.keys(supportEn.investigation.contradiction).sort());
+    }
+  });
+
   it("only visible impacts raise the crowd's urgency", () => {
     const s = support({
       tickets: [ticket({ impact: "P1", status: "triaged" }), ticket({ ticket_id: "T-002", impact: null, impact_known: false })],

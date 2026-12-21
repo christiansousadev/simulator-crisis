@@ -24,6 +24,8 @@ export interface SupportLaunch {
   replaceRunId?: string | null;
   // one request id per user intention: a double click re-sends the same id and gets the same game
   requestId?: string;
+  // training options (B04 unexpected events)
+  events?: boolean;
 }
 
 export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutcome> {
@@ -36,6 +38,7 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
       difficulty: opts.difficulty,
       ...(opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
       ...(opts.replaceRunId ? { replace_run_id: opts.replaceRunId } : {}),
+      ...(opts.events ? { options: { events: true } } : {}),
     });
     const game = useGameStore.getState();
     game.setTelemetry(response.state);

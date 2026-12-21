@@ -50,6 +50,17 @@ class StartRequest(BaseModel):
     challenge_id: Optional[Annotated[str, StringConstraints(pattern=r"^[a-z0-9_-]{1,60}$")]] = None
     # identifier of the session the player saw and agreed to replace (UI confirmation)
     replace_run_id: Optional[RunId] = None
+    # training options of a standalone game (B04: unexpected events)
+    options: Optional["StartOptions"] = None
+
+
+class StartOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    events: bool = False
+
+
+StartRequest.model_rebuild()
 
 
 class CommandEnvelope(BaseModel):
@@ -146,8 +157,14 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
             mode_id=engine.support.data["mode_id"] if engine.support else None,
             tick=engine.current_tick,
         )
+    override = None
+    if payload.options and payload.options.events:
+        if "events" not in mode.capabilities:
+            raise HTTPException(status_code=422, detail={"code": "option_unavailable", "params": {"option": "events"}})
+        override = {"events": True}
     seed = payload.seed if payload.seed is not None else secrets.randbelow(2**31 - 1)
     engine.start_support_mode(
+        params_override=override,
         mode_id=payload.mode_id,
         difficulty=payload.difficulty,
         player_id=payload.player_id,

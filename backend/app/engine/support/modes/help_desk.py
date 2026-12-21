@@ -3,14 +3,26 @@
 Spec: implementacoes/modos/01-central-de-suporte.md
 """
 
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal
 
+from pydantic import Field
+
+from app.engine.support import events as deck_mod
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import CASES
-from app.engine.support.modes.base import SupportMode, arrival_ticks
+from app.engine.support.commands import _Payload
+from app.engine.support.constants import TIER_RANK
+from app.engine.support.modes.base import COMMON_ACTIONS, SupportMode, arrival_ticks
+from app.engine.support.run import SupportError
 
 P1_CASES = ("sales_outage", "company_network")
 ROUTINE_CASES = ("print_queue", "account_access", "slow_device", "erp_profile", "finance_network", "sales_terminal")
+EVENT_OPTIONS = tuple(sorted({o for c in deck_mod.CARDS.values() for o in c["options"]}))
+
+
+class RespondEventPayload(_Payload):
+    event_id: str = Field(pattern=r"^E-[0-9]{2}$")
+    option_id: Literal[EVENT_OPTIONS]  # type: ignore[valid-type]
 
 
 class HelpDeskMode(SupportMode):
@@ -19,7 +31,8 @@ class HelpDeskMode(SupportMode):
     rules_version = "1.0.0"
     reference_seed = 101
     exposed = True
-    capabilities = ("triage", "contact", "assignment", "escalation", "breaks")
+    capabilities = ("triage", "contact", "assignment", "escalation", "breaks", "events")
+    allowed_actions = COMMON_ACTIONS | {"respond_event"}
     DIFFICULTY_TABLE = {
         "intern": {"tickets": 10, "staff": ["N1", "N1", "N2", "N3"], "min_closed": 7, "min_sla": 70, "min_csat": 65,
                    "hints": True, "hide_ambiguous_impact": False},
@@ -56,11 +69,159 @@ class HelpDeskMode(SupportMode):
                 plan.append(pool.pop())
         for tick, case_id in zip(ticks, plan, strict=True):
             run.add_arrival(tick, case_id)
-        run.mode_state.update({"explained_categories": [], "planned_tickets": total, "collective_tick": ticks[midpoint_index]})
+        run.mode_state.update({"explained_categories": [], "planned_tickets": total, "collective_tick": ticks[midpoint_index],
+                               "blocked_until": None})
+        if params.get("events"):
+            # B04 training with unexpected events: 1/2/3 cards drawn by the seed
+            deck_mod.build_deck(run, self.capabilities)
 
     def validate_state(self, run) -> None:
         if not isinstance(run.mode_state.get("explained_categories"), list):
             raise ValueError("help_desk mode_state")
+
+    # ------------------------------------------------------------ B04 events
+    def command_handler(self, action: str):
+        if action == "respond_event":
+            return lambda run, payload: deck_mod.respond(run, payload, self.apply_event)
+        return None
+
+    def payload_models(self):
+        return {"respond_event": RespondEventPayload}
+
+    def on_tick(self, run) -> None:
+        for agent in run.data["agents"]:
+            if agent.get("off_until") is not None and run.tick >= agent["off_until"]:
+                agent["shift_state"] = "on_shift"
+                agent["off_until"] = None
+                run.emit("agent_back", agent_id=agent["agent_id"])
+        if run.mode_state.get("deck"):
+            deck_mod.tick_deck(run, self.apply_event)
+
+    def validate_solution(self, run, ticket, agent, solution) -> None:
+        blocked = run.mode_state.get("blocked_until")
+        if blocked is not None and run.tick < blocked:
+            raise SupportError("power_outage", until=blocked)
+
+    # the help desk has closed ticket counts: a card never ADDS tickets, it converts or moves cases
+    # already planned (non-P1, earliest first). With nothing left to convert the queue stays as planned.
+    def _planned(self, run, count: int, prefer: str = ""):
+        future = [a for a in run.data["arrivals"] if CASES[a["case_id"]].priority != "P1" and a["tick"] > run.tick]
+        future.sort(key=lambda a: (CASES[a["case_id"]].priority != prefer, a["tick"]))
+        return future[:count]
+
+    def _convert(self, run, count: int, case_id: str, *, when=None, prefer: str = "P4", **extra):
+        chosen = self._planned(run, count, prefer)
+        for arrival in chosen:
+            arrival.update(case_id=case_id, tick=run.tick if when is None else when, **extra)
+            arrival.pop("priority", None)
+            arrival.pop("deadlines", None)
+        before = len(run.data["tickets"])
+        run._emit_arrivals(run.tick)
+        return run.data["tickets"][before:] if when is None else chosen
+
+    def _reserve(self, run, tier: str, kind: str, ticks: int, **extra):
+        free = [a for a in run.data["agents"] if a["tier"] == tier and run.agent_busy_reason(a) is None]
+        if not free:
+            return None
+        run.start_task(free[0], kind, ticks, **extra)
+        return free[0]["agent_id"]
+
+    @staticmethod
+    def _auto_response(run, ticket, template: str) -> None:
+        ticket["first_response_tick"] = run.tick
+        ticket["updates"].append(template)
+        run.log(ticket, run.tick, "update", template=template, first_response=True, repeated=False)
+
+    def on_task_complete(self, run, task) -> None:
+        # onboarding session: the two new hires leave with working access and confirm individually
+        if task["kind"] == "onboarding":
+            for tid in task.get("tickets", []):
+                ticket = run.ticket(tid)
+                if ticket["status"] in ("new", "triaged") and not ticket.get("agent_id"):
+                    run.mark_resolved(ticket, solution_id="access_recovery", agent_id=task["agent_id"])
+
+    def apply_event(self, run, event, option: str):
+        code = event["code"]
+        if code == "monday_rush":
+            # two planned cases arrive now; preparing the triage means both already got an answer
+            moved = self._planned(run, 2, prefer="P3")
+            for arrival in moved:
+                arrival["tick"] = run.tick
+            before = len(run.data["tickets"])
+            run._emit_arrivals(run.tick)
+            tickets = run.data["tickets"][before:]
+            if option == "prepare_triage":
+                for t in tickets:
+                    self._auto_response(run, t, "acknowledge")
+            return {"tickets": [t["ticket_id"] for t in tickets]}
+        if code == "back_from_vacation":
+            tickets = self._convert(run, 2, "account_access")
+            if option == "group_notice":
+                for t in tickets:
+                    self._auto_response(run, t, "acknowledge")
+            return {"tickets": [t["ticket_id"] for t in tickets]}
+        if code == "sick_leave":
+            on = [a for a in run.data["agents"] if a.get("shift_state", "on_shift") == "on_shift"]
+            tiers = [a["tier"] for a in on]
+            candidates = [a for a in on if tiers.count(a["tier"]) > 1]
+            if not candidates:
+                return {"skipped": "coverage"}
+            agent = sorted(candidates, key=lambda a: (TIER_RANK[a["tier"]], a["agent_id"]))[-1]
+            if agent.get("ticket_id"):
+                held = run.ticket(agent["ticket_id"])
+                run.release_agent(held)
+                if held["status"] in ("assigned", "in_progress"):
+                    held["status"] = "triaged"
+            for task in [t for t in run.data["tasks"] if t["agent_id"] == agent["agent_id"]]:
+                run.data["tasks"].remove(task)
+                if task.get("ticket_id"):
+                    run.ticket(task["ticket_id"])["solution_task_id"] = None
+            agent.update(shift_state="off", off_until=run.tick + 12)
+            return {"agent_id": agent["agent_id"], "until": run.tick + 12}
+        if code == "power_outage":
+            if option == "switch_backup" and self._reserve(run, "N2", "backup_power", 2):
+                return {"backup": True}
+            run.mode_state["blocked_until"] = run.tick + 6
+            return {"blocked_until": run.tick + 6}
+        if code == "new_hires":
+            tickets = self._convert(run, 2, "account_access")
+            ids = [t["ticket_id"] for t in tickets]
+            if option == "onboarding" and ids:
+                agent_id = self._reserve(run, "N1", "onboarding", 3, tickets=ids)
+                return {"tickets": ids, "agent_id": agent_id}
+            return {"tickets": ids}
+        if code == "erp_update":
+            when = run.tick + 12 if option == "postpone" else None
+            moved = self._convert(run, 2, "erp_profile", when=when)
+            return {"arrival_tick": when if when is not None else run.tick, "count": len(moved)}
+        if code == "director_urgent":
+            tickets = self._convert(run, 1, "account_access", requester={"name": "Diretoria", "sector": "operations"})
+            if not tickets:
+                return {"skipped": "no_planned"}
+            ticket = tickets[0]
+            if option == "explain_deadline":
+                self._auto_response(run, ticket, "eta")
+            else:
+                free = sorted((a for a in run.data["agents"] if run.agent_busy_reason(a) is None),
+                              key=lambda a: TIER_RANK[a["tier"]])
+                if free:
+                    ticket.update(status="assigned", agent_id=free[0]["agent_id"], last_agent_id=free[0]["agent_id"],
+                                  category_declared="access", priority_declared=ticket["priority_effective"])
+                    free[0]["ticket_id"] = ticket["ticket_id"]
+                    run.log(ticket, run.tick, "assigned", agent_id=free[0]["agent_id"])
+            return {"ticket_id": ticket["ticket_id"]}
+        if code == "month_close":
+            # watching the batch prevents the slow report; without it one planned case becomes an ERP complaint
+            if option == "watch_batch":
+                agent_id = self._reserve(run, "N2", "batch_watch", 2)
+                if agent_id:
+                    return {"agent_id": agent_id}
+            tickets = self._convert(run, 1, "erp_profile")
+            return {"tickets": [t["ticket_id"] for t in tickets]}
+        return {}
+
+    def public_state(self, run):
+        return {"events": deck_mod.public_deck(run), "blocked_until": run.mode_state.get("blocked_until")}
 
     # ------------------------------------------------------------ hints (intern)
     def on_triaged(self, run, ticket) -> None:

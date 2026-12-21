@@ -92,6 +92,12 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | --- | --- |
 | ![Technician walking the corridor with the toolkit](./docs/screenshots/modos/field_support/route.png) | ![Technician crouched at the rack inside the server room](./docs/screenshots/modos/field_support/repair.png) |
 
+### Technical Investigation
+
+| Evidence and the requester's clue | Backed hypothesis, procedure running |
+| --- | --- |
+| ![Investigation card with a metrics reading and a requester clue selected](./docs/screenshots/modos/technical_investigation/evidence.png) | ![Backed hypothesis with the N3 running the procedure](./docs/screenshots/modos/technical_investigation/diagnosis.png) |
+
 ### Getting started
 
 | Sign in with an invitation key | Choose a local company |

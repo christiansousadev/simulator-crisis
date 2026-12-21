@@ -16,7 +16,7 @@ export default function ModeScene({ modeId, caption }: { modeId: string; caption
         <rect width="320" height="180" fill={`url(#floor-${modeId})`} rx="10" />
         {/* floor diamond */}
         <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
-        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : <HelpDeskScene />}
+        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : <HelpDeskScene />}
       </svg>
       <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
     </figure>
@@ -84,6 +84,28 @@ function FieldScene() {
         <rect x="178" y="108" width="14" height="10" rx="2" fill="#ffd77a" stroke="#b07a1c" strokeWidth="1.5" />
         <path d="M181 108v-3h8v3" stroke="#b07a1c" strokeWidth="1.5" fill="none" />
       </g>
+    </g>
+  );
+}
+
+function InvestigationScene() {
+  return (
+    <g>
+      {/* two monitors: the log stream with one highlighted line, and the service graph */}
+      <path d="M118 66 168 46 168 92 118 112Z" fill="#11131d" stroke="#60a5fa" strokeWidth="1.5" />
+      <g className="scene-scroll">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <path key={i} d={`M123 ${74 + i * 7} 163 ${58 + i * 7}`} stroke={i === 2 ? "#fbbf24" : "#475569"} strokeWidth={i === 2 ? 3 : 2} strokeLinecap="round" />
+        ))}
+      </g>
+      <path d="M176 44 226 24 226 70 176 90Z" fill="#11131d" stroke="#60a5fa" strokeWidth="1.5" />
+      <circle cx="190" cy="56" r="4" fill="#34d399" />
+      <circle cx="212" cy="46" r="4" fill="#f87171" className="scene-ring" />
+      <path d="M190 56 212 46" stroke="#94a3b8" strokeWidth="1.5" />
+      {/* analyst pointing at the screen */}
+      <path d="M120 128q12-10 24 0v22h-24Z" fill="#0891b2" />
+      <circle cx="132" cy="116" r="9" fill="#e0ac82" />
+      <path d="M144 132 168 104" stroke="#e0ac82" strokeWidth="4" strokeLinecap="round" className="scene-nod" />
     </g>
   );
 }

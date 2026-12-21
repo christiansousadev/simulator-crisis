@@ -11,7 +11,7 @@ export async function state(request: APIRequestContext) {
 
 export async function startMode(
   request: APIRequestContext,
-  opts: { modeId?: string; difficulty?: string; seed?: number; playerId?: string } = {}
+  opts: { modeId?: string; difficulty?: string; seed?: number; playerId?: string; events?: boolean } = {}
 ) {
   const current = await state(request);
   const response = await request.post(`${BACKEND_URL}/api/modes/start`, {
@@ -22,6 +22,7 @@ export async function startMode(
       player_id: opts.playerId ?? current.player_id ?? "local-player",
       seed: opts.seed ?? 101,
       replace_run_id: current.run_id,
+      ...(opts.events ? { options: { events: true } } : {}),
     },
   });
   if (!response.ok()) throw new Error(`start failed ${response.status()} ${await response.text()}`);
