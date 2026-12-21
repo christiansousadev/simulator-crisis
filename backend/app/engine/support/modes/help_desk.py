@@ -258,6 +258,10 @@ class HelpDeskMode(SupportMode):
             {"id": "no_open_p1", "target": 0, "value": len(open_p1), "tickets": open_p1, "met": not open_p1},
         ]
 
+    def career_facts(self, run) -> Dict[str, int]:
+        """First-contact closures, the same count as the FCR numerator (M11 Analyst N1)."""
+        return {"first_contact_closures": int(run.metrics()["fcr"]["numerator"])}
+
     def evaluate(self, run) -> Dict[str, Any]:
         objectives = self.objectives(run)
         victory = all(o["met"] for o in objectives)

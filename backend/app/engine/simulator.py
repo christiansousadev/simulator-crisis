@@ -2714,6 +2714,25 @@ class SimulationEngine:
                 result_json=json.dumps(result),
                 decisions_json=json.dumps(support.data["decisions"][-2000:]),
             ))
+            if support.data["variant"] == "career" and support.data.get("mission_id"):
+                # M11: one receipt per original attempt, committed with the result or not at all
+                from app.engine.support import career_store
+
+                receipt = career_store.settle_run(db, self.player_id, {
+                    "run_id": support.run_id, "mission_id": support.data["mission_id"],
+                    "mode_id": support.data["mode_id"], "difficulty": support.data["difficulty"],
+                    "outcome": result.get("outcome", "defeat"), "result": result,
+                })
+                if receipt is not None:
+                    self._log_audit_event(
+                        event_type="SUPPORT_CAREER_SETTLED",
+                        actor="SUPPORT_DESK",
+                        details={"run_id": support.run_id, "xp_awarded": receipt["xp_awarded"],
+                                 "rank_after": receipt["rank_after"], "promoted": receipt["promoted"],
+                                 "rules_version": receipt["rules_version"]},
+                        compliance_flag=receipt["promoted"],
+                        db=db,
+                    )
             self._log_audit_event(
                 event_type="SUPPORT_RUN_FINISHED",
                 actor="SUPPORT_DESK",

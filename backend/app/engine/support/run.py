@@ -733,6 +733,7 @@ class SupportRun:
             "insights": evaluation.get("insights", []),
             "summary": evaluation.get("summary", {}),
             "decisions": len(self.data["decisions"]),
+            "facts": self.mode.career_facts(self),
         }
         self.emit("run_finished", outcome=evaluation["outcome"])
 

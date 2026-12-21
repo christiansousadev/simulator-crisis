@@ -137,3 +137,23 @@ def test_support_games_are_isolated_per_account(keys):
         client.cookies.clear()
         client.cookies.set(COOKIE, bob_token)
         assert client.post(bob + "/api/support/commands", json=envelope).is_success
+
+
+def test_support_career_is_isolated_per_account(keys):
+    """M11: two hosted accounts with the same local profile name keep separate careers."""
+    with TestClient(create_hosted(), base_url=ORIGIN, headers=HEADERS) as client:
+        alice, alice_token = login(client, keys[0])
+        bob, bob_token = login(client, keys[1])
+        client.cookies.clear()
+        client.cookies.set(COOKIE, alice_token)
+        began = client.post(alice + "/api/support/career/begin", json={"player_id": "same"})
+        assert began.is_success and began.json()["rank_id"] == "intern"
+        client.post(alice + "/api/support/career/intro", json={"player_id": "same", "rank_id": "intern"})
+        client.cookies.clear()
+        client.cookies.set(COOKIE, bob_token)
+        assert client.get(bob + "/api/support/career", params={"player_id": "same"}).json()["started"] is False
+        client.post(bob + "/api/support/career/begin", json={"player_id": "same"})
+        assert client.get(bob + "/api/support/career", params={"player_id": "same"}).json()["intro_pending"] is True
+        client.cookies.clear()
+        client.cookies.set(COOKIE, alice_token)
+        assert client.get(alice + "/api/support/career", params={"player_id": "same"}).json()["intro_pending"] is False

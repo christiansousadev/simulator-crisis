@@ -367,6 +367,13 @@ class TechnicalInvestigationMode(SupportMode):
             {"id": "local_cases_closed", "target": 0, "value": len(local_open), "tickets": local_open, "met": not local_open},
         ]
 
+    def career_facts(self, run) -> Dict[str, int]:
+        """Investigations whose first hypothesis was the sustained one (M11 Analyst N3)."""
+        wrong = {w["incident"] for w in run.mode_state["wrong_actions"] if w["kind"] == "hypothesis"}
+        first = sum(1 for inv in corr.investigations(run)
+                    if inv["hypothesis"] and inv["hypothesis"]["status"] == "sustained" and inv["incident_id"] not in wrong)
+        return {"first_try_hypotheses": first}
+
     def evaluate(self, run) -> Dict[str, Any]:
         objectives = self.objectives(run)
         quality = self._quality(run)

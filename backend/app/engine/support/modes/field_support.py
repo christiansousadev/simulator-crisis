@@ -366,6 +366,16 @@ class FieldSupportMode(SupportMode):
             {"id": "no_open_p2", "target": 0, "value": len(open_p2), "tickets": open_p2, "met": not open_p2},
         ]
 
+    def career_facts(self, run) -> Dict[str, int]:
+        """Closed tickets solved by their only visit (M11 Analyst N2)."""
+        visits = self.visits(run)
+        first = 0
+        for ticket in run.data["tickets"]:
+            own = [v for v in visits if v["ticket_id"] == ticket["ticket_id"]]
+            if ticket["status"] == "closed" and len(own) == 1 and own[0]["outcome"] == "fixed":
+                first += 1
+        return {"first_time_visits": first}
+
     def evaluate(self, run) -> Dict[str, Any]:
         objectives = self.objectives(run)
         visits = self.visits(run)

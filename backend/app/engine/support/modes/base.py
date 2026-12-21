@@ -158,6 +158,10 @@ class SupportMode:
         victory = all(o["met"] for o in objectives)
         return {"outcome": "victory" if victory else "defeat", "objectives": objectives}
 
+    def career_facts(self, run: "SupportRun") -> Dict[str, int]:
+        """Counts measured on the server that career missions (M11) may require."""
+        return {}
+
     # ------------------------------------------------------------ roster helper
     @staticmethod
     def build_agents(run: "SupportRun", tiers: List[str], *, energy: int = 100, extra: Optional[Dict[str, Any]] = None) -> None:

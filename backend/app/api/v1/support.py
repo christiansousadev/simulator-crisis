@@ -15,7 +15,10 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.database import SessionLocal
+from app.engine.support import career_store
+from app.engine.support.career import CareerError, validate_start
 from app.engine.support.commands import validate_payload
 from app.engine.support.constants import DIFFICULTIES, SUPPORT_TICK_SECONDS
 from app.engine.support.modes import MODE_REGISTRY, exposed_modes
@@ -119,6 +122,17 @@ async def list_modes(player_id: Annotated[Optional[PlayerId], Query()] = None) -
     return {"tick_seconds_1x": SUPPORT_TICK_SECONDS, "modes": modes}
 
 
+def _available_mode_ids() -> set:
+    return {mode.mode_id for mode in exposed_modes()}
+
+
+def _career_seed() -> int:
+    fixture = settings.SUPPORT_FIXTURE_SEED.strip()
+    if fixture.isdigit() and settings.ENVIRONMENT != "production":
+        return int(fixture)
+    return secrets.randbelow(2**31 - 1)
+
+
 def _start_hash(payload: StartRequest) -> str:
     content = payload.model_dump(exclude={"request_id"})
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode("utf-8")).hexdigest()
@@ -144,10 +158,20 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
     mode = MODE_REGISTRY.get(payload.mode_id)
     if mode is None or not mode.exposed:
         raise HTTPException(status_code=404, detail={"code": "mode_unavailable", "params": {"mode_id": payload.mode_id}})
-    if payload.variant != "standalone":
-        # career (M11) and daily challenge (M12) choose the conditions on the server
+    if payload.variant == "daily_challenge":
+        # the daily challenge (M12) chooses its conditions on the server and is not built yet
         raise HTTPException(status_code=422, detail={"code": "variant_unavailable", "params": {"variant": payload.variant}})
-    if payload.mission_id or payload.challenge_id:
+    if payload.variant == "career":
+        # M11: the server validates the mission against the profile and draws the seed
+        if not payload.mission_id or payload.challenge_id or payload.seed is not None or payload.options:
+            raise HTTPException(status_code=422, detail={"code": "variant_fields_not_allowed", "params": {}})
+        with SessionLocal() as db:
+            state = career_store.load_state(db, payload.player_id)
+        try:
+            validate_start(state, payload.mission_id, payload.mode_id, _available_mode_ids())
+        except CareerError as exc:
+            raise HTTPException(status_code=exc.status, detail=exc.detail()) from exc
+    elif payload.mission_id or payload.challenge_id:
         raise HTTPException(status_code=422, detail={"code": "variant_fields_not_allowed", "params": {}})
     if _has_active_session(engine) and payload.replace_run_id != engine.run_id:
         raise _conflict(
@@ -163,6 +187,8 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
             raise HTTPException(status_code=422, detail={"code": "option_unavailable", "params": {"option": "events"}})
         override = {"events": True}
     seed = payload.seed if payload.seed is not None else secrets.randbelow(2**31 - 1)
+    if payload.variant == "career":
+        seed = _career_seed()
     engine.start_support_mode(
         params_override=override,
         mode_id=payload.mode_id,
@@ -170,6 +196,7 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
         player_id=payload.player_id,
         seed=seed,
         variant=payload.variant,
+        mission_id=payload.mission_id,
         start_request={"request_id": payload.request_id, "hash": digest},
     )
     return {"run_id": engine.run_id, "replayed": False, "state": engine.get_state_payload()}
@@ -226,3 +253,66 @@ async def support_records(
         }
         for row in rows
     ]
+
+
+# ---------------------------------------------------------------- career (M11)
+
+
+class CareerOwner(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    player_id: PlayerId
+
+
+class CareerIntro(CareerOwner):
+    rank_id: Annotated[str, StringConstraints(pattern=r"^[a-z0-9_]{2,40}$")]
+
+
+def _career_call(fn):
+    try:
+        with SessionLocal.begin() as db:
+            return fn(db)
+    except CareerError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail()) from exc
+
+
+def _settle_pending(request: Request) -> None:
+    """Retry path: a finished game whose result write failed is recorded (and settled) now."""
+    engine = request.app.state.engine
+    if engine.support is not None and engine.support.finished:
+        engine._record_support_result()
+
+
+@router.get("/api/support/career")
+async def career(
+    request: Request,
+    player_id: Annotated[PlayerId, Query()],
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 10,
+) -> Dict[str, Any]:
+    """Rank, confirmed XP, milestones, next mission, rewards and paged history of the profile."""
+    _settle_pending(request)
+    with SessionLocal() as db:
+        return career_store.view(db, player_id, _available_mode_ids(), page=page, page_size=page_size)
+
+
+@router.post("/api/support/career/begin")
+async def career_begin(body: CareerOwner) -> Dict[str, Any]:
+    """The player opened the desk presentation: the profile becomes an intern (idempotent)."""
+    _career_call(lambda db: career_store.begin(db, body.player_id))
+    with SessionLocal() as db:
+        return career_store.view(db, body.player_id, _available_mode_ids())
+
+
+@router.post("/api/support/career/intro")
+async def career_intro(body: CareerIntro) -> Dict[str, Any]:
+    """The colleague's short presentation of the current rank was shown (or skipped)."""
+    _career_call(lambda db: career_store.mark_intro(db, body.player_id, body.rank_id))
+    return {"ok": True}
+
+
+@router.post("/api/support/career/receipts/{run_id}/ack")
+async def career_ack(run_id: RunId, body: CareerOwner) -> Dict[str, Any]:
+    """The result screen showed this receipt; reconnecting no longer brings it back."""
+    _career_call(lambda db: career_store.acknowledge(db, body.player_id, run_id))
+    return {"ok": True}

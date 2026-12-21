@@ -17,5 +17,9 @@ class Settings(BaseSettings):
     LLM_API_KEY: str = os.getenv("LLM_API_KEY", "")
     LLM_MODEL_ID: str = os.getenv("LLM_MODEL_ID", "claude-sonnet-5")
 
+    # fixed server-side seed of career attempts for acceptance runs (M11 uses 1111). Ignored in
+    # production, where the server always draws the seed.
+    SUPPORT_FIXTURE_SEED: str = os.getenv("SUPPORT_FIXTURE_SEED", "")
+
 
 settings = Settings()

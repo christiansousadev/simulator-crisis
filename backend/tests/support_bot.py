@@ -92,6 +92,22 @@ def play_full(run: SupportRun, strategy=play_tick) -> SupportRun:
     return run
 
 
+def play_desk_limited_fcr(keep: int):
+    """Help desk strategy that still wins but escalates every N1/N2 ticket after the first ``keep``
+    tickets, so only those can close on first contact (M11 career acceptance)."""
+    from app.engine.support.cases import ESCALATION_REASONS
+
+    def strategy(run: SupportRun) -> None:
+        for t in run.data["tickets"]:
+            number = int(t["ticket_id"].split("-")[1])
+            if number > keep and t["status"] == "triaged" and not t["escalations"] and t["min_tier"] != "N3":
+                send(run, "escalate_ticket", ticket_id=t["ticket_id"],
+                     target_tier="N3" if t["min_tier"] == "N2" else "N2", reason_id=ESCALATION_REASONS[0])
+        play_tick(run)
+
+    return strategy
+
+
 # ---------------------------------------------------------------- M03 field support
 PART_FOR_CLUE = {
     "printer_cartridge_empty": "cartridge", "monitor_no_signal_cable": "video_cable",
