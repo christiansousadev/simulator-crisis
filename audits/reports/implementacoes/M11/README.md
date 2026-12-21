@@ -83,7 +83,7 @@ Sequência mínima em `intern`: 100 → 200 → 300 → 400 XP (N3). A estratég
 | `frontend/` · `npx tsc --noEmit` · `npx eslint` (arquivos alterados) · `npm run build` | local | sem erros; build PWA gerado | aprovado |
 | `frontend/` · `npx vitest run` | local | 91 arquivos, 827 testes aprovados | aprovado |
 | `frontend/` · `npx playwright test e2e/support-career.spec.ts` | local, Chromium | 2 aprovados (turno real em 2,5 min) | aprovado |
-| `frontend/` · `npx playwright test` (sem capturas) | local, Chromium | **interrompida** pelo sistema por falta de memória após 25 de 40 testes iniciados, sem falha registrada até ali; executados à parte e aprovados: `support-career` (2), `help-desk` (3), `technical-investigation` (2), `field-support` (2), `smoke` (3) | pendente: repetir a suíte completa com memória livre |
+| `frontend/` · `npx playwright test` (sem capturas) | local, Chromium, três lotes em primeiro plano | 40 de 40 aprovados na revisão `22f5863` (a primeira tentativa em segundo plano foi interrompida pelo sistema por falta de memória aos 25/40, sem falhas) | aprovado |
 | `frontend/` · `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test capture-career` | local, Chromium | 3 aprovados (EN, PT-BR, inspeção ES) | capturas e vídeo gravados |
 
 Correções durante a validação: `smoke.spec.ts` navega o menu inicial por setas e precisou de uma seta a mais (a linha Carreira entra antes do Salão da Fama); o painel ES em 390 px espremia a fala da colega — os botões agora quebram para a linha de baixo. Um clique em `result-menu` de `help-desk.spec.ts` falhou uma vez por “elemento não estável” e passou nas duas reexecuções seguintes (intermitente, sem relação com a carreira).

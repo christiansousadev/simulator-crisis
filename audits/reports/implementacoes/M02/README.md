@@ -64,10 +64,10 @@ O limite está no prazo P2 de 12 ticks para cinco relatos simultâneos: reagir e
 
 | Comando | Resultado |
 | --- | --- |
-| `backend/` · `pytest tests -p no:cacheprovider -q --cov=app --cov-fail-under=74` | RESULTADO_BACKEND |
-| `frontend/` · `npx vitest run` | RESULTADO_VITEST |
-| `frontend/` · `npx playwright test` (exceto capturas) | RESULTADO_E2E |
-| `frontend/` · `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test capture-technical-investigation` | RESULTADO_CAPTURAS |
+| `backend/` · `pytest tests -p no:cacheprovider -q --cov=app --cov-fail-under=74` | No commit `d68beb4`: 239 aprovados, ruff limpo (cobertura não medida nessa execução). Revalidado em `22f5863`: 253 aprovados, cobertura 88,46% |
+| `frontend/` · `npx vitest run` | `d68beb4`: 90 arquivos, 822 aprovados. `22f5863`: 91 arquivos, 827 aprovados |
+| `frontend/` · `npx playwright test` (exceto capturas) | Revalidado em `22f5863` (21/12, em três lotes com um único Chromium): 40 de 40 aprovados, incluindo `technical-investigation` (2) |
+| `frontend/` · `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test capture-technical-investigation` | Preenchido na revalidação de 21/12: a primeira geração usava nomes antigos (`ticket`, `runbook`, `recovered`) e deixava `correlation`, `diagnosis` e `verification` sem arquivo; regenerado com `UPDATE_SCREENSHOTS=1` (4 aprovados, vídeo opcional ignorado), imagens conferidas e os oito arquivos antigos removidos |
 
 ## Evidências visuais
 

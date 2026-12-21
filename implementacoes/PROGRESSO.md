@@ -87,8 +87,7 @@ Implementar **M04 · Plantão Noturno** (`night_shift`): passagem de turno com p
 
 ## Pendências abertas
 
-- **Capturas M02 ausentes:** relatório M02, galeria e guias citam `correlation`, `diagnosis` e `verification` em `docs/screenshots/modos/technical_investigation/`, mas os arquivos em disco (`ticket`, `evidence`, `runbook`, `recovered`) vieram de uma versão anterior de `capture-technical-investigation.spec.ts`. Regenerar com `UPDATE_SCREENSHOTS=1 npx playwright test capture-technical-investigation`, conferir e remover os quatro nomes antigos (sem referências). Preencher também os marcadores `RESULTADO_*` da seção Execuções do relatório M02.
-- **Suíte E2E completa** interrompida por falta de memória (25/40, sem falha até ali) em 21/12; repetir com uma única instância do Chromium e nada mais aberto.
+Nenhuma pendência de validação das entregas concluídas. Resolvidas em 21/12: capturas M02 regeneradas com os nomes documentados (antigas removidas) e suíte E2E completa 40/40 em `22f5863`.
 
 ## Último ponto de continuidade
 
