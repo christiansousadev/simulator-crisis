@@ -23,10 +23,10 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | P00 · Identidade e plano | Validada antes desta execução (commit `b9edb66` registra o trabalho local existente) | [P00](../audits/reports/implementacoes/P00/README.md) |
 | [X] | B01 · Motor, API e persistência | Núcleo `backend/app/engine/support/`, rotas `/api/modes*` e `/api/support/*`, bloco `runtime_json.support` v1, migração `a9c1d2e3f4b5`. Validação local e hospedada em TestClient; Docker não executado | [B01](../audits/reports/implementacoes/B01/README.md) |
 | [X] | B02 · Chamados, SLA e indicadores | Oito estados, prazos P1–P4, SLA/CSAT/TME/TMA/FCR/reabertura/backlog no servidor | [B02](../audits/reports/implementacoes/B02/README.md) |
-| [T] | B03 · Equipe e animações | Regras de servidor validadas; atores e poses no escritório; evidências de vídeo e bench em produção | [B03](../audits/reports/implementacoes/B03/README.md) |
-| [T] | B05 · Menu e navegação | Catálogo, briefing, confirmação de troca, resultado, histórico e continuar validados para M01; Academia de suporte, carreira e desafio dependem de M11/M12 | [B05](../audits/reports/implementacoes/B05/README.md) |
-| [T] | M13 · Clássico e Livre | Entrada `classic` no catálogo, regressão da campanha; capturas e testes de restauração cruzada em andamento | [M13](../audits/reports/implementacoes/M13/README.md) |
-| [T] | M01 · Central de Suporte | Jogável de ponta a ponta; aceite backend, E2E e capturas EN/PT-BR prontos | [M01](../audits/reports/implementacoes/M01/README.md) |
+| [X] | B03 · Equipe e animações | Validada no escopo de M01: energia/pausa/cobertura, atores e poses (ligação, escuta, digitação, alívio, chamar colega, café), movimento reduzido, vídeos 1×/5×, A/B de desempenho sem regressão demonstrada | [B03](../audits/reports/implementacoes/B03/README.md) |
+| [T] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots de suporte validados (inclui 1366/390/800 px e ES); pendem carreira, desafio (M11/M12) e Academia de suporte | [B05](../audits/reports/implementacoes/B05/README.md) |
+| [X] | M13 · Clássico e Livre | Catálogo → seletor clássico, regra dos 720 ticks, restauração cruzada, 10 capturas EN/PT-BR | [M13](../audits/reports/implementacoes/M13/README.md) |
+| [X] | M01 · Central de Suporte | Jogável; aceite backend, E2E, capturas EN/PT-BR, balanceamento observado | [M01](../audits/reports/implementacoes/M01/README.md) |
 | [ ] | M03 · Suporte Presencial | Depende de M01 e B03 | — |
 | [ ] | B04 · Correlação e eventos | Depende de M01 | — |
 | [ ] | M02 · Investigação Técnica | Depende de M01 e B04 | — |
@@ -63,11 +63,11 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 | Suíte | Resultado |
 | --- | --- |
-| Backend ruff + pytest + cobertura | 194 aprovados, cobertura 86% |
+| Backend ruff + pip check + pytest + cobertura | 201 aprovados, cobertura 86,5% (núcleo de suporte 91%) |
 | Frontend `tsc`, ESLint (`--max-warnings 0`) | aprovados |
 | Vitest com cobertura e limiares da CI | 89 arquivos, 818 testes; linhas 85,6%, ramos 79,3% |
 | Build de produção | aprovado (PWA, 45 entradas no precache) |
-| E2E `help-desk.spec.ts` + `campaign.spec.ts` | 6 aprovados |
+| E2E suíte completa (`npm run test:e2e`) | 37 aprovados, 4 ignorados, 0 falhas (15,4 min) |
 | Captura `capture-help-desk.spec.ts` (EN e PT-BR) | 2 aprovados, 14 imagens inspecionadas |
 
 ## Problemas conhecidos
@@ -78,8 +78,8 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Concluir as evidências de B03 (vídeo 1× e 5×, movimento reduzido, bench), as capturas e testes de M13, e então auditorias B01/B02/B03/B05/M13/M01, READMEs, ARCHITECTURE, CHANGELOG e commit. Em seguida M03.
+Implementar **M03 · Suporte Presencial** (`field_support`): visitas com fases (ida, inspeção, reparo, teste, retorno), estoque por tipo, reposição, cancelamento, rotas reais do escritório e técnico caminhando com maleta.
 
 ## Último ponto de continuidade
 
-2026-12-21 — núcleo de suporte e M01 implementados e jogáveis; suíte E2E completa em execução.
+2026-12-21 — commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.
