@@ -31,7 +31,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | B04 · Correlação e eventos | Correlação (investigações, vínculos, reteste, recusa, precisão/cobertura) e baralho de imprevistos (8 cartas elegíveis na Central, decisão com prazo e opção automática, contagens fechadas preservadas). Pendências registradas: lição da Academia, `open_investigation` na fila livre, contato em lote | [B04](../audits/reports/implementacoes/B04/README.md) |
 | [X] | M02 · Investigação Técnica | Ondas, três cenários, coleta, hipótese, procedimento, recuperação, caso local; 12 testes, E2E, capturas EN/PT-BR e vídeo | [M02](../audits/reports/implementacoes/M02/README.md) |
 | [X] | M11 · Carreira (inicial) | Estagiário → Analista N3 com os jogos reais; XP, marcos e recibo únicos no servidor; promoção animada e acessível; 13 testes + isolamento hospedado, E2E, capturas EN/PT-BR e vídeo | [M11](../audits/reports/implementacoes/M11/README.md) |
-| [~] | M04 · Plantão Noturno | Servidor (`1d91ce4`, 21 testes), painel do Plantão, passagem por teclado, escritório noturno e E2E 2/2; capturas e auditoria em andamento | — |
+| [~] | M04 · Plantão Noturno | Servidor `1d91ce4` (21 testes), cliente `6f48112` (painel, passagem por teclado, N3 remoto, equipe da manhã), E2E 2/2. **Pendente:** capturas EN/PT-BR e vídeos (execução interrompida por falta de memória do sistema; `briefing` e `midnight` conferidas na saída de teste), auditoria M04, guias e galeria | — |
 | [ ] | M09 · Contra o Relógio | Depende de M01 | — |
 | [ ] | M08 · Sala de Crise | Depende de M01, M02 | — |
 | [ ] | M10 · Sobrevivência | Depende de M04, M08 | — |
@@ -89,7 +89,7 @@ Concluir **M04 · Plantão Noturno**: capturas EN/PT-BR (`capture-night-shift.sp
 
 ## Pendências abertas
 
-Nenhuma pendência de validação das entregas concluídas. Resolvidas em 21/12: capturas M02 regeneradas com os nomes documentados (antigas removidas) e suíte E2E completa 40/40 em `22f5863`.
+- **M04 capturas:** rodar `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test capture-night-shift` com memória livre (a execução de 21/12 foi encerrada pelo sistema; a primeira tentativa estourou 10 min antes da otimização de `replayUntil`). Conferir as cinco cenas e os vídeos `midnight.webm` e `morning.webm`, depois escrever `audits/reports/implementacoes/M04/README.md`, atualizar guias, galeria e CHANGELOG.
 
 ## Último ponto de continuidade
 
