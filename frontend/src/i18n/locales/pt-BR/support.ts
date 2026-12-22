@@ -1,3 +1,4 @@
+import { dailyPt } from "./daily";
 import { ispPt } from "./isp";
 import { managementPt } from "./management";
 import { survivalPt } from "./survival";
@@ -701,6 +702,9 @@ export const supportPt: SupportStrings = {
     request_conflict: "Esse pedido de início já foi usado.",
     request_superseded: "Esse pedido de início está desatualizado.",
     mode_unavailable: "Este jogo não está disponível.",
+    challenge_not_current: "Esse desafio diário não é mais a edição de hoje.",
+    challenge_mismatch: "O desafio diário usa outro jogo ou outra dificuldade.",
+    daily_no_slots: "As partidas salvas ficam desativadas durante um desafio diário.",
     reading_not_abnormal: "Essa leitura está normal ou não é a mais recente.",
     reading_outdated: "O segmento mudou depois desta leitura: leia de novo.",
     outage_already_open: "Já existe uma queda aberta para esse segmento.",
@@ -1053,4 +1057,5 @@ export const supportPt: SupportStrings = {
   survival: survivalPt,
   management: managementPt,
   isp: ispPt,
+  daily: dailyPt,
 };

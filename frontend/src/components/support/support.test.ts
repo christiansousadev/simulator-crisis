@@ -369,3 +369,17 @@ describe("management, company and provider copy (M05, M07, M06)", () => {
     }
   });
 });
+
+describe("daily challenge copy (M12)", () => {
+  it("names every daily key and error in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(Object.keys(copy.daily).sort()).toEqual(Object.keys(supportEn.daily).sort());
+      for (const code of ["queue_control", "decisive_clue", "right_visit", "service_sprint"]) {
+        expect(copy.daily.mission[code]).toBeTruthy();
+        expect(copy.daily.extra[code]).toBeTruthy();
+      }
+      for (const k of ["challenge_not_current", "challenge_mismatch", "daily_no_slots"]) expect(copy.errors[k]).toBeTruthy();
+      expect(copy.daily.breakdown(11, 2, 1)).toContain("11");
+    }
+  });
+});

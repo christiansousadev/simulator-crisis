@@ -1,3 +1,4 @@
+import { dailyEn, DailyStrings } from "./dailyStrings";
 import { ispEn, IspStrings } from "./ispStrings";
 import { managementEn, ManagementStrings } from "./managementStrings";
 import { survivalEn, SurvivalStrings } from "./survivalStrings";
@@ -324,6 +325,7 @@ export interface SupportStrings {
   survival: SurvivalStrings;
   management: ManagementStrings;
   isp: IspStrings;
+  daily: DailyStrings;
 }
 
 export const supportEn: SupportStrings = {
@@ -1021,6 +1023,9 @@ export const supportEn: SupportStrings = {
     request_conflict: "That start request was already used.",
     request_superseded: "That start request is outdated.",
     mode_unavailable: "This game is not available.",
+    challenge_not_current: "That daily challenge is no longer today's edition.",
+    challenge_mismatch: "The daily challenge uses another game or difficulty.",
+    daily_no_slots: "Saved games are off during a daily challenge.",
     reading_not_abnormal: "That reading is normal or not the latest one.",
     reading_outdated: "The segment changed after this reading: read it again.",
     outage_already_open: "There is already an open outage for that segment.",
@@ -1373,4 +1378,5 @@ export const supportEn: SupportStrings = {
   survival: survivalEn,
   management: managementEn,
   isp: ispEn,
+  daily: dailyEn,
 };

@@ -40,6 +40,7 @@ import EventBanner from "./components/support/EventBanner";
 import { SupportAbandonDialog, SupportBriefing, SupportHistoryModal, SupportResultModal } from "./components/support/SupportOverlays";
 import { SurvivalSummary } from "./components/support/SurvivalPanels";
 import { ManagementSummary } from "./components/support/ManagementPanels";
+import { DailyModal } from "./components/support/DailyPanels";
 import { useSupportSession } from "./hooks/useSupportSession";
 
 // every dialog that is not needed for the first paint is code-split in components/flow/lazyModals.ts
@@ -175,6 +176,7 @@ export default function App() {
           <SupportBriefing />
           <SurvivalSummary />
           <ManagementSummary />
+          <DailyModal />
           <SupportResultModal />
           <SupportAbandonDialog />
         </>

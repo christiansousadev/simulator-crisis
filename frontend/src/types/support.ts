@@ -850,3 +850,46 @@ export interface IspModeState {
   offline_by_area: Record<string, number>;
   impact_log: { tick: number; offline: number }[];
 }
+
+// M12 daily challenge (server-decided edition; points and dates come from the server)
+export interface DailyEdition {
+  challenge_id: string;
+  date: string;
+  row: number;
+  code: string;
+  mode_id: string;
+  seed: number;
+  difficulty: "standard";
+  rules_version: string;
+  extra: { fact: string; minimum: number };
+}
+
+export interface DailyAttempt {
+  run_id: string;
+  challenge_id: string;
+  date: string;
+  mode_id: string;
+  rules_version: string;
+  kind: "official" | "practice";
+  status: "running" | "victory" | "defeat" | "abandoned";
+  base_outcome: string | null;
+  extra_met: boolean;
+  challenge_won: boolean;
+  points: number;
+  closed_in_sla: number;
+  closed_late: number;
+  reopenings: number;
+  final_tick: number | null;
+}
+
+export interface DailyView {
+  server_time: string;
+  next_change: string;
+  edition: DailyEdition;
+  official_available: boolean;
+  official_attempt: DailyAttempt | null;
+  streak: number;
+  history: DailyAttempt[];
+  best: DailyAttempt[];
+  board: "mine";
+}

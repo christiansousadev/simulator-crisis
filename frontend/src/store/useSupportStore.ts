@@ -13,6 +13,7 @@ interface SupportUiState {
   historyOpen: boolean;
   // M11 career panel and the receipt of the career attempt that just finished (server-confirmed)
   careerOpen: boolean;
+  dailyOpen: boolean;
   careerReceipt: CareerReceipt | null;
   // run id whose in-game briefing is open (the game opens paused on it)
   briefingRunId: string | null;
@@ -31,6 +32,8 @@ interface SupportUiState {
 
   openCareer: () => void;
   closeCareer: () => void;
+  openDaily: () => void;
+  closeDaily: () => void;
   setCareerReceipt: (receipt: CareerReceipt | null) => void;
   openCatalog: () => void;
   closeCatalog: () => void;
@@ -56,6 +59,7 @@ export const useSupportStore = create<SupportUiState>((set) => ({
   catalogOpen: false,
   historyOpen: false,
   careerOpen: false,
+  dailyOpen: false,
   careerReceipt: null,
   briefingRunId: null,
   resultDismissedRunId: null,
@@ -71,6 +75,8 @@ export const useSupportStore = create<SupportUiState>((set) => ({
 
   openCareer: () => set({ careerOpen: true }),
   closeCareer: () => set({ careerOpen: false }),
+  openDaily: () => set({ dailyOpen: true }),
+  closeDaily: () => set({ dailyOpen: false }),
   setCareerReceipt: (receipt) => set({ careerReceipt: receipt }),
   openCatalog: () => set({ catalogOpen: true }),
   closeCatalog: () => set({ catalogOpen: false }),

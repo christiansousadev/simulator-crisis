@@ -1,0 +1,10334 @@
+{
+"mode_id": "it_management",
+"difficulty": "standard",
+"seed": 505,
+"outcome": "victory",
+"final_tick": 1920,
+"decisions": [
+{
+"tick": 1,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-001",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-001",
+"question_id": "error_message"
+}
+},
+{
+"tick": 2,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 2,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 2,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-002",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 2,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-002",
+"question_id": "identity"
+}
+},
+{
+"tick": 2,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-003",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 2,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-003",
+"question_id": "identity"
+}
+},
+{
+"tick": 2,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-004",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 2,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-004",
+"question_id": "identity"
+}
+},
+{
+"tick": 3,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-002",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 3,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-002"
+}
+},
+{
+"tick": 3,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-002",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 3,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-003",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 3,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-003"
+}
+},
+{
+"tick": 3,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-003",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 3,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-004",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 3,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-004"
+}
+},
+{
+"tick": 3,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-004",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 7,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 7,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-005",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 7,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-005",
+"question_id": "identity"
+}
+},
+{
+"tick": 8,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-005",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 8,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-005"
+}
+},
+{
+"tick": 8,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-005",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 13,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-006",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 13,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-006",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 14,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-006",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 14,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-006"
+}
+},
+{
+"tick": 14,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-006",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 19,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-007",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 19,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-007",
+"question_id": "scope"
+}
+},
+{
+"tick": 20,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-007",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 20,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-007"
+}
+},
+{
+"tick": 20,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-007",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 25,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-008",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 25,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-008",
+"question_id": "error_message"
+}
+},
+{
+"tick": 26,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-008",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 26,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-008",
+"agent_id": "A-01",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 31,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 31,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-009",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 31,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-009",
+"question_id": "identity"
+}
+},
+{
+"tick": 32,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-009",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 32,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-009"
+}
+},
+{
+"tick": 32,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-009",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 37,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-010",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 37,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-010",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 38,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-010",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 38,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-010"
+}
+},
+{
+"tick": 38,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-010",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 43,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-011",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 43,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-011",
+"question_id": "scope"
+}
+},
+{
+"tick": 44,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-011",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 44,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-011"
+}
+},
+{
+"tick": 44,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-011",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 49,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-012",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 49,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-012",
+"question_id": "error_message"
+}
+},
+{
+"tick": 50,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-012",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 50,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-012",
+"agent_id": "A-01",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 55,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 55,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-013",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 55,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-013",
+"question_id": "identity"
+}
+},
+{
+"tick": 56,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-013",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 56,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-013"
+}
+},
+{
+"tick": 56,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-013",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 61,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-014",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 61,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-014",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 62,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-014",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 62,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-014"
+}
+},
+{
+"tick": 62,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-014",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 67,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-015",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 67,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-015",
+"question_id": "scope"
+}
+},
+{
+"tick": 68,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-015",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 68,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-015"
+}
+},
+{
+"tick": 68,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-015",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 96,
+"action": "it_continue",
+"payload": {
+"shift_index": 2
+}
+},
+{
+"tick": 97,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-016",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 97,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-016",
+"question_id": "error_message"
+}
+},
+{
+"tick": 98,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-016",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 98,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-016",
+"agent_id": "A-01",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 103,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 103,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-017",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 103,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-017",
+"question_id": "identity"
+}
+},
+{
+"tick": 104,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-017",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 104,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-017"
+}
+},
+{
+"tick": 104,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-017",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 109,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-018",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 109,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-018",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 110,
+"action": "train_technician",
+"payload": {
+"agent_id": "A-01"
+}
+},
+{
+"tick": 110,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-018",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 110,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-018"
+}
+},
+{
+"tick": 110,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-018",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 115,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-019",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 115,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-019",
+"question_id": "scope"
+}
+},
+{
+"tick": 116,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-019",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 116,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-019"
+}
+},
+{
+"tick": 116,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-019",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 121,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-020",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 121,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-020",
+"question_id": "error_message"
+}
+},
+{
+"tick": 122,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-020",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 122,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-020",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 127,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 127,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-021",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 127,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-021",
+"question_id": "identity"
+}
+},
+{
+"tick": 128,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-021",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 128,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-021"
+}
+},
+{
+"tick": 128,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-021",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 133,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-022",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 133,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-022",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 134,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-022",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 134,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-022"
+}
+},
+{
+"tick": 134,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-022",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 139,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-023",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 139,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-023",
+"question_id": "scope"
+}
+},
+{
+"tick": 140,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-023",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 140,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-023"
+}
+},
+{
+"tick": 140,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-023",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 145,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-024",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 145,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-024",
+"question_id": "error_message"
+}
+},
+{
+"tick": 146,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-024",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 146,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-024",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 151,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 151,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-025",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 151,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-025",
+"question_id": "identity"
+}
+},
+{
+"tick": 152,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-025",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 152,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-025"
+}
+},
+{
+"tick": 152,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-025",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 157,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-026",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 157,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-026",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 158,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-026",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 158,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-026"
+}
+},
+{
+"tick": 158,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-026",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 163,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-027",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 163,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-027",
+"question_id": "scope"
+}
+},
+{
+"tick": 164,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-027",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 164,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-027"
+}
+},
+{
+"tick": 164,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-027",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 192,
+"action": "it_continue",
+"payload": {
+"shift_index": 3
+}
+},
+{
+"tick": 193,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-028",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 193,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-028",
+"question_id": "error_message"
+}
+},
+{
+"tick": 194,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-028",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 194,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-028",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 199,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 199,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-029",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 199,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-029",
+"question_id": "identity"
+}
+},
+{
+"tick": 200,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-029",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 200,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-029"
+}
+},
+{
+"tick": 200,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-029",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 205,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-030",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 205,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-030",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 206,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-030",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 206,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-030"
+}
+},
+{
+"tick": 206,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-030",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 211,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-031",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 211,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-031",
+"question_id": "scope"
+}
+},
+{
+"tick": 212,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-031",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 212,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-031"
+}
+},
+{
+"tick": 212,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-031",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 217,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-032",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 217,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-032",
+"question_id": "error_message"
+}
+},
+{
+"tick": 218,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-032",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 218,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-032",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 223,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 223,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-033",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 223,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-033",
+"question_id": "identity"
+}
+},
+{
+"tick": 224,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-033",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 224,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-033"
+}
+},
+{
+"tick": 224,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-033",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 229,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-034",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 229,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-034",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 230,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-034",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 230,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-034"
+}
+},
+{
+"tick": 230,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-034",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 235,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-035",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 235,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-035",
+"question_id": "scope"
+}
+},
+{
+"tick": 236,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-035",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 236,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-035"
+}
+},
+{
+"tick": 236,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-035",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 241,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-036",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 241,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-036",
+"question_id": "error_message"
+}
+},
+{
+"tick": 242,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-036",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 242,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-036",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 247,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 247,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-037",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 247,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-037",
+"question_id": "identity"
+}
+},
+{
+"tick": 248,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-037",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 248,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-037"
+}
+},
+{
+"tick": 248,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-037",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 253,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-038",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 253,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-038",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 254,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-038",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 254,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-038"
+}
+},
+{
+"tick": 254,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-038",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 259,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-039",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 259,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-039",
+"question_id": "scope"
+}
+},
+{
+"tick": 260,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-039",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 260,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-039"
+}
+},
+{
+"tick": 260,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-039",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 288,
+"action": "it_continue",
+"payload": {
+"shift_index": 4
+}
+},
+{
+"tick": 289,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-040",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 289,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-040",
+"question_id": "error_message"
+}
+},
+{
+"tick": 290,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-040",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 290,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-040",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 295,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 295,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-041",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 295,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-041",
+"question_id": "identity"
+}
+},
+{
+"tick": 296,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-041",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 296,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-041"
+}
+},
+{
+"tick": 296,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-041",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 301,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-042",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 301,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-042",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 302,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-042",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 302,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-042"
+}
+},
+{
+"tick": 302,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-042",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 307,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-043",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 307,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-043",
+"question_id": "scope"
+}
+},
+{
+"tick": 308,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-043",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 308,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-043"
+}
+},
+{
+"tick": 308,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-043",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 313,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-044",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 313,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-044",
+"question_id": "error_message"
+}
+},
+{
+"tick": 314,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-044",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 314,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-044",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 319,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 319,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-045",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 319,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-045",
+"question_id": "identity"
+}
+},
+{
+"tick": 320,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-045",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 320,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-045"
+}
+},
+{
+"tick": 320,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-045",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 325,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-046",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 325,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-046",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 326,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-046",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 326,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-046"
+}
+},
+{
+"tick": 326,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-046",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 331,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-047",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 331,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-047",
+"question_id": "scope"
+}
+},
+{
+"tick": 332,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-047",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 332,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-047"
+}
+},
+{
+"tick": 332,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-047",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 337,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-048",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 337,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-048",
+"question_id": "error_message"
+}
+},
+{
+"tick": 338,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-048",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 338,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-048",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 343,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 343,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-049",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 343,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-049",
+"question_id": "identity"
+}
+},
+{
+"tick": 344,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-049",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 344,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-049"
+}
+},
+{
+"tick": 344,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-049",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 349,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-050",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 349,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-050",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 350,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-050",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 350,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-050"
+}
+},
+{
+"tick": 350,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-050",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 355,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-051",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 355,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-051",
+"question_id": "scope"
+}
+},
+{
+"tick": 356,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-051",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 356,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-051"
+}
+},
+{
+"tick": 356,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-051",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 384,
+"action": "it_continue",
+"payload": {
+"shift_index": 5
+}
+},
+{
+"tick": 385,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-052",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 385,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-052",
+"question_id": "error_message"
+}
+},
+{
+"tick": 386,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-052",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 386,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-052",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 391,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 391,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-053",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 391,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-053",
+"question_id": "identity"
+}
+},
+{
+"tick": 392,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-053",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 392,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-053"
+}
+},
+{
+"tick": 392,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-053",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 397,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-054",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 397,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-054",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 398,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-054",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 398,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-054"
+}
+},
+{
+"tick": 398,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-054",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 403,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-055",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 403,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-055",
+"question_id": "scope"
+}
+},
+{
+"tick": 404,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-055",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 404,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-055"
+}
+},
+{
+"tick": 404,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-055",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 409,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-056",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 409,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-056",
+"question_id": "error_message"
+}
+},
+{
+"tick": 410,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-056",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 410,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-056",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 415,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 415,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-057",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 415,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-057",
+"question_id": "identity"
+}
+},
+{
+"tick": 416,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-057",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 416,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-057"
+}
+},
+{
+"tick": 416,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-057",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 421,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-058",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 421,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-058",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 422,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-058",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 422,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-058"
+}
+},
+{
+"tick": 422,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-058",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 427,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-059",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 427,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-059",
+"question_id": "scope"
+}
+},
+{
+"tick": 428,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-059",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 428,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-059"
+}
+},
+{
+"tick": 428,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-059",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 433,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-060",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 433,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-060",
+"question_id": "error_message"
+}
+},
+{
+"tick": 434,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-060",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 434,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-060",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 439,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 439,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-061",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 439,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-061",
+"question_id": "identity"
+}
+},
+{
+"tick": 440,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-061",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 440,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-061"
+}
+},
+{
+"tick": 440,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-061",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 445,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-062",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 445,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-062",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 446,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-062",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 446,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-062"
+}
+},
+{
+"tick": 446,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-062",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 451,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-063",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 451,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-063",
+"question_id": "scope"
+}
+},
+{
+"tick": 452,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-063",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 452,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-063"
+}
+},
+{
+"tick": 452,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-063",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 480,
+"action": "it_continue",
+"payload": {
+"shift_index": 6
+}
+},
+{
+"tick": 481,
+"action": "book_relief",
+"payload": {
+"level": "N2"
+}
+},
+{
+"tick": 481,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-064",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 481,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-064",
+"question_id": "error_message"
+}
+},
+{
+"tick": 482,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-064",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 482,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-064",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 482,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-065",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 482,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-065",
+"question_id": "identity"
+}
+},
+{
+"tick": 482,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-066",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 482,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-066",
+"question_id": "identity"
+}
+},
+{
+"tick": 482,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-067",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 482,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-067",
+"question_id": "identity"
+}
+},
+{
+"tick": 483,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-065",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 483,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-065"
+}
+},
+{
+"tick": 483,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-065",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 483,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-066",
+"agent_id": "A-05"
+}
+},
+{
+"tick": 483,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-066"
+}
+},
+{
+"tick": 483,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-066",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 483,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-067",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 483,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-067"
+}
+},
+{
+"tick": 483,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-067",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 487,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 487,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-068",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 487,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-068",
+"question_id": "identity"
+}
+},
+{
+"tick": 488,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-068",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 488,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-068"
+}
+},
+{
+"tick": 488,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-068",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 493,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-069",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 493,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-069",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 494,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-069",
+"agent_id": "A-05"
+}
+},
+{
+"tick": 494,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-069"
+}
+},
+{
+"tick": 494,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-069",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 499,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-070",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 499,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-070",
+"question_id": "scope"
+}
+},
+{
+"tick": 500,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-070",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 500,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-070"
+}
+},
+{
+"tick": 500,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-070",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 505,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-071",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 505,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-071",
+"question_id": "error_message"
+}
+},
+{
+"tick": 506,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-071",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 506,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-071",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 511,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 511,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-072",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 511,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-072",
+"question_id": "identity"
+}
+},
+{
+"tick": 512,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-072",
+"agent_id": "A-05"
+}
+},
+{
+"tick": 512,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-072"
+}
+},
+{
+"tick": 512,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-072",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 517,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-073",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 517,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-073",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 518,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-073",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 518,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-073"
+}
+},
+{
+"tick": 518,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-073",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 523,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-074",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 523,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-074",
+"question_id": "scope"
+}
+},
+{
+"tick": 524,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-074",
+"agent_id": "A-05"
+}
+},
+{
+"tick": 524,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-074"
+}
+},
+{
+"tick": 524,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-074",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 529,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-075",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 529,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-075",
+"question_id": "error_message"
+}
+},
+{
+"tick": 530,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-075",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 530,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-075",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 535,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 535,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-076",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 535,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-076",
+"question_id": "identity"
+}
+},
+{
+"tick": 536,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-076",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 536,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-076"
+}
+},
+{
+"tick": 536,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-076",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 541,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-077",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 541,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-077",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 542,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-077",
+"agent_id": "A-05"
+}
+},
+{
+"tick": 542,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-077"
+}
+},
+{
+"tick": 542,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-077",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 547,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-078",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 547,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-078",
+"question_id": "scope"
+}
+},
+{
+"tick": 548,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-078",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 548,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-078"
+}
+},
+{
+"tick": 548,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-078",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 576,
+"action": "it_continue",
+"payload": {
+"shift_index": 7
+}
+},
+{
+"tick": 577,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-079",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 577,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-079",
+"question_id": "error_message"
+}
+},
+{
+"tick": 578,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-079",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 578,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-079",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 583,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 583,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-080",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 583,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-080",
+"question_id": "identity"
+}
+},
+{
+"tick": 584,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-080",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 584,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-080"
+}
+},
+{
+"tick": 584,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-080",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 589,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-081",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 589,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-081",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 590,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-081",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 590,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-081"
+}
+},
+{
+"tick": 590,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-081",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 595,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-082",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 595,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-082",
+"question_id": "scope"
+}
+},
+{
+"tick": 596,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-082",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 596,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-082"
+}
+},
+{
+"tick": 596,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-082",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 601,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-083",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 601,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-083",
+"question_id": "error_message"
+}
+},
+{
+"tick": 602,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-083",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 602,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-083",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 607,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 607,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-084",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 607,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-084",
+"question_id": "identity"
+}
+},
+{
+"tick": 608,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-084",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 608,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-084"
+}
+},
+{
+"tick": 608,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-084",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 613,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-085",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 613,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-085",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 614,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-085",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 614,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-085"
+}
+},
+{
+"tick": 614,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-085",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 619,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-086",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 619,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-086",
+"question_id": "scope"
+}
+},
+{
+"tick": 620,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-086",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 620,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-086"
+}
+},
+{
+"tick": 620,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-086",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 625,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-087",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 625,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-087",
+"question_id": "error_message"
+}
+},
+{
+"tick": 626,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-087",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 626,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-087",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 631,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 631,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-088",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 631,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-088",
+"question_id": "identity"
+}
+},
+{
+"tick": 632,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-088",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 632,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-088"
+}
+},
+{
+"tick": 632,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-088",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 637,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-089",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 637,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-089",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 638,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-089",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 638,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-089"
+}
+},
+{
+"tick": 638,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-089",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 643,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-090",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 643,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-090",
+"question_id": "scope"
+}
+},
+{
+"tick": 644,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-090",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 644,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-090"
+}
+},
+{
+"tick": 644,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-090",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 672,
+"action": "it_continue",
+"payload": {
+"shift_index": 8
+}
+},
+{
+"tick": 673,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-091",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 673,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-091",
+"question_id": "error_message"
+}
+},
+{
+"tick": 674,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-091",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 674,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-091",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 679,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 679,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-092",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 679,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-092",
+"question_id": "identity"
+}
+},
+{
+"tick": 680,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-092",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 680,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-092"
+}
+},
+{
+"tick": 680,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-092",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 685,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-093",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 685,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-093",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 686,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-093",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 686,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-093"
+}
+},
+{
+"tick": 686,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-093",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 691,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-094",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 691,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-094",
+"question_id": "scope"
+}
+},
+{
+"tick": 692,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-094",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 692,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-094"
+}
+},
+{
+"tick": 692,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-094",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 697,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-095",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 697,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-095",
+"question_id": "error_message"
+}
+},
+{
+"tick": 698,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-095",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 698,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-095",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 703,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 703,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-096",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 703,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-096",
+"question_id": "identity"
+}
+},
+{
+"tick": 704,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-096",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 704,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-096"
+}
+},
+{
+"tick": 704,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-096",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 709,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-097",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 709,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-097",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 710,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-097",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 710,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-097"
+}
+},
+{
+"tick": 710,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-097",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 715,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-098",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 715,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-098",
+"question_id": "scope"
+}
+},
+{
+"tick": 716,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-098",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 716,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-098"
+}
+},
+{
+"tick": 716,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-098",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 721,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-099",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 721,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-099",
+"question_id": "error_message"
+}
+},
+{
+"tick": 722,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-099",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 722,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-099",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 727,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 727,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-100",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 727,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-100",
+"question_id": "identity"
+}
+},
+{
+"tick": 728,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-100",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 728,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-100"
+}
+},
+{
+"tick": 728,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-100",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 733,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-101",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 733,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-101",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 734,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-101",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 734,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-101"
+}
+},
+{
+"tick": 734,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-101",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 739,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-102",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 739,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-102",
+"question_id": "scope"
+}
+},
+{
+"tick": 740,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-102",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 740,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-102"
+}
+},
+{
+"tick": 740,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-102",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 768,
+"action": "it_continue",
+"payload": {
+"shift_index": 9
+}
+},
+{
+"tick": 769,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-103",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 769,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-103",
+"question_id": "error_message"
+}
+},
+{
+"tick": 770,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-103",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 770,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-103",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 775,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 775,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-104",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 775,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-104",
+"question_id": "identity"
+}
+},
+{
+"tick": 776,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-104",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 776,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-104"
+}
+},
+{
+"tick": 776,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-104",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 781,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-105",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 781,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-105",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 782,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-105",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 782,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-105"
+}
+},
+{
+"tick": 782,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-105",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 787,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-106",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 787,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-106",
+"question_id": "scope"
+}
+},
+{
+"tick": 788,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-106",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 788,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-106"
+}
+},
+{
+"tick": 788,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-106",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 793,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-107",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 793,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-107",
+"question_id": "error_message"
+}
+},
+{
+"tick": 794,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-107",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 794,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-107",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 799,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 799,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-108",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 799,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-108",
+"question_id": "identity"
+}
+},
+{
+"tick": 800,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-108",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 800,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-108"
+}
+},
+{
+"tick": 800,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-108",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 805,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-109",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 805,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-109",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 806,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-109",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 806,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-109"
+}
+},
+{
+"tick": 806,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-109",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 811,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-110",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 811,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-110",
+"question_id": "scope"
+}
+},
+{
+"tick": 812,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-110",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 812,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-110"
+}
+},
+{
+"tick": 812,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-110",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 817,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-111",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 817,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-111",
+"question_id": "error_message"
+}
+},
+{
+"tick": 818,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-111",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 818,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-111",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 823,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 823,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-112",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 823,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-112",
+"question_id": "identity"
+}
+},
+{
+"tick": 824,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-112",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 824,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-112"
+}
+},
+{
+"tick": 824,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-112",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 829,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-113",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 829,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-113",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 830,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-113",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 830,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-113"
+}
+},
+{
+"tick": 830,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-113",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 835,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-114",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 835,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-114",
+"question_id": "scope"
+}
+},
+{
+"tick": 836,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-114",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 836,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-114"
+}
+},
+{
+"tick": 836,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-114",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 864,
+"action": "it_continue",
+"payload": {
+"shift_index": 10
+}
+},
+{
+"tick": 865,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-115",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 865,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-115",
+"question_id": "error_message"
+}
+},
+{
+"tick": 866,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-115",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 866,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-115",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 871,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 871,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-116",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 871,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-116",
+"question_id": "identity"
+}
+},
+{
+"tick": 872,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-116",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 872,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-116"
+}
+},
+{
+"tick": 872,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-116",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 877,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-117",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 877,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-117",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 878,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-117",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 878,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-117"
+}
+},
+{
+"tick": 878,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-117",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 883,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-118",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 883,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-118",
+"question_id": "scope"
+}
+},
+{
+"tick": 884,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-118",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 884,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-118"
+}
+},
+{
+"tick": 884,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-118",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 889,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-119",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 889,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-119",
+"question_id": "error_message"
+}
+},
+{
+"tick": 890,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-119",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 890,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-119",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 895,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 895,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-120",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 895,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-120",
+"question_id": "identity"
+}
+},
+{
+"tick": 896,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-120",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 896,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-120"
+}
+},
+{
+"tick": 896,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-120",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 901,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-121",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 901,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-121",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 902,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-121",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 902,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-121"
+}
+},
+{
+"tick": 902,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-121",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 907,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-122",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 907,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-122",
+"question_id": "scope"
+}
+},
+{
+"tick": 908,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-122",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 908,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-122"
+}
+},
+{
+"tick": 908,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-122",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 913,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-123",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 913,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-123",
+"question_id": "error_message"
+}
+},
+{
+"tick": 914,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-123",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 914,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-123",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 919,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 919,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-124",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 919,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-124",
+"question_id": "identity"
+}
+},
+{
+"tick": 920,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-124",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 920,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-124"
+}
+},
+{
+"tick": 920,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-124",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 925,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-125",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 925,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-125",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 926,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-125",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 926,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-125"
+}
+},
+{
+"tick": 926,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-125",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 931,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-126",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 931,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-126",
+"question_id": "scope"
+}
+},
+{
+"tick": 932,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-126",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 932,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-126"
+}
+},
+{
+"tick": 932,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-126",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 960,
+"action": "it_continue",
+"payload": {
+"shift_index": 11
+}
+},
+{
+"tick": 961,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-127",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 961,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-127",
+"question_id": "error_message"
+}
+},
+{
+"tick": 962,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-127",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 962,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-127",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 962,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-128",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 962,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-128",
+"question_id": "identity"
+}
+},
+{
+"tick": 962,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-129",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 962,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-129",
+"question_id": "identity"
+}
+},
+{
+"tick": 962,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-130",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 962,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-130",
+"question_id": "identity"
+}
+},
+{
+"tick": 963,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-128",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 963,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-128"
+}
+},
+{
+"tick": 963,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-128",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 963,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-129",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 963,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-129"
+}
+},
+{
+"tick": 963,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-129",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 963,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-130",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 963,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-130"
+}
+},
+{
+"tick": 963,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-130",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 967,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 967,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-131",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 967,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-131",
+"question_id": "identity"
+}
+},
+{
+"tick": 968,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-131",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 968,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-131"
+}
+},
+{
+"tick": 968,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-131",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 973,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-132",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 973,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-132",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 974,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-132",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 974,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-132"
+}
+},
+{
+"tick": 974,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-132",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 979,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-133",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 979,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-133",
+"question_id": "scope"
+}
+},
+{
+"tick": 980,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-133",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 980,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-133"
+}
+},
+{
+"tick": 980,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-133",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 985,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-134",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 985,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-134",
+"question_id": "error_message"
+}
+},
+{
+"tick": 986,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-134",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 986,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-134",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 991,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 991,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-135",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 991,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-135",
+"question_id": "identity"
+}
+},
+{
+"tick": 992,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-135",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 992,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-135"
+}
+},
+{
+"tick": 992,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-135",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 997,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-136",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 997,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-136",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 998,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-136",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 998,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-136"
+}
+},
+{
+"tick": 998,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-136",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1003,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-137",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1003,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-137",
+"question_id": "scope"
+}
+},
+{
+"tick": 1004,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-137",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1004,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-137"
+}
+},
+{
+"tick": 1004,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-137",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1009,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-138",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1009,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-138",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1010,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-138",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1010,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-138",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1015,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1015,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-139",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1015,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-139",
+"question_id": "identity"
+}
+},
+{
+"tick": 1016,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-139",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1016,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-139"
+}
+},
+{
+"tick": 1016,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-139",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1021,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-140",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1021,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-140",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1022,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-140",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1022,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-140"
+}
+},
+{
+"tick": 1022,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-140",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1027,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-141",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1027,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-141",
+"question_id": "scope"
+}
+},
+{
+"tick": 1028,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-141",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1028,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-141"
+}
+},
+{
+"tick": 1028,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-141",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1056,
+"action": "it_continue",
+"payload": {
+"shift_index": 12
+}
+},
+{
+"tick": 1057,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-142",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1057,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-142",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1058,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-142",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1058,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-142",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1063,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1063,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-143",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1063,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-143",
+"question_id": "identity"
+}
+},
+{
+"tick": 1064,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-143",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1064,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-143"
+}
+},
+{
+"tick": 1064,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-143",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1069,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-144",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1069,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-144",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1070,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-144",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1070,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-144"
+}
+},
+{
+"tick": 1070,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-144",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1075,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-145",
+"category_id": "access",
+"priority": "P1"
+}
+},
+{
+"tick": 1075,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-145",
+"template_id": "investigating"
+}
+},
+{
+"tick": 1075,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-145",
+"question_id": "other_device"
+}
+},
+{
+"tick": 1075,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-145",
+"incident_id": "INV-01"
+}
+},
+{
+"tick": 1076,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-145",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1076,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-145"
+}
+},
+{
+"tick": 1076,
+"action": "collect_evidence",
+"payload": {
+"ticket_id": "T-145",
+"source_id": "metrics"
+}
+},
+{
+"tick": 1077,
+"action": "submit_hypothesis",
+"payload": {
+"incident_id": "INV-01",
+"cause_id": "auth_config_regression",
+"evidence_ids": [
+"CLUE-T-145-other_device",
+"OBS-001"
+]
+}
+},
+{
+"tick": 1078,
+"action": "apply_runbook",
+"payload": {
+"incident_id": "INV-01",
+"agent_id": "A-04",
+"runbook_id": "restore_previous_config"
+}
+},
+{
+"tick": 1081,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-146",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1081,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-146",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1082,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-146",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1082,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-146",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1087,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1087,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-147",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1087,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-147",
+"question_id": "identity"
+}
+},
+{
+"tick": 1088,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-147",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1088,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-147"
+}
+},
+{
+"tick": 1088,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-147",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1093,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-148",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1093,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-148",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1094,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-148",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1094,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-148"
+}
+},
+{
+"tick": 1094,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-148",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1099,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-149",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1099,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-149",
+"question_id": "scope"
+}
+},
+{
+"tick": 1100,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-149",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1100,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-149"
+}
+},
+{
+"tick": 1100,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-149",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1105,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-150",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1105,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-150",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1106,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-150",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1106,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-150",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1111,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1111,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-151",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1111,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-151",
+"question_id": "identity"
+}
+},
+{
+"tick": 1112,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-151",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1112,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-151"
+}
+},
+{
+"tick": 1112,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-151",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1117,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-152",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1117,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-152",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1118,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-152",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1118,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-152"
+}
+},
+{
+"tick": 1118,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-152",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1123,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-153",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1123,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-153",
+"question_id": "scope"
+}
+},
+{
+"tick": 1124,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-153",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1124,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-153"
+}
+},
+{
+"tick": 1124,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-153",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1152,
+"action": "it_continue",
+"payload": {
+"shift_index": 13
+}
+},
+{
+"tick": 1153,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-154",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1153,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-154",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1154,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-154",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1154,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-154",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1159,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1159,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-155",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1159,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-155",
+"question_id": "identity"
+}
+},
+{
+"tick": 1160,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-155",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1160,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-155"
+}
+},
+{
+"tick": 1160,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-155",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1165,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-156",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1165,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-156",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1166,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-156",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1166,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-156"
+}
+},
+{
+"tick": 1166,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-156",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1171,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-157",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1171,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-157",
+"question_id": "scope"
+}
+},
+{
+"tick": 1172,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-157",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1172,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-157"
+}
+},
+{
+"tick": 1172,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-157",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1177,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-158",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1177,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-158",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1178,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-158",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1178,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-158",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1183,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1183,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-159",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1183,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-159",
+"question_id": "identity"
+}
+},
+{
+"tick": 1184,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-159",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1184,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-159"
+}
+},
+{
+"tick": 1184,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-159",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1189,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-160",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1189,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-160",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1190,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-160",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1190,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-160"
+}
+},
+{
+"tick": 1190,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-160",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1195,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-161",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1195,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-161",
+"question_id": "scope"
+}
+},
+{
+"tick": 1196,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-161",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1196,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-161"
+}
+},
+{
+"tick": 1196,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-161",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1201,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-162",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1201,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-162",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1202,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-162",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1202,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-162",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1207,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1207,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-163",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1207,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-163",
+"question_id": "identity"
+}
+},
+{
+"tick": 1208,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-163",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1208,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-163"
+}
+},
+{
+"tick": 1208,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-163",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1213,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-164",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1213,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-164",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1214,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-164",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1214,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-164"
+}
+},
+{
+"tick": 1214,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-164",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1219,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-165",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1219,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-165",
+"question_id": "scope"
+}
+},
+{
+"tick": 1220,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-165",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1220,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-165"
+}
+},
+{
+"tick": 1220,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-165",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1248,
+"action": "it_continue",
+"payload": {
+"shift_index": 14
+}
+},
+{
+"tick": 1249,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-166",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1249,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-166",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1250,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-166",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1250,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-166",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1255,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1255,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-167",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1255,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-167",
+"question_id": "identity"
+}
+},
+{
+"tick": 1256,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-167",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1256,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-167"
+}
+},
+{
+"tick": 1256,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-167",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1261,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-168",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1261,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-168",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1262,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-168",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1262,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-168"
+}
+},
+{
+"tick": 1262,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-168",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1267,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-169",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1267,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-169",
+"question_id": "scope"
+}
+},
+{
+"tick": 1268,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-169",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1268,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-169"
+}
+},
+{
+"tick": 1268,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-169",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1273,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-170",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1273,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-170",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1274,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-170",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1274,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-170",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1279,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1279,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-171",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1279,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-171",
+"question_id": "identity"
+}
+},
+{
+"tick": 1280,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-171",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1280,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-171"
+}
+},
+{
+"tick": 1280,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-171",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1285,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-172",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1285,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-172",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1286,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-172",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1286,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-172"
+}
+},
+{
+"tick": 1286,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-172",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1291,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-173",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1291,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-173",
+"question_id": "scope"
+}
+},
+{
+"tick": 1292,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-173",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1292,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-173"
+}
+},
+{
+"tick": 1292,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-173",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1297,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-174",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1297,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-174",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1298,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-174",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1298,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-174",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1303,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1303,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-175",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1303,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-175",
+"question_id": "identity"
+}
+},
+{
+"tick": 1304,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-175",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1304,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-175"
+}
+},
+{
+"tick": 1304,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-175",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1309,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-176",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1309,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-176",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1310,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-176",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1310,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-176"
+}
+},
+{
+"tick": 1310,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-176",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1315,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-177",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1315,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-177",
+"question_id": "scope"
+}
+},
+{
+"tick": 1316,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-177",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1316,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-177"
+}
+},
+{
+"tick": 1316,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-177",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1344,
+"action": "it_continue",
+"payload": {
+"shift_index": 15
+}
+},
+{
+"tick": 1345,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-178",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1345,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-178",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1346,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-178",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1346,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-178",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1351,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1351,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-179",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1351,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-179",
+"question_id": "identity"
+}
+},
+{
+"tick": 1352,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-179",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1352,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-179"
+}
+},
+{
+"tick": 1352,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-179",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1357,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-180",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1357,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-180",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1358,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-180",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1358,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-180"
+}
+},
+{
+"tick": 1358,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-180",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1363,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-181",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1363,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-181",
+"question_id": "scope"
+}
+},
+{
+"tick": 1364,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-181",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1364,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-181"
+}
+},
+{
+"tick": 1364,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-181",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1369,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-182",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1369,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-182",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1370,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-182",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1370,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-182",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1375,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1375,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-183",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1375,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-183",
+"question_id": "identity"
+}
+},
+{
+"tick": 1376,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-183",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1376,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-183"
+}
+},
+{
+"tick": 1376,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-183",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1381,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-184",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1381,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-184",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1382,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-184",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1382,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-184"
+}
+},
+{
+"tick": 1382,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-184",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1387,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-185",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1387,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-185",
+"question_id": "scope"
+}
+},
+{
+"tick": 1388,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-185",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1388,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-185"
+}
+},
+{
+"tick": 1388,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-185",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1393,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-186",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1393,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-186",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1394,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-186",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1394,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-186",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1399,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1399,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-187",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1399,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-187",
+"question_id": "identity"
+}
+},
+{
+"tick": 1400,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-187",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1400,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-187"
+}
+},
+{
+"tick": 1400,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-187",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1405,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-188",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1405,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-188",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1406,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-188",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1406,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-188"
+}
+},
+{
+"tick": 1406,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-188",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1411,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-189",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1411,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-189",
+"question_id": "scope"
+}
+},
+{
+"tick": 1412,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-189",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1412,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-189"
+}
+},
+{
+"tick": 1412,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-189",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1440,
+"action": "it_continue",
+"payload": {
+"shift_index": 16
+}
+},
+{
+"tick": 1441,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-190",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1441,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-190",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1442,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-190",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1442,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-190",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1442,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-191",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1442,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-191",
+"question_id": "identity"
+}
+},
+{
+"tick": 1442,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-192",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1442,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-192",
+"question_id": "identity"
+}
+},
+{
+"tick": 1442,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-193",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1442,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-193",
+"question_id": "identity"
+}
+},
+{
+"tick": 1443,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-191",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1443,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-191"
+}
+},
+{
+"tick": 1443,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-191",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1443,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-192",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1443,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-192"
+}
+},
+{
+"tick": 1443,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-192",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1443,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-193",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 1443,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-193"
+}
+},
+{
+"tick": 1443,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-193",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1447,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1447,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-194",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1447,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-194",
+"question_id": "identity"
+}
+},
+{
+"tick": 1448,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-194",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1448,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-194"
+}
+},
+{
+"tick": 1448,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-194",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1453,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-195",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1453,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-195",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1454,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-195",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1454,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-195"
+}
+},
+{
+"tick": 1454,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-195",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1459,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-196",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1459,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-196",
+"question_id": "scope"
+}
+},
+{
+"tick": 1460,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-196",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1460,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-196"
+}
+},
+{
+"tick": 1460,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-196",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1465,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-197",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1465,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-197",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1466,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-197",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1466,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-197",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1471,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1471,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-198",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1471,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-198",
+"question_id": "identity"
+}
+},
+{
+"tick": 1472,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-198",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1472,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-198"
+}
+},
+{
+"tick": 1472,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-198",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1477,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-199",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1477,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-199",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1478,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-199",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1478,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-199"
+}
+},
+{
+"tick": 1478,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-199",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1483,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-200",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1483,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-200",
+"question_id": "scope"
+}
+},
+{
+"tick": 1484,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-200",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1484,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-200"
+}
+},
+{
+"tick": 1484,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-200",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1489,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-201",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1489,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-201",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1490,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-201",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1490,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-201",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1495,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1495,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-202",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1495,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-202",
+"question_id": "identity"
+}
+},
+{
+"tick": 1496,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-202",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1496,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-202"
+}
+},
+{
+"tick": 1496,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-202",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1501,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-203",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1501,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-203",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1502,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-203",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1502,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-203"
+}
+},
+{
+"tick": 1502,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-203",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1507,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-204",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1507,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-204",
+"question_id": "scope"
+}
+},
+{
+"tick": 1508,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-204",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1508,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-204"
+}
+},
+{
+"tick": 1508,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-204",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1536,
+"action": "it_continue",
+"payload": {
+"shift_index": 17
+}
+},
+{
+"tick": 1537,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-205",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1537,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-205",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1538,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-205",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1538,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-205",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1543,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1543,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-206",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1543,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-206",
+"question_id": "identity"
+}
+},
+{
+"tick": 1544,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-206",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1544,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-206"
+}
+},
+{
+"tick": 1544,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-206",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1549,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-207",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1549,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-207",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1550,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-207",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1550,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-207"
+}
+},
+{
+"tick": 1550,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-207",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1555,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-208",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1555,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-208",
+"question_id": "scope"
+}
+},
+{
+"tick": 1556,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-208",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1556,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-208"
+}
+},
+{
+"tick": 1556,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-208",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1561,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-209",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1561,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-209",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1562,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-209",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1562,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-209",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1567,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1567,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-210",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1567,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-210",
+"question_id": "identity"
+}
+},
+{
+"tick": 1568,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-210",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1568,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-210"
+}
+},
+{
+"tick": 1568,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-210",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1573,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-211",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1573,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-211",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1574,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-211",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1574,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-211"
+}
+},
+{
+"tick": 1574,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-211",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1579,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-212",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1579,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-212",
+"question_id": "scope"
+}
+},
+{
+"tick": 1580,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-212",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1580,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-212"
+}
+},
+{
+"tick": 1580,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-212",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1585,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-213",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1585,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-213",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1586,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-213",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1586,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-213",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1591,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1591,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-214",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1591,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-214",
+"question_id": "identity"
+}
+},
+{
+"tick": 1592,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-214",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1592,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-214"
+}
+},
+{
+"tick": 1592,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-214",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1597,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-215",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1597,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-215",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1598,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-215",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1598,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-215"
+}
+},
+{
+"tick": 1598,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-215",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1603,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-216",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1603,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-216",
+"question_id": "scope"
+}
+},
+{
+"tick": 1604,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-216",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1604,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-216"
+}
+},
+{
+"tick": 1604,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-216",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1632,
+"action": "it_continue",
+"payload": {
+"shift_index": 18
+}
+},
+{
+"tick": 1633,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-217",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1633,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-217",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1634,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-217",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1634,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-217",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1639,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1639,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-218",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1639,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-218",
+"question_id": "identity"
+}
+},
+{
+"tick": 1640,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-218",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1640,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-218"
+}
+},
+{
+"tick": 1640,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-218",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1645,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-219",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1645,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-219",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1646,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-219",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1646,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-219"
+}
+},
+{
+"tick": 1646,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-219",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1651,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-220",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1651,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-220",
+"question_id": "scope"
+}
+},
+{
+"tick": 1652,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-220",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1652,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-220"
+}
+},
+{
+"tick": 1652,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-220",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1657,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-221",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1657,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-221",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1658,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-221",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1658,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-221",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1663,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1663,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-222",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1663,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-222",
+"question_id": "identity"
+}
+},
+{
+"tick": 1664,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-222",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1664,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-222"
+}
+},
+{
+"tick": 1664,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-222",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1669,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-223",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1669,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-223",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1670,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-223",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1670,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-223"
+}
+},
+{
+"tick": 1670,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-223",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1675,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-224",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1675,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-224",
+"question_id": "scope"
+}
+},
+{
+"tick": 1676,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-224",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1676,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-224"
+}
+},
+{
+"tick": 1676,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-224",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1681,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-225",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1681,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-225",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1682,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-225",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1682,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-225",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1687,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1687,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-226",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1687,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-226",
+"question_id": "identity"
+}
+},
+{
+"tick": 1688,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-226",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1688,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-226"
+}
+},
+{
+"tick": 1688,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-226",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1693,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-227",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1693,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-227",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1694,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-227",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1694,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-227"
+}
+},
+{
+"tick": 1694,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-227",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1699,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-228",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1699,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-228",
+"question_id": "scope"
+}
+},
+{
+"tick": 1700,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-228",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1700,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-228"
+}
+},
+{
+"tick": 1700,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-228",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1728,
+"action": "it_continue",
+"payload": {
+"shift_index": 19
+}
+},
+{
+"tick": 1729,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-229",
+"category_id": "workstation",
+"priority": "P3"
+}
+},
+{
+"tick": 1729,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-229",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1730,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-229",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1730,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-229",
+"agent_id": "A-02",
+"part_id": "video_cable"
+}
+},
+{
+"tick": 1734,
+"action": "order_part",
+"payload": {
+"part_id": "video_cable"
+}
+},
+{
+"tick": 1735,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-230",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1735,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-230",
+"question_id": "identity"
+}
+},
+{
+"tick": 1736,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-230",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1736,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-230"
+}
+},
+{
+"tick": 1736,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-230",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1741,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-231",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1741,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-231",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1742,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-231",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1742,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-231"
+}
+},
+{
+"tick": 1742,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-231",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1747,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-232",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1747,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-232",
+"question_id": "scope"
+}
+},
+{
+"tick": 1748,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-232",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1748,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-232"
+}
+},
+{
+"tick": 1748,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-232",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1753,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-233",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1753,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-233",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1754,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-233",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1754,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-233",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1759,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1759,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-234",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1759,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-234",
+"question_id": "identity"
+}
+},
+{
+"tick": 1760,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-234",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1760,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-234"
+}
+},
+{
+"tick": 1760,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-234",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1765,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-235",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1765,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-235",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1766,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-235",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1766,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-235"
+}
+},
+{
+"tick": 1766,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-235",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1771,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-236",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1771,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-236",
+"question_id": "scope"
+}
+},
+{
+"tick": 1772,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-236",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1772,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-236"
+}
+},
+{
+"tick": 1772,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-236",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1777,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-237",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1777,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-237",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1778,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-237",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1778,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-237",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1783,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1783,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-238",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1783,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-238",
+"question_id": "identity"
+}
+},
+{
+"tick": 1784,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-238",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1784,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-238"
+}
+},
+{
+"tick": 1784,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-238",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1789,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-239",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1789,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-239",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1790,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-239",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1790,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-239"
+}
+},
+{
+"tick": 1790,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-239",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1795,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-240",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1795,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-240",
+"question_id": "scope"
+}
+},
+{
+"tick": 1796,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-240",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1796,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-240"
+}
+},
+{
+"tick": 1796,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-240",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1824,
+"action": "it_continue",
+"payload": {
+"shift_index": 20
+}
+},
+{
+"tick": 1825,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-241",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1825,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-241",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1826,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-241",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1826,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-241",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1831,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1831,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-242",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1831,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-242",
+"question_id": "identity"
+}
+},
+{
+"tick": 1832,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-242",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1832,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-242"
+}
+},
+{
+"tick": 1832,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-242",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1837,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-243",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1837,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-243",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1838,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-243",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1838,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-243"
+}
+},
+{
+"tick": 1838,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-243",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1843,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-244",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1843,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-244",
+"question_id": "scope"
+}
+},
+{
+"tick": 1844,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-244",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1844,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-244"
+}
+},
+{
+"tick": 1844,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-244",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1849,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-245",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1849,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-245",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1850,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-245",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1850,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-245",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1855,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1855,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-246",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1855,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-246",
+"question_id": "identity"
+}
+},
+{
+"tick": 1856,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-246",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1856,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-246"
+}
+},
+{
+"tick": 1856,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-246",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1861,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-247",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1861,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-247",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1862,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-247",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1862,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-247"
+}
+},
+{
+"tick": 1862,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-247",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1867,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-248",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1867,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-248",
+"question_id": "scope"
+}
+},
+{
+"tick": 1868,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-248",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1868,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-248"
+}
+},
+{
+"tick": 1868,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-248",
+"solution_id": "sector_contingency"
+}
+},
+{
+"tick": 1873,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-249",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 1873,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-249",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1874,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-249",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 1874,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-249",
+"agent_id": "A-02",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1879,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+},
+{
+"tick": 1879,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-250",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 1879,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-250",
+"question_id": "identity"
+}
+},
+{
+"tick": 1880,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-250",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1880,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-250"
+}
+},
+{
+"tick": 1880,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-250",
+"solution_id": "access_recovery"
+}
+},
+{
+"tick": 1885,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-251",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 1885,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-251",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 1886,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-251",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 1886,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-251"
+}
+},
+{
+"tick": 1886,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-251",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 1891,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-252",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 1891,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-252",
+"question_id": "scope"
+}
+},
+{
+"tick": 1892,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-252",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1892,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-252"
+}
+},
+{
+"tick": 1892,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-252",
+"solution_id": "sector_contingency"
+}
+}
+],
+"balance": 812000
+}

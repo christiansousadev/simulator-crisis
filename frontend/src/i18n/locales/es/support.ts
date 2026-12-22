@@ -1,3 +1,4 @@
+import { dailyEs } from "./daily";
 import { ispEs } from "./isp";
 import { managementEs } from "./management";
 import { survivalEs } from "./survival";
@@ -701,6 +702,9 @@ export const supportEs: SupportStrings = {
     request_conflict: "Esa solicitud de inicio ya se usó.",
     request_superseded: "Esa solicitud de inicio está desactualizada.",
     mode_unavailable: "Este juego no está disponible.",
+    challenge_not_current: "Ese desafío diario ya no es la edición de hoy.",
+    challenge_mismatch: "El desafío diario usa otro juego u otra dificultad.",
+    daily_no_slots: "Las partidas guardadas están desactivadas durante un desafío diario.",
     reading_not_abnormal: "Esa lectura es normal o no es la más reciente.",
     reading_outdated: "El segmento cambió después de esta lectura: léelo de nuevo.",
     outage_already_open: "Ya hay una caída abierta para ese segmento.",
@@ -1053,4 +1057,5 @@ export const supportEs: SupportStrings = {
   survival: survivalEs,
   management: managementEs,
   isp: ispEs,
+  daily: dailyEs,
 };

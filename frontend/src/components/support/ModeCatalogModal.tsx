@@ -1,4 +1,4 @@
-import { ArrowLeft, Briefcase, Gamepad2, GraduationCap, Headset, Play, Shield, Timer, AlertTriangle } from "lucide-react";
+import { CalendarDays, ArrowLeft, Briefcase, Gamepad2, GraduationCap, Headset, Play, Shield, Timer, AlertTriangle } from "lucide-react";
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -31,6 +31,7 @@ export default function ModeCatalogModal() {
   const open = useSupportStore((st) => st.catalogOpen);
   const close = useSupportStore((st) => st.closeCatalog);
   const openCareer = useSupportStore((st) => st.openCareer);
+  const openDaily = useSupportStore((st) => st.openDaily);
   const openScenarioSelect = useGameStore((st) => st.openScenarioSelect);
   const [catalog, setCatalog] = useState<ModeCatalogEntry[] | null>(null);
   const [error, setError] = useState(false);
@@ -144,9 +145,14 @@ export default function ModeCatalogModal() {
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm text-ink-300">{s.catalog.subtitle}</p>
                 {/* M11: the career is reachable from here too; it is the same progress */}
-                <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-career" onClick={() => { close(); openCareer(); }}>
-                  <GraduationCap className="h-4 w-4" aria-hidden /> {t.career.menu}
-                </button>
+                <span className="flex flex-wrap gap-2">
+                  <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-daily" onClick={() => { close(); openDaily(); }}>
+                    <CalendarDays className="h-4 w-4" aria-hidden /> {s.daily.open}
+                  </button>
+                  <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-career" onClick={() => { close(); openCareer(); }}>
+                    <GraduationCap className="h-4 w-4" aria-hidden /> {t.career.menu}
+                  </button>
+                </span>
               </div>
               {!catalog && !error && <p role="status" className="text-sm text-ink-300">{s.catalog.loading}</p>}
               {error && (

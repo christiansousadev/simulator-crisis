@@ -28,6 +28,8 @@ export interface SupportLaunch {
   events?: boolean;
   // M11: a career attempt of this promotion mission (the server validates it and draws the seed)
   missionId?: string | null;
+  // M12: today's daily challenge (the server decides the seed and the difficulty)
+  challengeId?: string | null;
 }
 
 export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutcome> {
@@ -39,7 +41,8 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
       mode_id: opts.modeId,
       difficulty: opts.difficulty,
       ...(opts.missionId ? { variant: "career" as const, mission_id: opts.missionId } : {}),
-      ...(!opts.missionId && opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
+      ...(opts.challengeId ? { variant: "daily_challenge" as const, challenge_id: opts.challengeId } : {}),
+      ...(!opts.missionId && !opts.challengeId && opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
       ...(opts.replaceRunId ? { replace_run_id: opts.replaceRunId } : {}),
       ...(opts.events && !opts.missionId ? { options: { events: true } } : {}),
     });
@@ -53,6 +56,7 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
     ui.setLastStart({ modeId: opts.modeId, difficulty: opts.difficulty, seed: support?.seed ?? null, missionId: opts.missionId ?? null });
     ui.setCareerReceipt(null);
     ui.closeCareer();
+    ui.closeDaily();
     ui.openBriefing(response.run_id);
     ui.closeCatalog();
     game.closeScenarioSelect();

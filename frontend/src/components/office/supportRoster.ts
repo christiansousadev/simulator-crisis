@@ -9,7 +9,7 @@ import type { SupportAgent, SupportState } from "../../types/support";
 import type { CrisisSignal } from "./behaviour/crisis";
 import type { EngineerInput, PoseActivity } from "./behaviour/types";
 import { DESK_ORDER } from "./officeGeometry";
-import { NODE, reserveSeatNodeId, seatNodeId } from "./waypointGraph";
+import { LIVE, NODE, reserveSeatNodeId, seatNodeId } from "./waypointGraph";
 
 export interface SupportDuty {
   // changes whenever the confirmed work changes (a new pose must start)
@@ -52,6 +52,11 @@ export function supportDuty(support: SupportState, agent: SupportAgent, fast = f
       : { key: `callover:${recent.seq}`, activity: "talk", typing: false };
   }
   if (agent.task?.kind === "solution") return { key: `fix:${agent.task.task_id}`, typing: true };
+  // M05: listening at the whiteboard during a training; M06: reading the network or running the failover
+  if (agent.task?.kind === "training") return { key: `training:${agent.task.task_id}`, activity: "listen", typing: false };
+  if (agent.task && (agent.task.kind === "inspect_segment" || agent.task.kind === "failover")) {
+    return { key: `${agent.task.kind}:${agent.task.task_id}`, typing: true };
+  }
   // M02: reading a source, reviewing a hypothesis or running a procedure is screen work at the desk
   if (agent.task && ["collect", "hypothesis_review", "runbook", "backup_power", "batch_watch", "onboarding"].includes(agent.task.kind)) {
     return { key: `${agent.task.kind}:${agent.task.task_id}`, typing: agent.task.kind !== "hypothesis_review", activity: agent.task.kind === "hypothesis_review" ? "talk" : undefined };
@@ -146,6 +151,9 @@ export function supportEngineerInputs(support: SupportState, fast = false): Engi
         ? { nodeId: NODE.entrance, place: "reserve", serviceId: null }
         : onBreak
         ? { nodeId: NODE.loungeCoffee, place: "lounge", serviceId: null }
+        // M05: a training session happens at the huddle space's whiteboard
+        : agent.task?.kind === "training"
+        ? { nodeId: LIVE.huddleA, place: "desk", serviceId: null }
         : site
           ? { nodeId: site, place: "server", serviceId: null }
           : { nodeId: supportSeatNode(agent), place: supportSeatService(agent) ? "desk" : "reserve", serviceId: supportSeatService(agent) },

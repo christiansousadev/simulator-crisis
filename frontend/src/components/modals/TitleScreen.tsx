@@ -1,4 +1,4 @@
-import {
+import { CalendarDays,
   Award,
   Building2,
   ChevronRight,
@@ -107,6 +107,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
   const support = useGameStore((s) => s.telemetry.support ?? null);
   const openCatalog = useSupportStore((s) => s.openCatalog);
   const openCareer = useSupportStore((s) => s.openCareer);
+  const openDaily = useSupportStore((s) => s.openDaily);
   const openBriefing = useSupportStore((s) => s.openBriefing);
 
   const [muted, setMutedState] = useState(isAudioMuted());
@@ -285,6 +286,16 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               label={t.career.menu}
               hint={t.career.menuHint}
               onActivate={withMusicStart(openCareer)}
+            />
+          </div>
+
+          <div className="animate-slide-up-in" style={stage(6)}>
+            <MenuRow
+              icon={<CalendarDays className="w-4 h-4 text-brand-300" aria-hidden="true" />}
+              testId="daily"
+              label={t.support.daily.open}
+              hint={t.support.daily.conditions}
+              onActivate={withMusicStart(openDaily)}
             />
           </div>
 

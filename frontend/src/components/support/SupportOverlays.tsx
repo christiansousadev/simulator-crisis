@@ -15,6 +15,7 @@ import { CrisisBriefing, CrisisDebrief } from "./CrisisPanels";
 import { SurvivalBriefing, SurvivalResult } from "./SurvivalPanels";
 import { ManagementBriefing, ManagementResult } from "./ManagementPanels";
 import { IspBriefing, IspResult } from "./IspPanels";
+import { DailyResultCard } from "./DailyPanels";
 import { IndicatorsGrid } from "./SupportDock";
 import { clockAt, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -75,6 +76,7 @@ function ResultBody({ support }: { support: SupportState }) {
       <SurvivalResult support={support} />
       <ManagementResult support={support} />
       <IspResult support={support} />
+      <DailyResultCard support={support} />
       <HandoffReport support={support} />
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>

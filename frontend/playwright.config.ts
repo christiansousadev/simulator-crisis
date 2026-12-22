@@ -56,7 +56,14 @@ export default defineConfig({
       command: `"${pythonBin}" e2e_server.py ${BACKEND_PORT}`,
       cwd: backendDir,
       // M11: career attempts use the fixture seed 1111 decided on the server
-      env: { PYTHONPATH: backendDir, SUPPORT_FIXTURE_SEED: "1111" },
+      env: {
+        PYTHONPATH: backendDir,
+        SUPPORT_FIXTURE_SEED: "1111",
+        // M12: the daily challenge of 2026-01-04 (service sprint, seed 20260104) in every browser test
+        DAILY_FIXED_DATE: "2026-01-04",
+        // only for long captures (M05/M07): CAPTURE_TICK_SECONDS=1.5 shortens the real support tick
+        ...(process.env.CAPTURE_TICK_SECONDS ? { SUPPORT_TICK_SECONDS_OVERRIDE: process.env.CAPTURE_TICK_SECONDS } : {}),
+      },
       url: `${BACKEND_URL}/api/health`,
       reuseExistingServer: false,
       timeout: 30_000,

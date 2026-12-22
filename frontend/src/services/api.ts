@@ -19,7 +19,7 @@ import {
   TelemetryState,
   Upgrade,
 } from "../types/game";
-import type { CareerView, CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
+import type { DailyView, CareerView, CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
 import { getOrCreatePlayerId } from "../utils/playerId";
 
 import { hosted, session } from "./access";
@@ -104,8 +104,9 @@ export interface StartModeBody {
   request_id: string;
   mode_id: string;
   difficulty: SupportDifficulty;
-  variant?: "standalone" | "career";
+  variant?: "standalone" | "career" | "daily_challenge";
   mission_id?: string;
+  challenge_id?: string;
   seed?: number;
   replace_run_id?: string;
   options?: { events?: boolean };
@@ -132,6 +133,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(envelope),
     }),
+  // ---- daily challenge (M12) ----
+  daily: () => request<DailyView>(`/api/support/daily?player_id=${encodeURIComponent(getOrCreatePlayerId())}`),
   // ---- IT career (M11) ----
   getCareer: (page = 1) =>
     request<CareerView>(`/api/support/career?player_id=${encodeURIComponent(getOrCreatePlayerId())}&page=${page}`),
