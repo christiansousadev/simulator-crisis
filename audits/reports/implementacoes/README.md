@@ -25,5 +25,6 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | 2026-12-22 | [M07 · Empresa de Suporte](M07/README.md) | Carteira de seis clientes, propostas, receita diária por contrato, risco, cancelamento, crédito e demonstrativos; E2E e capturas |
 | 2026-12-22 | [M06 · Provedor de Internet](M06/README.md) | 600 assinantes, leituras, quedas, equipe, contingência e fornecedor, reteste individual e assinante-minutos sem duplicação; E2E e capturas |
 | 2026-12-22 | [M12 · Desafios Diários](M12/README.md) | Edição diária decidida pelo servidor, tentativa oficial única, treino, sequência e meus resultados; E2E, capturas e vídeo |
+| 2026-12-22 | [Q01 · Revisão integrada](Q01/README.md) | Regras e persistência, regressão do clássico, galeria, testes de produção e hospedagem local por convite |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

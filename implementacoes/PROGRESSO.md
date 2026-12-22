@@ -13,7 +13,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 ## Situação atual
 
 - Branch `feature/living-office-and-professional-polish`. Commits locais, sem push.
-- Ambiente: Windows 11, Python 3.12.5 (`backend/.venv`), Node **22.15.0** (o protocolo pede 24.15+; o Node 24 não está instalado nesta máquina — o `nvm` local só tem 16/18/20/22. Testes e build passaram com 22.15; registrar como limitação até repetir em Node 24).
+- Windows 11 com Python 3.12.5 (`backend/.venv`), Node 24.24.0 e npm 11.21.3 temporários. O Node 22 original do sistema foi preservado.
 - Baseline antes da expansão (2026-12-21): backend 161 testes, ruff limpo; frontend `tsc` e Vitest aprovados.
 
 ## Entregas
@@ -34,13 +34,13 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | M04 · Plantão Noturno | Servidor `1d91ce4`, cliente `6f48112`, roteiro de capturas corrigido em `b0c5f9f`; 19 testes, E2E 2/2, capturas EN/PT-BR, vídeos da virada e da manhã, espanhol inspecionado | [M04](../audits/reports/implementacoes/M04/README.md) |
 | [X] | M09 · Contra o Relógio | Servidor `68f2edb`, cliente `d1cc7ea`; 16 testes + hospedado, E2E 2/2, placar 840 conferido em 5× e 2×→5×, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M09](../audits/reports/implementacoes/M09/README.md) |
 | [X] | M08 · Sala de Crise | Servidor `0b72e72`, cliente `b0c5f9f`; 18 testes, E2E 2/2, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M08](../audits/reports/implementacoes/M08/README.md) |
-| [X] | M10 · Sobrevivência | Servidor `029980a`, cliente `b67ead6`; 16 testes, E2E 3/3, capturas EN/PT-BR (refeitas após corrigir o placar de crise e os indicadores no encerramento), vídeo da troca de turno | [M10](../audits/reports/implementacoes/M10/README.md) |
-| [T] | M05 · Gestão de TI | Servidor `770fdf6`, cliente `fa8e447`; 12 testes, E2E aprovado; capturas em conferência | [M05](../audits/reports/implementacoes/M05/README.md) |
-| [T] | M07 · Empresa de Suporte | Servidor `1db88ff`, cliente `fa8e447`; 12 testes, E2E aprovado; capturas em conferência | [M07](../audits/reports/implementacoes/M07/README.md) |
-| [T] | M06 · Provedor de Internet | Servidor `1e8ed15`, cliente `fa8e447`; 15 testes, E2E aprovado; capturas em conferência | [M06](../audits/reports/implementacoes/M06/README.md) |
+| [X] | M10 · Sobrevivência | Dez capturas EN/PT-BR e vídeo da troca. 20 testes do modo aprovados, barra de oito horas e passagem às 15h, 23h e 7h. | [M10](../audits/reports/implementacoes/M10/README.md) |
+| [X] | M05 · Gestão de TI | Seis capturas EN/PT-BR, vídeo de treinamento e mês encerrado com R$ 8.120. Vitória e derrota nos três níveis. | [M05](../audits/reports/implementacoes/M05/README.md) |
+| [X] | M07 · Empresa de Suporte | 14 capturas EN/PT-BR, visita após assinatura, risco no dia 4, cancelamento no dia 5 e lucro de R$ 126.250 no dia 40. | [M07](../audits/reports/implementacoes/M07/README.md) |
+| [X] | M06 · Provedor de Internet | Dez capturas EN/PT-BR, leitura regional, despacho e 18.020 assinante-minutos de impacto no padrão. | [M06](../audits/reports/implementacoes/M06/README.md) |
 | [X] | M11 · Carreira (completa) | `c68eac1` + `8c555e8`: trilha real até CTO com 11 vitórias (1.150 XP); retrospectiva do CTO lida dos recibos; captura `cto-retrospective` EN/PT-BR | [M11](../audits/reports/implementacoes/M11/README.md) |
 | [X] | M12 · Desafios Diários | Servidor `741ca4f`, cliente `3caa95e` e `8c555e8`; 13 testes; E2E 5/5 com a Academia (oficial, recarga, resultado de 1.400, treino, espanhol a 390 px); 8 capturas e vídeo | [M12](../audits/reports/implementacoes/M12/README.md) |
-| [ ] | Q01 · Revisão integrada | Depende de todas | — |
+| [X] | Q01 · Revisão integrada | 449 testes no servidor, 955 no frontend, 112 E2E em lotes e dois de produção. HTTPS e restauração em Docker local. | [Q01](../audits/reports/implementacoes/Q01/README.md) |
 
 ## Decisões tomadas
 
@@ -89,22 +89,16 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | E2E suíte completa (`npm run test:e2e`) | 37 aprovados, 4 ignorados, 0 falhas (15,4 min) |
 | Captura `capture-help-desk.spec.ts` (EN e PT-BR) | 2 aprovados, 14 imagens inspecionadas |
 
-## Problemas conhecidos
+## Revisão integrada de 22/12/2026
 
-- Node 24 indisponível na máquina (ver acima).
-- Docker/hospedagem real não executados nesta sessão.
-- Galeria principal ainda sem as novas cenas (fazer junto da auditoria M01).
+A revisão partiu de `0e98af6` e das capturas que ficaram incompletas. O primeiro ensaio terminou por falta de memória durante os meses simulados. O processo de captura agora libera as respostas HTTP e carrega saves reais gerados pelo servidor de teste. Nenhuma conta ou partida de uso pessoal participa dos ensaios.
 
-## Próxima ação
+A [auditoria Q01](../audits/reports/implementacoes/Q01/README.md) reúne os resultados desta revisão e distingue o que foi reproduzido localmente, o que foi conferido em Docker e o que ainda depende do ambiente de publicação.
 
-Repetir `capture-survival capture-operations` (a rodada de 22/12 foi interrompida pelo sistema por falta de memória no primeiro teste; as imagens parciais em `docs/screenshots/modos/it_management|managed_services` não foram conferidas e não estão versionadas), conferir as cenas e completar as auditorias M05/M07/M06; depois Q01: suítes completas (backend com cobertura, Vitest com cobertura, build, E2E completa), protocolo de validação e auditoria Q01.
+Os relatórios de M05, M06, M07 e M10 estão anexados à galeria com 20 pares de imagens EN/PT-BR e quatro vídeos conferidos em `824fe3f`. O relógio de Sobrevivência mede 96 ticks por turno. O ensaio conferiu 240 minutos restantes ao meio-dia e 60 às 23h.
 
-## Pendências abertas
-
-- Node 24 indisponível na máquina; Docker e hospedagem real não executados nesta sessão.
+O [registro de E2E](../audits/reports/implementacoes/Q01/e2e.md) reúne 112 casos distintos em 36 arquivos, incluindo os sete opcionais. A repetição foi dividida em lotes por limite de memória. O backend alcançou 90,76% de cobertura. Com 74 testes novos, a cobertura de ramos do frontend subiu de 73,33% para 81,44% na cópia isolada e 81,33% na árvore de trabalho. A compilação gerou 46 entradas no precache. A PWA reabriu offline.
 
 ## Último ponto de continuidade
 
-2026-12-22 — M10, M11 completa, M12 e B05 (Academia) validadas; correções da Q01 em `754092d` (tick fantasma, 409 em vez de 500, parada exata nos testes). Backend 391 testes, cobertura 90% (núcleo de suporte 93%); Vitest 848, ramos 80,6%; lint, audit e build aprovados. Pendentes: capturas M05/M07/M06 e E2E completa da Q01.
-
-Antes: 2026-12-21 — M03 validado (commit seguinte a `8a3db5c`). Antes: commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.
+A árvore de trabalho contém os ajustes posteriores a `0e98af6`. Nenhuma publicação foi feita.

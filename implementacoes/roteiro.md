@@ -23,12 +23,12 @@ O código da entrega serve para identificar dependências e relatórios. Trabalh
 | [M09 · Contra o Relógio](modos/09-contra-o-relogio.md) | M01 | Prova de 48 ticks e recorde reproduzível | [Validada (local)](../audits/reports/implementacoes/M09/README.md) |
 | [M08 · Sala de Crise](modos/08-sala-de-crise.md) | M01, M02 | Comando de crise, comunicação e recuperação sustentada | [Validada (local)](../audits/reports/implementacoes/M08/README.md) |
 | [M10 · Sobrevivência](modos/10-sobrevivencia.md) | M04, M08 | Turnos contínuos, salvamento, derrota e retirada válida | [Validada (local)](../audits/reports/implementacoes/M10/README.md) |
-| [M05 · Gestão](modos/05-gestao-de-ti.md) | M01–M03 | Vinte turnos, escala e fechamento financeiro conferido | Planejada |
-| [M07 · Empresa](modos/07-empresa-de-suporte.md) | M05 | Contratos, risco de cancelamento e dois fechamentos mensais | Planejada |
-| [M06 · Provedor](modos/06-provedor-de-internet.md) | M01–M03 | Falhas de área sobrepostas, retorno parcial e orçamento | Planejada |
+| [M05 · Gestão](modos/05-gestao-de-ti.md) | M01–M03 | Vinte turnos, escala e fechamento financeiro conferido | [Validada (local)](../audits/reports/implementacoes/M05/README.md) |
+| [M07 · Empresa](modos/07-empresa-de-suporte.md) | M05 | Contratos, risco de cancelamento e dois fechamentos mensais | [Validada (local)](../audits/reports/implementacoes/M07/README.md) |
+| [M06 · Provedor](modos/06-provedor-de-internet.md) | M01–M03 | Falhas de área sobrepostas, retorno parcial e orçamento | [Validada (local)](../audits/reports/implementacoes/M06/README.md) |
 | [M11 · Carreira completa](modos/11-carreira.md) | M11 inicial, M01–M10 | Dez cargos até CTO e trilha final alcançável | [Validada (local)](../audits/reports/implementacoes/M11/README.md) |
 | [M12 · Desafios e recordes](modos/12-desafios-diarios.md) | M01, M02, M03, M09, M11 | Tentativa diária, treino e classificação por condições | [Validada (local)](../audits/reports/implementacoes/M12/README.md) |
-| Q01 · Revisão integrada | Todas as anteriores | [Validação completa](qualidade/validacao.md) em local e hospedado com evidências | Planejada |
+| Q01 · Revisão integrada | Todas as anteriores | [Validação completa](qualidade/validacao.md) em local e hospedado com evidências | [Validada em ambiente local e Docker](../audits/reports/implementacoes/Q01/README.md) |
 
 As dependências são mínimas. A ordem da tabela prioriza uma partida de atendimento completa antes da gestão. A primeira sequência B01 → M01 pode avançar em conjunto em uma única solicitação de implementação da Central. Durante a construção das bases, use testes de integração isolados e não exponha modos incompletos. Para B04 e M02, monte primeiro a fixture de investigação e depois o jogo que a utiliza. A carreira é uma única trilha em duas entregas, com um único relatório M11 atualizado nas duas fases.
 

@@ -18,7 +18,7 @@
 
 O servidor usa `result.summary.ranking_key` para classificar retiradas vitoriosas e derrotas em grupos separados dentro da mesma dificuldade, versão, roteiro e semente. O catálogo mostra o grupo elegível jogado mais recentemente no roteiro vigente `sv-1`, com a semente e o tipo de resultado. O histórico exibe turnos completos, pontos e posição. O abandono permanece sem posição.
 
-No [teste dos recordes](../../../../backend/tests/test_support_records.py), três turnos e 2.175 pontos vencem dois turnos e 2.300 pontos. Entre duas partidas com três turnos e 2.175 pontos, vence a que registra menos reaberturas. Duas derrotas ficam em classificação própria. O [relatório B05](../B05/README.md) registra as execuções.
+No teste local de recordes `backend/tests/test_support_records.py`, três turnos e 2.175 pontos vencem dois turnos e 2.300 pontos. Entre duas partidas com três turnos e 2.175 pontos, vence a que registra menos reaberturas. Duas derrotas ficam em classificação própria. O [relatório B05](../B05/README.md) registra as execuções.
 
 Na derrota, a liquidação grava em `result.summary.previous_best` os turnos completos, pontos e reaberturas da melhor derrota anterior no mesmo grupo. A seleção considera todo o histórico do perfil, inclusive registros fora da página recente. A primeira derrota grava `null`. Repetir a liquidação preserva a referência original. O teste com o motor descartável confirmou que dois turnos e 1.490 pontos têm precedência sobre um turno e 1.500 pontos, sem incluir uma vitória de quatro turnos. A [tela de resultado](../../../../frontend/src/components/support/SurvivalPanels.tsx) mostra a comparação junto do motivo da derrota. Resultados antigos sem esse campo continuam legíveis e não recebem uma comparação retrospectiva.
 
