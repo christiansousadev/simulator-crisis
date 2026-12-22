@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Carreira inicial validada (local), carreira completa planejada** ([relatório M11](../../audits/reports/implementacoes/M11/README.md)) · **ID** `M11` · **variant** `career`
+**Estado: Validada (local, 22/12/2026 · [relatório M11](../../audits/reports/implementacoes/M11/README.md))** · **ID** `M11` · **variant** `career`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

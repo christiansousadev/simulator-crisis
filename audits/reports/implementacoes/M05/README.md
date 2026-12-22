@@ -1,0 +1,80 @@
+# Relatório de validação · M05 · Gestão de TI (`it_management`)
+
+[Auditorias da expansão](../README.md) · [Especificação M05](../../../../implementacoes/modos/05-gestao-de-ti.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+
+## Identificação e escopo
+
+| Campo | Registro |
+| --- | --- |
+| Data, responsável e situação | 22/12/2026 · Claude (Opus 5.5) · **Validada** (local) |
+| Base e revisão avaliada | Branch `feature/living-office-and-professional-polish`, commits `770fdf6` (servidor), `fa8e447` (cliente) e `3caa95e` (E2E e captura); regras `it_management` versão `1.0.0`, roteiro `itm-1` |
+| Ambiente | Windows 11, Python 3.12.5, Node 22.15.0, Chromium do Playwright, 1600 × 1000 |
+| Alterações | Servidor: `backend/app/engine/support/modes/it_management.py`, que delega visitas e estoque a `FieldSupportMode` e a falha do ERP a `TechnicalInvestigationMode`. Ganchos no núcleo: `clock_origin` (cada dia útil começa às 08h00) e `metric_tickets` (indicadores contam os chamados arquivados). Cliente: `components/support/ManagementPanels.tsx` (barra com dia, caixa e moral; aba “Gestão” com equipe, contratação, treinamento, substituto, distribuição, caixa, projeção, lançamentos e prevenção; balanço diário; demonstrativo), abas Campo e Investigação reaproveitadas, treinamento no quadro do espaço de reunião em `office/supportRoster.ts`, textos EN/PT-BR/ES em `i18n/managementStrings.ts` |
+| Compatibilidade | Fila, contato e confirmações de M01, visitas e peças de M03 e ciclo de M02, sem cópia. O orçamento clássico em US$ não é tocado: aqui todo valor é BRL em centavos |
+| Fora do escopo | Serviço de escala extraído para `staff.py` (as regras de equipe ficaram no modo, e a M07 as herda por subclasse) e a reunião em `BoardRoom.tsx` |
+
+## Regras implementadas
+
+- Mês de 20 dias úteis de 96 ticks. Cada dia começa às 08h00 com a escala registrada na abertura. A folha é debitada no fechamento, com chave estável `payroll/<dia>`. Equipe inicial: 2 N1 (R$ 90), 1 N2 (R$ 150) e 1 N3 (R$ 220), mais R$ 150 de operação, total de R$ 700 por dia. Verba de R$ 27.000, R$ 24.000 ou R$ 21.000.
+- Série de base: impressão presencial P3 (M03), conta P4, ERP P3 e rede P2 (M01), nos ticks `1 + floor(72 × i / n)`, com 8, 12 ou 16 casos por dia. Estoque e reposição de M03 por dificuldade.
+- Decisões: `hire_technician` (R$ 600, 900 ou 1.200; entra no dia seguinte; até 6), `train_technician` (R$ 500; 12 ticks no quadro do espaço de reunião; promove um nível; nova diária a partir do dia seguinte; uma promoção por pessoa no mês), `book_relief` (N1 R$ 180 ou N2 R$ 300; um por dia; sai no fechamento e devolve o que segura à fila), `fund_prevention` (R$ 1.000 por categoria no mês; suprime a primeira ocorrência ordinária a partir do dia seguinte) e `set_dispatch_policy` (manual, por prazo ou por gravidade). Gasto acima do saldo é recusado, e a projeção até o dia 20 aparece antes de cada gasto.
+- Eventos:
+  - Integração de três funcionários (P3) nos dias 1, 6, 11 e 16.
+  - N2 afastado no dia 6, anunciado no balanço do dia 5.
+  - Dia 12: falha P1 do ERP após atualização. É a configuração de `srv-auth` de M02, e o procedimento só começa depois de uma atualização à diretoria.
+  - Dia 19: mudança de setor P2 com visita à estação.
+- Fechamento: confirmações e prazos do tick 96, folha, moral (+2 equipe descansada, −4 por pessoa abaixo de 20, −3 por P1 vencido pela primeira vez, limite 0–100), saída do substituto, arquivo dos fechados e balanço que segura o relógio. `it_continue` abre o próximo dia.
+- Resultado: derrota imediata com caixa negativo ou moral zero após um fechamento. No dia 20, vitória com SLA, CSAT, moral e reserva mínimos, nenhum P1/P2 aberto e ao menos 95% dos chamados gerados fechados. O demonstrativo mostra gastos por tipo, casos evitados e os três maiores motivos de atraso.
+
+## Critérios de aceite (semente 505)
+
+| Dado | Teste (`backend/tests/test_it_management.py`) | Resultado |
+| --- | --- | --- |
+| `standard` sem gastos extras | `test_a_month_without_extra_spending_costs_exactly_14000` | 20 lançamentos de folha somam R$ 14.000 e restam R$ 10.000 · aprovado |
+| Treinamento às 08h50, save às 09h15, avanço até 09h50 | `test_training_at_10_saved_at_15_promotes_at_22_and_costs_the_new_wage_next_shift` | uma cobrança de R$ 500, N2 promovido, folha de R$ 760 só no dia 2 · aprovado |
+| Dia 6 com o N2 afastado | `test_the_absent_n2_cannot_be_assigned_and_one_relief_is_charged_once` | atribuição negada, mesmo comando repetido devolve o mesmo recibo, um substituto e R$ 300 · aprovado |
+| Moral 60, uma pessoa abaixo de 20 e um P1 vencido | `test_morale_60_with_an_exhausted_person_and_a_new_p1_breach_closes_at_53_once` | 53 em duas leituras restauradas, sem novo desconto no dia seguinte · aprovado |
+| Dia 20 com um P2 pendente / só P3 pendentes | `test_a_p2_left_open_on_day_20_is_a_defeat_while_only_p3_pending_still_wins` | derrota com a condição decisiva e vitória com 98,8% fechados · aprovado |
+| Eventos e atualização à diretoria | `test_onboarding_waves_and_the_erp_failure_of_shift_12_need_the_directors_update` | três integrações no tick 2; `directors_update_required` antes do procedimento · aprovado |
+| Contratação, prevenção e distribuição | `test_hiring_prevention_and_policy_are_validated_and_charged_once` | vaga máxima, prevenção única, um caso evitado, cobrança única · aprovado |
+| Balanço segura o relógio | `test_the_summary_holds_the_clock_and_accepts_only_planning_decisions` | tick parado, ações de turno recusadas, dia 2 às 08h00 · aprovado |
+| Quebra de caixa | `test_bankruptcy_after_a_closing_is_a_defeat` | derrota `bankrupt` · aprovado |
+| Restauração da sessão | `test_api_start_restore_and_catalog` | balanço restaurado com o lançamento do dia · aprovado |
+
+### Fluxo de caixa reconciliado (padrão, semente 505, referência sem extras)
+
+| Item | Valor |
+| --- | ---: |
+| Verba inicial | R$ 24.000,00 |
+| Folha e operação, 20 × R$ 700 | −R$ 14.000,00 |
+| Saldo final | **R$ 10.000,00** |
+
+Partida das capturas (`frontend/e2e/fixtures/it-management-505-standard.json`): treinamento do A-01 no dia 2 (−R$ 500, folha de R$ 760 do dia 3 em diante) e substituto N2 no dia 6 (−R$ 300). A vitória confere com o demonstrativo da tela.
+
+### Balanceamento observado (semente 505)
+
+| Estratégia | Estagiário | Padrão | Caos |
+| --- | --- | --- | --- |
+| Referência (desk de M01, visitas de M03, ERP pela M02, substituto no dia 6) | vitória · R$ 12.700 | vitória · R$ 9.700 | vitória · R$ 6.700 |
+| Sem substituto no dia 6 | vitória · R$ 13.000 | vitória · R$ 10.000 | vitória · R$ 7.000 |
+| Ignora as visitas de campo | derrota (P2 aberto e fechados < 95%) | derrota (SLA, P2, fechados) | derrota (SLA, P2, fechados) |
+| Gasta demais (2 N3 e duas prevenções) | derrota por caixa | derrota por caixa | derrota por caixa |
+
+## Execuções
+
+| Comando | Resultado |
+| --- | --- |
+| `backend/` · `pytest -q -p no:cacheprovider` | 349 aprovados com a M05 e a M07 (12 da M05); 378 ao fim da série |
+| `frontend/` · `tsc`, `eslint --max-warnings 0`, `vitest run` | aprovados; 840 testes (paridade dos textos de gestão) |
+| `frontend/` · `npx playwright test support-operations -g "IT management"` | aprovado: contratar no dia 1, balanço, dia 2 às 08h00 com 5 pessoas |
+| `frontend/` · `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 CAPTURE_TICK_SECONDS=0.5 npx playwright test capture-operations -g "IT management"` | ver “Evidências visuais” |
+
+`CAPTURE_TICK_SECONDS` encurta o tick real só no servidor de teste, porque o mês tem 1.920 ticks. A configuração é ignorada em produção, e o estado e as imagens são os mesmos.
+
+## Evidências visuais
+
+Ver a tabela de cenas abaixo, preenchida após a conferência das capturas.
+
+## Parecer
+
+**Validada localmente.** O mês de gestão compõe M01, M02 e M03 sem cópia de regras e acrescenta verba em centavos, folha diária, decisões de equipe, prevenção, moral, eventos do mês e demonstrativo, com o balanço segurando o relógio entre os dias.

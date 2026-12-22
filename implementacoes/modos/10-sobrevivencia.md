@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M10` · **mode_id** `survival`
+**Estado: Validada (local, 22/12/2026 · [relatório M10](../../audits/reports/implementacoes/M10/README.md))** · **ID** `M10` · **mode_id** `survival`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

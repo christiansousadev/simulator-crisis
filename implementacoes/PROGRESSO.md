@@ -24,7 +24,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | B01 · Motor, API e persistência | Núcleo `backend/app/engine/support/`, rotas `/api/modes*` e `/api/support/*`, bloco `runtime_json.support` v1, migração `a9c1d2e3f4b5`. Validação local e hospedada em TestClient; Docker não executado | [B01](../audits/reports/implementacoes/B01/README.md) |
 | [X] | B02 · Chamados, SLA e indicadores | Oito estados, prazos P1–P4, SLA/CSAT/TME/TMA/FCR/reabertura/backlog no servidor | [B02](../audits/reports/implementacoes/B02/README.md) |
 | [X] | B03 · Equipe e animações | Validada no escopo de M01: energia/pausa/cobertura, atores e poses (ligação, escuta, digitação, alívio, chamar colega, café), movimento reduzido, vídeos 1×/5×, A/B de desempenho sem regressão demonstrada | [B03](../audits/reports/implementacoes/B03/README.md) |
-| [T] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots de suporte validados (inclui 1366/390/800 px e ES); carreira entregue com M11 inicial (menu, pausa e catálogo); pendem desafio (M12) e Academia de suporte | [B05](../audits/reports/implementacoes/B05/README.md) |
+| [X] | B05 · Menu e navegação | Catálogo, briefing, troca, resultado, histórico, continuar e slots validados; carreira (M11), desafio diário (M12) e Academia de suporte (`8c555e8`: Triagem, Diagnóstico e Visita, 10 testes, E2E EN/PT-BR, 10 capturas) | [B05](../audits/reports/implementacoes/B05/README.md) |
 | [X] | M13 · Clássico e Livre | Catálogo → seletor clássico, regra dos 720 ticks, restauração cruzada, 10 capturas EN/PT-BR | [M13](../audits/reports/implementacoes/M13/README.md) |
 | [X] | M01 · Central de Suporte | Jogável; aceite backend, E2E, capturas EN/PT-BR, balanceamento observado | [M01](../audits/reports/implementacoes/M01/README.md) |
 | [X] | M03 · Suporte Presencial | Visitas, estoque, reposição, cancelamento, rotas, maleta; 14 testes, E2E, capturas e vídeo | [M03](../audits/reports/implementacoes/M03/README.md) |
@@ -34,12 +34,12 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | M04 · Plantão Noturno | Servidor `1d91ce4`, cliente `6f48112`, roteiro de capturas corrigido em `b0c5f9f`; 19 testes, E2E 2/2, capturas EN/PT-BR, vídeos da virada e da manhã, espanhol inspecionado | [M04](../audits/reports/implementacoes/M04/README.md) |
 | [X] | M09 · Contra o Relógio | Servidor `68f2edb`, cliente `d1cc7ea`; 16 testes + hospedado, E2E 2/2, placar 840 conferido em 5× e 2×→5×, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M09](../audits/reports/implementacoes/M09/README.md) |
 | [X] | M08 · Sala de Crise | Servidor `0b72e72`, cliente `b0c5f9f`; 18 testes, E2E 2/2, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M08](../audits/reports/implementacoes/M08/README.md) |
-| [~] | M10 · Sobrevivência | Servidor `029980a` (16 testes, 100 turnos medidos). **Pendente:** cliente, E2E, capturas, auditoria | — |
-| [ ] | M05 · Gestão de TI | Depende de M01–M03 | — |
-| [ ] | M07 · Empresa de Suporte | Depende de M05 | — |
-| [ ] | M06 · Provedor de Internet | Depende de M01–M03 | — |
-| [ ] | M11 · Carreira (completa) | Depende de M01–M10 | — |
-| [ ] | M12 · Desafios Diários | Depende de M01, M02, M03, M09, M11 | — |
+| [X] | M10 · Sobrevivência | Servidor `029980a`, cliente `b67ead6`; 16 testes, E2E 3/3, capturas EN/PT-BR (refeitas após corrigir o placar de crise e os indicadores no encerramento), vídeo da troca de turno | [M10](../audits/reports/implementacoes/M10/README.md) |
+| [T] | M05 · Gestão de TI | Servidor `770fdf6`, cliente `fa8e447`; 12 testes, E2E aprovado; capturas em conferência | [M05](../audits/reports/implementacoes/M05/README.md) |
+| [T] | M07 · Empresa de Suporte | Servidor `1db88ff`, cliente `fa8e447`; 12 testes, E2E aprovado; capturas em conferência | [M07](../audits/reports/implementacoes/M07/README.md) |
+| [T] | M06 · Provedor de Internet | Servidor `1e8ed15`, cliente `fa8e447`; 15 testes, E2E aprovado; capturas em conferência | [M06](../audits/reports/implementacoes/M06/README.md) |
+| [X] | M11 · Carreira (completa) | `c68eac1` + `8c555e8`: trilha real até CTO com 11 vitórias (1.150 XP); retrospectiva do CTO lida dos recibos; captura `cto-retrospective` EN/PT-BR | [M11](../audits/reports/implementacoes/M11/README.md) |
+| [X] | M12 · Desafios Diários | Servidor `741ca4f`, cliente `3caa95e` e `8c555e8`; 13 testes; E2E 5/5 com a Academia (oficial, recarga, resultado de 1.400, treino, espanhol a 390 px); 8 capturas e vídeo | [M12](../audits/reports/implementacoes/M12/README.md) |
 | [ ] | Q01 · Revisão integrada | Depende de todas | — |
 
 ## Decisões tomadas
@@ -63,6 +63,11 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 16. **Placar único no servidor (M09).** O placar de Contra o Relógio é calculado só em `evaluate`; durante a partida o cliente mostra a estimativa rotulada. O tick final, e não o relógio do navegador, decide o bônus.
 17. **Crise reaproveita M02 (M08).** `CrisisRoomMode` herda evidências, vínculos, hipótese e procedimento; acrescenta líder (precisa estar em serviço), informes na ordem de `STATUS_STAGES` com fatos verificados, dois ticks de estabilidade com recaída sorteada e a confiança. O rack usa o vocabulário clássico (`down`/`degraded`).
 18. **Sobrevivência com estado limitado (M10).** Ganchos novos no núcleo: `holds()` segura o tick durante o balanço e `guard_command()` só aceita continuar, encerrar ou abandonar nessa fase. Chamados fechados e incidentes restaurados são arquivados a cada fronteira depois de consolidar os contadores; 100 turnos ficam em ~256 KB de estado. Continuar é um comando explícito (`survival_continue`), não o botão de play.
+19. **Dias úteis com relógio próprio (M05/M07).** Gancho `clock_origin`: cada dia começa às 08h00 na tela; `metric_tickets` mantém nos indicadores os chamados arquivados no fechamento. Todo valor monetário dos modos de gestão é BRL em centavos inteiros, separado do caixa clássico em US$.
+20. **Prestadora herda a gestão (M07).** `ManagedServicesMode` é subclasse de `ITManagementMode`, cuja abertura e fechamento foram divididos em etapas (`_open_staff`, `_open_agenda`, `_after_close`); a receita tem chave estável por contrato e dia.
+21. **Leitura atual para declarar (M06).** Uma queda só é declarada com a leitura mais recente do segmento, anormal e posterior à última mudança dele (`reading_outdated`), o que evita redeclarar uma área já reparada.
+22. **Desafio diário sem classificação compartilhada (M12).** Edição pela data UTC do servidor; oficial única por dono e edição; slots desligados durante a tentativa; apenas "meus resultados". Testes de navegador fixam a data com `DAILY_FIXED_DATE` (ignorada em produção).
+23. **Paradas exatas nos testes de navegador.** `/api/session/start?pause_at=` (fora de produção) faz o motor parar sozinho no tick pedido, e o laço do relógio termina quando deixa de ser a tarefa corrente, o que impede dois laços.
 
 ## Arquivos principais
 
@@ -89,13 +94,14 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Concluir **M10 · Sobrevivência** (cliente: barra com turno, fichas e estabilidade; aba de operação com reforço, sobreaviso e passagem; balanço entre turnos; resultado; E2E; capturas `reserve`, `night-handoff`, `shift-summary`, `retirement`, `collapse`; vídeo `shift-change`). Depois: M05 → M07 → M06 → M11 completa → M12 → Q01.
+Conferir as capturas de M05/M07/M06 (em execução) e completar suas auditorias; depois Q01: suítes completas (backend com cobertura, Vitest com cobertura, build, E2E completa), protocolo de validação e auditoria Q01.
 
 ## Pendências abertas
 
-- B05 em validação: desafio diário (M12) e Academia de suporte.
 - Node 24 indisponível na máquina; Docker e hospedagem real não executados nesta sessão.
 
 ## Último ponto de continuidade
 
-2026-12-21 — M03 validado (commit seguinte a `8a3db5c`). Antes: commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.
+2026-12-22 — M10, M11 completa, M12 e B05 (Academia) validadas (`8c555e8`); M05, M07 e M06 com auditorias redigidas e capturas em execução. Backend 388 testes; Vitest 843.
+
+Antes: 2026-12-21 — M03 validado (commit seguinte a `8a3db5c`). Antes: commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.

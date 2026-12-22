@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os jogos de suporte **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Contra o Relógio** e **Sala de Crise**, a carreira em TI até Analista N3, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos do roteiro ainda não estão jogáveis.
+> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os dez jogos de suporte e operações — **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Gestão de TI**, **Provedor de Internet**, **Empresa de Suporte**, **Sala de Crise**, **Contra o Relógio** e **Sobrevivência** —, a carreira em TI de estagiário a CTO, o desafio diário, as lições da Academia de suporte, a campanha de seis missões, o modo livre e os cenários personalizados.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ A sala de servidores já vem equipada com cinco racks fixos. Selecione um deles 
 
 ## Como jogar esta versão
 
-**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica** e **Plantão Noturno**, em *Atendimento*, **Contra o Relógio** e **Sala de Crise**, em *Crises e desafios*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
+**Novo jogo** abre o catálogo de jogos. Os jogos aparecem por grupo: **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica** e **Plantão Noturno**, em *Atendimento*; **Gestão de TI**, **Provedor de Internet** e **Empresa de Suporte**, em *Operações*; **Sala de Crise**, **Contra o Relógio** e **Sobrevivência**, em *Crises e desafios*; e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
 
 | Dificuldade | Caixa inicial | Fator de risco |
 | --- | ---: | ---: |
@@ -102,6 +102,30 @@ Quedas de autenticação, pagamentos, gateway de API e notificações chegam dur
 | Padrão | 3 | 3 | 2 | 15 min | 120 min | 90 |
 | Caos | 4 | 4 | 3 | 10 min | 100 min | 80 |
 
+### Sobrevivência
+
+Uma operação de 24 horas que só termina quando você encerra ou colapsa. As equipes trocam às 08h, 16h e 00h; cada turno traz quatro ondas crescentes de chamados e uma ou duas quedas para coordenar como na Sala de Crise. A aba **Operação** reúne o reforço N2 (uma ficha, uma hora de ajuda), o N3 de sobreaviso da madrugada, cada variação de estabilidade com o chamado ou a queda que a causou e a passagem para a próxima equipe. Entre os turnos um balanço segura o relógio: continue, salve ou encerre com o recorde (500 por turno completo, 10 por chamado no SLA, 50 por crise restaurada no prazo e a estabilidade restante). Mais chamados abertos que o limite (24/20/16) ou estabilidade zerada encerram a partida.
+
+### Gestão de TI
+
+Um mês de 20 dias úteis coordenando a TI interna com uma verba única em reais. A aba **Gestão** mostra a equipe e as diárias, o treinamento (um N1 ou N2 vai ao quadro por uma hora e é promovido), a contratação para o dia seguinte, o substituto do dia, a prevenção de impressoras ou do ERP, a política de distribuição, a projeção de caixa e os lançamentos. Cada dia fecha às 16h com folha, moral e balanço; o mês traz integrações de funcionários, o N2 afastado no dia 6, uma falha do ERP após atualização no dia 12 e uma mudança de setor no dia 19. No dia 20 a diretoria confere SLA, satisfação, moral, caixa restante, nenhum P1/P2 aberto e 95% dos chamados fechados.
+
+### Empresa de Suporte
+
+Dois meses (40 dias úteis) dirigindo uma prestadora de serviços de TI. Comece com um escritório contábil e um supermercado; assine novos clientes quando reputação, equipe e caixa permitirem (taxa de 10%, começa no dia seguinte), cumpra o SLA e a satisfação de cada contrato e ofereça um crédito de serviço quando um contrato estiver em risco. Dois dias ruins seguidos cancelam um contrato. Receita e folha são diárias, tudo em reais; o resultado compara receitas, gastos, lucro, carteira e metas.
+
+### Provedor de Internet
+
+Um turno no centro de operações de um provedor fictício: 600 assinantes em três áreas atrás de um enlace de trânsito compartilhado. Na aba **Rede**, leia um segmento (N2/N3), declare a queda numa leitura anormal, vincule os relatos da área, informe-os e envie a equipe de campo ou escolha entre a contingência do N3 e a espera pelo fornecedor. Cada assinante-minuto sem serviço conta uma vez; um assinante com um segundo problema, local, ainda recusa a correção da área.
+
+### Desafio diário
+
+Uma missão curta por dia, pelo menu inicial ou pelo catálogo: a data UTC do servidor escolhe o jogo (Central, Investigação, Presencial ou Contra o Relógio), a semente e uma meta extra; a dificuldade é sempre Padrão. O primeiro início é a tentativa oficial; as demais partidas são treino. **Meus resultados** guarda tentativas, pontos e a sequência de vitórias. Desafios diários nunca alteram a carreira.
+
+### Academia de suporte
+
+Lições curtas de treino no grupo **Academia de suporte** do catálogo, com um único nível e sem XP de carreira: **Triagem** (quatro chamados; a primeira triagem precisa ter a categoria e a prioridade reais), **Diagnóstico** (cinco queixas com palavras diferentes — ERP lento, pedidos sumidos, folha, relatórios vazios, aplicativo comercial parado — escondem um problema no banco de dados; na segunda rodada uma queixa da folha é a permissão de uma única pessoa) e **Visita** (duas visitas, cada uma resolvida na primeira ida). A lição termina assim que tudo é fechado.
+
 **Esc → Partidas salvas.** Depois da primeira hora, pause uma operação em andamento e escolha um dos três espaços do perfil ou da conta. A partida volta em pausa. O saldo da carreira, as conquistas e os cosméticos são preservados ao carregar.
 
 Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
@@ -150,13 +174,35 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | --- | --- |
 | ![Aba Crise com a confiança e dois cartões de incidente](./docs/screenshots/modos/crisis_room/parallel-incidents-pt.png) | ![Resultado da crise com os pontos e a linha do tempo de três quedas](./docs/screenshots/modos/crisis_room/debrief-pt.png) |
 
+### Sobrevivência
+
+| O balanço entre turnos | Colapso pelo limite da fila |
+| --- | --- |
+| ![Balanço do turno com estabilidade, fichas e placar em jogo](./docs/screenshots/modos/survival/shift-summary-pt.png) | ![Recorde de sobrevivência encerrado por 20 chamados abertos acima do limite de 16](./docs/screenshots/modos/survival/collapse-pt.png) |
+
+### Gestão de TI e Empresa de Suporte
+
+| Planejamento do primeiro dia | A carteira de clientes |
+| --- | --- |
+| ![Aba Gestão com a equipe, projeção de caixa e lançamentos](./docs/screenshots/modos/it_management/shift-planning-pt.png) | ![Carteira com dois clientes e quatro oportunidades](./docs/screenshots/modos/managed_services/client-portfolio-pt.png) |
+
+### Provedor de Internet e Desafio diário
+
+| Queda no Norte e a equipe | O desafio de hoje |
+| --- | --- |
+| ![Aba Rede com a leitura do Norte e a queda declarada](./docs/screenshots/modos/isp_support/north-outage-pt.png) | ![Painel do desafio diário com a edição, a meta extra e meus resultados](./docs/screenshots/modos/daily_challenge/daily-briefing-pt.png) |
+
 ### Carreira em TI
 
-Comece como estagiário e suba de cargo vencendo missões reais: a Central, a Central com cinco fechamentos de primeiro contato, o Suporte Presencial com três visitas de primeira e a Investigação com uma hipótese certa na primeira tentativa. O XP e cada promoção são decididos pelo servidor e contam uma única vez; partidas avulsas servem de treino e não mudam a carreira. Os cargos seguintes, até CTO, abrem com os próximos jogos.
+Comece como estagiário e suba de cargo vencendo missões reais: a Central, a Central com cinco fechamentos de primeiro contato, o Suporte Presencial com três visitas de primeira, a Investigação com uma hipótese certa na primeira tentativa, o Provedor de Internet restabelecendo a fibra do Norte (Especialista em Redes), o Plantão Noturno com passagem válida mais Contra o Relógio (Coordenador de TI), a Gestão de TI com caixa positivo (Gerente de TI), a Empresa de Suporte mais a Sala de Crise (Diretor de Tecnologia) e a Sobrevivência encerrada após dois turnos completos (CTO). O XP e cada promoção são decididos pelo servidor e contam uma única vez; partidas avulsas, lições e desafios diários não mudam a carreira. O painel do CTO mostra uma retrospectiva das tentativas, das vitórias por jogo e das promoções.
 
 | Entrega do crachá | Próxima missão e linha do tempo |
 | --- | --- |
 | ![Promoção a Técnico de Suporte com a entrega do crachá](./docs/screenshots/modos/career/promotion-pt.png) | ![Painel da carreira com XP, missão de Analista N1 e linha do tempo](./docs/screenshots/modos/career/mission-progress-pt.png) |
+
+| Retrospectiva do CTO | Lição da Academia de suporte |
+| --- | --- |
+| ![Painel do CTO com tentativas, vitórias por jogo e cada promoção](./docs/screenshots/modos/career/cto-retrospective-pt.png) | ![Lição de diagnóstico com cinco relatos diferentes vinculados a uma causa no banco de dados](./docs/screenshots/modos/academy/diagnosis-lesson-pt.png) |
 
 ### Entrada e partidas
 
@@ -520,7 +566,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
-- **Jogos de suporte.** Central de Suporte, Suporte Presencial, Investigação Técnica, Plantão Noturno, Contra o Relógio, Sala de Crise e a carreira até Analista N3 estão jogáveis. Os demais jogos e cargos estão especificados em [`implementacoes/`](./implementacoes/README.md); veja o [registro de progresso](./implementacoes/PROGRESSO.md).
+- **Jogos de suporte.** Os dez jogos, a carreira até CTO e o desafio diário estão jogáveis. O desafio diário mostra apenas "meus resultados": uma classificação compartilhada entre contas hospedadas exige adesão expressa e não faz parte desta versão. Veja o [registro de progresso](./implementacoes/PROGRESSO.md).
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---

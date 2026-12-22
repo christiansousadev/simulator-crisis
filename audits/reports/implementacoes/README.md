@@ -20,5 +20,10 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | 2026-12-22 | [M04 · Plantão Noturno](M04/README.md) | Noite das 22h às 06h com pendência herdada, onda de M02, rack de M03, sobreaviso remoto, cobertura presencial, item do fornecedor e passagem validada; E2E, capturas e vídeos |
 | 2026-12-22 | [M09 · Contra o Relógio](M09/README.md) | Quatro ondas fixas, término antecipado, aviso dos 30 minutos e placar único conferido por velocidade; E2E, capturas e vídeo |
 | 2026-12-22 | [M08 · Sala de Crise](M08/README.md) | Quedas simultâneas com líder por incidente, informes verificados, estabilidade com recaída, confirmações individuais, confiança e placar; E2E, capturas e vídeo |
+| 2026-12-22 | [M10 · Sobrevivência](M10/README.md) | Três equipes, ondas crescentes, crises em rodízio, reforço, sobreaviso, passagem validada, balanço que segura o relógio, encerramento e colapso; E2E, capturas e vídeo |
+| 2026-12-22 | [M05 · Gestão de TI](M05/README.md) | Mês de 20 dias com verba em BRL, folha, contratação, treinamento, substituto, prevenção, moral e eventos do mês; E2E e capturas |
+| 2026-12-22 | [M07 · Empresa de Suporte](M07/README.md) | Carteira de seis clientes, propostas, receita diária por contrato, risco, cancelamento, crédito e demonstrativos; E2E e capturas |
+| 2026-12-22 | [M06 · Provedor de Internet](M06/README.md) | 600 assinantes, leituras, quedas, equipe, contingência e fornecedor, reteste individual e assinante-minutos sem duplicação; E2E e capturas |
+| 2026-12-22 | [M12 · Desafios Diários](M12/README.md) | Edição diária decidida pelo servidor, tentativa oficial única, treino, sequência e meus resultados; E2E, capturas e vídeo |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

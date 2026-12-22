@@ -67,7 +67,7 @@ Edição usada no navegador: 04/01/2026, linha 3, Contra o Relógio, semente 202
 | `frontend/` · `tsc`, `eslint --max-warnings 0`, `vitest run` | aprovados; 841 testes (paridade dos textos do desafio) |
 | `frontend/` · `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test support-daily` | ver abaixo |
 
-**Defeito encontrado no navegador:** a primeira execução falhou porque o painel estava montado só dentro da partida de suporte, e por isso não existia na tela inicial. Ele passou para junto da carreira em `App.tsx`, que o monta em qualquer tela.
+**Defeito encontrado no navegador:** a primeira execução falhou porque o painel estava montado só dentro da partida de suporte, e por isso não existia na tela inicial. Ele passou para junto da carreira em `App.tsx`, que o monta em qualquer tela (commit `8c555e8`). A segunda execução: **5 aprovados** (17,9 min, junto com a Academia).
 
 O teste de navegador cobre:
 
@@ -83,7 +83,14 @@ Roda em EN e em PT-BR, mais o painel em espanhol a 390 px.
 
 ## Evidências visuais
 
-Ver a tabela de cenas abaixo, preenchida após a conferência das capturas.
+| Cena (1600 × 1000, edição de 04/01/2026) | Inglês | Português |
+| --- | --- | --- |
+| `daily-briefing`: edição, jogo, meta extra, semente, troca às 00h00 UTC e no horário local, tentativa oficial disponível | [daily-briefing.png](../../../../docs/screenshots/modos/daily_challenge/daily-briefing.png) | [daily-briefing-pt.png](../../../../docs/screenshots/modos/daily_challenge/daily-briefing-pt.png) |
+| `official-run`: 08h50 da tentativa oficial, selo “Desafio diário” na barra | [official-run.png](../../../../docs/screenshots/modos/daily_challenge/official-run.png) | [official-run-pt.png](../../../../docs/screenshots/modos/daily_challenge/official-run-pt.png) |
+| `daily-result`: placar de Contra o Relógio (880) e, separado, o desafio (1.400 = 12 × 100 + 200), jogo base e meta extra cumpridos | [daily-result.png](../../../../docs/screenshots/modos/daily_challenge/daily-result.png) | [daily-result-pt.png](../../../../docs/screenshots/modos/daily_challenge/daily-result-pt.png) |
+| `practice-history`: oficial usada, sequência de 1 dia, “meus resultados” com a oficial e o treino | [practice-history.png](../../../../docs/screenshots/modos/daily_challenge/practice-history.png) | [practice-history-pt.png](../../../../docs/screenshots/modos/daily_challenge/practice-history-pt.png) |
+
+Vídeo: [official-resume.webm](evidencias/official-resume.webm). Mostra a tentativa oficial aberta pelo menu, a recarga da página no meio da partida, a continuação da mesma partida e o resultado. Espanhol inspecionado a 390 × 844 (“Cerrar todos los P1…”).
 
 ## Parecer
 

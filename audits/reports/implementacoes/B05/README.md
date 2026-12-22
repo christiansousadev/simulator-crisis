@@ -46,3 +46,37 @@ Inspeção do espanhol (1366 × 768): catálogo, metas (“Cerrados 0/15”, “
 ## Parecer
 
 **Em validação.** O fluxo do catálogo ao resultado está entregue e testado para M01 e para o acesso ao clássico. Para concluir: carreira e desafio diário (M11/M12) e a Academia de suporte.
+
+## Academia de suporte e desafio diário · 22/12/2026
+
+| Campo | Registro |
+| --- | --- |
+| Situação | **Validada (local)**: os itens pendentes de B05 foram entregues |
+| Revisão | `3caa95e` (desafio diário no menu inicial e no catálogo), `8c555e8` (Academia, painel do desafio montado na tela inicial) |
+| Alterações | Servidor: `app/engine/support/modes/academy.py`, com três lições registradas no grupo `academy`, cenário `database_dependency` em `technical_investigation.py` e seis casos da lição do banco em `cases.py`. Cliente: grupo “Academia de suporte” no catálogo, cena do jogo de origem, abas de Investigação e Campo para as lições, título “Lição aprovada” no resultado, textos EN/PT-BR/ES |
+
+**Lições** (um único nível, sem XP de carreira; cada uma termina assim que tudo é fechado):
+
+| Lição | Regras de | Plano | Aprovação |
+| --- | --- | --- | --- |
+| Triagem | Central de Suporte | 4 chamados nos ticks 0, 1, 2 e 4 | primeira triagem com categoria e prioridade reais em todos; tudo fechado; nenhuma recusa |
+| Diagnóstico | Investigação Técnica | Rodada 1: ERP lento, pedidos sumidos, folha, relatórios vazios e aplicativo comercial (ticks 0–4) sobre o bloqueio do banco de dados. Rodada 2 (ticks 36–40): a folha vira a permissão de uma única pessoa | 10 fechados, duas recuperações, nenhum caso local aberto. Agrupar o caso parecido gera recusa e aparece no balanço |
+| Visita | Suporte Presencial | estação sem imagem e impressora da recepção | as duas visitas resolvidas na primeira ida |
+
+A sala tem cinco racks fixos e não tem modo de construção, por isso não há rack de banco de dados. O diagnóstico confirmado aparece no rack do gateway de API, por onde passam o ERP e os relatórios.
+
+| Verificação | Resultado |
+| --- | --- |
+| `backend/tests/test_academy.py` (10) | aprovados. Cobrem: lição listada com um nível e fora da carreira; vitória e término antecipado; primeira triagem errada reprovando mesmo depois de corrigida; cinco relatos distintos sem sugestão por texto igual; segunda rodada com o caso local; caso parecido agrupado e recusado; visitas na primeira ida; restauração |
+| `frontend/e2e/support-academy.spec.ts` (EN e PT-BR) | aprovados. As três lições abertas pelo catálogo (sem nível padrão ou caos), jogadas pelas decisões de referência (`fixtures/academy-*.json`, idênticas com qualquer semente), resultado “Lição aprovada” |
+| Desafio diário pelo menu e pelo catálogo | ver [M12](../M12/README.md) |
+
+| Cena | Inglês | Português |
+| --- | --- | --- |
+| Grupo Academia no catálogo | [academy-catalog.png](../../../../docs/screenshots/modos/academy/academy-catalog.png) | [academy-catalog-pt.png](../../../../docs/screenshots/modos/academy/academy-catalog-pt.png) |
+| Lição de triagem, 08h15 | [triage-lesson.png](../../../../docs/screenshots/modos/academy/triage-lesson.png) | [triage-lesson-pt.png](../../../../docs/screenshots/modos/academy/triage-lesson-pt.png) |
+| Lição de diagnóstico, 08h40: a primeira rodada recuperada com os cinco relatos vinculados e a leitura “as consultas esperam cada vez mais por bloqueios” | [diagnosis-lesson.png](../../../../docs/screenshots/modos/academy/diagnosis-lesson.png) | [diagnosis-lesson-pt.png](../../../../docs/screenshots/modos/academy/diagnosis-lesson-pt.png) |
+| Lição de visita, aba Campo | [visit-lesson.png](../../../../docs/screenshots/modos/academy/visit-lesson.png) | [visit-lesson-pt.png](../../../../docs/screenshots/modos/academy/visit-lesson-pt.png) |
+| Resultado da lição de diagnóstico | [lesson-result.png](../../../../docs/screenshots/modos/academy/lesson-result.png) | [lesson-result-pt.png](../../../../docs/screenshots/modos/academy/lesson-result-pt.png) |
+
+**Parecer:** B05 **validada localmente**. Catálogo, carreira, desafio diário e Academia estão entregues; a ajuda e o glossário atuais foram preservados.

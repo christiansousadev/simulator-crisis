@@ -2,7 +2,7 @@
 
 [Índice](../README.md) · [Roteiro](../roteiro.md) · [Clássico](../modos/13-classico-e-livre.md) · [Validação](../qualidade/validacao.md)
 
-**Estado** · Em validação ([relatório B05](../../audits/reports/implementacoes/B05/README.md)): catálogo, briefing, troca confirmada, resultado e histórico entregues com M01; carreira entregue com M11 inicial ([relatório M11](../../audits/reports/implementacoes/M11/README.md)); desafio e Academia de suporte entram com M12. O nome canônico é **IncidentZero — IT Support & Operations Simulator**. Usar IncidentZero nos espaços compactos e traduzir a descrição do simulador dentro da interface. A empresa fictícia do jogador pode ter outro nome. Manter o enquadramento isométrico, o âmbar e o contraste da [abertura atual](../../docs/screenshots/title-screen-pt.png).
+**Estado** · Validada (local, 22/12/2026 · [relatório B05](../../audits/reports/implementacoes/B05/README.md)): catálogo, briefing, troca confirmada, resultado e histórico entregues com M01; carreira com M11; desafio diário com M12; Academia de suporte com três lições. O nome canônico é **IncidentZero — IT Support & Operations Simulator**. Usar IncidentZero nos espaços compactos e traduzir a descrição do simulador dentro da interface. A empresa fictícia do jogador pode ter outro nome. Manter o enquadramento isométrico, o âmbar e o contraste da [abertura atual](../../docs/screenshots/title-screen-pt.png).
 
 ## Mapa de telas
 

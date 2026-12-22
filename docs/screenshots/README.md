@@ -72,7 +72,37 @@ Sala de Crise com a semente 808 / Crisis Room with seed 808 · [Auditoria M08](.
 | [Restaurado, confirmação pendente](modos/crisis_room/recovery-pt.png) | [Restored, confirmation pending](modos/crisis_room/recovery.png) |
 | [Resultado com linha do tempo](modos/crisis_room/debrief-pt.png) | [Debrief with timeline](modos/crisis_room/debrief.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career capture-night-shift capture-time-attack capture-crisis-room` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
+Sobrevivência com a semente 1010 / Survival with seed 1010 · [Auditoria M10](../../audits/reports/implementacoes/M10/README.md)
+
+| Português | English |
+| --- | --- |
+| [Reforço N2](modos/survival/reserve-pt.png) | [Reserve N2](modos/survival/reserve.png) |
+| [Passagem para a madrugada](modos/survival/night-handoff-pt.png) | [Hand-off to the night](modos/survival/night-handoff.png) |
+| [Balanço do turno](modos/survival/shift-summary-pt.png) | [Shift summary](modos/survival/shift-summary.png) |
+| [Encerramento com recorde](modos/survival/retirement-pt.png) | [Retirement with the record](modos/survival/retirement.png) |
+| [Colapso pela fila](modos/survival/collapse-pt.png) | [Collapse by the queue](modos/survival/collapse.png) |
+
+Desafio diário de 04/01/2026 / Daily challenge of 2026-01-04 · [Auditoria M12](../../audits/reports/implementacoes/M12/README.md)
+
+| Português | English |
+| --- | --- |
+| [Edição do dia](modos/daily_challenge/daily-briefing-pt.png) | [Today's edition](modos/daily_challenge/daily-briefing.png) |
+| [Tentativa oficial](modos/daily_challenge/official-run-pt.png) | [Official attempt](modos/daily_challenge/official-run.png) |
+| [Resultado do desafio](modos/daily_challenge/daily-result-pt.png) | [Challenge result](modos/daily_challenge/daily-result.png) |
+| [Treino e meus resultados](modos/daily_challenge/practice-history-pt.png) | [Practice and my results](modos/daily_challenge/practice-history.png) |
+
+Academia de suporte e carreira completa / Support Academy and the full career · [Auditoria B05](../../audits/reports/implementacoes/B05/README.md) · [Auditoria M11](../../audits/reports/implementacoes/M11/README.md)
+
+| Português | English |
+| --- | --- |
+| [Grupo Academia no catálogo](modos/academy/academy-catalog-pt.png) | [Academy group in the catalog](modos/academy/academy-catalog.png) |
+| [Lição de triagem](modos/academy/triage-lesson-pt.png) | [Triage lesson](modos/academy/triage-lesson.png) |
+| [Lição de diagnóstico](modos/academy/diagnosis-lesson-pt.png) | [Diagnosis lesson](modos/academy/diagnosis-lesson.png) |
+| [Lição de visita](modos/academy/visit-lesson-pt.png) | [Visit lesson](modos/academy/visit-lesson.png) |
+| [Lição aprovada](modos/academy/lesson-result-pt.png) | [Lesson passed](modos/academy/lesson-result.png) |
+| [Retrospectiva do CTO](modos/career/cto-retrospective-pt.png) | [CTO retrospective](modos/career/cto-retrospective.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career capture-night-shift capture-time-attack capture-crisis-room capture-survival capture-operations support-daily support-academy capture-career-cto` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 

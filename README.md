@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the support games **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **Against the Clock** and **Crisis Room**, the IT career up to Analyst N3, the six-mission campaign, sandbox and custom scenarios. The remaining roadmap games are not playable yet.
+> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes all ten support and operations games — **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **IT Management**, **Internet Provider**, **Support Company**, **Crisis Room**, **Against the Clock** and **Survival** — the IT career from intern to CTO, the daily challenge, the Support Academy lessons, the six-mission campaign, sandbox and custom scenarios.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ The server room comes equipped with five fixed racks. Select a rack to inspect t
 
 ## Playing this build
 
-**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk**, **Field Support**, **Technical Investigation** and **Night Shift** under *Service desk*, **Against the Clock** and **Crisis Room** under *Crises & challenges*, and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
+**New Game** opens the game catalog. It lists the games by group: **Help Desk**, **Field Support**, **Technical Investigation** and **Night Shift** under *Service desk*, **IT Management**, **Internet Provider** and **Support Company** under *Operations*, **Crisis Room**, **Against the Clock** and **Survival** under *Crises & challenges*, and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
 
 | Level | Initial cash | Risk factor |
 | --- | ---: | ---: |
@@ -102,6 +102,30 @@ Outages of authentication, payments, the API gateway and notifications arrive du
 | Standard | 3 | 3 | 2 | 15 min | 120 min | 90 |
 | Chaos | 4 | 4 | 3 | 10 min | 100 min | 80 |
 
+### Survival
+
+A 24-hour operation that only ends when you retire or collapse. Teams change at 08:00, 16:00 and 00:00; each shift brings four growing waves of desk tickets and one or two outages to coordinate like the Crisis Room. The **Operation** tab has the reserve N2 (one token, one hour of help), the night on-call N3, every stability change with its ticket or outage, and the hand-off to the next team. Between shifts a summary holds the clock: continue, save or retire with the record (500 per complete shift, 10 per ticket in SLA, 50 per crisis restored on time, plus the stability left). More open tickets than the limit (24/20/16) or stability at zero ends the run.
+
+### IT Management
+
+A month of 20 working days running the internal IT with one budget in BRL. The **Management** tab shows the team and its daily wages, training (an N1 or N2 goes to the whiteboard for an hour and is promoted), hiring for the next day, a relief for today, prevention for printers or the ERP, the dispatch policy, the projected cash and the ledger. Each day closes at 16:00 with payroll, morale and a summary; the month brings onboarding waves, the N2 away on day 6, an ERP failure after an update on day 12 and a sector move on day 19. On day 20 the board checks SLA, satisfaction, morale, the cash left, no P1/P2 open and 95% of the tickets closed.
+
+### Support Company
+
+Two months (40 working days) running a managed IT services provider. Start with an accounting office and a supermarket; sign new clients when reputation, team and cash allow (10% fee, starts the next day), deliver each contract's SLA and satisfaction, and offer one service credit when a contract is at risk. Two bad days in a row cancel a contract. Revenue and payroll are daily, all in BRL; the result compares revenue, spending, profit, portfolio and goals.
+
+### Internet Provider
+
+One shift in the operations centre of a fictitious provider: 600 subscribers in three areas behind a shared transit link. In the **Network** tab read a segment (N2/N3), declare the outage on an abnormal reading, link the area's reports, inform them, then send the field crew or choose between the N3 failover and waiting for the provider. Every subscriber-minute without service counts once; a subscriber with a second, local problem still refuses the area fix.
+
+### Daily challenge
+
+One short mission a day from the title menu or the catalog: the server's UTC date picks the game (Help Desk, Technical Investigation, Field Support or Against the Clock), the seed and an extra goal; difficulty is always Standard. The first start is the official attempt; later games are practice. **My results** keeps your attempts, points and winning streak. Daily challenges never change the career.
+
+### Support Academy
+
+Short practice lessons in the catalog's **Support Academy** group, one level each and no career XP: **Triage** (four tickets; the first triage must have the right category and real priority), **Diagnosis** (five complaints in other words — slow ERP, missing orders, payroll, empty reports, a stopped sales app — hide one database problem; in the second round one payroll complaint is a single person's permission) and **Visit** (two visits, each solved on its first trip). A lesson ends as soon as everything is closed.
+
 **Esc → Saved games.** After the first hour, pause an ongoing operation and choose one of three slots per profile or account. Loading a checkpoint leaves the clock paused and keeps your career balance, achievements and cosmetics.
 
 Use the button with three colored dots in the top bar to check tech debt, morale and reputation. At viewport widths of 2160 pixels and above, the top bar shows these values directly.
@@ -150,13 +174,35 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | --- | --- |
 | ![Crisis tab with confidence and two incident cards](./docs/screenshots/modos/crisis_room/parallel-incidents.png) | ![Crisis debrief with points and the timeline of three outages](./docs/screenshots/modos/crisis_room/debrief.png) |
 
+### Survival
+
+| The summary between shifts | Collapse by the queue limit |
+| --- | --- |
+| ![Shift summary with stability, tokens and the score at stake](./docs/screenshots/modos/survival/shift-summary.png) | ![Survival record ended by 20 open tickets above the limit of 16](./docs/screenshots/modos/survival/collapse.png) |
+
+### IT Management and Support Company
+
+| Planning the first day | The client portfolio |
+| --- | --- |
+| ![Management tab with the team, cash projection and ledger](./docs/screenshots/modos/it_management/shift-planning.png) | ![Portfolio with two clients and four opportunities](./docs/screenshots/modos/managed_services/client-portfolio.png) |
+
+### Internet Provider and Daily challenge
+
+| North outage and the crew | Today's daily challenge |
+| --- | --- |
+| ![Network tab with the north reading and the outage declared](./docs/screenshots/modos/isp_support/north-outage.png) | ![Daily challenge panel with the edition, extra goal and my results](./docs/screenshots/modos/daily_challenge/daily-briefing.png) |
+
 ### IT career
 
-Start as an intern and climb by winning real missions: the Help Desk, the Help Desk with five first-contact closures, Field Support with three visits solved on the first trip and the Technical Investigation with a hypothesis right on the first try. XP and every promotion are decided by the server and count once; standalone games are practice and never change the career. The next roles, up to CTO, open with the upcoming games.
+Start as an intern and climb by winning real missions: the Help Desk, the Help Desk with five first-contact closures, Field Support with three visits solved on the first trip, the Technical Investigation with a hypothesis right on the first try, the Internet Provider restoring the northern fiber (Network Specialist), the Night Shift with a valid hand-off plus Against the Clock (IT Coordinator), IT Management with positive cash (IT Manager), the Support Company plus the Crisis Room (Technology Director) and Survival retiring after two complete shifts (CTO). XP and every promotion are decided by the server and count once; standalone games, lessons and daily challenges never change the career. The CTO panel shows a retrospective of the attempts, wins per game and promotions.
 
 | Badge handover | Next mission and timeline |
 | --- | --- |
 | ![Promotion to Support Technician with the badge handover](./docs/screenshots/modos/career/promotion.png) | ![Career panel with XP, the Analyst N1 mission and the timeline](./docs/screenshots/modos/career/mission-progress.png) |
+
+| CTO retrospective | Support Academy lesson |
+| --- | --- |
+| ![CTO career panel with attempts, wins per game and every promotion](./docs/screenshots/modos/career/cto-retrospective.png) | ![Diagnosis lesson with five different reports linked to one database cause](./docs/screenshots/modos/academy/diagnosis-lesson.png) |
 
 ### Getting started
 
@@ -520,7 +566,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
-- **Support games.** Help Desk, Field Support, Technical Investigation, Night Shift, Against the Clock, Crisis Room and the career up to Analyst N3 are playable. The remaining games and career roles are specified in [`implementacoes/`](./implementacoes/README.md); see the [progress log](./implementacoes/PROGRESSO.md).
+- **Support games.** All ten games, the career to CTO and the daily challenge are playable. The daily challenge keeps "my results" only: a shared ranking between hosted accounts needs an explicit opt-in that is not part of this build. See the [progress log](./implementacoes/PROGRESSO.md).
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

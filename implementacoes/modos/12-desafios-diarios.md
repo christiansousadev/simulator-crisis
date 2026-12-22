@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M12` · **variant** `daily_challenge`
+**Estado: Validada (local, 22/12/2026 · [relatório M12](../../audits/reports/implementacoes/M12/README.md))** · **ID** `M12` · **variant** `daily_challenge`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

@@ -2,7 +2,7 @@
 
 [Auditorias da expansão](../README.md) · [Especificação M11](../../../../implementacoes/modos/11-carreira.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [B05](../B05/README.md) · [M01](../M01/README.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
-A carreira é uma trilha em duas entregas com um único relatório. Esta seção registra a **carreira inicial** (Estagiário → Analista N3). A seção da carreira completa (até CTO) será acrescentada quando M04–M10 estiverem validados.
+A carreira é uma trilha em duas entregas com um único relatório: a **carreira inicial** (Estagiário → Analista N3, 21/12/2026) e a **carreira completa** (até CTO, 22/12/2026), na seção final.
 
 ## Carreira inicial · 21/12/2026
 
@@ -101,3 +101,57 @@ Vídeo: [evidencias/promotion.webm](evidencias/promotion.webm) (23 s, 1280 × 80
 ### Parecer
 
 Marco inicial **validado localmente**: cargos de Estagiário a Analista N3 alcançáveis com os jogos reais, XP e promoções decididos e liquidados uma única vez no servidor, recibo resistente a abas paralelas, restauração, reinício e falha de gravação, e interface com primeiro dia, missão, promoção acessível e bloqueio explicado. Pendências para a carreira completa: cargos 6–10 (aguardam M04–M10), `cto-retrospective`, aplicação visual das recompensas, Node 24, Docker e homologação hospedada real (o isolamento por conta foi verificado em TestClient).
+
+## Carreira completa · 22/12/2026
+
+### Identificação e escopo
+
+| Campo | Registro |
+| --- | --- |
+| Data, responsável e situação | 22/12/2026 · Claude (Opus 5.5) · **Validada (local)** |
+| Base e revisão avaliada | Commit `c68eac1` (trilha completa com os jogos reais), retrospectiva do CTO no commit desta seção; regras `career-1` |
+| Alterações | `career.py`: requisitos dos cargos 6–10 apontam para os modos reais (`isp_support`, `night_shift`, `time_attack`, `it_management`, `managed_services`, `crisis_room`, `survival`). Os fatos medidos no servidor são `north_fiber_restored` (M06), `valid_handover` (M04), `positive_cash` (M05) e `voluntary_retreat_after_two_shifts` (M10). `career_store.view` ganhou `retrospective` quando a trilha termina. No cliente, a seção “Retrospectiva do CTO” no painel da carreira (EN/PT-BR/ES) e a captura `cto-retrospective` |
+| Compatibilidade | Mesmo perfil e mesmos recibos da carreira inicial. Nenhum cargo novo paga duas vezes. A retrospectiva só lê os recibos |
+
+### Cargos 6 a 10
+
+| Cargo | XP mínimo | Missão | Requisito medido no servidor |
+| --- | ---: | --- | --- |
+| Especialista em Redes | 500 | `career_network` | vencer Provedor de Internet restabelecendo a fibra do Norte |
+| Coordenador de TI | 700 | `career_coordinator` | vencer Plantão Noturno com passagem válida **e** vencer Contra o Relógio (o primeiro requisito fica guardado) |
+| Gerente de TI | 800 | `career_manager` | vencer Gestão de TI com caixa positivo |
+| Diretor de Tecnologia | 1.000 | `career_director` | vencer Empresa de Suporte **e** Sala de Crise |
+| CTO | 1.100 | `career_cto` | Sobrevivência com encerramento voluntário após dois turnos completos |
+
+### Critérios de aceite
+
+| Dado | Teste (`backend/tests/test_support_career.py`) | Resultado |
+| --- | --- | --- |
+| Trilha mínima por regras puras | `test_complete_minimum_track_reaches_cto_at_1100_and_pays_the_final_prize_once` | CTO com 1.100 XP; prêmio final uma vez · aprovado |
+| Dois objetivos de coordenação após reinício | `test_two_coordination_goals_survive_a_restart_and_promote_once` | promoção única · aprovado |
+| Um cargo por resultado | `test_one_rank_per_result_and_excess_xp_is_kept` | excedente guardado · aprovado |
+| Trilha completa com os jogos reais | `test_complete_track_reaches_cto_with_the_real_games` | 11 vitórias reais pela API, 9 promoções, CTO com 1.150 XP. A retrospectiva tem 11 tentativas, 11 vitórias, 9 promoções na ordem e vitórias por jogo somando 11. Uma nova tentativa de CTO é recusada · aprovado |
+
+### Retrospectiva do CTO
+
+Depois da última promoção, `next_mission` é nulo e a visão traz `retrospective`, calculada só a partir dos recibos:
+
+- tentativas contadas e vitórias;
+- XP total;
+- data do primeiro recibo;
+- cada promoção com o jogo, o nível e a data;
+- vitórias por jogo.
+
+O painel mostra isso abaixo do crachá, ao lado das recompensas “Crachá final” e “Retrospectiva”.
+
+A captura usa a resposta real do servidor ao fim da trilha completa. Ela é gravada pelo teste acima com `CAREER_CTO_FIXTURE` em `frontend/e2e/fixtures/career-cto-view.json` e entregue ao painel pela rota interceptada do Playwright. Reproduzir as 11 partidas no navegador levaria horas sem acrescentar cobertura: a trilha é coberta pelo teste de API, e o painel pela captura.
+
+### Evidências visuais
+
+| Cena | EN | PT-BR | Conferência |
+| --- | --- | --- | --- |
+| `cto-retrospective` | [EN](../../../../docs/screenshots/modos/career/cto-retrospective.png) | [PT-BR](../../../../docs/screenshots/modos/career/cto-retrospective-pt.png) | CTO com 1.150 XP; 11 tentativas e 11 vitórias; nove promoções na ordem, com jogo, nível e data; vitórias por jogo; linha do tempo completa (`capture-career-cto.spec.ts`, 2 aprovados) |
+
+### Parecer
+
+Carreira completa **validada localmente**: os dez cargos são alcançáveis com os jogos reais, os requisitos são medidos no servidor e o CTO recebe uma retrospectiva lida dos próprios recibos. Seguem pendentes, como na entrega inicial, a aplicação visual das recompensas no personagem, Node 24, Docker e a homologação hospedada real.
