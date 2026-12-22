@@ -30,12 +30,22 @@ SCENARIO = {
                           "service": "srv-search", "runbook": "isolate_search", "persist": "search_waits_persist",
                           "signals": {"change_history": "no_change_on_search", "metrics": "gateway_waits_concentrated_on_search",
                                       "logs": "search_timeouts_from_gateway"}},
+    # M08 crisis room only (never drawn by M02): the portal behind the API gateway and stalled notices
+    "gateway_dependency": {"shared": "crisis_gateway", "local": None, "cause": "search_dependency_slow",
+                           "service": "srv-api-gw", "runbook": "isolate_search", "persist": "search_waits_persist",
+                           "signals": {"change_history": "no_change_on_search", "metrics": "gateway_waits_concentrated_on_search",
+                                       "logs": "search_timeouts_from_gateway"}},
+    "notify_stalled": {"shared": "crisis_notify", "local": None, "cause": "notify_processing_stalled",
+                       "service": "srv-notify", "runbook": "restart_service", "persist": "notify_queue_still_growing",
+                       "signals": {"change_history": "no_change_on_notify", "metrics": "notify_queue_grows_no_sends",
+                                   "logs": "notify_accepted_never_dispatched"}},
 }
 CAUSES = ("auth_config_regression", "payment_capacity", "search_dependency_slow", "network_partition", "database_lock")
 CONTRADICTION = {
     "auth_config_regression": "no_auth_change_recorded", "payment_capacity": "payment_queue_normal",
     "search_dependency_slow": "search_latency_normal", "network_partition": "network_traffic_normal",
     "database_lock": "database_locks_normal",
+    "notify_processing_stalled": "notify_queue_draining",
 }
 RUNBOOKS = ("restore_previous_config", "scale_replicas", "isolate_search", "restart_service", "failover_database")
 SOURCES = ("change_history", "metrics", "logs")

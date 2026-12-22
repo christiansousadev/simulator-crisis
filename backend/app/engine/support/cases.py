@@ -167,6 +167,24 @@ CASES: Dict[str, CaseTemplate] = {
             "inv_search_local", "search_hangs", "erp", "P3", "N2", "sync_erp_profile",
             "other_device", "works_on_other_station", answers={"scope": "only_me_it_seems"},
         ),
+        # M08 crisis room: one report per affected service; priority comes from the order of arrival
+        # inside the incident (P1, P2, then P3), never from the template
+        CaseTemplate(
+            "crisis_auth", "login_failing", "access", "P3", "N1", "investigation",
+            "scope", "login_fails_for_everyone_since_change", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "crisis_payment", "payments_unconfirmed", "sales", "P3", "N1", "investigation",
+            "scope", "payments_pending_in_every_store", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "crisis_gateway", "portal_intermittent", "network", "P3", "N1", "investigation",
+            "scope", "portal_drops_for_partners_too", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "crisis_notify", "notices_not_arriving", "erp", "P3", "N1", "investigation",
+            "scope", "notices_accepted_never_sent", answers={"other_device": "same_on_other_station"},
+        ),
     )
 }
 
@@ -180,6 +198,9 @@ LOCATION_PARTS = {
 
 # sectors a requester may belong to when the case does not impose one
 SECTORS = ("reception", "sales", "finance", "hr", "logistics", "marketing", "operations")
+# extra requester sectors of the M08 crisis room (affected areas listed per service in the spec)
+CRISIS_SECTORS = ("customer_service", "directors", "store", "cashier", "billing", "audit", "partners", "purchasing",
+                  "support", "deliveries", "commercial", "management")
 CHANNELS = ("phone", "chat", "email", "walk_in")
 
 # fictitious requesters (names are not translated)
