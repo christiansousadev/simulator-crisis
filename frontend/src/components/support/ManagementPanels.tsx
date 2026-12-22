@@ -295,7 +295,8 @@ export function ManagementBriefing({ support }: { support: SupportState }) {
 }
 
 export function ManagementResult({ support }: { support: SupportState }) {
-  const m = useTranslation().support.management;
+  const t = useTranslation().support;
+  const m = t.management;
   const state = managementState(support);
   const parts = state?.result_parts;
   if (!state || !parts || !support.result) return null;
