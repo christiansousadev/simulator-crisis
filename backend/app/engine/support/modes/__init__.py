@@ -6,6 +6,7 @@ from app.engine.support.modes.base import SupportMode
 from app.engine.support.modes.crisis_room import CrisisRoomMode
 from app.engine.support.modes.field_support import FieldSupportMode
 from app.engine.support.modes.help_desk import HelpDeskMode
+from app.engine.support.modes.isp_support import IspSupportMode
 from app.engine.support.modes.it_management import ITManagementMode
 from app.engine.support.modes.managed_services import ManagedServicesMode
 from app.engine.support.modes.night_shift import NightShiftMode
@@ -25,6 +26,7 @@ MODE_REGISTRY: Dict[str, SupportMode] = {
         SurvivalMode(),
         ITManagementMode(),
         ManagedServicesMode(),
+        IspSupportMode(),
     )
 }
 

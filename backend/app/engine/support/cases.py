@@ -44,6 +44,12 @@ SOLUTIONS: Dict[str, Solution] = {
         Solution("activate_backup_link", "network", "N3", 3),
         # field support (M03): the fix is a visit with the right part, never a remote solution
         Solution("field_visit", "field", "N1", 0, onsite=True),
+        # M06 internet provider (fictitious network): individual guidance and the area recovery
+        Solution("guide_wifi", "network", "N1", 2),
+        Solution("guide_power_check", "network", "N1", 2),
+        Solution("fix_registration", "access", "N2", 3),
+        Solution("explain_invoice", "erp", "N1", 2),
+        Solution("isp_recovery", "isp", "N1", 0),
         # technical investigation (M02): shared causes are fixed by a runbook on the investigation
         Solution("investigation", "investigation", "N1", 0),
     )
@@ -166,6 +172,28 @@ CASES: Dict[str, CaseTemplate] = {
         CaseTemplate(
             "inv_search_local", "search_hangs", "erp", "P3", "N2", "sync_erp_profile",
             "other_device", "works_on_other_station", answers={"scope": "only_me_it_seems"},
+        ),
+        # M06 internet provider: individual cases keep their link; area cases close through the recovery.
+        # The device case (event B) says the same as an area case until someone asks what is on the device.
+        CaseTemplate(
+            "isp_wifi", "wifi_unstable", "network", "P3", "N1", "guide_wifi",
+            "other_device", "only_my_wifi_drops", answers={"scope": "neighbours_fine", "error_message": "wifi_light_blinking"},
+        ),
+        CaseTemplate(
+            "isp_registration", "registration_pending", "access", "P3", "N2", "fix_registration",
+            "identity", "contract_signed_not_activated", answers={"scope": "only_my_contract"},
+        ),
+        CaseTemplate(
+            "isp_billing", "invoice_doubt", "erp", "P4", "N1", "explain_invoice",
+            "recent_change", "plan_changed_this_month", answers={"scope": "only_my_invoice"},
+        ),
+        CaseTemplate(
+            "isp_area", "no_internet", "network", "P2", "N1", "isp_recovery",
+            "scope", "neighbours_also_offline", answers={"error_message": "router_lights_normal_no_link"},
+        ),
+        CaseTemplate(
+            "isp_device", "no_internet", "network", "P3", "N1", "guide_power_check",
+            "error_message", "equipment_lights_off", answers={"scope": "neighbours_also_offline"},
         ),
         # M08 crisis room: one report per affected service; priority comes from the order of arrival
         # inside the incident (P1, P2, then P3), never from the template

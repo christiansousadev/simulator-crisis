@@ -149,10 +149,10 @@ def test_initial_track_reaches_analyst_n3_with_the_real_games(client):
     assert view["rank_id"] == "analyst_n3" and view["xp"] == 450
     cond = view["pending_receipt"]["conditions"][0]
     assert cond["requirement_id"] == "investigation_first_hypothesis" and cond["value"] >= 1
-    # the next promotion depends on a game this version does not ship: XP kept, no start button
+    # the next promotion is the internet provider (M06), playable now
     mission = view["next_mission"]
-    assert mission["mission_id"] == "career_network" and mission["available"] is False
-    assert mission["blocked_reason"] == "version_limit" and mission["requirements"][0]["mode_id"] == "isp"
+    assert mission["mission_id"] == "career_network" and mission["available"] is True
+    assert mission["requirements"][0]["mode_id"] == "isp_support"
     refused = start(client, pid, "career_network", mode_id="help_desk")
     assert refused.status_code == 422 and refused.json()["detail"]["code"] == "mission_mode_mismatch"
 
@@ -331,7 +331,7 @@ def test_complete_minimum_track_reaches_cto_at_1100_and_pays_the_final_prize_onc
         ("career_n1", "help_desk", {}),
         ("career_n2", "field_support", {"first_time_visits": 3}),
         ("career_n3", "technical_investigation", {"first_try_hypotheses": 1}),
-        ("career_network", "isp", {"north_fiber_restored": 1}),
+        ("career_network", "isp_support", {"north_fiber_restored": 1}),
         ("career_coordinator", "night_shift", {"valid_handover": 1}),
         ("career_coordinator", "time_attack", {}),
         ("career_manager", "it_management", {"positive_cash": 1}),
