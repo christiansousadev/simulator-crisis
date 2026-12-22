@@ -298,6 +298,8 @@ export interface SupportState {
   end_tick: number;
   shift_index: number;
   shift_tick: number;
+  // ticks in the current shift (M05/M07/M10: one working day or shift; otherwise the whole game)
+  shift_length?: number;
   clock_minute: number;
   start_minute: number;
   // tick at which the wall clock shows start_minute (each working day of M05/M07 starts at 08:00)

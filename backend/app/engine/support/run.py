@@ -828,6 +828,7 @@ class SupportRun:
             "end_tick": self.data["end_tick"],
             "shift_index": self.mode.shift_index(self),
             "shift_tick": self.mode.shift_tick(self),
+            "shift_length": self.mode.shift_length(self),
             "clock_minute": clock_minute(self.tick - self.mode.clock_origin(self), self.data["start_minute"]),
             "start_minute": self.data["start_minute"],
             "clock_origin": self.mode.clock_origin(self),

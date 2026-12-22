@@ -164,6 +164,9 @@ class ITManagementMode(SupportMode):
     def shift_tick(self, run) -> int:
         return self.local_tick(run)
 
+    def shift_length(self, run) -> int:
+        return SHIFT_TICKS
+
     def clock_origin(self, run) -> int:
         return run.mode_state["origin"]
 

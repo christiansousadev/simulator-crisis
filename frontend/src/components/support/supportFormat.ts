@@ -62,7 +62,9 @@ export function agentStatus(agent: SupportAgent, t: SupportStrings): string {
   return t.agent.busy[agent.busy_reason] ?? agent.busy_reason;
 }
 
+// time left in the current shift: one working day in the management games, one shift in Survival
 export function remainingMinutes(support: SupportState): number {
+  if (support.shift_length !== undefined) return Math.max(0, (support.shift_length - support.shift_tick) * 5);
   return Math.max(0, (support.end_tick - support.tick) * 5);
 }
 

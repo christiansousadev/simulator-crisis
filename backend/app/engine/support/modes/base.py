@@ -158,6 +158,10 @@ class SupportMode:
     def shift_tick(self, run: "SupportRun") -> int:
         return run.tick
 
+    def shift_length(self, run: "SupportRun") -> int:
+        """Ticks in the current shift (the time left on screen is shift_length - shift_tick)."""
+        return run.data["end_tick"]
+
     def clock_origin(self, run: "SupportRun") -> int:
         """Tick at which the wall clock shows ``start_minute`` (M05: every working day starts at 08:00)."""
         return 0

@@ -213,6 +213,9 @@ class SurvivalMode(CrisisRoomMode):
     def shift_tick(self, run) -> int:
         return self.local_tick(run)
 
+    def shift_length(self, run) -> int:
+        return SHIFT_TICKS
+
     # ------------------------------------------------------------ stability
     def _debit(self, run, key: str, points: int, reason: str, **data: Any) -> None:
         state = run.mode_state

@@ -397,3 +397,13 @@ describe("support academy copy (B05)", () => {
     }
   });
 });
+
+describe("time left in the shift", () => {
+  it("counts one working day in the multi-day games and the whole game otherwise", async () => {
+    const { remainingMinutes } = await import("./supportFormat");
+    const day = { tick: 486, end_tick: 1920, shift_tick: 6, shift_length: 96 } as unknown as SupportState;
+    expect(remainingMinutes(day)).toBe(450);
+    const single = { tick: 10, end_tick: 96, shift_tick: 10 } as unknown as SupportState;
+    expect(remainingMinutes(single)).toBe(430);
+  });
+});
