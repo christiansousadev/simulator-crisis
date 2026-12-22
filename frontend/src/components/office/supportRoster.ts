@@ -147,6 +147,13 @@ export function supportEngineerInputs(support: SupportState, fast = false): Engi
 // the crowd's sense of urgency follows the open tickets the player can already see
 // ordinary P2-P4 work keeps the floor calm; only a breached deadline (or a P1) raises the pace
 export function supportCrisis(support: SupportState): CrisisSignal {
+  // M08: the office alert follows the outages, easing as each one is fixed and then restored
+  if (support.mode_id === "crisis_room") {
+    const invs = (support.mode_state as { investigations?: { status: string }[] }).investigations ?? [];
+    const down = invs.filter((i) => i.status === "open").length;
+    const watching = invs.filter((i) => i.status === "stabilizing").length;
+    return { p1: down, p2: watching, p3: 0, redAlert: down > 0 };
+  }
   const open = support.tickets.filter((t) => t.status !== "closed" && t.impact);
   const late = open.filter((t) => t.response_violated || t.resolution_violated);
   const count = (list: typeof open, p: string) => list.filter((t) => t.impact === p).length;
@@ -155,6 +162,10 @@ export function supportCrisis(support: SupportState): CrisisSignal {
 
 // the rack people glance at during a company-wide stop (the room itself never changes)
 export function supportCrisisService(support: SupportState): string | null {
+  if (support.mode_id === "crisis_room") {
+    const invs = (support.mode_state as { investigations?: { status: string; service?: string }[] }).investigations ?? [];
+    return invs.find((i) => i.status === "open")?.service ?? null;
+  }
   const p1 = support.tickets.find((t) => t.status !== "closed" && t.impact === "P1");
   if (!p1) return null;
   return p1.report_id === "stores_down" ? "srv-payment" : p1.report_id === "network_down" ? "srv-api-gw" : null;

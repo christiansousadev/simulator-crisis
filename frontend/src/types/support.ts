@@ -37,7 +37,8 @@ export type SupportAction =
   | "apply_runbook"
   | "respond_event"
   | "page_specialist"
-  | "handoff_shift";
+  | "handoff_shift"
+  | "crisis_assign_lead";
 
 export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
 export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
@@ -155,6 +156,8 @@ export interface SupportTicket {
   night_kind?: "inherited" | "desk" | "wave" | "field" | "critical" | "vendor" | "extra";
   external_eta?: number | null;
   handoff_min_tier?: SupportTier;
+  // M08 crisis room: the outage whose recovery resolved the report
+  resolved_by?: string | null;
   // M09 time attack
   estimate_ticks?: number | null;
   points?: number;
@@ -184,6 +187,9 @@ export interface SupportAgent {
   on_call_status?: NightSpecialist["status"];
   arrival_tick?: number | null;
   coverage_end?: number | null;
+  // M08 crisis room: an N2 enabled to lead and the incident they lead now
+  lead_enabled?: boolean;
+  leading?: string | null;
 }
 
 export interface Ratio {
@@ -344,7 +350,7 @@ export interface Investigation {
   incident_id: string;
   wave: number | null;
   origin: string;
-  status: "open" | "recovered";
+  status: "open" | "stabilizing" | "recovered";
   links: string[];
   evidence: string[];
   hypothesis: { cause_id: string; evidence_ids: string[]; status: "sustained" | "contradicted"; contradiction?: string; tick: number } | null;
@@ -544,4 +550,47 @@ export interface TimeModeState {
   score: TimeScore | null;
   final_tick: number | null;
   end_reason: "all_closed" | "time_up" | null;
+}
+
+// M08 crisis room: an investigation with a lead, staged public updates and two deadlines
+export interface CrisisIncident extends Investigation {
+  signal: string;
+  lead: string | null;
+  ack_tick: number | null;
+  stages: Record<string, number>;
+  first_update_due: number;
+  restore_due: number;
+  healthy: number;
+  mitigation_tick: number | null;
+  fixed_tick: number | null;
+  relapses: number;
+  penalties: { tick: number; incident_id: string; kind: string; points: number }[];
+  lead_history: { tick: number; agent_id: string; previous: string | null }[];
+  next_due: { kind: "first_update" | "restore"; tick: number } | null;
+  stage_ready: string | null;
+}
+
+export interface CrisisScore {
+  restored_on_time: number;
+  first_updates_on_time: number;
+  closed_in_sla: number;
+  confidence: number;
+  total: number;
+  restore_minutes: number;
+}
+
+export interface CrisisModeState extends Omit<InvestigationModeState, "investigations"> {
+  investigations: CrisisIncident[];
+  script_version: string;
+  confidence: number;
+  min_confidence: number;
+  losses: { tick: number; incident_id: string; kind: string; points: number }[];
+  leads: string[];
+  stages: string[];
+  incidents_total: number;
+  incidents_started: number;
+  estimate: CrisisScore | null;
+  score: CrisisScore | null;
+  end_reason: string | null;
+  service_status: Record<string, "down" | "degraded">;
 }

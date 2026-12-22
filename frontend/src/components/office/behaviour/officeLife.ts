@@ -142,6 +142,12 @@ export class OfficeLifeDriver {
     this.step();
   }
 
+  // M08: a new crisis lead briefs the team at the huddle board
+  briefTeam(leadId: string): void {
+    this.sim.clocks.set(`brief:${leadId}`, this.sim.now);
+    this.step();
+  }
+
   stop(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;

@@ -6,6 +6,7 @@ import { useSupportStore } from "../../store/useSupportStore";
 import { ConnectionPill, SpeedControls } from "../layout/Topbar";
 import { formatClock, objectiveText, remainingMinutes } from "./supportFormat";
 import { TimeStrip } from "./TimePanels";
+import { CrisisAnnouncer, ConfidenceMeter, crisisState } from "./CrisisPanels";
 
 // SUPPORT GAMES TOP BAR (B05): time, rhythm, goals and immediate risks; the scene stays the main area
 const ShiftClock = memo(function ShiftClock() {
@@ -58,6 +59,13 @@ const Goals = memo(function Goals() {
   );
 });
 
+// M08: the operation's confidence next to the goals
+function TopbarConfidence() {
+  const support = useGameStore((s) => s.telemetry.support);
+  const state = crisisState(support);
+  return state ? <ConfidenceMeter state={state} compact /> : null;
+}
+
 export default function SupportTopbar() {
   const tr = useTranslation();
   const t = tr.support;
@@ -82,8 +90,10 @@ export default function SupportTopbar() {
         <ConnectionPill />
         {sending && <span role="status" className="iz-chip text-info-200">{t.hud.sending}</span>}
       </div>
-      <div className="mx-auto min-w-0 shrink">
+      <div className="mx-auto flex min-w-0 shrink flex-wrap items-center justify-center gap-3">
         <Goals />
+        <TopbarConfidence />
+        <CrisisAnnouncer />
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-2">
         <div className="iz-glass flex items-center gap-0.5 !rounded-[12px] p-1">

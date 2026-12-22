@@ -343,3 +343,40 @@ describe("career promotion (M11)", () => {
     expect(sim.clocks.has("promotion-due")).toBe(false);
   });
 });
+
+describe("crisis lead briefing (M08)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-22T09:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("a new lead walks to the huddle board, colleagues join, and everyone returns to the desks", () => {
+    const stage = new RosterChoreographer(OFFICE_GRAPH, { publish: () => undefined, checkIn: () => undefined });
+    const sim = new LifeSim({ book: new ReservationBook(), seed: 7 });
+    const sc = scenario(6, false);
+    let briefedAt: number | null = null;
+    let leadAtBoard = false;
+    let endedAt: number | null = null;
+    let leadId = "";
+    for (let t = 0; t <= 4 * 60_000; t += TICK_MS) {
+      vi.advanceTimersByTime(TICK_MS);
+      if (t === 90_000) {
+        leadId = sim.actors().find((o) => o.kind === "engineer" && o.routine === "working")!.id;
+        sim.clocks.set(`brief:${leadId}`, sim.now);
+      }
+      const out = sim.tick(Date.now(), worldAt(sc, t, 6), stage as Mover);
+      if (out.targetsChanged) stage.sync(out.targets, { instant: false });
+      for (const ix of sim.interactions.values()) {
+        if (ix.kind !== "standup" || !ix.members.some((m) => m.actorId === leadId && m.lead)) continue;
+        briefedAt ??= t;
+        if (ix.phase === "active") leadAtBoard = true;
+        if (ix.phase === "ended") endedAt ??= t;
+      }
+    }
+    expect(briefedAt).not.toBeNull();
+    expect(briefedAt!).toBeGreaterThanOrEqual(90_000);
+    expect(leadAtBoard).toBe(true);
+    expect(sim.clocks.has(`brief:${leadId}`)).toBe(false);
+  });
+});

@@ -387,8 +387,8 @@ class CrisisRoomMode(TechnicalInvestigationMode):
             "estimate": self.score_parts(run) if state["score"] is None else None,
             "score": state["score"],
             "end_reason": state["end_reason"],
-            # the rack keeps the outage colour until the second healthy tick
-            "service_status": {inv["service"]: ("recovering" if inv["status"] == "stabilizing" else "down")
+            # the rack is down until the fix, degraded while under watch, healthy once restored
+            "service_status": {inv["service"]: ("degraded" if inv["status"] == "stabilizing" else "down")
                                for inv in corr.investigations(run) if inv["status"] != "recovered"},
         })
         return base

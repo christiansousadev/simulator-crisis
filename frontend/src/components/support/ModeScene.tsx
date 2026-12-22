@@ -16,7 +16,7 @@ export default function ModeScene({ modeId, caption }: { modeId: string; caption
         <rect width="320" height="180" fill={modeId === "night_shift" ? "#0e1222" : `url(#floor-${modeId})`} rx="10" />
         {/* floor diamond */}
         <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
-        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : modeId === "night_shift" ? <NightScene /> : modeId === "time_attack" ? <TimeScene /> : <HelpDeskScene />}
+        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : modeId === "night_shift" ? <NightScene /> : modeId === "time_attack" ? <TimeScene /> : modeId === "crisis_room" ? <CrisisScene /> : <HelpDeskScene />}
       </svg>
       <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
     </figure>
@@ -208,6 +208,40 @@ function TimeScene() {
         <path d="M128 92q-6 6 0 12" />
       </g>
       <rect x="130" y="94" width="12" height="8" rx="2" fill="#e2e8f0" />
+    </g>
+  );
+}
+
+// M08: the war room table, the lead turned to the team and a status board going red -> amber -> green
+function CrisisScene() {
+  return (
+    <g>
+      {/* status board with three services */}
+      <rect x="40" y="18" width="110" height="46" rx="5" fill="#111827" stroke="#334155" strokeWidth="2" />
+      <circle cx="58" cy="34" r="5" fill="#ef4444" className="scene-ring" />
+      <circle cx="58" cy="50" r="5" fill="#f59e0b" />
+      <circle cx="96" cy="34" r="5" fill="#22c55e" />
+      <path d="M68 34h20M68 50h20M106 34h30" stroke="#64748b" strokeWidth="3" strokeLinecap="round" />
+      {/* table */}
+      <path d="M100 118 170 90 240 116 170 146Z" fill="#475569" />
+      <path d="M100 118 170 146V154L100 126Z" fill="#334155" />
+      <path d="M170 146 240 116V124L170 154Z" fill="#3b4a5e" />
+      {/* lead standing, pointing at the board */}
+      <ellipse cx="128" cy="112" rx="11" ry="4" fill="#000" opacity="0.35" />
+      <path d="M120 84q8-7 16 0v26h-16Z" fill="#b91c1c" />
+      <circle cx="128" cy="74" r="8" fill="#c68642" className="scene-nod" />
+      <path d="M136 88l14-14" stroke="#b91c1c" strokeWidth="4" strokeLinecap="round" />
+      {/* two colleagues at the table */}
+      <g className="scene-walk-in">
+        <ellipse cx="206" cy="132" rx="11" ry="4" fill="#000" opacity="0.35" />
+        <path d="M198 104q8-7 16 0v24h-16Z" fill="#0f766e" />
+        <circle cx="206" cy="94" r="8" fill="#8d5524" />
+      </g>
+      <ellipse cx="236" cy="104" rx="11" ry="4" fill="#000" opacity="0.35" />
+      <path d="M228 76q8-7 16 0v24h-16Z" fill="#1d4ed8" />
+      <circle cx="236" cy="66" r="8" fill="#e0ac69" />
+      {/* laptop on the table */}
+      <path d="M160 108 184 98 184 112 160 122Z" fill="#0b0d16" stroke="#60a5fa" strokeWidth="1.2" />
     </g>
   );
 }

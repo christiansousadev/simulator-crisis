@@ -1,3 +1,4 @@
+import { crisisEn, CrisisStrings } from "./crisisStrings";
 import { timeEn, TimeStrings } from "./timeStrings";
 import { nightEn, NightStrings } from "./nightStrings";
 // strings of the IT support games (catalog, help desk HUD, tickets, results). Merged into
@@ -61,6 +62,11 @@ export interface SupportStrings {
     hiddenReach: string;
     perWave: (n: number) => string;
     estimateAt: (when: string) => string;
+    leads: (n: number) => string;
+    incidentsCount: (n: number) => string;
+    firstUpdate: (minutes: number) => string;
+    restoreWithin: (minutes: number) => string;
+    startConfidence: (n: number) => string;
     energy: (n: number) => string;
     n3Wait: (minutes: number) => string;
     pages: (n: number) => string;
@@ -296,11 +302,21 @@ export interface SupportStrings {
   };
   night: NightStrings;
   time: TimeStrings;
+  crisis: CrisisStrings;
 }
 
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    crisis_room: {
+      title: "Crisis Room",
+      tagline: "Simultaneous outages, one lead per incident, staged public updates",
+      decision: "When do you move someone off an incident still under watch to a new emergency?",
+      description:
+        "Several services go down during the shift and reports pour in from different areas. Group the reports with the right outage, give each incident an N2 lead, read the evidence, back a cause and let the N3 run the fix. Keep people informed in order — investigating, identified, mitigating — and watch the service stay healthy before calling it restored. Every requester confirms on their own.",
+      defeat: "At 16:00 a service not restored, a report still open, a public update missing or confidence below 50 — or confidence at zero at any time.",
+      scene: "The war room table, a lead turning to the team while the status board goes from red to amber to green.",
+    },
     time_attack: {
       title: "Against the Clock",
       tagline: "08:00–12:00 in four fixed waves, scored once",
@@ -411,6 +427,11 @@ export const supportEn: SupportStrings = {
     noOpenP1: "No P1 left open",
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
+    leads: (n) => `${n} N2 leads`,
+    incidentsCount: (n) => `${n} outages`,
+    firstUpdate: (m) => `First update within ${m} min`,
+    restoreWithin: (m) => `Restore within ${m} min`,
+    startConfidence: (n) => `Confidence starts at ${n}`,
     perWave: (n) => `${n} cases per wave`,
     estimateAt: (when) => (when === "first_contact" ? "Work time shown after the first contact" : "Work time shown after triage"),
     noOpenP2: "No P2 left open",
@@ -461,6 +482,10 @@ export const supportEn: SupportStrings = {
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
     no_open_p1: (v) => (v === "0" ? "No open P1" : `${v} P1 open`),
+    services_restored: (v, t) => `Restored ${v}/${t}`,
+    all_closed: (v) => (v === "0" ? "All reports closed" : `${v} report${v === "1" ? "" : "s"} open`),
+    updates_published: (v, t) => `Updates ${v}/${t}`,
+    confidence: (v, t) => `Confidence ${v} / ${t}`,
     critical_on_time: (v) => (v === "0" ? "P1/P2 on time" : `${v} P1/P2 late or open`),
     pending_max: (v, t) => `Pending ${v} / max ${t}`,
     handoff_valid: (v, t) => `Hand-off ${v}/${t}`,
@@ -477,6 +502,18 @@ export const supportEn: SupportStrings = {
   },
   channel: { phone: "Phone", chat: "Chat", email: "E-mail", walk_in: "Walk-in" },
   sector: {
+    customer_service: "Customer service",
+    directors: "Directors",
+    store: "Store",
+    cashier: "Cashier",
+    billing: "Billing",
+    audit: "Audit",
+    partners: "Partners",
+    purchasing: "Purchasing",
+    support: "Support",
+    deliveries: "Deliveries",
+    commercial: "Commercial",
+    management: "Management",
     reception: "Reception",
     sales: "Sales",
     finance: "Finance",
@@ -505,6 +542,10 @@ export const supportEn: SupportStrings = {
     session_dropped: (n) => `${n}: “The system keeps logging me out.”`,
     payments_slow: (n) => `${n}: “Payment confirmations take forever.”`,
     search_hangs: (n) => `${n}: “Searching freezes the screen.”`,
+    login_failing: (n) => `${n}: “Nobody can log in since this morning's change.”`,
+    payments_unconfirmed: (n) => `${n}: “Payments are not being confirmed.”`,
+    portal_intermittent: (n) => `${n}: “The portal keeps dropping.”`,
+    notices_not_arriving: (n) => `${n}: “Customers are not receiving our notices.”`,
     reception_counter_down: (n) => `${n}: “The reception counter stopped working.”`,
     workstation_dark: (n) => `${n}: “My workstation shows nothing.”`,
     rack_link_unstable: (n) => `${n}: “The connection to a rack keeps dropping.”`,
@@ -531,6 +572,10 @@ export const supportEn: SupportStrings = {
     colleagues_also_logged_out: "“My colleagues are being logged out as well.”",
     works_on_other_station: "“On another station it works fine.”",
     only_me_it_seems: "“It seems to be only me.”",
+    login_fails_for_everyone_since_change: "“Everyone here fails to log in, since the change.”",
+    payments_pending_in_every_store: "“Every store has payments stuck as pending.”",
+    portal_drops_for_partners_too: "“Our partners see the portal drop too.”",
+    notices_accepted_never_sent: "“The system accepts the notices, but none ever goes out.”",
     catalog_ok_payments_slow: "“The catalog loads fine; only payments hang.”",
     same_on_other_station: "“Same thing on another station.”",
     other_services_fine_search_hangs: "“Everything else works; only search hangs.”",
@@ -759,6 +804,13 @@ export const supportEn: SupportStrings = {
     date_changed: () => "Midnight: a new day",
     wave_released: (e) => `Wave ${Number(e.data?.wave ?? 0) + 1} arrived`,
     final_minutes: () => "Final 30 minutes",
+    incident_acknowledged: (e) => `${String(e.data?.incident ?? "")} acknowledged by ${e.agent ?? ""}`,
+    lead_assigned: (e) => `${e.agent ?? ""} leads ${String(e.data?.incident ?? "")}`,
+    status_published: (e) => `${String(e.data?.incident ?? "")}: “${String(e.data?.stage ?? "")}” published`,
+    service_stabilizing: (e) => `${String(e.data?.incident ?? "")}: fix applied, watching stability`,
+    service_relapsed: (e) => `${String(e.data?.incident ?? "")}: the service relapsed`,
+    service_restored: (e) => `${String(e.data?.incident ?? "")}: service restored`,
+    confidence_lost: (e) => `Confidence −${String(e.data?.points ?? "")} (${String(e.data?.incident ?? "")})`,
     run_finished: () => "Shift over",
   },
   errors: {
@@ -816,6 +868,13 @@ export const supportEn: SupportStrings = {
     request_conflict: "That start request was already used.",
     request_superseded: "That start request is outdated.",
     mode_unavailable: "This game is not available.",
+    not_a_lead: "Only an N2 enabled for this crisis can lead.",
+    already_lead: "This person already leads that incident.",
+    lead_busy: "This lead is busy with another front.",
+    stage_already_published: "That update was already published.",
+    stage_out_of_order: "Publish the updates in order: investigating, identified, mitigating.",
+    stage_not_supported: "The record does not support that update yet.",
+    incident_stabilizing: "The fix is in; wait for the stability checks.",
     remote_no_break: "The on-call specialist works from home and takes no break here.",
     specialist_already_paged: "The specialist is already paged or online.",
     no_pages_left: "No pages left tonight.",
@@ -858,6 +917,12 @@ export const supportEn: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} missed the deadline in the diagnosis (${t}).`,
       handoff_missing: (n, t) => `${n} pending item${n === 1 ? "" : "s"} without a valid hand-off (${t}).`,
       clean_night: () => "A clean night: deadlines kept and the morning has everything it needs.",
+      missing_updates: (n, t) => `${n} required public update${n === 1 ? "" : "s"} missing (${t}).`,
+      late_first_update: (n, t) => `${n} incident${n === 1 ? "" : "s"} got the first update late (${t}).`,
+      late_restore: (n, t) => `${n} service${n === 1 ? "" : "s"} restored past the deadline (${t}).`,
+      wrong_links: (n, t) => `${n} report${n === 1 ? " was" : "s were"} linked to the wrong outage and refused the fix (${t}).`,
+      relapses: (n, t) => `${n} service${n === 1 ? "" : "s"} relapsed while under watch (${t}).`,
+      clean_crisis: () => "A clean crisis: every outage handled, explained and confirmed.",
       no_time_bonus: (n) => `Victory without the time bonus: ${n} case${n === 1 ? "" : "s"} still open at the end.`,
       high_score_defeat: (n) => `${n} points, but a goal was missed: the score never replaces the goals.`,
       wrong_actions: (n) => `${n} action${n === 1 ? "" : "s"} wasted on a wrong hypothesis or procedure.`,
@@ -875,6 +940,7 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      confidence: "Each loss lowers the operation's confidence.",
       score: "Fewer points in the final score.",
       refusals_or_retests: "Wrong links are refused; missing ones need a retest.",
       lost_time: "Each wrong attempt kept the specialist busy.",
@@ -903,6 +969,11 @@ export const supportEn: SupportStrings = {
       schedule_breaks: "Plan short breaks while the queue is calm.",
       escalate_p1_to_n3: "Send company-wide stops straight to the specialist.",
       raise_difficulty: "Try the next difficulty.",
+      publish_each_stage: "Publish each stage as soon as the panel offers it; after the restore it is too late.",
+      lead_then_link_then_publish: "Assign a lead and link one report right away, then publish “Investigating”.",
+      split_the_team: "Give each outage its own lead so one does not wait for the other.",
+      compare_symptoms: "Compare the symptom and the area before linking a report to an outage.",
+      watch_stability: "Keep the lead on the incident until the second healthy check.",
       close_everything: "Close every case before 12:00 to earn the time bonus.",
       meet_goals_first: "Secure the P1s and the minimum closures before chasing points.",
     },
@@ -952,6 +1023,9 @@ export const supportEn: SupportStrings = {
       no_change_on_search: "No recent change on search",
       gateway_waits_concentrated_on_search: "The gateway's waits are all on calls to search",
       search_timeouts_from_gateway: "Search calls from the gateway time out",
+      no_change_on_notify: "No recent change on notifications",
+      notify_queue_grows_no_sends: "The notice queue grows and nothing is sent",
+      notify_accepted_never_dispatched: "Notices are accepted but never dispatched",
     },
     context: {
       ctx_healthcheck_ok: "health check ok", ctx_cache_hit_ratio_steady: "cache hit ratio steady", ctx_disk_usage_normal: "disk usage normal",
@@ -962,6 +1036,7 @@ export const supportEn: SupportStrings = {
     causeName: {
       auth_config_regression: "Incompatible login configuration", payment_capacity: "Not enough payment capacity",
       search_dependency_slow: "Slow search dependency", network_partition: "Network split", database_lock: "Database locks",
+      notify_processing_stalled: "Notice processing stalled",
     },
     runbookName: {
       restore_previous_config: "Restore the previous configuration", scale_replicas: "Add replicas",
@@ -973,6 +1048,8 @@ export const supportEn: SupportStrings = {
       database_locks_normal: "database locks are normal",
       auth_errors_persist: "login errors persist", payment_queue_still_growing: "the payment queue is still growing",
       search_waits_persist: "the waits on search persist",
+      notify_queue_draining: "the notice queue is draining",
+      notify_queue_still_growing: "the notice queue is still growing",
     },
     suggestion: (n) => `${n} recent reports share a symptom — investigate them together?`,
     clueFrom: (t) => `Requester clue · ${t}`,
@@ -1053,4 +1130,5 @@ export const supportEn: SupportStrings = {
   },
   night: nightEn,
   time: timeEn,
+  crisis: crisisEn,
 };

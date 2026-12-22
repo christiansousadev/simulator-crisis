@@ -560,6 +560,30 @@ const promotion: DirectorTask = (sim) => {
   if (!ok) sim.clocks.set("promotion-due", sim.now + 1500);
 };
 
+// M08 CRISIS LEAD: a newly assigned lead turns to the team, walks to the huddle board, one or two
+// free colleagues join for a short talk and everybody goes back to the desks. Requested from outside
+// through a "brief:<id>" clock; colleagues start walking at their own pace (gather window).
+const crisisBrief: DirectorTask = (sim) => {
+  for (const [key, since] of sim.clocks) {
+    if (!key.startsWith("brief:")) continue;
+    const lead = sim.actor(key.slice("brief:".length));
+    if (!lead || sim.now - since > 40_000) {
+      sim.clocks.delete(key);
+      continue;
+    }
+    // a lead at the desk (default run) can stand up at once; one busy elsewhere goes when free
+    if (!crisisFree(sim, lead)) continue;
+    const spots = [LIVE.huddleA, LIVE.huddleB].filter((id) => sim.spotUsable(id));
+    const others = sim.actors().filter((o) => o !== lead && crisisFree(sim, o) && sim.isFree(o, 0)).slice(0, Math.min(2, spots.length));
+    if (!sim.spotUsable(LIVE.huddleBoard, lead.id) || others.length === 0) continue;
+    const ok = startInteraction(sim, "standup", "crisis-brief", [
+      { actor: lead, nodeId: LIVE.huddleBoard, place: "desk", lead: true, screen: { x: 10.95, y: 3.0 } },
+      ...others.map((m, i) => ({ actor: m, nodeId: spots[i], place: "desk" as const })),
+    ], Math.round(sim.random().range(6000, 9000)), { gatherMs: 20_000 });
+    if (ok) sim.clocks.delete(key);
+  }
+};
+
 // A NEW HIRE IS WELCOMED: a colleague comes over, the newcomer stands up, they greet and chat
 const welcome: DirectorTask = (sim) => {
   if (sim.phase === "critical") return;
@@ -678,6 +702,6 @@ const technician: DirectorTask = (sim) => {
   sim.startRuns([[t, run]]);
 };
 
-export const DIRECTOR_TASKS: DirectorTask[] = [warRoom, nocBriefing, celebrate, promotion, welcome, visitor, hostVisitor, technician];
+export const DIRECTOR_TASKS: DirectorTask[] = [warRoom, nocBriefing, celebrate, promotion, crisisBrief, welcome, visitor, hostVisitor, technician];
 
 export type { Pose };

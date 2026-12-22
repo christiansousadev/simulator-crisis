@@ -118,7 +118,8 @@ for (const lang of ["en", "pt-BR"] as const) {
     await late.context.close();
 
     // 05:30: the vendor item and the hand-off written by the player
-    await replayUntil(request, FIXTURE.decisions, 88, { playerId, skip: noHandoff });
+    // the decisions of 66 were applied above for the screenshot: never twice
+    await replayUntil(request, FIXTURE.decisions, 88, { playerId, skip: (d) => noHandoff(d) || d.tick === 66 });
     const dawn = await openPage(browser, lang, playerId, record ? "morning.webm" : undefined);
     await enter(dawn.page);
     await replayUntil(request, FIXTURE.decisions, 90, { playerId, skip: noHandoff });

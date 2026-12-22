@@ -11,6 +11,7 @@ import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
 import { HandoffReport, NightBriefing } from "./NightPanels";
 import { TimeBriefing, TimeScoreCard } from "./TimePanels";
+import { CrisisBriefing, CrisisDebrief } from "./CrisisPanels";
 import { IndicatorsGrid } from "./SupportDock";
 import { clockAt, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -40,6 +41,7 @@ export function SupportBriefing() {
         </section>
         <NightBriefing support={support} />
         <TimeBriefing support={support} />
+        <CrisisBriefing support={support} />
         <section>
           <h3 className="iz-label mb-2">{t.briefing.howTo}</h3>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-200">
@@ -63,6 +65,7 @@ function ResultBody({ support }: { support: SupportState }) {
   return (
     <div className="space-y-4">
       <TimeScoreCard support={support} />
+      <CrisisDebrief support={support} />
       <HandoffReport support={support} />
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>

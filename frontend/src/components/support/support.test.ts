@@ -6,7 +6,7 @@ import type { SupportAgent, SupportState, SupportTicket } from "../../types/supp
 import { pauseReasons } from "../../hooks/useSimulationHolds";
 import { sceneHour } from "../../utils/officeClock";
 import { isStaleSupport } from "../../utils/supportCommands";
-import { MORNING_ARRIVAL_TICK, supportCrisis, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
+import { MORNING_ARRIVAL_TICK, supportCrisis, supportCrisisService, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
 import { clockAt, deadlineState, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 import { sortTickets, timeState } from "./TimePanels";
 
@@ -253,6 +253,55 @@ describe("against the clock (M09)", () => {
       expect(copy.time.endReason.all_closed("11:30")).toContain("11:30");
       expect(Object.keys(copy.time.sorts).sort()).toEqual(["priority", "risk", "service", "tier"]);
       expect(copy.time.finalMinutes(30, 1)).toContain("30");
+    }
+  });
+});
+
+describe("crisis room (M08)", () => {
+  const crisis = (statuses: string[]) =>
+    support({
+      mode_id: "crisis_room",
+      mode_state: { investigations: statuses.map((status, i) => ({ incident_id: `INV-0${i + 1}`, status, service: ["srv-auth", "srv-payment"][i] })) },
+    });
+
+  it("eases the office alert as outages are fixed and then restored", () => {
+    expect(supportCrisis(crisis(["open", "open"]))).toMatchObject({ p1: 2, redAlert: true });
+    expect(supportCrisis(crisis(["stabilizing", "open"]))).toMatchObject({ p1: 1, p2: 1, redAlert: true });
+    expect(supportCrisis(crisis(["stabilizing", "recovered"]))).toMatchObject({ p1: 0, p2: 1, redAlert: false });
+    expect(supportCrisis(crisis(["recovered", "recovered"]))).toMatchObject({ p1: 0, p2: 0, redAlert: false });
+  });
+
+  it("points the office at the rack of an outage still down", () => {
+    expect(supportCrisisService(crisis(["recovered", "open"]))).toBe("srv-payment");
+    expect(supportCrisisService(crisis(["stabilizing", "recovered"]))).toBeNull();
+  });
+
+  it("names every crisis key in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(copy.modes.crisis_room.title).toBeTruthy();
+      for (const k of ["services_restored", "all_closed", "updates_published", "confidence"]) expect(copy.objectives[k]("1", "2")).toBeTruthy();
+      for (const k of ["missing_updates", "late_first_update", "late_restore", "wrong_links", "relapses", "clean_crisis"]) {
+        expect(copy.result.insight[k]?.(1, "INV-01")).toBeTruthy();
+      }
+      for (const k of ["publish_each_stage", "lead_then_link_then_publish", "split_the_team", "compare_symptoms", "watch_stability"]) {
+        expect(copy.result.tryIt[k]).toBeTruthy();
+      }
+      for (const k of ["incident_acknowledged", "lead_assigned", "status_published", "service_stabilizing", "service_relapsed",
+        "service_restored", "confidence_lost"]) expect(copy.events[k]({ data: { incident: "INV-01", stage: "x", points: 10 } })).toBeTruthy();
+      for (const k of ["not_a_lead", "already_lead", "lead_busy", "stage_already_published", "stage_out_of_order", "stage_not_supported",
+        "incident_stabilizing"]) expect(copy.errors[k]).toBeTruthy();
+      for (const r of ["login_failing", "payments_unconfirmed", "portal_intermittent", "notices_not_arriving"]) expect(copy.report[r]("X")).toContain("X");
+      for (const a of ["login_fails_for_everyone_since_change", "payments_pending_in_every_store", "portal_drops_for_partners_too",
+        "notices_accepted_never_sent"]) expect(copy.answer[a]).toBeTruthy();
+      for (const sector of ["customer_service", "directors", "store", "cashier", "billing", "audit", "partners", "purchasing", "support",
+        "deliveries", "commercial", "management"]) expect(copy.sector[sector]).toBeTruthy();
+      for (const sig of ["no_change_on_notify", "notify_queue_grows_no_sends", "notify_accepted_never_dispatched"]) {
+        expect(copy.investigation.signal[sig]).toBeTruthy();
+      }
+      expect(copy.investigation.causeName.notify_processing_stalled).toBeTruthy();
+      expect(copy.investigation.contradiction.notify_queue_draining).toBeTruthy();
+      for (const svc of ["srv-auth", "srv-payment", "srv-api-gw", "srv-notify"]) expect(copy.crisis.service[svc]).toBeTruthy();
+      expect(Object.keys(copy.crisis).sort()).toEqual(Object.keys(supportEn.crisis).sort());
     }
   });
 });

@@ -4,7 +4,8 @@ import { useTranslation } from "../../i18n/useTranslation";
 import type { SupportStrings } from "../../i18n/supportStrings";
 import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
-import type { Investigation, InvestigationModeState, SupportState, SupportTicket } from "../../types/support";
+import type { CrisisIncident, Investigation, InvestigationModeState, SupportState, SupportTicket } from "../../types/support";
+import { CrisisCardExtras, CrisisHeader } from "./CrisisPanels";
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { agentName, clockAt } from "./supportFormat";
 
@@ -14,7 +15,8 @@ import { agentName, clockAt } from "./supportFormat";
 
 export function investigationState(support: SupportState): InvestigationModeState | null {
   // M04 night shift reuses the same investigation state for its 00:00 wave
-  return support.mode_id === "technical_investigation" || support.mode_id === "night_shift"
+  // M08 crisis room adds leads, staged updates and two deadlines to the same cards
+  return support.mode_id === "technical_investigation" || support.mode_id === "night_shift" || support.mode_id === "crisis_room"
     ? (support.mode_state as unknown as InvestigationModeState)
     : null;
 }
@@ -36,12 +38,21 @@ export function InvestigationTicketSection({ ticket, support, disabled }: { tick
   if (!state || (ticket.wave === undefined && !ticket.incident_id)) return null;
   const actions = new Set(ticket.allowed_actions);
   const wave = state.waves.find((w) => w.index === ticket.wave);
+  const crisis = support.mode_id === "crisis_room";
+  const open = crisis ? (state.investigations as CrisisIncident[]).filter((i) => i.status !== "recovered" || actions.has("link_incident")) : [];
   return (
     <section className="border-t border-ink-700/60 px-4 py-3" data-testid="ticket-investigation">
-      <h3 className="iz-label mb-2 flex items-center gap-1.5"><Microscope className="h-3.5 w-3.5" aria-hidden />{t.investigation.wave((ticket.wave ?? 0) + 1)}</h3>
+      <h3 className="iz-label mb-2 flex items-center gap-1.5"><Microscope className="h-3.5 w-3.5" aria-hidden />{crisis ? t.crisis.tab : t.investigation.wave((ticket.wave ?? 0) + 1)}</h3>
       {ticket.incident_id && <p className="mb-2 text-sm font-semibold text-info-200">{t.investigation.linkedTo(ticket.incident_id)}</p>}
       <div className="flex flex-wrap gap-1.5">
-        {actions.has("link_incident") && wave?.incident_id && (
+        {crisis && actions.has("link_incident") && open.map((inv) => (
+          <button key={inv.incident_id} type="button" className="iz-btn iz-btn-secondary !px-2 !py-1 text-xs" disabled={disabled}
+            data-testid={`link-${inv.incident_id}`}
+            onClick={() => void sendSupportCommand("link_incident", { ticket_id: ticket.ticket_id, incident_id: inv.incident_id })}>
+            <Link2 className="h-3.5 w-3.5" aria-hidden /> {t.crisis.linkTo(inv.incident_id, t.crisis.service[inv.service ?? ""] ?? inv.service ?? "")}
+          </button>
+        ))}
+        {!crisis && actions.has("link_incident") && wave?.incident_id && (
           <button type="button" className="iz-btn iz-btn-secondary !px-2 !py-1 text-xs" disabled={disabled} data-testid="link-incident"
             onClick={() => void sendSupportCommand("link_incident", { ticket_id: ticket.ticket_id, incident_id: wave.incident_id })}>
             <Link2 className="h-3.5 w-3.5" aria-hidden /> {t.investigation.link} {wave.incident_id}
@@ -85,13 +96,17 @@ function InvestigationCard({ inv, support, state }: { inv: Investigation; suppor
   const clues = inv.links.flatMap((tid) => support.tickets.find((x) => x.ticket_id === tid)?.clue_refs ?? []);
   const n3 = support.agents.filter((a) => a.tier === "N3" && (!a.busy_reason || (a.busy_reason === "assigned" && a.ticket_id && inv.links.includes(a.ticket_id))));
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const recovered = inv.status === "recovered";
+  // a fix already applied and under watch takes no new hypothesis or procedure
+  const recovered = inv.status === "recovered" || inv.status === "stabilizing";
   return (
     <article className="iz-card flex flex-col gap-2 p-3" data-testid={`investigation-${inv.incident_id}`}>
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold text-ink-50">{t.investigation.incident(inv.incident_id)} · {t.investigation.wave((inv.wave ?? 0) + 1)}</h3>
+        <h3 className="font-extrabold text-ink-50">
+          {t.investigation.incident(inv.incident_id)} · {support.mode_id === "crisis_room" ? t.crisis.service[inv.service ?? ""] ?? inv.service : t.investigation.wave((inv.wave ?? 0) + 1)}
+        </h3>
         {recovered && inv.recovered_tick !== null && <span className="iz-chip text-ok-200">{t.investigation.recovered(clockAt(support, inv.recovered_tick))}</span>}
       </header>
+      {support.mode_id === "crisis_room" && <CrisisCardExtras inv={inv as CrisisIncident} support={support} />}
       <div>
         <p className="iz-label mb-1">{t.investigation.links}</p>
         <div className="flex flex-wrap gap-1">
@@ -184,6 +199,7 @@ export function InvestigationDockPanel({ support }: { support: SupportState }) {
   const suggestion = state.suggestions[0];
   return (
     <div className="h-full min-h-0 overflow-y-auto px-2 pb-2" data-testid="support-investigations">
+      <CrisisHeader support={support} />
       {suggestion && <p className="mb-2 rounded-md bg-info-500/15 px-3 py-1.5 text-xs text-info-100" role="status">{t.investigation.suggestion(suggestion.tickets.length)}</p>}
       {state.investigations.length === 0 && <p className="text-sm text-ink-400">{t.investigation.noIncidents}</p>}
       <div className="grid gap-2 xl:grid-cols-2">

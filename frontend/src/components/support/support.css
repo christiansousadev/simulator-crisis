@@ -26,6 +26,7 @@
 @keyframes time-mark-in { from { transform: translateX(-50%) scaleY(0.3); } to { transform: translateX(-50%) scaleY(1); } }
 .time-final { animation: time-final 2.4s ease-in-out infinite; }
 @keyframes time-final { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.crisis-meter-fill { transition: width 700ms ease, background-color 300ms ease; }
 .mode-scene .scene-sweep { animation: scene-sweep 8s linear infinite; transform-origin: 72px 44px; }
 @keyframes scene-sweep { to { transform: rotate(360deg); } }
 @keyframes ticket-arrive { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -41,14 +42,16 @@
   :root:not([data-reduce-motion="off"]) .support-panel-in,
   :root:not([data-reduce-motion="off"]) .time-final,
   :root:not([data-reduce-motion="off"]) .time-mark { animation: none !important; }
-  :root:not([data-reduce-motion="off"]) .time-strip-fill { transition: none; }
+  :root:not([data-reduce-motion="off"]) .time-strip-fill,
+  :root:not([data-reduce-motion="off"]) .crisis-meter-fill { transition: none; }
 }
 :root[data-reduce-motion="on"] .mode-scene *,
 :root[data-reduce-motion="on"] .ticket-row.is-new,
 :root[data-reduce-motion="on"] .support-panel-in,
 :root[data-reduce-motion="on"] .time-final,
 :root[data-reduce-motion="on"] .time-mark { animation: none !important; }
-:root[data-reduce-motion="on"] .time-strip-fill { transition: none; }
+:root[data-reduce-motion="on"] .time-strip-fill,
+:root[data-reduce-motion="on"] .crisis-meter-fill { transition: none; }
 
 /* ---------------------------------------------------------------- M11 career */
 .career-badge-icon {

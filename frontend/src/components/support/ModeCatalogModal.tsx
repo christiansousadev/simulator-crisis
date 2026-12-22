@@ -237,6 +237,11 @@ export default function ModeCatalogModal() {
                         {typeof f.pages === "number" && <span className="iz-chip">{s.difficultyFacts.pages(f.pages)}</span>}
                         {Array.isArray(f.extras) && <span className="iz-chip">{s.difficultyFacts.extras(f.extras.length)}</span>}
                         {typeof f.per_wave === "number" && <span className="iz-chip">{s.difficultyFacts.perWave(f.per_wave)}</span>}
+                        {Array.isArray(f.incidents) && <span className="iz-chip">{s.difficultyFacts.incidentsCount(f.incidents.length)}</span>}
+                        {typeof f.leads === "number" && <span className="iz-chip">{s.difficultyFacts.leads(f.leads)}</span>}
+                        {typeof f.first_update_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.firstUpdate(f.first_update_ticks * 5)}</span>}
+                        {typeof f.restore_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.restoreWithin(f.restore_ticks * 5)}</span>}
+                        {typeof f.confidence === "number" && <span className="iz-chip">{s.difficultyFacts.startConfidence(f.confidence)}</span>}
                         {typeof f.estimate === "string" && <span className="iz-chip">{s.difficultyFacts.estimateAt(f.estimate)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
@@ -262,6 +267,13 @@ export default function ModeCatalogModal() {
                       {facts?.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(facts.min_sla)}</span>}
                       {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
                       {(mode.mode_id === "help_desk" || mode.mode_id === "time_attack") && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
+                      {mode.mode_id === "crisis_room" && (
+                        <>
+                          <span className="iz-chip">{s.objectives.all_closed("0", "0")}</span>
+                          <span className="iz-chip">{s.crisis.stage.investigating} → {s.crisis.stage.identified} → {s.crisis.stage.mitigating}</span>
+                          <span className="iz-chip">{s.objectives.confidence("≥ 50", "100")}</span>
+                        </>
+                      )}
                       {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
                       {mode.mode_id === "technical_investigation" && <span className="iz-chip">{s.objectives.local_cases_closed("0", "0")}</span>}
                       {mode.mode_id === "night_shift" && (
