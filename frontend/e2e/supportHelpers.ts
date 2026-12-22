@@ -129,7 +129,7 @@ export async function replayUntil(
   until: number,
   opts: { skip?: (d: RecordedDecision) => boolean; playerId?: string } = {}
 ) {
-  const query = opts.playerId ? `?player_id=${encodeURIComponent(opts.playerId)}` : "";
+  const owner = opts.playerId ? `player_id=${encodeURIComponent(opts.playerId)}&` : "";
   await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
   const used = decisions.filter((d) => !(opts.skip?.(d) ?? false));
   let tick = (await state(request)).support.tick;
@@ -137,7 +137,9 @@ export async function replayUntil(
     await applyDecisions(request, used, tick);
     // run freely up to the next tick that has a decision (or the target) and stop exactly there
     const next = Math.min(until, ...used.filter((d) => d.tick > tick).map((d) => d.tick));
-    await request.post(`${BACKEND_URL}/api/session/start${query}`);
+    // the test server stops by itself exactly on the next decision tick (pause_at), so a fast clock
+    // never overshoots it
+    await request.post(`${BACKEND_URL}/api/session/start?${owner}pause_at=${next}`);
     const reached = await waitTick(request, next);
     await request.post(`${BACKEND_URL}/api/session/pause`);
     const live = (await state(request)).support;

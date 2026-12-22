@@ -1429,8 +1429,11 @@ class SimulationEngine:
 
     async def _run_loop(self):
         """PRIMARY TICK ADVANCEMENT AND STATE PROPAGATION LOOP"""
+        me = asyncio.current_task()
+        owned = self._loop_task is me
         try:
-            while self.is_running:
+            # a loop that stopped itself (finished run, pause_at) never keeps running next to a new one
+            while self.is_running and (not owned or self._loop_task is me):
                 # support ticks are five virtual minutes: 6 s at 1x, 3 s at 2x, 1.2 s at 5x
                 await asyncio.sleep(self.tick_rate_seconds * (_support_tick_seconds() if self.support else 1.0))
                 if self.support is not None:
@@ -2699,6 +2702,10 @@ class SimulationEngine:
         if support.finished:
             self.is_running = False
             self._record_support_result()
+        elif getattr(self, "_support_pause_at", None) is not None and support.tick >= self._support_pause_at:
+            # test servers only (see /api/session/start?pause_at): stop exactly on the requested tick
+            self._support_pause_at = None
+            self.is_running = False
 
     def _record_support_result(self) -> None:
         """Write the run's result once (idempotent by run_id, e.g. when a slot replays the end)."""

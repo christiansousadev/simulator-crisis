@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.config import settings
 from app.core.version import get_app_version
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.simulator import DEFAULT_PLAYER_ID, DIFFICULTY_PRESETS
@@ -100,9 +101,13 @@ async def get_state(request: Request) -> Dict[str, Any]:
 async def start_simulation(
     request: Request,
     player_id: Optional[str] = Query(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
+    pause_at: Optional[int] = Query(None, ge=1, le=10_000_000),
 ) -> Dict[str, Any]:
     """RESUME SIMULATION TICK ADVANCEMENT"""
     engine = request.app.state.engine
+    # browser tests replaying a recorded support game stop exactly on the next decision tick; outside
+    # production only (the game itself never uses it)
+    engine._support_pause_at = pause_at if pause_at is not None and settings.ENVIRONMENT != "production" else None
     if player_id and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
         engine.player_id = player_id
         engine._load_career_progress()
