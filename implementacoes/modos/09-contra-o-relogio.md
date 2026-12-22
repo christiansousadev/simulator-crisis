@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M09` · **mode_id** `time_attack`
+**Estado: Validada (local, 22/12/2026 · [relatório M09](../../audits/reports/implementacoes/M09/README.md))** · **ID** `M09` · **mode_id** `time_attack`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

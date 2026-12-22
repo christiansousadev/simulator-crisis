@@ -17,5 +17,8 @@ Este índice contém apenas entregas com verificações registradas. Os jogos em
 | 2026-12-21 | [M02 · Investigação Técnica](M02/README.md) | Ondas de relatos parecidos, caso local, leitura de fontes, hipótese, procedimento do N3, recuperação, E2E, capturas e vídeo |
 | 2026-12-21 | [M03 · Suporte Presencial](M03/README.md) | Visitas em fases, estoque, reposição, cancelamento, rotas reais, técnico com maleta, E2E, capturas e vídeo |
 | 2026-12-21 | [M11 · Carreira em TI (inicial)](M11/README.md) | Estagiário a Analista N3 com os jogos reais, XP e recibo únicos no servidor (abas, slot, reinício, falha de gravação, contas), promoção animada e acessível, E2E, capturas e vídeo |
+| 2026-12-22 | [M04 · Plantão Noturno](M04/README.md) | Noite das 22h às 06h com pendência herdada, onda de M02, rack de M03, sobreaviso remoto, cobertura presencial, item do fornecedor e passagem validada; E2E, capturas e vídeos |
+| 2026-12-22 | [M09 · Contra o Relógio](M09/README.md) | Quatro ondas fixas, término antecipado, aviso dos 30 minutos e placar único conferido por velocidade; E2E, capturas e vídeo |
+| 2026-12-22 | [M08 · Sala de Crise](M08/README.md) | Quedas simultâneas com líder por incidente, informes verificados, estabilidade com recaída, confirmações individuais, confiança e placar; E2E, capturas e vídeo |
 
 Ao concluir cada etapa, adicionar a linha e o vínculo para o relatório correspondente. Usar o [modelo](../../../implementacoes/modelos/auditoria.md) e o [protocolo de validação](../../../implementacoes/qualidade/validacao.md). Preservar resultados históricos e identificar as datas de revalidação.

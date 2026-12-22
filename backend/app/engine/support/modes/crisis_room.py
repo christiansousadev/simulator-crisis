@@ -456,7 +456,7 @@ class CrisisRoomMode(TechnicalInvestigationMode):
                              "effect": "refusals_or_retests", "try": "compare_symptoms"})
         relapsed = [i["incident_id"] for i in invs if i["relapses"]]
         if relapsed:
-            insights.append({"id": "relapses", "count": len(relapsed), "tickets": relapsed, "effect": "lost_time",
+            insights.append({"id": "relapses", "count": len(relapsed), "tickets": relapsed, "effect": "stability_watch",
                              "try": "watch_stability"})
         if victory and not insights:
             insights.append({"id": "clean_crisis", "count": 0, "effect": "none", "try": "raise_difficulty"})

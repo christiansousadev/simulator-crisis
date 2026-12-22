@@ -19,9 +19,9 @@ O código da entrega serve para identificar dependências e relatórios. Trabalh
 | [B04 · Correlação](base/04-correlacao-e-eventos.md) | M01 | Agrupamento, confirmação individual e agenda determinística | [Validada com pendências (local)](../audits/reports/implementacoes/B04/README.md) |
 | [M02 · Investigação](modos/02-investigacao-tecnica.md) | M01, B04 | Hipótese sustentada por pistas, correção e validação da causa | [Validada (local)](../audits/reports/implementacoes/M02/README.md) |
 | [M11 · Carreira inicial](modos/11-carreira.md) | M01, M02, M03 | Cargos iniciais, XP persistente e promoção sem duplicação | [Validada (local)](../audits/reports/implementacoes/M11/README.md) |
-| [M04 · Plantão](modos/04-plantao-noturno.md) | M01–M03 | Passagem de turno com pendências e equipe de sobreaviso | Planejada |
-| [M09 · Contra o Relógio](modos/09-contra-o-relogio.md) | M01 | Prova de 48 ticks e recorde reproduzível | Planejada |
-| [M08 · Sala de Crise](modos/08-sala-de-crise.md) | M01, M02 | Comando de crise, comunicação e recuperação sustentada | Planejada |
+| [M04 · Plantão](modos/04-plantao-noturno.md) | M01–M03 | Passagem de turno com pendências e equipe de sobreaviso | [Validada (local)](../audits/reports/implementacoes/M04/README.md) |
+| [M09 · Contra o Relógio](modos/09-contra-o-relogio.md) | M01 | Prova de 48 ticks e recorde reproduzível | [Validada (local)](../audits/reports/implementacoes/M09/README.md) |
+| [M08 · Sala de Crise](modos/08-sala-de-crise.md) | M01, M02 | Comando de crise, comunicação e recuperação sustentada | [Validada (local)](../audits/reports/implementacoes/M08/README.md) |
 | [M10 · Sobrevivência](modos/10-sobrevivencia.md) | M04, M08 | Turnos contínuos, salvamento, derrota e retirada válida | Planejada |
 | [M05 · Gestão](modos/05-gestao-de-ti.md) | M01–M03 | Vinte turnos, escala e fechamento financeiro conferido | Planejada |
 | [M07 · Empresa](modos/07-empresa-de-suporte.md) | M05 | Contratos, risco de cancelamento e dois fechamentos mensais | Planejada |

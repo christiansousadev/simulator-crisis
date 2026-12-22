@@ -49,7 +49,7 @@ def ticket_points(ticket: Dict[str, Any]) -> int:
 
 class TimeAttackMode(SupportMode):
     mode_id = "time_attack"
-    group = "support"
+    group = "crisis"
     rules_version = "1.0.0"
     duration_ticks = DURATION_TICKS
     reference_seed = 909

@@ -31,10 +31,10 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | B04 · Correlação e eventos | Correlação (investigações, vínculos, reteste, recusa, precisão/cobertura) e baralho de imprevistos (8 cartas elegíveis na Central, decisão com prazo e opção automática, contagens fechadas preservadas). Pendências registradas: lição da Academia, `open_investigation` na fila livre, contato em lote | [B04](../audits/reports/implementacoes/B04/README.md) |
 | [X] | M02 · Investigação Técnica | Ondas, três cenários, coleta, hipótese, procedimento, recuperação, caso local; 12 testes, E2E, capturas EN/PT-BR e vídeo | [M02](../audits/reports/implementacoes/M02/README.md) |
 | [X] | M11 · Carreira (inicial) | Estagiário → Analista N3 com os jogos reais; XP, marcos e recibo únicos no servidor; promoção animada e acessível; 13 testes + isolamento hospedado, E2E, capturas EN/PT-BR e vídeo | [M11](../audits/reports/implementacoes/M11/README.md) |
-| [~] | M04 · Plantão Noturno | Servidor `1d91ce4` (21 testes), cliente `6f48112` (painel, passagem por teclado, N3 remoto, equipe da manhã), E2E 2/2. **Pendente:** capturas EN/PT-BR e vídeos (execução interrompida por falta de memória do sistema; `briefing` e `midnight` conferidas na saída de teste), auditoria M04, guias e galeria | — |
-| [ ] | M09 · Contra o Relógio | Depende de M01 | — |
-| [ ] | M08 · Sala de Crise | Depende de M01, M02 | — |
-| [ ] | M10 · Sobrevivência | Depende de M04, M08 | — |
+| [X] | M04 · Plantão Noturno | Servidor `1d91ce4`, cliente `6f48112`, roteiro de capturas corrigido em `b0c5f9f`; 19 testes, E2E 2/2, capturas EN/PT-BR, vídeos da virada e da manhã, espanhol inspecionado | [M04](../audits/reports/implementacoes/M04/README.md) |
+| [X] | M09 · Contra o Relógio | Servidor `68f2edb`, cliente `d1cc7ea`; 16 testes + hospedado, E2E 2/2, placar 840 conferido em 5× e 2×→5×, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M09](../audits/reports/implementacoes/M09/README.md) |
+| [X] | M08 · Sala de Crise | Servidor `0b72e72`, cliente `b0c5f9f`; 18 testes, E2E 2/2, capturas EN/PT-BR, vídeo, espanhol a 390 px | [M08](../audits/reports/implementacoes/M08/README.md) |
+| [~] | M10 · Sobrevivência | Servidor `029980a` (16 testes, 100 turnos medidos). **Pendente:** cliente, E2E, capturas, auditoria | — |
 | [ ] | M05 · Gestão de TI | Depende de M01–M03 | — |
 | [ ] | M07 · Empresa de Suporte | Depende de M05 | — |
 | [ ] | M06 · Provedor de Internet | Depende de M01–M03 | — |
@@ -59,6 +59,10 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 13. **Fatos de carreira medidos no servidor.** Gancho `career_facts` por modo (`first_contact_closures` = numerador do FCR, `first_time_visits`, `first_try_hypotheses`) gravado em `result.facts`.
 14. **Plantão compõe regras validadas.** `night_shift` delega a onda das 00h a `TechnicalInvestigationMode` e a visita das 02h a `FieldSupportMode` sobre as mesmas chaves de `mode_state`; o N3 de sobreaviso é remoto (fora do escritório) e a passagem valida o nível do responsável pelo que o jogador vê (nível atual e P1 declarado), nunca pelo nível oculto do caso.
 15. **E2E por reprodução.** Partidas longas no navegador usam decisões gravadas pela estratégia de referência (`frontend/e2e/fixtures/*.json`), reaplicadas tick a tick pelas rotas públicas (`replayUntil`); sem rota de depuração.
+
+16. **Placar único no servidor (M09).** O placar de Contra o Relógio é calculado só em `evaluate`; durante a partida o cliente mostra a estimativa rotulada. O tick final, e não o relógio do navegador, decide o bônus.
+17. **Crise reaproveita M02 (M08).** `CrisisRoomMode` herda evidências, vínculos, hipótese e procedimento; acrescenta líder (precisa estar em serviço), informes na ordem de `STATUS_STAGES` com fatos verificados, dois ticks de estabilidade com recaída sorteada e a confiança. O rack usa o vocabulário clássico (`down`/`degraded`).
+18. **Sobrevivência com estado limitado (M10).** Ganchos novos no núcleo: `holds()` segura o tick durante o balanço e `guard_command()` só aceita continuar, encerrar ou abandonar nessa fase. Chamados fechados e incidentes restaurados são arquivados a cada fronteira depois de consolidar os contadores; 100 turnos ficam em ~256 KB de estado. Continuar é um comando explícito (`survival_continue`), não o botão de play.
 
 ## Arquivos principais
 
@@ -85,11 +89,12 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Concluir **M04 · Plantão Noturno**: capturas EN/PT-BR (`capture-night-shift.spec.ts`), vídeos da virada de data e da chegada da manhã, auditoria `audits/reports/implementacoes/M04/`, guias e galeria. Depois, **M09 · Contra o Relógio**.
+Concluir **M10 · Sobrevivência** (cliente: barra com turno, fichas e estabilidade; aba de operação com reforço, sobreaviso e passagem; balanço entre turnos; resultado; E2E; capturas `reserve`, `night-handoff`, `shift-summary`, `retirement`, `collapse`; vídeo `shift-change`). Depois: M05 → M07 → M06 → M11 completa → M12 → Q01.
 
 ## Pendências abertas
 
-- **M04 capturas:** rodar `UPDATE_SCREENSHOTS=1 CAPTURE_EVIDENCE=1 npx playwright test capture-night-shift` com memória livre (a execução de 21/12 foi encerrada pelo sistema; a primeira tentativa estourou 10 min antes da otimização de `replayUntil`). Conferir as cinco cenas e os vídeos `midnight.webm` e `morning.webm`, depois escrever `audits/reports/implementacoes/M04/README.md`, atualizar guias, galeria e CHANGELOG.
+- B05 em validação: desafio diário (M12) e Academia de suporte.
+- Node 24 indisponível na máquina; Docker e hospedagem real não executados nesta sessão.
 
 ## Último ponto de continuidade
 

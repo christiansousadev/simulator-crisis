@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os jogos de suporte **Central de Suporte** e **Suporte Presencial**, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos de suporte do roteiro ainda não estão jogáveis.
+> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os jogos de suporte **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Contra o Relógio** e **Sala de Crise**, a carreira em TI até Analista N3, a campanha de seis missões, o modo livre e os cenários personalizados. Os demais jogos do roteiro ainda não estão jogáveis.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ A sala de servidores já vem equipada com cinco racks fixos. Selecione um deles 
 
 ## Como jogar esta versão
 
-**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte** e **Suporte Presencial**, em *Atendimento*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
+**Novo jogo** abre o catálogo de jogos. Só aparecem os jogos prontos: **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica** e **Plantão Noturno**, em *Atendimento*, **Contra o Relógio** e **Sala de Crise**, em *Crises e desafios*, e **Clássico e Livre**, que abre o seletor da campanha de seis missões. No seletor clássico o alvo indica a próxima missão liberada. Clique em um cadeado para ler os requisitos. Antes de iniciar, escolha o ritmo. Também é possível abrir o modo livre ou criar uma missão com duração, caixa, dívida e incidentes programados.
 
 | Dificuldade | Caixa inicial | Fator de risco |
 | --- | ---: | ---: |
@@ -68,6 +68,40 @@ O mesmo turno das 08h às 16h, com um N1 e um N2 que resolvem no local. Os relat
 | Padrão | 12 | 2 | 20 min | ≥ 10 fechados, SLA ≥ 80%, nenhum P2 aberto |
 | Caos | 16 | 1 | 30 min | ≥ 13 fechados, SLA ≥ 85%, nenhum P2 aberto |
 
+### Investigação Técnica
+
+Ondas de cinco reclamações parecidas: quatro têm a mesma causa e uma é um problema local. Pergunte se acontece em outra estação, vincule os relatos compartilhados à investigação da onda, peça a um N2 ou N3 que leia o histórico de mudanças, as métricas ou os logs, sustente uma causa com uma pista do solicitante e uma leitura técnica e deixe o N3 aplicar o procedimento. Cada pessoa vinculada confirma individualmente.
+
+### Plantão Noturno
+
+Das 22h às 06h com um N1 e um N2 presenciais e o N3 de sobreaviso em casa. Uma pendência herdada, a onda de reclamações parecidas à meia-noite, uma visita ao rack às 02h, um aviso de vendas antes do P1 das 03h30 e um item do fornecedor que só pode ser repassado. Acione o especialista na aba **Plantão** (ele responde após uma espera e aceita trabalho por uma hora); pausas e visitas precisam deixar alguém na mesa. Depois das 05h escreva a passagem: para cada pendência, o responsável da manhã, a próxima ação e quando retomar. A equipe da manhã chega às 05h30.
+
+| Dificuldade | Chamados | Energia presencial | N3 responde em | Acionamentos | SLA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Estagiário | 10 | 60 | 5 min | 4 | 70% |
+| Padrão | 12 | 40 | 10 min | 3 | 80% |
+| Caos | 14 | 25 | 15 min | 2 | 85% |
+
+### Contra o Relógio
+
+Das 08h às 12h em quatro ondas fixas (08h00, 08h50, 09h50 e 10h50), com a mesma sequência sempre que você repete. Os casos de uma onda só aparecem quando ela chega. A aba **Relógio** mostra as ondas, a próxima e os pontos até agora; a fila pode ser ordenada por risco de atraso, tempo de serviço, nível ou prioridade. Vença com o mínimo de fechamentos, o SLA mínimo e nenhum P1 aberto. O servidor calcula o placar uma única vez: P1 120, P2 80, P3 50, P4 30 (metade se atrasado), −15 por reabertura e 10 pontos a cada cinco minutos restantes quando tudo estiver fechado.
+
+| Dificuldade | Casos por onda | Equipe | Para vencer |
+| --- | ---: | --- | --- |
+| Estagiário | 2 | 2 N1 · 1 N2 · 1 N3 | ≥ 6 fechados, SLA ≥ 70% (com nível sugerido) |
+| Padrão | 3 | 1 N1 · 1 N2 · 1 N3 | ≥ 10 fechados, SLA ≥ 80% |
+| Caos | 4 | 1 N1 · 1 N2 · 1 N3 | ≥ 14 fechados, SLA ≥ 85% |
+
+### Sala de Crise
+
+Quedas de autenticação, pagamentos, gateway de API e notificações chegam durante um turno, cada uma com relatos de setores diferentes. Na aba **Crise**, dê a cada incidente um líder N2, vincule os relatos à queda certa, leia as evidências, sustente uma causa e deixe o N3 aplicar a correção. Publique *Investigando*, *Identificado* e *Mitigando* na ordem — o painel só oferece cada etapa quando o registro a sustenta — e acompanhe duas verificações saudáveis antes de o serviço contar como restaurado. A confiança da operação cai com primeiro informe atrasado e restauração fora do prazo; em zero, a crise está perdida.
+
+| Dificuldade | Quedas | Relatos cada | Líderes | Primeiro informe | Restaurar | Confiança |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Estagiário | 2 | 2 | 2 | 20 min | 150 min | 100 |
+| Padrão | 3 | 3 | 2 | 15 min | 120 min | 90 |
+| Caos | 4 | 4 | 3 | 10 min | 100 min | 80 |
+
 **Esc → Partidas salvas.** Depois da primeira hora, pause uma operação em andamento e escolha um dos três espaços do perfil ou da conta. A partida volta em pausa. O saldo da carreira, as conquistas e os cosméticos são preservados ao carregar.
 
 Na barra superior, o botão com três pontos coloridos abre os indicadores de dívida, moral e reputação. Em telas a partir de 2160 pixels de largura, esses valores aparecem diretamente na barra.
@@ -97,6 +131,24 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | Evidência e a pista do solicitante | Hipótese sustentada, procedimento em andamento |
 | --- | --- |
 | ![Investigação com uma leitura de métricas e a pista do solicitante selecionadas](./docs/screenshots/modos/technical_investigation/evidence-pt.png) | ![Hipótese sustentada com o N3 aplicando o procedimento](./docs/screenshots/modos/technical_investigation/diagnosis-pt.png) |
+
+### Plantão Noturno
+
+| P1 das 03h30 com o N3 online remotamente | Passagem para a manhã às 05h30 |
+| --- | --- |
+| ![Escritório à noite com o P1 aberto e o cartão do especialista de sobreaviso](./docs/screenshots/modos/night_shift/on-call-pt.png) | ![Editor da passagem completo enquanto a equipe da manhã chega](./docs/screenshots/modos/night_shift/handoff-pt.png) |
+
+### Contra o Relógio
+
+| A onda das 08h50 | Placar com bônus de tempo |
+| --- | --- |
+| ![Faixa de ondas na barra superior e o P1 de vendas recém-chegado](./docs/screenshots/modos/time_attack/rush-pt.png) | ![Placar de 840 pontos com atendimento, reaberturas e bônus de tempo](./docs/screenshots/modos/time_attack/score-pt.png) |
+
+### Sala de Crise
+
+| Duas quedas, a segunda sem líder | Resultado com a linha do tempo |
+| --- | --- |
+| ![Aba Crise com a confiança e dois cartões de incidente](./docs/screenshots/modos/crisis_room/parallel-incidents-pt.png) | ![Resultado da crise com os pontos e a linha do tempo de três quedas](./docs/screenshots/modos/crisis_room/debrief-pt.png) |
 
 ### Carreira em TI
 
@@ -468,7 +520,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
-- **Jogos de suporte.** Central de Suporte e Suporte Presencial estão jogáveis. Investigação, plantão, gestão, provedor, empresa de suporte, sala de crise, contra o relógio, sobrevivência, carreira e desafios diários estão especificados em [`implementacoes/`](./implementacoes/README.md) e ainda não estão disponíveis.
+- **Jogos de suporte.** Central de Suporte, Suporte Presencial, Investigação Técnica, Plantão Noturno, Contra o Relógio, Sala de Crise e a carreira até Analista N3 estão jogáveis. Os demais jogos e cargos estão especificados em [`implementacoes/`](./implementacoes/README.md); veja o [registro de progresso](./implementacoes/PROGRESSO.md).
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---

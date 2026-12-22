@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M08` · **mode_id** `crisis_room`
+**Estado: Validada (local, 22/12/2026 · [relatório M08](../../audits/reports/implementacoes/M08/README.md))** · **ID** `M08` · **mode_id** `crisis_room`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

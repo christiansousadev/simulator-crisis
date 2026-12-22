@@ -2,7 +2,7 @@
 
 **IncidentZero — IT Support & Operations Simulator**
 
-**Estado: Planejado** · **ID** `M04` · **mode_id** `night_shift`
+**Estado: Validada (local, 22/12/2026 · [relatório M04](../../audits/reports/implementacoes/M04/README.md))** · **ID** `M04` · **mode_id** `night_shift`
 
 [Plano de implementação](../README.md) · [Roteiro](../roteiro.md) · [Validação e evidências](../qualidade/validacao.md)
 

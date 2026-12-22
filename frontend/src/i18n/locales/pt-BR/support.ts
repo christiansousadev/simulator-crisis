@@ -638,6 +638,7 @@ export const supportPt: SupportStrings = {
       clean_shift: () => "Um turno limpo: prazos cumpridos e nenhuma recusa.",
     },
     effect: {
+      stability_watch: "Cada recaída reiniciou a observação de estabilidade.",
       confidence: "Cada perda reduz a confiança da operação.",
       score: "Menos pontos no placar final.",
       refusals_or_retests: "Vínculos errados são recusados; os que faltam exigem reteste.",

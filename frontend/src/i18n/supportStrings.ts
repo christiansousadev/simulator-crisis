@@ -940,6 +940,7 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      stability_watch: "Each relapse restarted the stability watch.",
       confidence: "Each loss lowers the operation's confidence.",
       score: "Fewer points in the final score.",
       refusals_or_retests: "Wrong links are refused; missing ones need a retest.",

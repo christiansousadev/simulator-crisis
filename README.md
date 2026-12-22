@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the **Help Desk** and **Field Support** support games, the six-mission campaign, sandbox and custom scenarios. The other support games in the roadmap are not playable yet.
+> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes the support games **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **Against the Clock** and **Crisis Room**, the IT career up to Analyst N3, the six-mission campaign, sandbox and custom scenarios. The remaining roadmap games are not playable yet.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -25,7 +25,7 @@ The server room comes equipped with five fixed racks. Select a rack to inspect t
 
 ## Playing this build
 
-**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk** and **Field Support** under *Service desk*, and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
+**New Game** opens the game catalog. It lists only the games that are ready: **Help Desk**, **Field Support**, **Technical Investigation** and **Night Shift** under *Service desk*, **Against the Clock** and **Crisis Room** under *Crises & challenges*, and **Classic & Free**, which opens the six-mission campaign selector. In the classic selector the target marks the next available mission. Select a lock to inspect its requirements. Choose a difficulty before launching a mission, starting sandbox or designing a scenario with scheduled failures, cash and debt.
 
 | Level | Initial cash | Risk factor |
 | --- | ---: | ---: |
@@ -68,6 +68,40 @@ The same 08:00–16:00 shift, with one N1 and one N2 who fix things in person. R
 | Standard | 12 | 2 | 20 min | ≥ 10 closed, SLA ≥ 80%, no open P2 |
 | Chaos | 16 | 1 | 30 min | ≥ 13 closed, SLA ≥ 85%, no open P2 |
 
+### Technical Investigation
+
+Waves of five look-alike complaints: four share a cause, one is a local problem. Ask whether it happens on another station, link the shared reports to the wave's investigation, have an N2 or N3 read the change history, metrics or logs, back a cause with one requester clue and one technical reading, and let the N3 run the matching procedure. Each linked person still confirms on their own.
+
+### Night Shift
+
+22:00 to 06:00 with one N1 and one N2 on site and the N3 on call from home. An inherited ticket, the midnight wave of look-alike complaints, a rack visit at 02:00, a sales warning before the 03:30 P1 and a vendor item that can only be handed over. Page the specialist from the **On call** tab (they answer after a wait and take new work for an hour); breaks and visits must leave someone at the desk. After 05:00 write the hand-off: for each pending item, the morning owner, the next action and when to follow up. The morning team walks in at 05:30.
+
+| Level | Tickets | On-site energy | N3 answers in | Pages | SLA |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Intern | 10 | 60 | 5 min | 4 | 70% |
+| Standard | 12 | 40 | 10 min | 3 | 80% |
+| Chaos | 14 | 25 | 15 min | 2 | 85% |
+
+### Against the Clock
+
+08:00–12:00 in four fixed waves (08:00, 08:50, 09:50, 10:50), the same sequence every time you repeat. A wave's cases appear only when it arrives. The **Clock** tab shows the waves, the next one and the score so far; the queue can be sorted by deadline risk, known work time, level or priority. Win with the minimum closures, the minimum SLA and no P1 open. The server settles the score once: P1 120, P2 80, P3 50, P4 30 (half when late), −15 per reopening, plus 10 points per five minutes left when everything is closed.
+
+| Level | Cases per wave | Team | To win |
+| --- | ---: | --- | --- |
+| Intern | 2 | 2 N1 · 1 N2 · 1 N3 | ≥ 6 closed, SLA ≥ 70% (suggested level shown) |
+| Standard | 3 | 1 N1 · 1 N2 · 1 N3 | ≥ 10 closed, SLA ≥ 80% |
+| Chaos | 4 | 1 N1 · 1 N2 · 1 N3 | ≥ 14 closed, SLA ≥ 85% |
+
+### Crisis Room
+
+Outages of authentication, payments, the API gateway and notifications arrive during one shift, each with reports from different areas. In the **Crisis** tab give each incident an N2 lead, link the reports to the right outage, read the evidence, back a cause and let the N3 run the fix. Publish *Investigating*, *Identified* and *Mitigating* in order — the panel offers each one only when the record supports it — and watch two healthy checks before the service counts as restored. Operation confidence drops for late first updates and late restores; at zero the crisis is lost.
+
+| Level | Outages | Reports each | Leads | First update | Restore | Confidence |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Intern | 2 | 2 | 2 | 20 min | 150 min | 100 |
+| Standard | 3 | 3 | 2 | 15 min | 120 min | 90 |
+| Chaos | 4 | 4 | 3 | 10 min | 100 min | 80 |
+
 **Esc → Saved games.** After the first hour, pause an ongoing operation and choose one of three slots per profile or account. Loading a checkpoint leaves the clock paused and keeps your career balance, achievements and cosmetics.
 
 Use the button with three colored dots in the top bar to check tech debt, morale and reputation. At viewport widths of 2160 pixels and above, the top bar shows these values directly.
@@ -97,6 +131,24 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | Evidence and the requester's clue | Backed hypothesis, procedure running |
 | --- | --- |
 | ![Investigation card with a metrics reading and a requester clue selected](./docs/screenshots/modos/technical_investigation/evidence.png) | ![Backed hypothesis with the N3 running the procedure](./docs/screenshots/modos/technical_investigation/diagnosis.png) |
+
+### Night Shift
+
+| P1 at 03:30 with the N3 online remotely | Hand-off to the morning at 05:30 |
+| --- | --- |
+| ![Night office with the P1 ticket open and the on-call specialist card](./docs/screenshots/modos/night_shift/on-call.png) | ![Hand-off editor complete while the morning team walks in](./docs/screenshots/modos/night_shift/handoff.png) |
+
+### Against the Clock
+
+| The 08:50 wave | Score with the time bonus |
+| --- | --- |
+| ![Wave strip in the top bar and the sales P1 just arrived](./docs/screenshots/modos/time_attack/rush.png) | ![Score of 840 points with service, reopenings and time bonus](./docs/screenshots/modos/time_attack/score.png) |
+
+### Crisis Room
+
+| Two outages, the second without a lead | Debrief with the timeline |
+| --- | --- |
+| ![Crisis tab with confidence and two incident cards](./docs/screenshots/modos/crisis_room/parallel-incidents.png) | ![Crisis debrief with points and the timeline of three outages](./docs/screenshots/modos/crisis_room/debrief.png) |
 
 ### IT career
 
@@ -468,7 +520,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
-- **Support games.** Help Desk and Field Support are playable. Investigation, night shift, management, ISP, managed services, crisis room, time attack, survival, career and daily challenges are specified in [`implementacoes/`](./implementacoes/README.md) and not yet available.
+- **Support games.** Help Desk, Field Support, Technical Investigation, Night Shift, Against the Clock, Crisis Room and the career up to Analyst N3 are playable. The remaining games and career roles are specified in [`implementacoes/`](./implementacoes/README.md); see the [progress log](./implementacoes/PROGRESSO.md).
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

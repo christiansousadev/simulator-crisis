@@ -44,7 +44,35 @@ Carreira em TI com a semente de fixture 1111 / IT career with fixture seed 1111 
 | [Entrega do crachá](modos/career/promotion-pt.png) | [Badge handover](modos/career/promotion.png) |
 | [Próxima missão e linha do tempo](modos/career/mission-progress-pt.png) | [Next mission and timeline](modos/career/mission-progress.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
+Plantão Noturno com a semente 404 / Night Shift with seed 404 · [Auditoria M04](../../audits/reports/implementacoes/M04/README.md)
+
+| Português | English |
+| --- | --- |
+| [Briefing das 22h](modos/night_shift/briefing-pt.png) | [22:00 briefing](modos/night_shift/briefing.png) |
+| [Meia-noite e a onda](modos/night_shift/midnight-pt.png) | [Midnight and the wave](modos/night_shift/midnight.png) |
+| [P1 com o N3 remoto](modos/night_shift/on-call-pt.png) | [P1 with the remote N3](modos/night_shift/on-call.png) |
+| [Passagem para a manhã](modos/night_shift/handoff-pt.png) | [Hand-off to the morning](modos/night_shift/handoff.png) |
+| [06h00 com a equipe da manhã](modos/night_shift/dawn-pt.png) | [06:00 with the morning team](modos/night_shift/dawn.png) |
+
+Contra o Relógio com a semente 909 / Against the Clock with seed 909 · [Auditoria M09](../../audits/reports/implementacoes/M09/README.md)
+
+| Português | English |
+| --- | --- |
+| [08h00 em pausa](modos/time_attack/start-pt.png) | [08:00 paused](modos/time_attack/start.png) |
+| [P1 das 08h50](modos/time_attack/rush-pt.png) | [08:50 P1](modos/time_attack/rush.png) |
+| [Últimos 30 minutos](modos/time_attack/final-minutes-pt.png) | [Final 30 minutes](modos/time_attack/final-minutes.png) |
+| [Placar com bônus de tempo](modos/time_attack/score-pt.png) | [Score with time bonus](modos/time_attack/score.png) |
+
+Sala de Crise com a semente 808 / Crisis Room with seed 808 · [Auditoria M08](../../audits/reports/implementacoes/M08/README.md)
+
+| Português | English |
+| --- | --- |
+| [Duas quedas, a segunda sem líder](modos/crisis_room/parallel-incidents-pt.png) | [Two outages, the second without a lead](modos/crisis_room/parallel-incidents.png) |
+| [Diagnóstico e “Identificado”](modos/crisis_room/status-update-pt.png) | [Diagnosis and “Identified”](modos/crisis_room/status-update.png) |
+| [Restaurado, confirmação pendente](modos/crisis_room/recovery-pt.png) | [Restored, confirmation pending](modos/crisis_room/recovery.png) |
+| [Resultado com linha do tempo](modos/crisis_room/debrief-pt.png) | [Debrief with timeline](modos/crisis_room/debrief.png) |
+
+Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career capture-night-shift capture-time-attack capture-crisis-room` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 
