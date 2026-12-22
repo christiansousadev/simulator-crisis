@@ -6,7 +6,8 @@
 
 | Campo | Registro |
 | --- | --- |
-| Data, responsável e situação | 22/12/2026 · Claude (Opus 5.5) · **Validada** (local) |
+| Registro inicial | 22/12/2026 · Claude (Opus 5.5) · validação local da implementação original |
+| Revisão das regras | 22/12/2026 · Codex · árvore de trabalho sobre `0e98af6` · Python 3.12.5 · 15 testes do modo aprovados |
 | Base e revisão avaliada | Branch `feature/living-office-and-professional-polish`, commits `770fdf6` (servidor), `fa8e447` (cliente) e `3caa95e` (E2E e captura); regras `it_management` versão `1.0.0`, roteiro `itm-1` |
 | Ambiente | Windows 11, Python 3.12.5, Node 22.15.0, Chromium do Playwright, 1600 × 1000 |
 | Alterações | Servidor: `backend/app/engine/support/modes/it_management.py`, que delega visitas e estoque a `FieldSupportMode` e a falha do ERP a `TechnicalInvestigationMode`. Ganchos no núcleo: `clock_origin` (cada dia útil começa às 08h00) e `metric_tickets` (indicadores contam os chamados arquivados). Cliente: `components/support/ManagementPanels.tsx` (barra com dia, caixa e moral; aba “Gestão” com equipe, contratação, treinamento, substituto, distribuição, caixa, projeção, lançamentos e prevenção; balanço diário; demonstrativo), abas Campo e Investigação reaproveitadas, treinamento no quadro do espaço de reunião em `office/supportRoster.ts`, textos EN/PT-BR/ES em `i18n/managementStrings.ts` |
@@ -26,6 +27,12 @@
 - Fechamento: confirmações e prazos do tick 96, folha, moral (+2 equipe descansada, −4 por pessoa abaixo de 20, −3 por P1 vencido pela primeira vez, limite 0–100), saída do substituto, arquivo dos fechados e balanço que segura o relógio. `it_continue` abre o próximo dia.
 - Resultado: derrota imediata com caixa negativo ou moral zero após um fechamento. No dia 20, vitória com SLA, CSAT, moral e reserva mínimos, nenhum P1/P2 aberto e ao menos 95% dos chamados gerados fechados. O demonstrativo mostra gastos por tipo, casos evitados e os três maiores motivos de atraso.
 
+### Correções verificadas
+
+- A folha do dia usa a escala registrada na abertura. A projeção inclui admissões e promoções em curso a partir da vigência. Um N1 treinado no primeiro dia projeta R$ 700 + 19 × R$ 760 = R$ 15.140 em folha e operação, além de R$ 500 de treinamento. A projeção continua igual ao restaurar a partida e concluir o treinamento.
+- A distribuição por prazo considera o vencimento de resposta até o primeiro contato e o de resolução depois dele. Os comandos comuns de atribuição e início de trabalho verificam a disponibilidade. O modo exige nível compatível com o caso e pelo menos N2 para investigação. O jogador ainda escolhe a peça e despacha a visita.
+- A saída do substituto e o afastamento de um efetivo devolvem trabalho pendente e liberam as reservas correspondentes. A prevenção de impressoras mantém a visita especial do dia 19.
+
 ## Critérios de aceite (semente 505)
 
 | Dado | Teste (`backend/tests/test_it_management.py`) | Resultado |
@@ -40,6 +47,11 @@
 | Balanço segura o relógio | `test_the_summary_holds_the_clock_and_accepts_only_planning_decisions` | tick parado, ações de turno recusadas, dia 2 às 08h00 · aprovado |
 | Quebra de caixa | `test_bankruptcy_after_a_closing_is_a_defeat` | derrota `bankrupt` · aprovado |
 | Restauração da sessão | `test_api_start_restore_and_catalog` | balanço restaurado com o lançamento do dia · aprovado |
+| Previsão inicial | `test_opening_shows_the_roster_cost_and_the_month_projection` | diária de R$ 700, folha prevista de R$ 14.000 e caixa projetado de R$ 10.000 · aprovado |
+| Mudança de setor com prevenção | `test_printer_prevention_does_not_remove_the_sector_move` | P2 mantido e 18 ocorrências ordinárias evitadas até a abertura do dia 19 · aprovado |
+| Substituto em visita no tick 95 | `test_departing_relief_cannot_complete_a_visit_after_leaving_the_shift` | zero peças reservadas, dois cartuchos livres e chamado triado ainda no tick 108 · aprovado |
+| Distribuição por prazo | `test_dispatch_respects_required_tier_and_keeps_visits_assigned` | N1 atribuído à visita e N2 em atendimento do ERP · aprovado |
+| Estratégia de referência | `test_reference_bot_respects_rules_each_tick` | 50 ticks em `intern` sem encerramento prematuro · aprovado |
 
 ### Fluxo de caixa reconciliado (padrão, semente 505, referência sem extras)
 
@@ -49,9 +61,23 @@
 | Folha e operação, 20 × R$ 700 | −R$ 14.000,00 |
 | Saldo final | **R$ 10.000,00** |
 
-Partida das capturas (`frontend/e2e/fixtures/it-management-505-standard.json`): treinamento do A-01 no dia 2 (−R$ 500, folha de R$ 760 do dia 3 em diante) e substituto N2 no dia 6 (−R$ 300). A vitória confere com o demonstrativo da tela.
+### Roteiro salvo com treinamento e substituto
+
+O motor executou as 1.285 decisões de `frontend/e2e/fixtures/it-management-505-standard.json` e registrou vitória no tick 1.920. O treinamento de A-01 começa no dia 2, tick absoluto 110. O substituto N2 entra no dia 6, tick 481. O saldo confere com o valor gravado no roteiro.
+
+| Lançamento | Valor |
+| --- | ---: |
+| Verba inicial | R$ 24.000 |
+| Folha e operação dos dias 1 e 2 | −R$ 1.400 |
+| Folha e operação dos dias 3 a 20, 18 × R$ 760 | −R$ 13.680 |
+| Treinamento e substituto N2 | −R$ 800 |
+| **Saldo no encerramento** | **R$ 8.120** |
+
+Moral final 100, SLA de 99,60% e CSAT de 99,90. O teste da tabela anterior treina um N1 no primeiro dia. A diferença de um dia altera o custo da folha.
 
 ### Balanceamento observado (semente 505)
+
+A revisão reproduziu as duas primeiras estratégias nas três dificuldades. As duas últimas linhas registram os cenários de derrota da rodada original.
 
 | Estratégia | Estagiário | Padrão | Caos |
 | --- | --- | --- | --- |
@@ -60,7 +86,11 @@ Partida das capturas (`frontend/e2e/fixtures/it-management-505-standard.json`): 
 | Ignora as visitas de campo | derrota (P2 aberto e fechados < 95%) | derrota (SLA, P2, fechados) | derrota (SLA, P2, fechados) |
 | Gasta demais (2 N3 e duas prevenções) | derrota por caixa | derrota por caixa | derrota por caixa |
 
-## Execuções
+## Verificação das regras em 22/12/2026
+
+Em `backend/`, a execução conjunta de `python -m pytest -q -p no:cacheprovider tests/test_it_management.py tests/test_isp_support.py tests/test_managed_services.py tests/test_support_survival.py` passou nos **66 casos**, incluindo **15 de `test_it_management.py`**. O Ruff aprovou os arquivos Python revisados. Os roteiros JSON foram reproduzidos em Python, respeitando os ticks gravados e passando cada ação por `validate_payload` e `SupportRun.command`. Esta etapa verificou os resultados do motor.
+
+### Histórico de execuções da implementação original
 
 | Comando | Resultado |
 | --- | --- |
@@ -73,7 +103,17 @@ Partida das capturas (`frontend/e2e/fixtures/it-management-505-standard.json`): 
 
 ## Evidências visuais
 
-Ver a tabela de cenas abaixo, preenchida após a conferência das capturas.
+Em 22/12/2026 o Chromium capturou as cenas a 1600 × 1000 em EN e PT-BR com semente 505. O servidor descartável reexecuta as decisões de referência e prepara três saves reais por idioma. O navegador carrega cada save pela API pública e avança a simulação até a cena indicada. O tempo de teste usa `CAPTURE_TICK_SECONDS=0.5`. A gravação tem saltos de tempo e não serve para medir a duração natural de um turno.
+
+| Português | English |
+| --- | --- |
+| [Escala e previsão da folha](../../../../docs/screenshots/modos/it_management/shift-planning-pt.png) | [Shift plan and payroll forecast](../../../../docs/screenshots/modos/it_management/shift-planning.png) |
+| [Cobertura da ausência](../../../../docs/screenshots/modos/it_management/staff-shortage-pt.png) | [Covering a staff shortage](../../../../docs/screenshots/modos/it_management/staff-shortage.png) |
+| [Balanço de 20 dias](../../../../docs/screenshots/modos/it_management/monthly-review-pt.png) | [20-day financial review](../../../../docs/screenshots/modos/it_management/monthly-review.png) |
+
+[Treinamento e abertura do dia seguinte / Training and next day](evidencias/training-and-next-day.webm) · [Fluxo de captura](../../../../frontend/e2e/capture-operations.spec.ts) · [Revisão integrada](../Q01/README.md)
+
+O roteiro fecha o dia 20 no tick 1.920 com R$ 8.120 em caixa. O vídeo mostra o deslocamento para o quadro de treinamento e o balanço diário.
 
 ## Parecer
 

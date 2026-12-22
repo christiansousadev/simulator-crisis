@@ -6,7 +6,8 @@
 
 | Campo | Registro |
 | --- | --- |
-| Data, responsável e situação | 22/12/2026 · Claude (Opus 5.5) · **Validada** (local) |
+| Registro inicial | 22/12/2026 · Claude (Opus 5.5) · validação local da implementação original |
+| Revisão das regras | 22/12/2026 · Codex · árvore de trabalho sobre `0e98af6` · Python 3.12.5 · 17 testes do modo aprovados |
 | Base e revisão avaliada | Branch `feature/living-office-and-professional-polish`, commits `1e8ed15` (servidor), `fa8e447` (cliente) e `3caa95e` (E2E e captura); regras `isp_support` versão `1.0.0`, roteiro `isp-1` |
 | Ambiente | Windows 11, Python 3.12.5, Node 22.15.0, Chromium do Playwright, 1600 × 1000 |
 | Alterações | Servidor: `backend/app/engine/support/modes/isp_support.py`, cinco casos e cinco soluções fictícias do provedor em `cases.py`. A missão de carreira “Especialista em Redes” passou a apontar para `isp_support`. Cliente: `components/support/IspPanels.tsx` (aba “Rede”: segmentos com a última leitura, ler e declarar, quedas com informar, equipe, contingência ou fornecedor, medidor de assinante-minutos, equipe de campo; seção do assinante no chamado; balanço da rede), leitura e contingência como trabalho de tela no escritório, textos EN/PT-BR/ES |
@@ -34,6 +35,12 @@
 - Restauração: cada relato vinculado é retestado. O assinante ainda sem sinal por outra falha espera; o de defeito local recusa e volta à triagem com o prazo original.
 - Impacto: `5 ×` assinantes distintos sem acesso por intervalo `[t, t+1)`, contando cada assinante uma vez. Disponibilidade = `100 × (1 − impacto / 288.000)`, e a meta compara o inteiro bruto.
 
+### Correções verificadas
+
+Para uma queixa `no_internet` sem vínculo, o técnico em atendimento pode executar `apply_solution` com `solution_id=isp_recovery` se uma ocorrência da área tiver sido restaurada desde a abertura do chamado. A confirmação ocorre no tick seguinte e consulta o estado individual. O servidor recusa tentativas prematuras com `solution_not_offered`.
+
+O reteste dos vinculados aguarda respostas pendentes e demais interrupções de área. Uma solução individual em curso impede a vinculação. A medição considera o conjunto de assinantes distintos afetados no intervalo e usa o impacto inteiro para avaliar a meta.
+
 ## Critérios de aceite (semente 606)
 
 | Dado | Teste (`backend/tests/test_isp_support.py`) | Resultado |
@@ -47,18 +54,35 @@
 | Impacto 30.000 e 30.005 | `test_the_impact_limit_is_compared_on_the_raw_integer` | vitória no limite, derrota com 30.005 · aprovado |
 | Leitura atual | `test_declaring_needs_a_current_abnormal_reading` | normal recusada; N1 não lê · aprovado |
 | Fornecedor no padrão | `test_waiting_for_the_provider_costs_the_standard_goals` | derrota por impacto com o motivo `provider_wait` · aprovado |
+| Reteste sem vínculo | `test_unlinked_report_can_be_retested_after_restoration_but_local_fault_still_needs_repair` | tentativa prematura recusada. Após reparo em 18, `N001` fecha em 19 e `N005` volta à triagem com uma recusa · aprovado |
+| Pergunta em andamento ao vincular | `test_a_pending_answer_does_not_erase_the_confirmation_after_an_area_repair` | chamado fechado até o tick 20, com uma confirmação · aprovado |
 
 ### Balanceamento observado (semente 606)
 
 | Estratégia | Estagiário | Padrão | Caos |
 | --- | --- | --- | --- |
 | Referência (lê a área, declara, informa, envia a equipe, contingência no trânsito) | vitória · 6.020 | vitória · 18.020 · R$ 900 | vitória · 20.020 · R$ 1.300 |
-| Espera o fornecedor | vitória | derrota · 36.020 · SLA 70% | derrota · 38.020 · SLA 65% |
-| Não repara | derrota · 84.000 | derrota · 90.000 | derrota · 115.500 |
+| Espera o fornecedor | vitória · 6.020, sem evento C | derrota · 36.020 · SLA 70% | derrota · 38.020 · SLA 65,38% |
+| Sem reparo da equipe de campo | derrota · 84.000 | derrota · 90.000 | derrota · 115.500 |
+
+As nove execuções usaram `tests/isp_bot.py` nas três dificuldades. O valor monetário da linha de referência indica o gasto. A opção `repair=False` desativa as visitas e ainda permite a contingência de trânsito.
+
+### Reprodução dos roteiros de referência
+
+Ambos os arquivos estão em `frontend/e2e/fixtures/`. A disponibilidade usa os 600 assinantes ao longo dos 480 minutos do turno. O Norte fica fora dos ticks 12 a 18, gerando 6.000 assinante-minutos. O defeito de `N005` persiste até 22 e acrescenta 20. O trânsito fica indisponível de 42 a 46 e soma 12.000. No caos, a falha do Sul começa em 43 e termina em 50. Somente os quatro intervalos após a recuperação do trânsito acrescentam impacto, mais 2.000.
+
+| Arquivo | Decisões | Impacto | Disponibilidade | Saldo | SLA | CSAT | Resultado |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `isp-support-606-standard.json` | 99 | 18.020 | 93,74% | R$ 600 | 100% | 99,50 | vitória no tick 96 |
+| `isp-support-606-chaos.json` | 129 | 20.020 | 93,05% | R$ 200 | 92,31% | 97,69 | vitória no tick 96 |
 
 Na validação apareceu uma regra a corrigir: uma leitura antiga, de antes do reparo, permitia declarar de novo a queda do Norte. Agora a declaração exige leitura posterior à última mudança do segmento (`reading_outdated`).
 
-## Execuções
+## Verificação das regras em 22/12/2026
+
+Em `backend/`, a execução conjunta de `python -m pytest -q -p no:cacheprovider tests/test_it_management.py tests/test_isp_support.py tests/test_managed_services.py tests/test_support_survival.py` passou nos **66 casos**, incluindo **17 de `test_isp_support.py`**. O Ruff aprovou os arquivos Python revisados. Os roteiros JSON foram reproduzidos em Python, respeitando os ticks gravados e passando cada ação por `validate_payload` e `SupportRun.command`. Esta etapa verificou os resultados do motor.
+
+### Histórico de execuções da implementação original
 
 | Comando | Resultado |
 | --- | --- |
@@ -66,10 +90,31 @@ Na validação apareceu uma regra a corrigir: uma leitura antiga, de antes do re
 | `frontend/` · `npx playwright test support-operations -g "Internet provider"` | aprovado: ler, declarar e reparar o Norte pelo painel; turno inteiro com vitória |
 | `frontend/` · capturas | ver “Evidências visuais” |
 
+## Leitura regional no treino · B04
+
+No modo avulso com imprevistos, a carta `internet_down` avisa no tick 10 e abre no 12. A decisão `regional_check` solicita uma leitura do Norte ou aproveita a existente. O servidor aplica a opção automática no tick 15. A carta usa a falha prevista do roteiro e preserva a união de assinantes afetados.
+
 ## Evidências visuais
 
-Ver a tabela de cenas abaixo, preenchida após a conferência das capturas.
+Em 22/12/2026 o Chromium capturou as cenas a 1600 × 1000 em EN e PT-BR com semente 606. O navegador reproduz a partida padrão inteira e abre a dificuldade caos até o tick 43 para mostrar a sobreposição das falhas. O tempo de teste usa `CAPTURE_TICK_SECONDS=0.5`. A gravação tem saltos de tempo e não serve para medir a duração natural de um turno.
+
+| Português | English |
+| --- | --- |
+| [Queda na região Norte](../../../../docs/screenshots/modos/isp_support/north-outage-pt.png) | [Northern outage](../../../../docs/screenshots/modos/isp_support/north-outage.png) |
+| [Despacho da equipe](../../../../docs/screenshots/modos/isp_support/crew-dispatch-pt.png) | [Crew dispatch](../../../../docs/screenshots/modos/isp_support/crew-dispatch.png) |
+| [Falhas sobrepostas](../../../../docs/screenshots/modos/isp_support/overlapping-faults-pt.png) | [Overlapping faults](../../../../docs/screenshots/modos/isp_support/overlapping-faults.png) |
+| [Impacto por assinante](../../../../docs/screenshots/modos/isp_support/impact-review-pt.png) | [Subscriber impact](../../../../docs/screenshots/modos/isp_support/impact-review.png) |
+
+[Equipe e recuperação parcial / Crew and partial recovery](evidencias/crew-and-recovery.webm) · [Fluxo de captura](../../../../frontend/e2e/capture-operations.spec.ts) · [Revisão integrada](../Q01/README.md)
+
+Na partida padrão, o turno fecha com 18.020 assinante-minutos de impacto, disponibilidade de 93,74% e gasto de R$ 900. O vídeo registra o despacho e a recuperação parcial. A cena das 11h35 pertence à dificuldade caos. Os grupos de 300, 200 e 100 assinantes somam 600 pessoas distintas, mesmo com falhas simultâneas. A leitura do Sul ainda está pendente nesse quadro.
 
 ## Parecer
 
 **Validada localmente.** O centro de operações distingue queixa individual de falha coletiva, mede o impacto por assinante sem duplicar sobreposições, e recupera áreas por equipe, contingência ou fornecedor com reteste individual, nas três línguas.
+
+## Cenas adicionais da revisão integrada · 22/12/2026
+
+| Português | English |
+| --- | --- |
+| [Leitura da região durante a queda](../../../../docs/screenshots/modos/isp_support/internet-down-pt.png) | [Regional check during an outage](../../../../docs/screenshots/modos/isp_support/internet-down.png) |
