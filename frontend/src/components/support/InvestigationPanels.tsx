@@ -16,7 +16,7 @@ import { agentName, clockAt } from "./supportFormat";
 export function investigationState(support: SupportState): InvestigationModeState | null {
   // M04 night shift reuses the same investigation state for its 00:00 wave
   // M08 crisis room adds leads, staged updates and two deadlines to the same cards
-  return support.mode_id === "technical_investigation" || support.mode_id === "night_shift" || support.mode_id === "crisis_room"
+  return support.mode_id === "technical_investigation" || support.mode_id === "night_shift" || support.mode_id === "crisis_room" || support.mode_id === "survival"
     ? (support.mode_state as unknown as InvestigationModeState)
     : null;
 }
@@ -38,7 +38,7 @@ export function InvestigationTicketSection({ ticket, support, disabled }: { tick
   if (!state || (ticket.wave === undefined && !ticket.incident_id)) return null;
   const actions = new Set(ticket.allowed_actions);
   const wave = state.waves.find((w) => w.index === ticket.wave);
-  const crisis = support.mode_id === "crisis_room";
+  const crisis = support.mode_id === "crisis_room" || support.mode_id === "survival";
   const open = crisis ? (state.investigations as CrisisIncident[]).filter((i) => i.status !== "recovered" || actions.has("link_incident")) : [];
   return (
     <section className="border-t border-ink-700/60 px-4 py-3" data-testid="ticket-investigation">
@@ -102,11 +102,11 @@ function InvestigationCard({ inv, support, state }: { inv: Investigation; suppor
     <article className="iz-card flex flex-col gap-2 p-3" data-testid={`investigation-${inv.incident_id}`}>
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-extrabold text-ink-50">
-          {t.investigation.incident(inv.incident_id)} · {support.mode_id === "crisis_room" ? t.crisis.service[inv.service ?? ""] ?? inv.service : t.investigation.wave((inv.wave ?? 0) + 1)}
+          {t.investigation.incident(inv.incident_id)} · {support.mode_id === "crisis_room" || support.mode_id === "survival" ? t.crisis.service[inv.service ?? ""] ?? inv.service : t.investigation.wave((inv.wave ?? 0) + 1)}
         </h3>
         {recovered && inv.recovered_tick !== null && <span className="iz-chip text-ok-200">{t.investigation.recovered(clockAt(support, inv.recovered_tick))}</span>}
       </header>
-      {support.mode_id === "crisis_room" && <CrisisCardExtras inv={inv as CrisisIncident} support={support} />}
+      {(support.mode_id === "crisis_room" || support.mode_id === "survival") && <CrisisCardExtras inv={inv as CrisisIncident} support={support} />}
       <div>
         <p className="iz-label mb-1">{t.investigation.links}</p>
         <div className="flex flex-wrap gap-1">

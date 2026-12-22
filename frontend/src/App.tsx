@@ -38,6 +38,7 @@ import SupportTopbar from "./components/support/SupportTopbar";
 import TicketPanel from "./components/support/TicketPanel";
 import EventBanner from "./components/support/EventBanner";
 import { SupportAbandonDialog, SupportBriefing, SupportHistoryModal, SupportResultModal } from "./components/support/SupportOverlays";
+import { SurvivalSummary } from "./components/support/SurvivalPanels";
 import { useSupportSession } from "./hooks/useSupportSession";
 
 // every dialog that is not needed for the first paint is code-split in components/flow/lazyModals.ts
@@ -171,6 +172,7 @@ export default function App() {
           <TicketPanel />
           <EventBanner />
           <SupportBriefing />
+          <SurvivalSummary />
           <SupportResultModal />
           <SupportAbandonDialog />
         </>

@@ -38,7 +38,10 @@ export type SupportAction =
   | "respond_event"
   | "page_specialist"
   | "handoff_shift"
-  | "crisis_assign_lead";
+  | "crisis_assign_lead"
+  | "survival_call_reserve"
+  | "survival_continue"
+  | "survival_retire";
 
 export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
 export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
@@ -190,6 +193,9 @@ export interface SupportAgent {
   // M08 crisis room: an N2 enabled to lead and the incident they lead now
   lead_enabled?: boolean;
   leading?: string | null;
+  // M10 survival: the team of the agent and whether they are off duty right now
+  team?: "day" | "evening" | "night" | "reserve";
+  off?: boolean;
 }
 
 export interface Ratio {
@@ -593,4 +599,72 @@ export interface CrisisModeState extends Omit<InvestigationModeState, "investiga
   score: CrisisScore | null;
   end_reason: string | null;
   service_status: Record<string, "down" | "degraded">;
+}
+
+// M10 survival: the endless operation (stability, tokens, reserve, hand-off and summaries)
+export type SurvivalKind = "day" | "evening" | "night";
+
+export interface SurvivalScore {
+  shifts_complete: number;
+  closed_in_sla: number;
+  crises_on_time: number;
+  stability: number;
+  reopenings: number;
+  total: number;
+}
+
+export interface SurvivalSummaryRow {
+  shift: number;
+  kind: SurvivalKind;
+  tick: number;
+  stability: number;
+  bonus: number;
+  token_refill: number;
+  tokens: number;
+  sla_delays: number;
+  open: string[];
+  open_p1: string[];
+  handoff_complete: boolean;
+  next_wave_tick: number;
+  next_kind: SurvivalKind;
+}
+
+export interface SurvivalModeState extends Omit<CrisisModeState, "score" | "estimate" | "confidence" | "min_confidence" | "losses"
+  | "incidents_total" | "incidents_started"> {
+  shift: number;
+  kind: SurvivalKind;
+  phase: "active" | "summary";
+  origin: number;
+  local_tick: number;
+  day: number;
+  stability: number;
+  debits: { tick: number; key: string; reason: string; points: number; ticket_id?: string; incident_id?: string }[];
+  tokens: number;
+  max_tokens: number;
+  reserve: { status: "available" | "en_route" | "active"; arrival_tick: number | null; accept_until: number | null };
+  reserve_id: string;
+  queue: { open: number; limit: number };
+  next_wave_tick: number | null;
+  wave_size: number;
+  handoff: {
+    open: boolean;
+    versions: number;
+    saved_tick: number | null;
+    window: [number, number];
+    next_team: { owner_id: string; name: string; tier: SupportTier }[];
+    actions: string[];
+    required: string[];
+    missing: string[];
+    stale: string[];
+    complete: boolean;
+  };
+  specialist: { agent_id: string; status: "on_call" | "paged" | "covering"; wait: number; pages_left: number;
+    arrival_tick: number | null; coverage_end: number | null } | null;
+  page_reasons: string[];
+  summaries: SurvivalSummaryRow[];
+  retire_blockers: string[];
+  counters: Record<string, number>;
+  collapse: { reason: "queue" | "stability"; tick: number; open?: number; limit?: number } | null;
+  estimate: SurvivalScore | null;
+  score: SurvivalScore | null;
 }

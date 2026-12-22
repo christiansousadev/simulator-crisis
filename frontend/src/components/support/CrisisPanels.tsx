@@ -14,7 +14,7 @@ import { agentName, clockAt } from "./supportFormat";
 // next update only when the server says the record supports it.
 
 export function crisisState(support: SupportState | null | undefined): CrisisModeState | null {
-  return support?.mode_id === "crisis_room" ? (support.mode_state as unknown as CrisisModeState) : null;
+  return support?.mode_id === "crisis_room" || support?.mode_id === "survival" ? (support.mode_state as unknown as CrisisModeState) : null;
 }
 
 export function ConfidenceMeter({ state, compact = false }: { state: CrisisModeState; compact?: boolean }) {
@@ -142,7 +142,7 @@ export function CrisisCardExtras({ inv, support }: { inv: CrisisIncident; suppor
 export function CrisisHeader({ support }: { support: SupportState }) {
   const c = useTranslation().support.crisis;
   const state = crisisState(support);
-  if (!state) return null;
+  if (!state || support.mode_id !== "crisis_room") return null;
   return (
     <section className="iz-well mb-2 grid gap-2 p-3 md:grid-cols-[minmax(12rem,1fr)_2fr]" data-testid="crisis-header">
       <div className="flex flex-col gap-1">

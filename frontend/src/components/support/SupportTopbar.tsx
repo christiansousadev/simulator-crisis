@@ -7,6 +7,7 @@ import { ConnectionPill, SpeedControls } from "../layout/Topbar";
 import { formatClock, objectiveText, remainingMinutes } from "./supportFormat";
 import { TimeStrip } from "./TimePanels";
 import { CrisisAnnouncer, ConfidenceMeter, crisisState } from "./CrisisPanels";
+import { SurvivalStatus } from "./SurvivalPanels";
 
 // SUPPORT GAMES TOP BAR (B05): time, rhythm, goals and immediate risks; the scene stays the main area
 const ShiftClock = memo(function ShiftClock() {
@@ -63,7 +64,7 @@ const Goals = memo(function Goals() {
 function TopbarConfidence() {
   const support = useGameStore((s) => s.telemetry.support);
   const state = crisisState(support);
-  return state ? <ConfidenceMeter state={state} compact /> : null;
+  return state && support?.mode_id === "crisis_room" ? <ConfidenceMeter state={state} compact /> : null;
 }
 
 export default function SupportTopbar() {
@@ -93,6 +94,7 @@ export default function SupportTopbar() {
       <div className="mx-auto flex min-w-0 shrink flex-wrap items-center justify-center gap-3">
         <Goals />
         <TopbarConfidence />
+        <SurvivalStatus />
         <CrisisAnnouncer />
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-2">

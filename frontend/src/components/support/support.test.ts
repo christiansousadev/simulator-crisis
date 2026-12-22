@@ -305,3 +305,42 @@ describe("crisis room (M08)", () => {
     }
   });
 });
+
+describe("survival (M10)", () => {
+  const people = [
+    agent({ agent_id: "A-01", team: "day", off: true, shift_state: "off" }),
+    agent({ agent_id: "A-06", team: "evening", off: false, seat: 0 }),
+    agent({ agent_id: "A-11", team: "night", off: true, shift_state: "off" }),
+    agent({ agent_id: "A-14", team: "reserve", off: true, shift_state: "reserve", seat: 5 }),
+  ];
+  const at = (phase: string, local: number) =>
+    support({ mode_id: "survival", agents: people, mode_state: { phase, local_tick: local, summaries: [{ kind: "day" }] } });
+
+  it("keeps the outgoing team walking out during the summary and the first ticks, then only the team on duty", () => {
+    expect(supportEngineerInputs(at("summary", 0)).map((e) => e.id)).toEqual(["A-01", "A-06"]);
+    const leaving = supportEngineerInputs(at("summary", 0)).find((e) => e.id === "A-01")!;
+    expect(leaving.onCall).toBe("resting");
+    const arriving = supportEngineerInputs(at("summary", 0)).find((e) => e.id === "A-06")!;
+    expect(arriving.fresh).toBe(true);
+    expect(arriving.duty?.key).toBe("handoff-read");
+    expect(supportEngineerInputs(at("active", 5)).map((e) => e.id)).toEqual(["A-06"]);
+  });
+
+  it("names every survival key in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(copy.modes.survival.title).toBeTruthy();
+      for (const k of ["stability", "queue_limit", "shifts_complete"]) expect(copy.objectives[k]("1", "2")).toBeTruthy();
+      for (const k of ["queue_collapse", "stability_collapse", "debit_sla", "debit_first_update", "debit_late_restore",
+        "debit_saturation", "debit_handoff", "clean_survival"]) expect(copy.result.insight[k]?.(2, "T-001")).toBeTruthy();
+      for (const k of ["call_reserve_early", "protect_deadlines", "read_the_debits", "go_further"]) expect(copy.result.tryIt[k]).toBeTruthy();
+      for (const k of ["shift_started", "stability_changed", "crisis_saturated", "crisis_warning", "reserve_called", "reserve_arrived",
+        "reserve_left", "work_handed_over", "task_suspended", "task_resumed", "shift_summary"]) expect(copy.events[k]({ data: { shift: 1 } })).toBeTruthy();
+      for (const k of ["shift_summary_open", "not_the_reserve", "reserve_busy", "no_tokens", "not_at_summary", "retire_blocked",
+        "shift_in_progress", "wrong_shift", "not_night_shift", "crisis_needs_recovery"]) expect(copy.errors[k]).toBeTruthy();
+      for (const k of ["off", "reserve", "en_route", "reserve_ended"]) expect(copy.agent.busy[k]).toBeTruthy();
+      expect(Object.keys(copy.survival).sort()).toEqual(Object.keys(supportEn.survival).sort());
+      expect(copy.result.effect.stability).toBeTruthy();
+      expect(copy.result.effect.stability_watch).toBeTruthy();
+    }
+  });
+});

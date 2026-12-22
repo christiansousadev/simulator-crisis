@@ -44,7 +44,9 @@ def handoff_entries(run: SupportRun):
 
 
 def play_survival_tick(run: SupportRun, *, retire_after: Optional[int] = None, reserve_at: Optional[int] = 8,
-                       handoff: bool = True, idle_common: bool = False) -> None:
+                       handoff: bool = True, idle_common: bool = False, reserve_ticks=(), hold=None) -> None:
+    """``reserve_ticks`` calls the reserve at those ticks; ``hold`` = (report ids, from tick, until tick) leaves
+    tickets with those reports created from ``from`` untouched until ``until`` (a pending item to hand over)."""
     mode: SurvivalMode = run.mode
     state = run.mode_state
     if state["phase"] == "summary":
@@ -55,8 +57,12 @@ def play_survival_tick(run: SupportRun, *, retire_after: Optional[int] = None, r
         send(run, "survival_continue", shift_index=state["shift"] + 1)
         return
     crisis = mode.is_crisis
+    held = (lambda t: hold is not None and t["report_id"] in hold[0] and t["created_tick"] >= hold[1]
+            and run.tick < hold[2])
     if not idle_common:
-        _only(run, lambda t: not crisis(t), lambda: play_tick(run, breaks=False))
+        _only(run, lambda t: not crisis(t) and not held(t), lambda: play_tick(run, breaks=False))
+    if run.tick in reserve_ticks and state["reserve"]["status"] == "available" and state["tokens"]:
+        send(run, "survival_call_reserve", agent_id=RESERVE_ID)
     _only(run, crisis, lambda: play_crisis_tick(run))
     spec = state["specialist"]
     if spec and spec["status"] == "on_call" and spec["pages_left"] > 0:

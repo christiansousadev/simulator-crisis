@@ -242,6 +242,11 @@ export default function ModeCatalogModal() {
                         {typeof f.first_update_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.firstUpdate(f.first_update_ticks * 5)}</span>}
                         {typeof f.restore_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.restoreWithin(f.restore_ticks * 5)}</span>}
                         {typeof f.confidence === "number" && <span className="iz-chip">{s.difficultyFacts.startConfidence(f.confidence)}</span>}
+                        {typeof f.initial_wave === "number" && <span className="iz-chip">{s.difficultyFacts.initialWave(f.initial_wave)}</span>}
+                        {typeof f.wave_cap === "number" && <span className="iz-chip">{s.difficultyFacts.waveCap(f.wave_cap)}</span>}
+                        {typeof f.tokens === "number" && <span className="iz-chip">{s.difficultyFacts.tokensStart(f.tokens)}</span>}
+                        {typeof f.queue_limit === "number" && <span className="iz-chip">{s.difficultyFacts.queueLimit(f.queue_limit)}</span>}
+                        {typeof f.second_crisis_shift === "number" && <span className="iz-chip">{s.difficultyFacts.secondCrisis(f.second_crisis_shift)}</span>}
                         {typeof f.estimate === "string" && <span className="iz-chip">{s.difficultyFacts.estimateAt(f.estimate)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
@@ -267,6 +272,12 @@ export default function ModeCatalogModal() {
                       {facts?.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(facts.min_sla)}</span>}
                       {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
                       {(mode.mode_id === "help_desk" || mode.mode_id === "time_attack") && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
+                      {mode.mode_id === "survival" && (
+                        <>
+                          <span className="iz-chip">{s.survival.retire}</span>
+                          <span className="iz-chip">{s.objectives.stability("> 0", "100")}</span>
+                        </>
+                      )}
                       {mode.mode_id === "crisis_room" && (
                         <>
                           <span className="iz-chip">{s.objectives.all_closed("0", "0")}</span>

@@ -1,7 +1,8 @@
-import { BarChart2, ChevronDown, ChevronUp, Coffee, Hourglass, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, Siren, Users } from "lucide-react";
+import { BarChart2, ChevronDown, ChevronUp, Coffee, Hourglass, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, LifeBuoy, Siren, Users } from "lucide-react";
 import { FieldDockPanel } from "./FieldPanels";
 import { NightDockPanel } from "./NightPanels";
 import { sortTickets, TimeDockPanel } from "./TimePanels";
+import { SurvivalDockPanel } from "./SurvivalPanels";
 import { InvestigationDockPanel } from "./InvestigationPanels";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -13,14 +14,15 @@ import { focusSupportAgent } from "./supportScene";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt, deadlineState, formatRatio } from "./supportFormat";
 import "./support.css";
 
-const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation" | "night" | "clock" | "crisis"; modes?: string[] }[] = [
+const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation" | "night" | "clock" | "crisis" | "operation"; modes?: string[] }[] = [
   { id: "queue", icon: Inbox, key: "queueTab" },
   { id: "team", icon: Users, key: "teamTab" },
   { id: "night", icon: Moon, key: "night", modes: ["night_shift"] },
   { id: "clock", icon: Hourglass, key: "clock", modes: ["time_attack"] },
   { id: "field", icon: Package, key: "field", modes: ["field_support", "night_shift"] },
   { id: "investigations", icon: Microscope, key: "investigation", modes: ["technical_investigation", "night_shift"] },
-  { id: "investigations", icon: Siren, key: "crisis", modes: ["crisis_room"] },
+  { id: "investigations", icon: Siren, key: "crisis", modes: ["crisis_room", "survival"] },
+  { id: "operation", icon: LifeBuoy, key: "operation", modes: ["survival"] },
   { id: "indicators", icon: BarChart2, key: "indicatorsTab" },
   { id: "log", icon: ScrollText, key: "logTab" },
 ];
@@ -272,7 +274,7 @@ export default function SupportDock() {
             onClick={() => setTab(id)}
             className={`hud-dock-tab flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold ${tab === id ? "text-brand-200" : "text-ink-300"}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
-            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : key === "night" ? t.night.tab : key === "clock" ? t.time.tab : key === "crisis" ? t.crisis.tab : t.hud[key]}
+            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : key === "night" ? t.night.tab : key === "clock" ? t.time.tab : key === "crisis" ? t.crisis.tab : key === "operation" ? t.survival.tab : t.hud[key]}
             {id === "queue" && openCount > 0 && <span className="rounded-full bg-crit-500 px-1.5 text-[10px] text-white tabular-nums">{openCount}</span>}
           </button>
         ))}
@@ -295,6 +297,7 @@ export default function SupportDock() {
           {tab === "investigations" && <InvestigationDockPanel support={support} />}
           {tab === "night" && <NightDockPanel support={support} />}
           {tab === "clock" && <TimeDockPanel support={support} />}
+          {tab === "operation" && <SurvivalDockPanel support={support} />}
         </div>
       )}
     </section>

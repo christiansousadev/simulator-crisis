@@ -115,12 +115,29 @@ function morningInputs(support: SupportState): EngineerInput[] {
   });
 }
 
+// M10: who is in the building. Off-duty teams are not drawn, except the team that just handed over,
+// which walks out through the entrance during the summary and the first ticks of the next shift.
+function survivalPresent(support: SupportState, agent: SupportAgent): boolean {
+  if (support.mode_id !== "survival" || !agent.off) return true;
+  const state = support.mode_state as { phase?: string; local_tick?: number; summaries?: { kind: string }[] };
+  const last = state.summaries?.[state.summaries.length - 1];
+  const leaving = state.phase === "summary" || (state.local_tick ?? 99) < 2;
+  return Boolean(last && leaving && agent.team === last.kind);
+}
+
+function survivalFresh(support: SupportState, agent: SupportAgent): boolean {
+  if (support.mode_id !== "survival" || agent.off) return false;
+  const state = support.mode_state as { phase?: string; local_tick?: number };
+  return state.phase === "summary" || (state.local_tick ?? 99) < 2;
+}
+
 export function supportEngineerInputs(support: SupportState, fast = false): EngineerInput[] {
   // the on-call N3 works from home: no walk to the office, the work shows on the panel only
-  return support.agents.filter((agent) => !agent.remote).map((agent): EngineerInput => {
+  return support.agents.filter((agent) => !agent.remote && survivalPresent(support, agent)).map((agent): EngineerInput => {
     const onBreak = agent.task?.kind === "break";
     // B04 sick leave: the technician leaves through the entrance until the server says they are back
     const away = (agent.shift_state ?? "on_shift") !== "on_shift";
+    const arriving = survivalFresh(support, agent);
     const duty = away ? undefined : supportDuty(support, agent, fast);
     const site = onSite(agent);
     return {
@@ -138,8 +155,11 @@ export function supportEngineerInputs(support: SupportState, fast = false): Engi
       level: TIER_LEVEL[agent.tier],
       // someone with confirmed work never wanders off
       alarm: !away && Boolean(agent.ticket_id || agent.task),
-      fresh: false,
-      duty,
+      // M10: the incoming team arrives and reads the hand-off at the desk while the summary is open
+      fresh: arriving,
+      duty: arriving && !duty && (support.mode_state as { phase?: string }).phase === "summary"
+        ? { key: "handoff-read", activity: "listen", typing: false }
+        : duty,
     };
   }).concat(morningInputs(support));
 }
@@ -148,7 +168,7 @@ export function supportEngineerInputs(support: SupportState, fast = false): Engi
 // ordinary P2-P4 work keeps the floor calm; only a breached deadline (or a P1) raises the pace
 export function supportCrisis(support: SupportState): CrisisSignal {
   // M08: the office alert follows the outages, easing as each one is fixed and then restored
-  if (support.mode_id === "crisis_room") {
+  if (support.mode_id === "crisis_room" || support.mode_id === "survival") {
     const invs = (support.mode_state as { investigations?: { status: string }[] }).investigations ?? [];
     const down = invs.filter((i) => i.status === "open").length;
     const watching = invs.filter((i) => i.status === "stabilizing").length;
@@ -162,7 +182,7 @@ export function supportCrisis(support: SupportState): CrisisSignal {
 
 // the rack people glance at during a company-wide stop (the room itself never changes)
 export function supportCrisisService(support: SupportState): string | null {
-  if (support.mode_id === "crisis_room") {
+  if (support.mode_id === "crisis_room" || support.mode_id === "survival") {
     const invs = (support.mode_state as { investigations?: { status: string; service?: string }[] }).investigations ?? [];
     return invs.find((i) => i.status === "open")?.service ?? null;
   }

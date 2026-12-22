@@ -1,3 +1,4 @@
+import { survivalEn, SurvivalStrings } from "./survivalStrings";
 import { crisisEn, CrisisStrings } from "./crisisStrings";
 import { timeEn, TimeStrings } from "./timeStrings";
 import { nightEn, NightStrings } from "./nightStrings";
@@ -67,6 +68,11 @@ export interface SupportStrings {
     firstUpdate: (minutes: number) => string;
     restoreWithin: (minutes: number) => string;
     startConfidence: (n: number) => string;
+    initialWave: (n: number) => string;
+    waveCap: (n: number) => string;
+    tokensStart: (n: number) => string;
+    queueLimit: (n: number) => string;
+    secondCrisis: (n: number) => string;
     energy: (n: number) => string;
     n3Wait: (minutes: number) => string;
     pages: (n: number) => string;
@@ -303,11 +309,21 @@ export interface SupportStrings {
   night: NightStrings;
   time: TimeStrings;
   crisis: CrisisStrings;
+  survival: SurvivalStrings;
 }
 
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    survival: {
+      title: "Survival",
+      tagline: "A 24-hour operation, shift after shift, until you retire",
+      decision: "Spend the last reserve now to free the specialist, or keep it for the night?",
+      description:
+        "The company never stops. Teams change at 08:00, 16:00 and 00:00 while waves of requests grow and outages keep coming. Answer the queue, coordinate each crisis, call a reserve when the queue fills up and hand the pending work to the next team. Between shifts the operation pauses for a summary: continue, save or retire with your record.",
+      defeat: "More open tickets than the limit after any tick, or operational stability at zero. Leaving or abandoning never counts as retiring.",
+      scene: "Three clocks for three teams, a colleague handing over at the desk and the queue board filling up.",
+    },
     crisis_room: {
       title: "Crisis Room",
       tagline: "Simultaneous outages, one lead per incident, staged public updates",
@@ -427,6 +443,11 @@ export const supportEn: SupportStrings = {
     noOpenP1: "No P1 left open",
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
+    initialWave: (n) => `${n} cases per wave at first`,
+    waveCap: (n) => `Up to ${n} per wave`,
+    tokensStart: (n) => `${n} reserve token${n === 1 ? "" : "s"}`,
+    queueLimit: (n) => `Collapse above ${n} open`,
+    secondCrisis: (n) => `Two outages per shift from shift ${n}`,
     leads: (n) => `${n} N2 leads`,
     incidentsCount: (n) => `${n} outages`,
     firstUpdate: (m) => `First update within ${m} min`,
@@ -482,6 +503,9 @@ export const supportEn: SupportStrings = {
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
     no_open_p1: (v) => (v === "0" ? "No open P1" : `${v} P1 open`),
+    stability: (v) => `Stability ${v}`,
+    queue_limit: (v, t) => `Open ${v}/${t}`,
+    shifts_complete: (v) => `Shifts ${v}`,
     services_restored: (v, t) => `Restored ${v}/${t}`,
     all_closed: (v) => (v === "0" ? "All reports closed" : `${v} report${v === "1" ? "" : "s"} open`),
     updates_published: (v, t) => `Updates ${v}/${t}`,
@@ -726,6 +750,9 @@ export const supportEn: SupportStrings = {
     tired: "Tired: next task +5 min",
     free: "Available",
     busy: {
+      reserve: "In reserve",
+      en_route: "On the way",
+      reserve_ended: "Reserve time over",
       on_call: "At home, on call",
       coverage_ended: "Coverage ended",
       assigned: "Holding a ticket",
@@ -811,6 +838,17 @@ export const supportEn: SupportStrings = {
     service_relapsed: (e) => `${String(e.data?.incident ?? "")}: the service relapsed`,
     service_restored: (e) => `${String(e.data?.incident ?? "")}: service restored`,
     confidence_lost: (e) => `Confidence −${String(e.data?.points ?? "")} (${String(e.data?.incident ?? "")})`,
+    shift_started: (e) => `Shift ${String(e.data?.shift ?? "")} started`,
+    stability_changed: (e) => `Stability ${String(e.data?.points ?? "")} (${String(e.data?.reason ?? "")})`,
+    crisis_saturated: () => "Another outage, but every service is already in crisis",
+    crisis_warning: () => "Warning: an outage is expected in 20 minutes",
+    reserve_called: () => "Reserve called",
+    reserve_arrived: () => "The reserve N2 arrived",
+    reserve_left: () => "The reserve N2 left",
+    work_handed_over: (e) => `${e.agent ?? ""} took over the work in progress`,
+    task_suspended: () => "A task waits for someone qualified",
+    task_resumed: (e) => `${e.agent ?? ""} resumed a waiting task`,
+    shift_summary: (e) => `Shift ${String(e.data?.shift ?? "")} summary`,
     run_finished: () => "Shift over",
   },
   errors: {
@@ -868,6 +906,16 @@ export const supportEn: SupportStrings = {
     request_conflict: "That start request was already used.",
     request_superseded: "That start request is outdated.",
     mode_unavailable: "This game is not available.",
+    shift_summary_open: "The shift summary is open: continue, save or retire.",
+    not_the_reserve: "Only the reserve N2 can be called with a token.",
+    reserve_busy: "The reserve is already on the way or working.",
+    no_tokens: "No reserve token left.",
+    not_at_summary: "Retire from the summary of a complete shift.",
+    retire_blocked: "You cannot retire yet.",
+    shift_in_progress: "The shift is still running.",
+    wrong_shift: "That is not the next shift.",
+    not_night_shift: "The specialist is on call only at night.",
+    crisis_needs_recovery: "A crisis report closes when its service is restored.",
     not_a_lead: "Only an N2 enabled for this crisis can lead.",
     already_lead: "This person already leads that incident.",
     lead_busy: "This lead is busy with another front.",
@@ -917,6 +965,14 @@ export const supportEn: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} missed the deadline in the diagnosis (${t}).`,
       handoff_missing: (n, t) => `${n} pending item${n === 1 ? "" : "s"} without a valid hand-off (${t}).`,
       clean_night: () => "A clean night: deadlines kept and the morning has everything it needs.",
+      queue_collapse: (n) => `The queue reached ${n} open tickets, above the limit.`,
+      stability_collapse: (n) => `Stability ran out after ${n} debits.`,
+      debit_sla: (n) => `Missed deadlines cost ${n} stability points.`,
+      debit_first_update: (n) => `Late first updates cost ${n} stability points.`,
+      debit_late_restore: (n) => `Late restores cost ${n} stability points.`,
+      debit_saturation: (n) => `Outages with every service already in crisis cost ${n} points.`,
+      debit_handoff: (n) => `Incomplete hand-offs cost ${n} stability points.`,
+      clean_survival: (n) => `${n} shift${n === 1 ? "" : "s"} survived without losing control.`,
       missing_updates: (n, t) => `${n} required public update${n === 1 ? "" : "s"} missing (${t}).`,
       late_first_update: (n, t) => `${n} incident${n === 1 ? "" : "s"} got the first update late (${t}).`,
       late_restore: (n, t) => `${n} service${n === 1 ? "" : "s"} restored past the deadline (${t}).`,
@@ -940,6 +996,7 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      stability: "Each debit lowers operational stability.",
       stability_watch: "Each relapse restarted the stability watch.",
       confidence: "Each loss lowers the operation's confidence.",
       score: "Fewer points in the final score.",
@@ -970,6 +1027,10 @@ export const supportEn: SupportStrings = {
       schedule_breaks: "Plan short breaks while the queue is calm.",
       escalate_p1_to_n3: "Send company-wide stops straight to the specialist.",
       raise_difficulty: "Try the next difficulty.",
+      call_reserve_early: "Call the reserve before the queue is near the limit.",
+      protect_deadlines: "Answer first and keep P1/P2 deadlines; each miss costs stability once.",
+      read_the_debits: "Read the stability changes in the Operation tab: each one names the ticket or outage.",
+      go_further: "Try one more shift or a harder level.",
       publish_each_stage: "Publish each stage as soon as the panel offers it; after the restore it is too late.",
       lead_then_link_then_publish: "Assign a lead and link one report right away, then publish “Investigating”.",
       split_the_team: "Give each outage its own lead so one does not wait for the other.",
@@ -1132,4 +1193,5 @@ export const supportEn: SupportStrings = {
   night: nightEn,
   time: timeEn,
   crisis: crisisEn,
+  survival: survivalEn,
 };

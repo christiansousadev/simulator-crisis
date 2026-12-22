@@ -96,6 +96,12 @@ export function goalText(o: SupportObjective, t: SupportStrings): string {
       return t.objectives.updates_published(String(o.target), String(o.target));
     case "confidence":
       return t.difficultyFacts.startConfidence(o.target);
+    case "stability":
+      return t.objectives.stability("> 0", "100");
+    case "queue_limit":
+      return t.difficultyFacts.queueLimit(o.target);
+    case "shifts_complete":
+      return t.objectives.shifts_complete("≥ 1", "1");
     default:
       return objectiveText(o, t);
   }

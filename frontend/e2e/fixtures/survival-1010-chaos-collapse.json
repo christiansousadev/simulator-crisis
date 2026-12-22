@@ -1,0 +1,302 @@
+{
+ "mode_id": "survival",
+ "difficulty": "chaos",
+ "seed": 1010,
+ "outcome": "defeat",
+ "final_tick": 97,
+ "decisions": [
+  {
+   "tick": 12,
+   "action": "crisis_assign_lead",
+   "payload": {
+    "incident_id": "INV-01",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-005",
+    "category_id": "access",
+    "priority": "P1"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-005",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-005",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-005",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-006",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-006",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-006",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-006",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "investigating"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "category_id": "access",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-007",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-007",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-007",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-005",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-005"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "collect_evidence",
+   "payload": {
+    "ticket_id": "T-005",
+    "source_id": "metrics"
+   }
+  },
+  {
+   "tick": 14,
+   "action": "submit_hypothesis",
+   "payload": {
+    "incident_id": "INV-01",
+    "cause_id": "auth_config_regression",
+    "evidence_ids": [
+     "CLUE-T-005-scope",
+     "OBS-001"
+    ]
+   }
+  },
+  {
+   "tick": 14,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "identified"
+   }
+  },
+  {
+   "tick": 14,
+   "action": "apply_runbook",
+   "payload": {
+    "incident_id": "INV-01",
+    "agent_id": "A-05",
+    "runbook_id": "restore_previous_config"
+   }
+  },
+  {
+   "tick": 14,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "mitigating"
+   }
+  },
+  {
+   "tick": 22,
+   "action": "survival_call_reserve",
+   "payload": {
+    "agent_id": "A-14"
+   }
+  },
+  {
+   "tick": 84,
+   "action": "handoff_shift",
+   "payload": {
+    "entries": [
+     {
+      "ticket_id": "T-001",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-002",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-003",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-004",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-008",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-009",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-010",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-011",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-012",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-013",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-014",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-015",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-016",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-017",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-018",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     },
+     {
+      "ticket_id": "T-019",
+      "next_owner_id": "A-06",
+      "next_action_id": "continue_diagnosis",
+      "follow_up_tick": 96
+     }
+    ]
+   }
+  },
+  {
+   "tick": 96,
+   "action": "survival_continue",
+   "payload": {
+    "shift_index": 2
+   }
+  }
+ ]
+}
