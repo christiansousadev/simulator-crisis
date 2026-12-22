@@ -583,7 +583,7 @@ export const supportEs: SupportStrings = {
     fcr: "Resolución en el primer contacto",
     reopen: "Tasa de reapertura",
     backlog: "Pendientes",
-    overdue: "vencidos",
+    overdue: (n) => `${n} vencido${n === 1 ? "" : "s"}`,
     noSample: "Sin muestra",
     fraction: (n, d) => `${n}/${d}`,
     minutes: (v) => `${v} min`,
@@ -907,7 +907,7 @@ export const supportEs: SupportStrings = {
       reopen_and_csat: "Cada rechazo reabre el ticket y baja la satisfacción.",
       csat: "Los escalados innecesarios bajan la satisfacción.",
       slower_work: "La gente cansada tarda más en cada tarea nueva.",
-      defeat: "Un P1 abierto a las 16:00 es derrota por sí solo.",
+      defeat: "La partida terminó porque no se cumplió una condición obligatoria.",
       none: "Nada frenó el turno.",
     },
     tryIt: {

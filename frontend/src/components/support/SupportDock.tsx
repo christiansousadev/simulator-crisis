@@ -135,7 +135,7 @@ function QueuePanel({ support }: { support: SupportState }) {
           </label>
         )}
         <span className="ml-auto self-center text-xs tabular-nums text-ink-400">
-          {t.metrics.backlog}: {support.metrics.backlog.open} · {support.metrics.backlog.overdue} {t.metrics.overdue}
+          {t.metrics.backlog}: {support.metrics.backlog.open} · {t.metrics.overdue(support.metrics.backlog.overdue)}
         </span>
       </div>
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2" aria-label={t.hud.queueTab} data-testid="support-queue">
@@ -224,7 +224,7 @@ export function IndicatorsGrid({ metrics }: { metrics: SupportState["metrics"] }
       <Stat
         label={t.metrics.backlog}
         value={String(metrics.backlog.open)}
-        detail={`${metrics.backlog.overdue} ${t.metrics.overdue} · P1 ${metrics.backlog.by_priority.P1} · P2 ${metrics.backlog.by_priority.P2} · P3 ${metrics.backlog.by_priority.P3} · P4 ${metrics.backlog.by_priority.P4}`}
+        detail={`${t.metrics.overdue(metrics.backlog.overdue)} · P1 ${metrics.backlog.by_priority.P1} · P2 ${metrics.backlog.by_priority.P2} · P3 ${metrics.backlog.by_priority.P3} · P4 ${metrics.backlog.by_priority.P4}`}
       />
     </dl>
   );

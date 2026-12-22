@@ -107,6 +107,8 @@ for (const lang of ["en", "pt-BR"] as const) {
     await replayUntil(request, fixture.decisions, 1920, { playerId });
     await expect(main.page.getByTestId("support-result")).toBeVisible({ timeout: 30_000 });
     await main.page.waitForTimeout(1500);
+    await expect(main.page.getByTestId("result-insights")).toContainText("ERP");
+    await expect(main.page.getByTestId("result-insights")).not.toContainText("erp_p1");
     await main.page.screenshot({ path: path.join(root, `monthly-review${suffix}.png`) });
     await main.context.close();
   });

@@ -62,6 +62,21 @@ def test_opens_at_08_on_day_one_with_the_day_team_and_two_tokens():
     assert "case_id" not in json.dumps(view)
 
 
+def test_handoff_clock_matches_each_shift_including_midnight_after_restore():
+    run = new_run()
+    for origin, hour in ((0, 15), (96, 23), (192, 7)):
+        play_until(run, origin + 83)
+        run = restore(run)
+        view = run.public_view()
+        state = view["mode_state"]
+        assert state["origin"] == origin and state["handoff"]["opens_tick"] == origin + 84
+        assert not state["handoff"]["open"]
+        assert view["shift_length"] == 96 and view["shift_tick"] == 83
+        play_until(run, origin + 84)
+        view = run.public_view()
+        assert view["mode_state"]["handoff"]["open"] and view["clock_minute"] == hour * 60
+
+
 def test_third_standard_shift_has_sixteen_common_cases_and_two_crises():
     run = new_run()
     play_shifts(run, 2)

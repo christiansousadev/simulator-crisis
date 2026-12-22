@@ -250,6 +250,14 @@ def test_api_start_restore_and_catalog():
         assert entry["group"] == "operations" and entry["difficulties"]["chaos"]["budget"] == 2_100_000
 
 
+@pytest.mark.parametrize("difficulty", ["intern", "standard", "chaos"])
+def test_reference_month_can_be_won_or_lost_in_every_difficulty(difficulty):
+    won = play_month(new_run(difficulty))
+    lost = play_month(new_run(difficulty), strategy(skip_reports=("finance_offline",)))
+    assert won.data["result"]["outcome"] == "victory"
+    assert lost.data["result"]["outcome"] == "defeat"
+
+
 def test_reference_bot_respects_rules_each_tick():
     run = new_run("intern")
     play_until(run, 50, lambda r: play_management_tick(r))

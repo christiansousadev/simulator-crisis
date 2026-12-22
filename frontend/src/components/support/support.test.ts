@@ -398,6 +398,13 @@ describe("support academy copy (B05)", () => {
   });
 });
 
+it("renders overdue counts in the dock and the final report", () => {
+  for (const t of [supportPt, supportEs]) {
+    expect([0, 1, 2].map(t.metrics.overdue)).toEqual(["0 vencidos", "1 vencido", "2 vencidos"]);
+  }
+  expect(supportEn.metrics.overdue(1)).toBe("1 overdue");
+});
+
 describe("time left in the shift", () => {
   it("counts one working day in the multi-day games and the whole game otherwise", async () => {
     const { remainingMinutes } = await import("./supportFormat");

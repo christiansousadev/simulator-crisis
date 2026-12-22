@@ -14,8 +14,10 @@ import { ManagementStatus } from "./ManagementPanels";
 const ShiftClock = memo(function ShiftClock() {
   const t = useTranslation().support;
   const minute = useGameStore((s) => s.telemetry.support?.clock_minute ?? 0);
-  const tick = useGameStore((s) => s.telemetry.support?.tick ?? 0);
-  const end = useGameStore((s) => s.telemetry.support?.end_tick ?? 96);
+  const tick = useGameStore(({ telemetry: { support } }) =>
+    support?.shift_length !== undefined ? support.shift_tick : support?.tick ?? 0
+  );
+  const end = useGameStore((s) => s.telemetry.support?.shift_length ?? s.telemetry.support?.end_tick ?? 96);
   const shift = useGameStore((s) => s.telemetry.support?.shift_index ?? 1);
   // M04: the night crosses midnight; the server says which day it is (never the machine's clock)
   const day = useGameStore((s) => (s.telemetry.support?.mode_id === "night_shift" ? (s.telemetry.support.mode_state as { day?: number }).day ?? null : null));

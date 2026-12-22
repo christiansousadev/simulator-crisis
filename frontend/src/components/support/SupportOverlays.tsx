@@ -17,7 +17,7 @@ import { ManagementBriefing, ManagementResult } from "./ManagementPanels";
 import { IspBriefing, IspResult } from "./IspPanels";
 import { DailyResultCard } from "./DailyPanels";
 import { IndicatorsGrid } from "./SupportDock";
-import { clockAt, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
+import { clockAt, delayLabel, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
 // THE SHIFT BRIEFING: the game opens paused on it; "Begin shift" starts the clock at 1x
 export function SupportBriefing() {
@@ -98,7 +98,15 @@ function ResultBody({ support }: { support: SupportState }) {
         <div>
           <h3 className="iz-label mb-1.5">{t.result.whatHappened}</h3>
           <ul className="space-y-1 text-sm text-ink-100">
-            {result.insights.map((i) => <li key={i.id}>{t.result.insight[i.id]?.(i.count, (i.tickets ?? []).join(", ")) ?? i.id}</li>)}
+            {result.insights.map((i) => {
+              const details = (i.tickets ?? []).map((item) => i.id === "delay_reason" ? delayLabel(item, t) : item).join(", ");
+              return (
+                <li key={`${i.id}:${i.incident ?? ""}:${details}`}>
+                  {i.incident && <strong className="text-info-200">{i.incident} · </strong>}
+                  {t.result.insight[i.id]?.(i.count, details) ?? i.id}
+                </li>
+              );
+            })}
           </ul>
         </div>
         <div>

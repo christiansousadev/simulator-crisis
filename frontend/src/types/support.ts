@@ -266,6 +266,7 @@ export interface SupportEvent {
 }
 
 export interface SupportInsight {
+  incident?: string;
   id: string;
   count: number;
   tickets?: string[];
@@ -680,6 +681,7 @@ export interface SurvivalModeState extends Omit<CrisisModeState, "score" | "esti
   wave_size: number;
   handoff: {
     open: boolean;
+    opens_tick: number;
     versions: number;
     saved_tick: number | null;
     window: [number, number];

@@ -202,7 +202,7 @@ export interface SupportStrings {
     fcr: string;
     reopen: string;
     backlog: string;
-    overdue: string;
+    overdue: (count: number) => string;
     noSample: string;
     fraction: (num: number, den: number) => string;
     minutes: (value: string) => string;
@@ -906,7 +906,7 @@ export const supportEn: SupportStrings = {
     fcr: "First-contact resolution",
     reopen: "Reopen rate",
     backlog: "Backlog",
-    overdue: "overdue",
+    overdue: (n) => `${n} overdue`,
     noSample: "No sample",
     fraction: (n, d) => `${n}/${d}`,
     minutes: (v) => `${v} min`,
@@ -1230,7 +1230,7 @@ export const supportEn: SupportStrings = {
       reopen_and_csat: "Each refusal reopens the ticket and lowers satisfaction.",
       csat: "Unneeded escalations lower satisfaction.",
       slower_work: "Tired people take longer on every new task.",
-      defeat: "An open P1 at 16:00 is a defeat on its own.",
+      defeat: "The run ended because a required condition was missed.",
       none: "Nothing held the shift back.",
     },
     tryIt: {

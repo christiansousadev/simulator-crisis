@@ -7,7 +7,7 @@ import type { ManagementModeState, SupportState, SupportTicket } from "../../typ
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { beginSupportShift } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
-import { clockAt } from "./supportFormat";
+import { clockAt, delayLabel } from "./supportFormat";
 
 // M05 IT MANAGEMENT and M07 SUPPORT COMPANY: the team and its cost, the cash in BRL cents, the
 // portfolio and offers (M07), the daily summary that holds the clock and the statements. The server
@@ -311,7 +311,7 @@ export function ManagementResult({ support }: { support: SupportState }) {
         {parts.revenue !== undefined && <p className="text-xs text-ink-300">{m.ledgerKind.revenue}: {m.brl(parts.revenue)}</p>}
         {parts.avoided ? <p className="text-xs text-ok-200">{m.avoided(parts.avoided)}</p> : null}
         {parts.delays && parts.delays.length > 0 && (
-          <p className="text-xs text-ink-300">{m.delaysTitle}: {parts.delays.map((d) => `${d.reason} (${d.count})`).join(" · ")}</p>
+          <p className="text-xs text-ink-300">{m.delaysTitle}: {parts.delays.map((d) => `${delayLabel(d.reason, t)} (${d.count})`).join(" · ")}</p>
         )}
         {parts.cancelled && parts.cancelled.length > 0 && (
           <p className="text-xs text-crit-200">{m.cancelledTitle}: {parts.cancelled.map((c) => `${m.client[c.client_id] ?? c.client_id} (${m.perMonth(c.monthly_lost)})`).join(" · ")}</p>

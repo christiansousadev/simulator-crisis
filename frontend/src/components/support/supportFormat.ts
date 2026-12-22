@@ -14,6 +14,14 @@ export function clockAt(support: Pick<SupportState, "start_minute"> & { clock_or
   return formatClock(support.start_minute + 5 * (tick - (support.clock_origin ?? 0)));
 }
 
+export function delayLabel(reason: string, t: SupportStrings): string {
+  const m = t.management;
+  if (reason === "erp_p1") return m.erpP1;
+  if (reason === "onboarding") return m.onboarding;
+  if (reason === "field") return t.field.tab;
+  return t.category[reason] ?? reason;
+}
+
 export function formatRatio(r: Ratio | null | undefined, t: SupportStrings, digits = 1): string {
   if (!r || r.value === null) return t.metrics.noSample;
   return r.value.toFixed(digits);

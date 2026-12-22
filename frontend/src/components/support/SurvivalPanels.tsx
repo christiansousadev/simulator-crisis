@@ -124,7 +124,7 @@ function HandoffEditor({ support, state }: { support: SupportState; state: Survi
     });
   }, [pending, handoff.next_team, handoff.window]);
   if (!handoff.open) {
-    return <p className="text-sm text-ink-400" data-testid="survival-handoff" data-open="false">{s.handoffOpensAt(clockAt(support, state.origin + 84))}</p>;
+    return <p className="text-sm text-ink-400" data-testid="survival-handoff" data-open="false">{s.handoffOpensAt(clockAt(support, state.handoff.opens_tick))}</p>;
   }
   const window = Array.from({ length: handoff.window[1] - handoff.window[0] + 1 }, (_, i) => handoff.window[0] + i);
   const set = (id: string, patch: Partial<Draft[string]>) => setDraft((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));

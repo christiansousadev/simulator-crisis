@@ -75,6 +75,12 @@ for (const lang of ["en", "pt-BR"] as const) {
     }
     await replayUntil(request, REFERENCE.decisions, 48, { playerId });
     await applyDecisions(request, REFERENCE.decisions, 48);
+    const firstClock = first.page.getByTestId("support-clock");
+    await expect(firstClock).toContainText("12:00");
+    await expect(firstClock).toContainText("240 min");
+    await expect(firstClock.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "96");
+    await expect(firstClock.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "48");
+    await expect(first.page.getByTestId("survival-handoff")).toContainText("15:00");
     await first.page.waitForTimeout(1500);
     await first.page.screenshot({ path: path.join(root, `reserve${suffix}.png`) });
     if (record) {
@@ -98,6 +104,10 @@ for (const lang of ["en", "pt-BR"] as const) {
     // 23:00: the hand-off to the night team with one pending ticket and its original deadline
     await replayUntil(request, REFERENCE.decisions, 180, { playerId, skip: skip48 });
     await applyDecisions(request, REFERENCE.decisions, 180);
+    const secondClock = main.page.getByTestId("support-clock");
+    await expect(secondClock).toContainText("23:00");
+    await expect(secondClock).toContainText("60 min");
+    await expect(secondClock.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "84");
     await expect(main.page.getByTestId("survival-handoff")).toHaveAttribute("data-complete", "true");
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `night-handoff${suffix}.png`) });
@@ -123,6 +133,8 @@ for (const lang of ["en", "pt-BR"] as const) {
     const end = await openPage(browser, lang, collapseId);
     await enter(end.page);
     await expect(end.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "defeat", { timeout: 20_000 });
+    await expect(end.page.getByTestId("result-insights")).toContainText(lang === "en" ? "The queue reached 20" : "20");
+    await expect(end.page.getByTestId("result-insights")).not.toContainText("P1");
     await end.page.waitForTimeout(1500);
     await end.page.screenshot({ path: path.join(root, `collapse${suffix}.png`) });
     await end.context.close();
@@ -141,6 +153,7 @@ test("survival panel in Spanish at 390 px (inspection)", async ({ browser, reque
   await enter(page);
   await page.getByTestId("support-tab-operation").click();
   await expect(page.getByTestId("survival-reserve")).toContainText("Refuerzo N2");
+  await expect(page.getByTestId("survival-handoff")).toContainText("15:00");
   await page.waitForTimeout(800);
   await page.screenshot({ path: path.join(testInfo.outputDir, "survival-es-390.png") });
   await context.close();

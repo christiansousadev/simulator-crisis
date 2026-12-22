@@ -583,7 +583,7 @@ export const supportPt: SupportStrings = {
     fcr: "Resolução no primeiro contato",
     reopen: "Taxa de reabertura",
     backlog: "Backlog",
-    overdue: "vencidos",
+    overdue: (n) => `${n} vencido${n === 1 ? "" : "s"}`,
     noSample: "Sem amostra",
     fraction: (n, d) => `${n}/${d}`,
     minutes: (v) => `${v} min`,
@@ -907,7 +907,7 @@ export const supportPt: SupportStrings = {
       reopen_and_csat: "Cada recusa reabre o chamado e reduz a satisfação.",
       csat: "Escalonamentos desnecessários reduzem a satisfação.",
       slower_work: "Pessoas cansadas demoram mais em cada nova tarefa.",
-      defeat: "Um P1 aberto às 16h é derrota por si só.",
+      defeat: "A partida terminou porque uma condição obrigatória não foi cumprida.",
       none: "Nada segurou o turno.",
     },
     tryIt: {
