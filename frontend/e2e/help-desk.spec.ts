@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { BACKEND_URL } from "../playwright.config";
 import { resetSession, withCleanLocalStorage } from "./helpers";
-import { command, state } from "./supportHelpers";
+import { command, replayUntil, state } from "./supportHelpers";
 
 // M01 Help desk through the real interface (B01/B02/B03/B05): catalog by keyboard, start paused,
 // a full ticket from triage to the requester's confirmation, a stale decision, two tabs, abandon,
@@ -17,11 +17,24 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await page.goto("/");
   await page.getByTestId("new-game").click();
   const catalog = page.getByTestId("mode-catalog");
-  await expect(catalog.locator("[data-catalog-item]")).toHaveCount(4);
+  // Ten support games, three lessons and the classic selector. Career and the
+  // daily challenge are independent actions, outside the card navigation list.
+  const modes = [
+    "help_desk", "field_support", "technical_investigation", "night_shift", "time_attack",
+    "crisis_room", "survival", "it_management", "managed_services", "isp_support",
+    "academy_triage", "academy_diagnosis", "academy_visit", "classic",
+  ];
+  const cards = catalog.locator("[data-catalog-item]");
+  await expect(cards).toHaveCount(modes.length);
+  expect(await cards.evaluateAll((items) => items.map((node) => node.getAttribute("data-testid")).sort()))
+    .toEqual(modes.map((id) => `mode-${id}`).sort());
+  await expect(catalog.getByTestId("catalog-career")).toBeVisible();
+  await expect(catalog.getByTestId("catalog-daily")).toBeVisible();
   await expect(page.getByTestId("mode-help_desk")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(page.getByTestId("mode-field_support")).toBeFocused();
   await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("mode-help_desk")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("mode-difficulty-intern")).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -52,16 +65,22 @@ test("a ticket goes from triage to confirmation and stale decisions are refused"
   await page.getByTestId("catalog-next").click();
   await page.getByTestId("catalog-start").click();
   await page.getByTestId("support-begin").click();
-  await page.getByRole("button", { name: "5x" }).click();
+  // Reading and submitting a ticket must not consume its SLA on a slow browser.
+  // Run the clock for the user reply and the actual solution, not for browser rendering.
+  await request.post(`${BACKEND_URL}/api/session/pause`);
 
   await page.getByTestId("ticket-T-002").click();
   await page.getByTestId("triage-category").selectOption("sales");
   await page.getByTestId("triage-P2").click();
   await page.getByTestId("triage-save").click();
   await page.getByTestId("ask-scope").click();
+  await expect.poll(async () => (await state(request)).support.tickets[1].pending_question?.question_id).toBe("scope");
+  const reply = (await state(request)).support.tickets[1].pending_question;
+  await replayUntil(request, [], reply.answer_tick);
   await expect(page.getByTestId("ticket-clues")).toContainText("Only this register", { timeout: 8000 });
   await page.getByTestId("assign-A-01").click();
   await page.getByTestId("solve-recover_terminal_session").click();
+  await page.getByRole("button", { name: "5x" }).click();
   await expect.poll(async () => (await state(request)).support.tickets.find((t: { ticket_id: string }) => t.ticket_id === "T-002").status, {
     timeout: 20_000,
   }).toBe("closed");

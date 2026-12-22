@@ -1,4 +1,4 @@
-import { test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
 import { mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,9 @@ import { BACKEND_URL } from "../playwright.config";
 
 const ENABLED = process.env.CAPTURE_EVIDENCE === "1";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.resolve(HERE, "../../audits/reports/visual-polish-and-living-office/evidence");
+const OUT = process.env.EVIDENCE_OUTPUT_DIR
+  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "classic")
+  : path.resolve(HERE, "../../audits/reports/visual-polish-and-living-office/evidence");
 
 type Probe = { id: string; kind?: string; state: string; x: number; y: number; speed: number };
 
@@ -181,6 +183,8 @@ test.describe("evidence", () => {
   test("UI at resolutions and the character sheet", async ({ browser, request }) => {
     test.setTimeout(300_000);
     await stageCompany(request, 6);
+    // Keep timed decisions from opening over the sheet while we change resolutions.
+    await expect(await request.post(`${BACKEND_URL}/api/session/pause`)).toBeOK();
     for (const [w, h] of [[1280, 720], [1920, 1080], [2560, 1440]] as const) {
       const { context, page } = await open(browser, "pt-BR", { width: w, height: h });
       await page.waitForTimeout(3000);
@@ -191,13 +195,16 @@ test.describe("evidence", () => {
     await page.keyboard.press("r");
     await page.waitForTimeout(800);
     const portrait = page.getByRole("button", { name: /ficha|character sheet/i }).first();
-    if (await portrait.count()) {
-      await portrait.click();
-      await page.waitForTimeout(900);
-      await shot(page, "31-character-sheet");
-      await page.keyboard.press("Escape");
-    }
-    await page.getByRole("button", { name: /configura/i }).first().click().catch(() => undefined);
+    await portrait.click({ timeout: 12_000 });
+    const sheet = page.getByTestId("engineer-sheet");
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(900);
+    await shot(page, "31-character-sheet");
+    await page.getByRole("button", { name: "Fechar a ficha", exact: true }).click({ timeout: 12_000 });
+    await expect(sheet).toBeHidden();
+
+    await page.locator("header.hud-topbar").getByTitle("Configurações", { exact: true }).click({ timeout: 12_000 });
+    await expect(page.getByRole("dialog", { name: "Configurações" })).toBeVisible();
     await page.waitForTimeout(700);
     await shot(page, "32-settings-audio-camera");
     await context.close();

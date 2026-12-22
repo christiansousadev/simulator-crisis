@@ -80,7 +80,9 @@ export default function Modal({
     returnFocusTo.current = document.activeElement as HTMLElement | null;
     const raf = requestAnimationFrame(() => {
       const panel = panelRef.current;
-      if (!panel) return;
+      // A dialog can receive keyboard focus before its opening frame runs.
+      // Keep the user's current selection if they already navigated within it.
+      if (!panel || panel.contains(document.activeElement)) return;
       const target = initialFocusRef?.current ?? panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
       target.focus({ preventScroll: true });
     });
