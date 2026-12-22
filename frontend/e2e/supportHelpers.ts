@@ -130,7 +130,10 @@ export async function replayUntil(
   opts: { skip?: (d: RecordedDecision) => boolean; playerId?: string } = {}
 ) {
   const owner = opts.playerId ? `player_id=${encodeURIComponent(opts.playerId)}&` : "";
+  // setting the speed also resumes a paused clock (game behaviour): pause again before the first
+  // decisions; the loop sleeps a whole tick before advancing and checks again when it wakes
   await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
+  await request.post(`${BACKEND_URL}/api/session/pause`);
   const used = decisions.filter((d) => !(opts.skip?.(d) ?? false));
   let tick = (await state(request)).support.tick;
   while (tick < until) {

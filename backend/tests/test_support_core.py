@@ -355,7 +355,7 @@ def test_send_helper_rejects_quietly():
     assert send(run, "start_work", ticket_id="T-001") is None
 
 
-def test_test_only_pause_at_survives_a_plain_start_and_is_cleared_by_pause():
+def test_test_only_pause_at_survives_the_page_pausing_and_resuming():
     from fastapi.testclient import TestClient
 
     from app.main import app
@@ -363,7 +363,39 @@ def test_test_only_pause_at_survives_a_plain_start_and_is_cleared_by_pause():
     with TestClient(app) as client:
         engine = app.state.engine
         client.post("/api/session/start?pause_at=5")
-        client.post("/api/session/start")  # the page resuming the clock keeps the requested stop
+        # the page pauses and resumes the clock around its dialogs: the requested stop stays
+        client.post("/api/session/pause")
+        client.post("/api/session/start")
         assert engine._support_pause_at == 5
         client.post("/api/session/pause")
-        assert engine._support_pause_at is None
+
+
+def test_a_rejection_naming_a_ticket_state_answers_409_with_the_state_as_a_parameter():
+    from app.engine.support.run import SupportError
+
+    exc = SupportError("ticket_busy", ticket_id="T-002", status="waiting_user")
+    assert exc.status == 409 and exc.params == {"status": "waiting_user", "ticket_id": "T-002"}
+    assert SupportError("invalid_evidence", status=422).status == 422
+
+
+def test_a_loop_paused_while_sleeping_never_advances_the_game():
+    import asyncio
+
+    from app.main import app
+
+    async def scenario():
+        engine = app.state.engine
+        engine.tick_rate_seconds = 0.05
+        engine.is_running = True
+        task = asyncio.create_task(engine._run_loop())
+        await asyncio.sleep(0.01)
+        before = engine.current_tick
+        engine.is_running = False  # what starting a paused support game does
+        await asyncio.sleep(0.15)
+        assert engine.current_tick == before
+        await asyncio.wait_for(task, 1)
+
+    from fastapi.testclient import TestClient
+
+    with TestClient(app):
+        asyncio.run(scenario())

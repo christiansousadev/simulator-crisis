@@ -1320,7 +1320,6 @@ class SimulationEngine:
     def pause(self):
         """PAUSE SIMULATION TICK LOOP"""
         self.is_running = False
-        self._support_pause_at = None
         if self._loop_task and not self._loop_task.done():
             self._loop_task.cancel()
 
@@ -1437,6 +1436,10 @@ class SimulationEngine:
             while self.is_running and (not owned or self._loop_task is me):
                 # support ticks are five virtual minutes: 6 s at 1x, 3 s at 2x, 1.2 s at 5x
                 await asyncio.sleep(self.tick_rate_seconds * (_support_tick_seconds() if self.support else 1.0))
+                # paused (or replaced) while sleeping: a support game started paused must not take a
+                # phantom tick from the loop that was running before it
+                if not self.is_running or (owned and self._loop_task is not me):
+                    break
                 if self.support is not None:
                     self._advance_support()
                 else:

@@ -32,8 +32,13 @@ from app.engine.support.constants import (
 class SupportError(Exception):
     """A rejected decision. ``code`` is a stable, localizable identifier."""
 
-    def __init__(self, code: str, status: int = 409, **params: Any):
+    def __init__(self, code: str, status: Any = 409, **params: Any):
         super().__init__(code)
+        if not isinstance(status, int):
+            # ``status`` named in a call is the state of a ticket, event or contract (a message
+            # parameter), never the HTTP status: keep it as a parameter and answer 409
+            params = {"status": status, **params}
+            status = 409
         self.code = code
         self.status = status
         self.params = params
