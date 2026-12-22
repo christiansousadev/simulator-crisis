@@ -31,7 +31,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 | [X] | B04 · Correlação e eventos | Correlação (investigações, vínculos, reteste, recusa, precisão/cobertura) e baralho de imprevistos (8 cartas elegíveis na Central, decisão com prazo e opção automática, contagens fechadas preservadas). Pendências registradas: lição da Academia, `open_investigation` na fila livre, contato em lote | [B04](../audits/reports/implementacoes/B04/README.md) |
 | [X] | M02 · Investigação Técnica | Ondas, três cenários, coleta, hipótese, procedimento, recuperação, caso local; 12 testes, E2E, capturas EN/PT-BR e vídeo | [M02](../audits/reports/implementacoes/M02/README.md) |
 | [X] | M11 · Carreira (inicial) | Estagiário → Analista N3 com os jogos reais; XP, marcos e recibo únicos no servidor; promoção animada e acessível; 13 testes + isolamento hospedado, E2E, capturas EN/PT-BR e vídeo | [M11](../audits/reports/implementacoes/M11/README.md) |
-| [ ] | M04 · Plantão Noturno | Depende de M01–M03 | — |
+| [~] | M04 · Plantão Noturno | Servidor (`1d91ce4`, 21 testes), painel do Plantão, passagem por teclado, escritório noturno e E2E 2/2; capturas e auditoria em andamento | — |
 | [ ] | M09 · Contra o Relógio | Depende de M01 | — |
 | [ ] | M08 · Sala de Crise | Depende de M01, M02 | — |
 | [ ] | M10 · Sobrevivência | Depende de M04, M08 | — |
@@ -57,6 +57,8 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 11. **N3 com relato vinculado.** `apply_runbook` aceita o N3 que segura um relato da mesma investigação (ajuste à ficha, coberto por teste).
 12. **Carreira fora dos slots.** Perfil (`support_career_profiles`) e recibos (`support_career_receipts`, PK = `run_id` original) liquidados na transação do resultado. Missão desatualizada paga 0 (`mission_outdated`); falha de gravação é refeita ao abrir a carreira. Semente da carreira sorteada no servidor (`SUPPORT_FIXTURE_SEED` só fora de produção).
 13. **Fatos de carreira medidos no servidor.** Gancho `career_facts` por modo (`first_contact_closures` = numerador do FCR, `first_time_visits`, `first_try_hypotheses`) gravado em `result.facts`.
+14. **Plantão compõe regras validadas.** `night_shift` delega a onda das 00h a `TechnicalInvestigationMode` e a visita das 02h a `FieldSupportMode` sobre as mesmas chaves de `mode_state`; o N3 de sobreaviso é remoto (fora do escritório) e a passagem valida o nível do responsável pelo que o jogador vê (nível atual e P1 declarado), nunca pelo nível oculto do caso.
+15. **E2E por reprodução.** Partidas longas no navegador usam decisões gravadas pela estratégia de referência (`frontend/e2e/fixtures/*.json`), reaplicadas tick a tick pelas rotas públicas (`replayUntil`); sem rota de depuração.
 
 ## Arquivos principais
 
@@ -83,7 +85,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Implementar **M04 · Plantão Noturno** (`night_shift`): passagem de turno com pendências e equipe de sobreaviso (ficha `modos/04-plantao-noturno.md`). Ao entregar, liberar o requisito `night_handover` da carreira (medida `valid_handover` em `career_facts`).
+Concluir **M04 · Plantão Noturno**: capturas EN/PT-BR (`capture-night-shift.spec.ts`), vídeos da virada de data e da chegada da manhã, auditoria `audits/reports/implementacoes/M04/`, guias e galeria. Depois, **M09 · Contra o Relógio**.
 
 ## Pendências abertas
 

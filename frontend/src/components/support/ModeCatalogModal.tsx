@@ -232,6 +232,10 @@ export default function ModeCatalogModal() {
                         {f.stock_per_part !== undefined && <span className="iz-chip">{s.difficultyFacts.stock(f.stock_per_part)}</span>}
                         {f.restock_ticks !== undefined && <span className="iz-chip">{s.difficultyFacts.restock(f.restock_ticks * 5)}</span>}
                         {Array.isArray(f.waves) && <span className="iz-chip">{s.difficultyFacts.waves(f.waves.length)}</span>}
+                        {typeof f.energy === "number" && <span className="iz-chip">{s.difficultyFacts.energy(f.energy)}</span>}
+                        {typeof f.n3_wait === "number" && <span className="iz-chip">{s.difficultyFacts.n3Wait(f.n3_wait * 5)}</span>}
+                        {typeof f.pages === "number" && <span className="iz-chip">{s.difficultyFacts.pages(f.pages)}</span>}
+                        {Array.isArray(f.extras) && <span className="iz-chip">{s.difficultyFacts.extras(f.extras.length)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
                       </span>
@@ -258,6 +262,13 @@ export default function ModeCatalogModal() {
                       {mode.mode_id === "help_desk" && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
                       {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
                       {mode.mode_id === "technical_investigation" && <span className="iz-chip">{s.objectives.local_cases_closed("0", "0")}</span>}
+                      {mode.mode_id === "night_shift" && (
+                        <>
+                          <span className="iz-chip">{s.difficultyFacts.criticalOnTime}</span>
+                          <span className="iz-chip">{s.difficultyFacts.maxPending(facts?.max_pending as number ?? 2)}</span>
+                          <span className="iz-chip">{s.difficultyFacts.handoffRequired}</span>
+                        </>
+                      )}
                     </dd>
                   </div>
                   <div className="iz-well p-3"><dt className="iz-label flex items-center gap-1"><AlertTriangle className="h-3 w-3" aria-hidden />{s.catalog.defeatLabel}</dt><dd className="mt-1 text-ink-100">{copy.defeat}</dd></div>

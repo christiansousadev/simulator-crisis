@@ -91,3 +91,57 @@ export async function playRound(request: APIRequestContext, skip: (ticket: any) 
     }
   }
 }
+
+// REPLAY A RECORDED GAME (same seed + same decisions at the same ticks reproduce it, B01). The clock
+// runs at 5x and is paused exactly on each decision tick through the public routes; nothing is
+// skipped: overshooting a decision tick fails the test instead of silently diverging.
+export interface RecordedDecision {
+  tick: number;
+  action: string;
+  payload: Record<string, unknown>;
+}
+
+async function waitTick(request: APIRequestContext, target: number) {
+  for (let i = 0; i < 4000; i += 1) {
+    const s = (await state(request)).support;
+    if (s.tick >= target || s.phase === "finished") return s.tick;
+    await new Promise((r) => setTimeout(r, 30));
+  }
+  throw new Error(`tick ${target} not reached`);
+}
+
+// the recorded decisions of the current tick (the game stays paused)
+export async function applyDecisions(
+  request: APIRequestContext,
+  decisions: RecordedDecision[],
+  tick: number,
+  skip?: (d: RecordedDecision) => boolean
+) {
+  for (const d of decisions.filter((x) => x.tick === tick && !(skip?.(x) ?? false))) {
+    const res = await command(request, d.action, d.payload);
+    if (!res.ok()) throw new Error(`replay ${d.action} at ${tick}: ${res.status()} ${await res.text()}`);
+  }
+}
+
+export async function replayUntil(
+  request: APIRequestContext,
+  decisions: RecordedDecision[],
+  until: number,
+  opts: { skip?: (d: RecordedDecision) => boolean; playerId?: string } = {}
+) {
+  const query = opts.playerId ? `?player_id=${encodeURIComponent(opts.playerId)}` : "";
+  await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
+  const used = decisions.filter((d) => !(opts.skip?.(d) ?? false));
+  let tick = (await state(request)).support.tick;
+  while (tick < until) {
+    await applyDecisions(request, used, tick);
+    // run freely up to the next tick that has a decision (or the target) and stop exactly there
+    const next = Math.min(until, ...used.filter((d) => d.tick > tick).map((d) => d.tick));
+    await request.post(`${BACKEND_URL}/api/session/start${query}`);
+    const reached = await waitTick(request, next);
+    await request.post(`${BACKEND_URL}/api/session/pause`);
+    const after = (await state(request)).support.tick;
+    if (reached !== next || after !== next) throw new Error(`replay overshot tick ${next} (at ${after})`);
+    tick = after;
+  }
+}

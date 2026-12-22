@@ -13,7 +13,10 @@ import { agentName, clockAt } from "./supportFormat";
 // what the server published; it never knows the true cause.
 
 export function investigationState(support: SupportState): InvestigationModeState | null {
-  return support.mode_id === "technical_investigation" ? (support.mode_state as unknown as InvestigationModeState) : null;
+  // M04 night shift reuses the same investigation state for its 00:00 wave
+  return support.mode_id === "technical_investigation" || support.mode_id === "night_shift"
+    ? (support.mode_state as unknown as InvestigationModeState)
+    : null;
 }
 
 function clueLabel(t: SupportStrings, support: SupportState, ref: string): string {
@@ -29,7 +32,8 @@ function clueLabel(t: SupportStrings, support: SupportState, ref: string): strin
 export function InvestigationTicketSection({ ticket, support, disabled }: { ticket: SupportTicket; support: SupportState; disabled: boolean }) {
   const t = useTranslation().support;
   const state = investigationState(support);
-  if (!state) return null;
+  // in the night shift only the 00:00 reports (or a report the player linked) belong to the wave
+  if (!state || (ticket.wave === undefined && !ticket.incident_id)) return null;
   const actions = new Set(ticket.allowed_actions);
   const wave = state.waves.find((w) => w.index === ticket.wave);
   return (

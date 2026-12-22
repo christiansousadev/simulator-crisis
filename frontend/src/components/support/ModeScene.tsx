@@ -13,10 +13,10 @@ export default function ModeScene({ modeId, caption }: { modeId: string; caption
             <stop offset="1" stopColor="#1b1f30" />
           </linearGradient>
         </defs>
-        <rect width="320" height="180" fill={`url(#floor-${modeId})`} rx="10" />
+        <rect width="320" height="180" fill={modeId === "night_shift" ? "#0e1222" : `url(#floor-${modeId})`} rx="10" />
         {/* floor diamond */}
         <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
-        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : <HelpDeskScene />}
+        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : modeId === "night_shift" ? <NightScene /> : <HelpDeskScene />}
       </svg>
       <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
     </figure>
@@ -121,6 +121,51 @@ function ClassicScene() {
           <circle cx="7" cy={24 + (i % 3) * 6} r="1.8" fill={i === 2 ? "#f87171" : "#34d399"} className={i === 2 ? "scene-ring" : ""} />
         </g>
       ))}
+    </g>
+  );
+}
+
+// M04: the office at night -- one lamp-lit desk, the on-call phone ringing, a colleague stretching
+// and the moon through the window
+function NightScene() {
+  return (
+    <g>
+      {/* window with the moon and two stars */}
+      <path d="M40 24h96v44H40Z" fill="#141a33" stroke="#2c3560" strokeWidth="2" />
+      <circle cx="112" cy="40" r="9" fill="#f5e6b8" />
+      <circle cx="116" cy="37" r="8" fill="#141a33" />
+      <circle cx="62" cy="36" r="1.5" fill="#cbd5e1" className="scene-ring" />
+      <circle cx="80" cy="52" r="1.2" fill="#cbd5e1" />
+      {/* lamp light pool on the desk */}
+      <ellipse cx="170" cy="112" rx="62" ry="26" fill="#ffd77a" opacity="0.12" />
+      <path d="M110 112 190 82 236 104 156 136Z" fill="#8a6418" />
+      <path d="M110 112 156 136V146L110 122Z" fill="#5e430f" />
+      <path d="M156 136 236 104V114L156 146Z" fill="#6e4f12" />
+      {/* desk lamp */}
+      <path d="M214 92v-22l-12 -6" stroke="#94a3b8" strokeWidth="2.5" fill="none" />
+      <path d="M196 60l12 4-4 8-12-4Z" fill="#ffd77a" />
+      {/* monitor */}
+      <path d="M170 70 204 57 204 85 170 98Z" fill="#0b0d16" stroke="#60a5fa" strokeWidth="1.5" />
+      <g className="scene-scroll">
+        <path d="M175 76 199 66" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 83 199 73" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      {/* on-call phone ringing */}
+      <g className="scene-ring" stroke="#ffd77a" strokeWidth="2" fill="none" strokeLinecap="round">
+        <path d="M128 92q-6 6 0 12" />
+        <path d="M122 88q-10 10 0 20" />
+      </g>
+      <rect x="130" y="94" width="12" height="8" rx="2" fill="#ffd77a" />
+      {/* operator at the desk */}
+      <ellipse cx="160" cy="130" rx="16" ry="5" fill="#000" opacity="0.4" />
+      <path d="M148 100q12-10 24 0v24h-24Z" fill="#1d4ed8" />
+      <circle cx="160" cy="88" r="9" fill="#d9a27b" className="scene-nod" />
+      {/* colleague stretching by the coffee corner */}
+      <g className="scene-nod" transform="translate(262 104)">
+        <path d="M-8 14q8-8 16 0v18h-16Z" fill="#047857" />
+        <circle cx="0" cy="4" r="7" fill="#8d5524" />
+        <path d="M-9 14l-6-14M9 14l6-14" stroke="#047857" strokeWidth="3" strokeLinecap="round" />
+      </g>
     </g>
   );
 }

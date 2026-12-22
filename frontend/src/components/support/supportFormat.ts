@@ -82,6 +82,12 @@ export function goalText(o: SupportObjective, t: SupportStrings): string {
       return t.objectives.causes_recovered(String(o.target), String(o.target));
     case "local_cases_closed":
       return t.objectives.local_cases_closed("0", "0");
+    case "critical_on_time":
+      return t.difficultyFacts.criticalOnTime;
+    case "pending_max":
+      return t.difficultyFacts.maxPending(o.target);
+    case "handoff_valid":
+      return t.difficultyFacts.handoffRequired;
     default:
       return objectiveText(o, t);
   }

@@ -6,7 +6,7 @@ import type { SupportAgent, SupportState, SupportTicket } from "../../types/supp
 import { pauseReasons } from "../../hooks/useSimulationHolds";
 import { sceneHour } from "../../utils/officeClock";
 import { isStaleSupport } from "../../utils/supportCommands";
-import { supportCrisis, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
+import { MORNING_ARRIVAL_TICK, supportCrisis, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
 import { clockAt, deadlineState, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
 function ticket(over: Partial<SupportTicket> = {}): SupportTicket {
@@ -165,4 +165,56 @@ describe("support copy covers every server id", () => {
       expect(Object.keys(copy.answer).sort()).toEqual(Object.keys(supportEn.answer).sort());
     });
   }
+});
+
+
+describe("night shift in the office (M04)", () => {
+  const nextShift = [
+    { owner_id: "D-01", name: "Lia Campos", tier: "N1" as const },
+    { owner_id: "D-02", name: "Caio Freitas", tier: "N2" as const },
+    { owner_id: "D-03", name: "Vera Lins", tier: "N3" as const },
+  ];
+  const night = (tick: number) =>
+    support({
+      mode_id: "night_shift", tick, start_minute: 1320, clock_minute: (1320 + 5 * tick) % 1440,
+      agents: [agent(), agent({ agent_id: "A-02", tier: "N2", seat: 1 }),
+        agent({ agent_id: "A-03", tier: "N3", seat: 2, remote: true, shift_state: "on_call", busy_reason: "on_call" })],
+      mode_state: { handoff: { next_shift: nextShift } },
+    });
+
+  it("never walks the remote N3 into the office", () => {
+    const ids = supportEngineerInputs(night(40)).map((e) => e.id);
+    expect(ids).toEqual(["A-01", "A-02"]);
+  });
+
+  it("brings the morning team in at 05:30 to read the hand-off", () => {
+    expect(supportEngineerInputs(night(MORNING_ARRIVAL_TICK - 1)).some((e) => e.id.startsWith("D-"))).toBe(false);
+    const inputs = supportEngineerInputs(night(MORNING_ARRIVAL_TICK));
+    const morning = inputs.filter((e) => e.id.startsWith("D-"));
+    expect(morning.map((e) => e.id)).toEqual(["D-01", "D-02", "D-03"]);
+    expect(morning.every((e) => e.duty?.key === "handoff-read" && e.fresh)).toBe(true);
+    expect(new Set(inputs.map((e) => e.baseline.nodeId)).size).toBe(inputs.length);
+    expect(supportEngineerView(night(MORNING_ARRIVAL_TICK), "D-02")?.name).toBe("Caio Freitas");
+  });
+
+  it("names every night key in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(copy.modes.night_shift.title).toBeTruthy();
+      for (const k of ["critical_on_time", "pending_max", "handoff_valid"]) expect(copy.objectives[k]("0", "2")).toBeTruthy();
+      for (const k of ["specialist_wait", "break_timing", "slow_diagnosis", "handoff_missing", "clean_night"]) {
+        expect(copy.result.insight[k]?.(1, "T-001")).toBeTruthy();
+      }
+      for (const k of ["page_on_warning", "rest_before_peaks", "review_handoff"]) expect(copy.result.tryIt[k]).toBeTruthy();
+      for (const k of ["specialist_paged", "specialist_online", "specialist_offline", "sales_warning", "handoff_opened",
+        "handoff_saved", "handoff_incomplete", "date_changed"]) expect(copy.events[k]({ data: { version: 1 } })).toBeTruthy();
+      for (const k of ["retest", "contact_requester", "continue_diagnosis", "confirm_resolution", "follow_up_vendor"]) {
+        expect(copy.night.actions[k]).toBeTruthy();
+      }
+      for (const k of ["remote_no_break", "specialist_already_paged", "no_pages_left", "coverage_ended", "handoff_not_open",
+        "duplicate_entry", "handoff_action_incompatible", "follow_up_before_vendor", "follow_up_after_deadline"]) {
+        expect(copy.errors[k]).toBeTruthy();
+      }
+      expect(copy.agent.busy.on_call).toBeTruthy();
+    }
+  });
 });

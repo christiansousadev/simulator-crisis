@@ -9,6 +9,7 @@ import { sendSupportCommand } from "../../utils/supportCommands";
 import { beginSupportShift, launchSupportMode } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
+import { HandoffReport, NightBriefing } from "./NightPanels";
 import { IndicatorsGrid } from "./SupportDock";
 import { formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -36,6 +37,7 @@ export function SupportBriefing() {
           </ul>
           <p className="mt-2 text-xs text-ink-300">{t.difficultyFacts.staff(staffSummary(support.agents.map((a) => a.tier)))}</p>
         </section>
+        <NightBriefing support={support} />
         <section>
           <h3 className="iz-label mb-2">{t.briefing.howTo}</h3>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-200">
@@ -58,6 +60,7 @@ function ResultBody({ support }: { support: SupportState }) {
   const result = support.result!;
   return (
     <div className="space-y-4">
+      <HandoffReport support={support} />
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>
         <ul className="grid gap-1.5 sm:grid-cols-2" data-testid="result-objectives">

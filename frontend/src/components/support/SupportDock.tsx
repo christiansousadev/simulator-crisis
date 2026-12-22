@@ -1,5 +1,6 @@
-import { BarChart2, ChevronDown, ChevronUp, Coffee, Inbox, ListChecks, MapPin, Microscope, Package, ScrollText, Users } from "lucide-react";
+import { BarChart2, ChevronDown, ChevronUp, Coffee, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, Users } from "lucide-react";
 import { FieldDockPanel } from "./FieldPanels";
+import { NightDockPanel } from "./NightPanels";
 import { InvestigationDockPanel } from "./InvestigationPanels";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -11,11 +12,12 @@ import { focusSupportAgent } from "./supportScene";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt, deadlineState, formatRatio } from "./supportFormat";
 import "./support.css";
 
-const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation"; modes?: string[] }[] = [
+const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation" | "night"; modes?: string[] }[] = [
   { id: "queue", icon: Inbox, key: "queueTab" },
   { id: "team", icon: Users, key: "teamTab" },
-  { id: "field", icon: Package, key: "field", modes: ["field_support"] },
-  { id: "investigations", icon: Microscope, key: "investigation", modes: ["technical_investigation"] },
+  { id: "night", icon: Moon, key: "night", modes: ["night_shift"] },
+  { id: "field", icon: Package, key: "field", modes: ["field_support", "night_shift"] },
+  { id: "investigations", icon: Microscope, key: "investigation", modes: ["technical_investigation", "night_shift"] },
   { id: "indicators", icon: BarChart2, key: "indicatorsTab" },
   { id: "log", icon: ScrollText, key: "logTab" },
 ];
@@ -252,7 +254,7 @@ export default function SupportDock() {
             onClick={() => setTab(id)}
             className={`hud-dock-tab flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold ${tab === id ? "text-brand-200" : "text-ink-300"}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
-            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : t.hud[key]}
+            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : key === "night" ? t.night.tab : t.hud[key]}
             {id === "queue" && openCount > 0 && <span className="rounded-full bg-crit-500 px-1.5 text-[10px] text-white tabular-nums">{openCount}</span>}
           </button>
         ))}
@@ -273,6 +275,7 @@ export default function SupportDock() {
           {tab === "log" && <LogPanel support={support} />}
           {tab === "field" && <FieldDockPanel support={support} />}
           {tab === "investigations" && <InvestigationDockPanel support={support} />}
+          {tab === "night" && <NightDockPanel support={support} />}
         </div>
       )}
     </section>

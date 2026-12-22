@@ -35,7 +35,9 @@ export type SupportAction =
   | "unlink_incident"
   | "submit_hypothesis"
   | "apply_runbook"
-  | "respond_event";
+  | "respond_event"
+  | "page_specialist"
+  | "handoff_shift";
 
 export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
 export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
@@ -149,6 +151,10 @@ export interface SupportTicket {
   visits?: number;
   // M02
   wave?: number;
+  // M04 night shift
+  night_kind?: "inherited" | "desk" | "wave" | "field" | "critical" | "vendor" | "extra";
+  external_eta?: number | null;
+  handoff_min_tier?: SupportTier;
   clue_refs?: string[];
 }
 
@@ -170,6 +176,11 @@ export interface SupportAgent {
   // M03 field support
   visit?: FieldVisit | null;
   at_base?: boolean;
+  // M04 night shift: the on-call N3 works from home
+  remote?: boolean;
+  on_call_status?: NightSpecialist["status"];
+  arrival_tick?: number | null;
+  coverage_end?: number | null;
 }
 
 export interface Ratio {
@@ -444,4 +455,55 @@ export interface CareerView {
   learning_paid?: string[];
   pending_receipt?: CareerReceipt | null;
   history?: { page: number; page_size: number; total: number; items: CareerReceipt[] };
+}
+
+// M04 night shift
+export interface NightSpecialist {
+  status: "on_call" | "paged" | "covering";
+  pages_left: number;
+  wait: number;
+  paged_tick: number | null;
+  arrival_tick: number | null;
+  coverage_end: number | null;
+  pages: { tick: number; reason_id: string; arrival_tick: number }[];
+}
+
+export interface HandoffEntry {
+  ticket_id: string;
+  next_owner_id: string;
+  next_action_id: string;
+  follow_up_tick: number;
+  version?: number;
+  tick?: number;
+  attached?: {
+    priority: string;
+    status: string;
+    history_len: number;
+    last_diagnosis: { kind: string; id: string } | null;
+    remaining_ticks: number;
+    resolution_due_tick: number;
+    external_eta: number | null;
+  };
+}
+
+export interface NightHandoff {
+  open: boolean;
+  opens_tick: number;
+  versions: { version: number; tick: number; tickets: string[] }[];
+  entries: Record<string, HandoffEntry>;
+  status: { required: string[]; missing: string[]; stale: string[]; ok: string[]; complete: boolean };
+  actions: string[];
+  window: [number, number];
+  next_shift: { owner_id: string; name: string; tier: SupportTier }[];
+  changed_since_last: string[];
+}
+
+export interface NightModeState extends InvestigationModeState, FieldModeState {
+  day: number;
+  date_change_tick: number;
+  specialist: NightSpecialist;
+  page_reasons: string[];
+  warning: { tick: number; kind: string } | null;
+  handoff: NightHandoff;
+  vendor_eta_tick: number;
 }

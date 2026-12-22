@@ -1,0 +1,492 @@
+{
+ "mode_id": "night_shift",
+ "difficulty": "standard",
+ "seed": 404,
+ "outcome": "victory",
+ "decisions": [
+  {
+   "tick": 0,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-001",
+    "agent_id": "A-02"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-001"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-001",
+    "solution_id": "sync_erp_profile"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "schedule_break",
+   "payload": {
+    "agent_id": "A-01"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "schedule_break",
+   "payload": {
+    "agent_id": "A-02"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-002",
+    "category_id": "printing",
+    "priority": "P4"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-002",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 12,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-002",
+    "question_id": "workaround"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-002",
+    "agent_id": "A-01"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-002"
+   }
+  },
+  {
+   "tick": 13,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-002",
+    "solution_id": "redirect_print_queue"
+   }
+  },
+  {
+   "tick": 18,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-003",
+    "category_id": "workstation",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 18,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-003",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 18,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-003",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 19,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-003",
+    "agent_id": "A-01"
+   }
+  },
+  {
+   "tick": 19,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-003"
+   }
+  },
+  {
+   "tick": 19,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-003",
+    "solution_id": "end_stuck_task"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-004",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-004",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-005",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-005",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-006",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-006",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-008",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-008",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 24,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-007",
+    "question_id": "other_device"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-004",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-005",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-006",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-008",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "category_id": "erp",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-004",
+    "agent_id": "A-02"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-004"
+   }
+  },
+  {
+   "tick": 25,
+   "action": "collect_evidence",
+   "payload": {
+    "ticket_id": "T-004",
+    "source_id": "metrics"
+   }
+  },
+  {
+   "tick": 26,
+   "action": "page_specialist",
+   "payload": {
+    "reason_id": "investigation"
+   }
+  },
+  {
+   "tick": 26,
+   "action": "submit_hypothesis",
+   "payload": {
+    "incident_id": "INV-01",
+    "cause_id": "auth_config_regression",
+    "evidence_ids": [
+     "CLUE-T-004-other_device",
+     "OBS-001"
+    ]
+   }
+  },
+  {
+   "tick": 28,
+   "action": "apply_runbook",
+   "payload": {
+    "incident_id": "INV-01",
+    "agent_id": "A-03",
+    "runbook_id": "restore_previous_config"
+   }
+  },
+  {
+   "tick": 31,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "agent_id": "A-02"
+   }
+  },
+  {
+   "tick": 31,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-007"
+   }
+  },
+  {
+   "tick": 31,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-007",
+    "solution_id": "sync_erp_profile"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-009",
+    "category_id": "network",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-009",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-009",
+    "agent_id": "A-02"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "dispatch_visit",
+   "payload": {
+    "ticket_id": "T-009",
+    "agent_id": "A-02",
+    "part_id": "network_cable"
+   }
+  },
+  {
+   "tick": 54,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-010",
+    "category_id": "access",
+    "priority": "P4"
+   }
+  },
+  {
+   "tick": 54,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-010",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 54,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-010",
+    "question_id": "identity"
+   }
+  },
+  {
+   "tick": 55,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-010",
+    "agent_id": "A-01"
+   }
+  },
+  {
+   "tick": 55,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-010"
+   }
+  },
+  {
+   "tick": 55,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-010",
+    "solution_id": "access_recovery"
+   }
+  },
+  {
+   "tick": 62,
+   "action": "page_specialist",
+   "payload": {
+    "reason_id": "preventive_warning"
+   }
+  },
+  {
+   "tick": 66,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-011",
+    "category_id": "sales",
+    "priority": "P1"
+   }
+  },
+  {
+   "tick": 66,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-011",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 66,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-011",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 67,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-011",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 67,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-011"
+   }
+  },
+  {
+   "tick": 67,
+   "action": "apply_solution",
+   "payload": {
+    "ticket_id": "T-011",
+    "solution_id": "sales_continuity"
+   }
+  },
+  {
+   "tick": 90,
+   "action": "handoff_shift",
+   "payload": {
+    "entries": [
+     {
+      "ticket_id": "T-012",
+      "next_owner_id": "D-01",
+      "next_action_id": "follow_up_vendor",
+      "follow_up_tick": 102
+     }
+    ]
+   }
+  }
+ ]
+}

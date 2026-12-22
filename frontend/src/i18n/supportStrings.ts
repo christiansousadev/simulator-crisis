@@ -1,3 +1,4 @@
+import { nightEn, NightStrings } from "./nightStrings";
 // strings of the IT support games (catalog, help desk HUD, tickets, results). Merged into
 // Translations as `support`; pt-BR and es live in locales/<lang>/support.ts. Rule data (which answer
 // is correct) never lives here -- only the wording of ids the server sends.
@@ -57,6 +58,13 @@ export interface SupportStrings {
     noOpenP1: string;
     hints: string;
     hiddenReach: string;
+    energy: (n: number) => string;
+    n3Wait: (minutes: number) => string;
+    pages: (n: number) => string;
+    extras: (n: number) => string;
+    criticalOnTime: string;
+    maxPending: (n: number) => string;
+    handoffRequired: string;
   };
   briefing: {
     kicker: string;
@@ -283,11 +291,21 @@ export interface SupportStrings {
     closed: (id: string) => string;
     refused: (id: string) => string;
   };
+  night: NightStrings;
 }
 
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    night_shift: {
+      title: "Night Shift",
+      tagline: "22:00–06:00 with a reduced team and a hand-off to the morning",
+      decision: "When do you page the specialist, and when do you let someone rest?",
+      description:
+        "One N1 and one N2 on site, an N3 on call from home. An inherited ticket, a wave of look-alike complaints at midnight, a rack call at 02:00, a sales warning before a critical outage and a vendor item that can only be handed over. Keep someone at the desk, page the specialist in time and leave the morning a hand-off they can act on.",
+      defeat: "At 06:00 any P1 or P2 late or open, more than two items pending, a pending item without a valid hand-off, or SLA below the minimum.",
+      scene: "A lamp-lit desk at night, the on-call phone rings and a colleague stretches before the next call.",
+    },
     technical_investigation: {
       title: "Technical Investigation",
       tagline: "Waves of look-alike complaints, 08:00–16:00",
@@ -365,6 +383,13 @@ export const supportEn: SupportStrings = {
     chaos: { name: "Chaos", blurb: "More tickets, a smaller team and reach you must ask for." },
   },
   difficultyFacts: {
+    energy: (n) => `On-site energy ${n}`,
+    n3Wait: (m) => `N3 answers in ${m} min`,
+    pages: (n) => `${n} page${n === 1 ? "" : "s"}`,
+    extras: (n) => (n === 0 ? "No extra tickets" : `${n} extra ticket${n === 1 ? "" : "s"}`),
+    criticalOnTime: "Every P1 and P2 closed on time",
+    maxPending: (n) => `At most ${n} items pending`,
+    handoffRequired: "Valid hand-off for every pending item",
     tickets: (n) => `${n} tickets`,
     staff: (s) => `Team: ${s}`,
     minClosed: (n) => `≥ ${n} closed`,
@@ -421,6 +446,9 @@ export const supportEn: SupportStrings = {
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
     no_open_p1: (v) => (v === "0" ? "No open P1" : `${v} P1 open`),
+    critical_on_time: (v) => (v === "0" ? "P1/P2 on time" : `${v} P1/P2 late or open`),
+    pending_max: (v, t) => `Pending ${v} / max ${t}`,
+    handoff_valid: (v, t) => `Hand-off ${v}/${t}`,
   },
   status: {
     new: "New",
@@ -606,6 +634,9 @@ export const supportEn: SupportStrings = {
     hintTitle: "Hint",
   },
   historyKind: {
+    inherited: (e) => `Inherited from the evening shift (${String(e.age_ticks ?? 0)} ticks old, already answered)`,
+    waiting_external: () => "Waiting for the vendor",
+    returned_to_queue: () => "Back to the queue when the specialist logged off",
     linked: (e) => `Linked to ${String(e.incident_id)}`,
     unlinked: (e) => `Unlinked from ${String(e.incident_id)}`,
     evidence_requested: () => "Technical source requested",
@@ -635,6 +666,8 @@ export const supportEn: SupportStrings = {
     tired: "Tired: next task +5 min",
     free: "Available",
     busy: {
+      on_call: "At home, on call",
+      coverage_ended: "Coverage ended",
       assigned: "Holding a ticket",
       solution: "Fixing",
       break: "On a break",
@@ -701,6 +734,14 @@ export const supportEn: SupportStrings = {
     violation_resolution: (e) => `${e.ticket}: confirmation deadline missed`,
     break_started: (e) => `${e.agent} went for a coffee`,
     break_finished: (e) => `${e.agent} is back from the break`,
+    specialist_paged: () => "Specialist paged",
+    specialist_online: () => "The specialist is online remotely",
+    specialist_offline: () => "The specialist's coverage ended",
+    sales_warning: () => "Warning: sales instability",
+    handoff_opened: () => "The hand-off to the morning is open",
+    handoff_saved: (e) => `Hand-off version ${String(e.data?.version ?? "")} saved`,
+    handoff_incomplete: (e) => `New item ${e.ticket ?? ""}: the hand-off is incomplete`,
+    date_changed: () => "Midnight: a new day",
     run_finished: () => "Shift over",
   },
   errors: {
@@ -758,6 +799,21 @@ export const supportEn: SupportStrings = {
     request_conflict: "That start request was already used.",
     request_superseded: "That start request is outdated.",
     mode_unavailable: "This game is not available.",
+    remote_no_break: "The on-call specialist works from home and takes no break here.",
+    specialist_already_paged: "The specialist is already paged or online.",
+    no_pages_left: "No pages left tonight.",
+    coverage_ended: "The specialist no longer takes new work tonight.",
+    visit_not_needed: "This ticket is solved from the desk, not with a visit.",
+    visit_required: "This one needs a visit with the right part.",
+    not_in_investigation: "This ticket is not part of the wave under investigation.",
+    handoff_not_open: "The hand-off opens at 05:00.",
+    duplicate_entry: "The same ticket appears twice in the hand-off.",
+    unknown_owner: "Choose someone from the morning team.",
+    owner_tier_too_low: "The morning owner needs a higher level for this ticket.",
+    handoff_action_incompatible: "That next action does not fit the ticket's state.",
+    follow_up_out_of_window: "Follow up between 06:00 and 07:00.",
+    follow_up_before_vendor: "The vendor only answers at 06:30.",
+    follow_up_after_deadline: "Follow up before the ticket's original deadline.",
     career_not_started: "Open the career first.",
     career_complete: "The career is already complete.",
     mission_not_current: "That is not your current promotion mission.",
@@ -780,6 +836,11 @@ export const supportEn: SupportStrings = {
     tryNext: "Try next time",
     insight: {
       link_quality: (n) => `${n} correct link${n === 1 ? "" : "s"} in an investigation.`,
+      specialist_wait: (n, t) => `${n} ticket${n === 1 ? "" : "s"} waited for the specialist (${t}).`,
+      break_timing: (n, t) => `${n} ticket${n === 1 ? "" : "s"} waited while someone was on a break (${t}).`,
+      slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} missed the deadline in the diagnosis (${t}).`,
+      handoff_missing: (n, t) => `${n} pending item${n === 1 ? "" : "s"} without a valid hand-off (${t}).`,
+      clean_night: () => "A clean night: deadlines kept and the morning has everything it needs.",
       wrong_actions: (n) => `${n} action${n === 1 ? "" : "s"} wasted on a wrong hypothesis or procedure.`,
       local_open: (n, t) => `${n} local case${n === 1 ? "" : "s"} left open (${t}).`,
       field_trips: (n) => `${n} trip${n === 1 ? "" : "s"} out of base.`,
@@ -808,6 +869,9 @@ export const supportEn: SupportStrings = {
     },
     tryIt: {
       compare_other_station: "Ask whether it happens on another station before linking.",
+      page_on_warning: "Page the N3 on the warning or when the wave arrives, not when the outage is already open.",
+      rest_before_peaks: "Schedule breaks in quiet stretches, away from 00:00, 02:00 and 03:30.",
+      review_handoff: "Review the hand-off after 05:00 and again when something new arrives.",
       read_discriminant_signal: "Read the signal that tells the causes apart before proposing.",
       fix_local_with_n2: "The local look-alike needs its own fix by an N2.",
       ask_before_leaving: "Ask what is happening before leaving — the answer tells you the part.",
@@ -965,4 +1029,5 @@ export const supportEn: SupportStrings = {
     closed: (id) => `${id} closed`,
     refused: (id) => `${id} refused by the requester`,
   },
+  night: nightEn,
 };

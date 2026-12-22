@@ -344,3 +344,18 @@ def test_api_start_restore_mid_night_with_pending_arrival_and_break():
         modes = client.get("/api/modes", params=owner).json()["modes"]
         entry = next(m for m in modes if m["mode_id"] == "night_shift")
         assert entry["difficulties"]["chaos"]["n3_wait"] == 3 and entry["reference_seed"] == SEED
+
+
+def test_owner_level_follows_what_the_player_sees():
+    run = new_run()
+    play_until(run, 84, strategy=lambda r: None)
+    printer = next(t for t in run.data["tickets"] if t["case_id"] == "print_queue")
+    entry = {"ticket_id": printer["ticket_id"], "next_owner_id": "D-01", "next_action_id": "continue_diagnosis",
+             "follow_up_tick": 96}
+    cmd(run, "triage_ticket", ticket_id=printer["ticket_id"], category_id="printing", priority="P1")
+    with pytest.raises(SupportError) as low:
+        cmd(run, "handoff_shift", entries=[entry])
+    assert code(low) == "owner_tier_too_low" and low.value.params["required"] == "N3"
+    cmd(run, "triage_ticket", ticket_id=printer["ticket_id"], category_id="printing", priority="P4")
+    cmd(run, "handoff_shift", entries=[entry])
+    assert run.public_view()["tickets"][1]["handoff_min_tier"] == "N1"

@@ -13,6 +13,8 @@ const ShiftClock = memo(function ShiftClock() {
   const tick = useGameStore((s) => s.telemetry.support?.tick ?? 0);
   const end = useGameStore((s) => s.telemetry.support?.end_tick ?? 96);
   const shift = useGameStore((s) => s.telemetry.support?.shift_index ?? 1);
+  // M04: the night crosses midnight; the server says which day it is (never the machine's clock)
+  const day = useGameStore((s) => (s.telemetry.support?.mode_id === "night_shift" ? (s.telemetry.support.mode_state as { day?: number }).day ?? null : null));
   const remaining = useGameStore((s) => (s.telemetry.support ? remainingMinutes(s.telemetry.support) : 0));
   const clock = formatClock(minute);
   const pct = Math.min(100, (tick / Math.max(1, end)) * 100);
@@ -21,6 +23,7 @@ const ShiftClock = memo(function ShiftClock() {
       <p className="flex items-center gap-1.5 text-sm font-extrabold tabular-nums text-ink-50">
         <Clock3 className="h-3.5 w-3.5 text-brand-300" aria-hidden />
         {clock}
+        {day !== null && <span className="text-caption font-semibold text-info-200" data-testid="night-day">· {t.night.day(day)}</span>}
         <span className="text-caption font-semibold text-ink-400">· {t.hud.shift(shift)} · {t.hud.remaining(remaining)}</span>
       </p>
       <span className="iz-meter h-1.5 w-44" role="progressbar" aria-valuemin={0} aria-valuemax={end} aria-valuenow={tick}>

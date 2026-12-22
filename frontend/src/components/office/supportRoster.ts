@@ -81,8 +81,43 @@ function onSite(agent: SupportAgent): string | null {
   return v && v.phase !== "return" && v.phase !== "done" ? v.destination : null;
 }
 
+// M04: the morning team arrives at 05:30 and reads the hand-off at the free desks
+export const MORNING_ARRIVAL_TICK = 90;
+
+interface MorningMember {
+  owner_id: string;
+  name: string;
+  tier: SupportAgent["tier"];
+}
+
+export function morningTeam(support: SupportState): MorningMember[] {
+  if (support.mode_id !== "night_shift" || support.tick < MORNING_ARRIVAL_TICK) return [];
+  const handoff = (support.mode_state as { handoff?: { next_shift?: MorningMember[] } }).handoff;
+  return handoff?.next_shift ?? [];
+}
+
+function morningInputs(support: SupportState): EngineerInput[] {
+  const seated = support.agents.filter((a) => !a.remote).length;
+  return morningTeam(support).map((m, i): EngineerInput => {
+    const seat = { seat: seated + i };
+    return {
+      id: m.owner_id,
+      baseline: { nodeId: supportSeatNode(seat), place: supportSeatService(seat) ? "desk" : "reserve", serviceId: supportSeatService(seat) },
+      onCall: "on_duty",
+      stamina: 100,
+      stress: 10,
+      level: TIER_LEVEL[m.tier],
+      alarm: true,
+      // the first ticks after arriving: a colleague comes over to greet them (B03 welcome)
+      fresh: support.tick < MORNING_ARRIVAL_TICK + 2,
+      duty: { key: "handoff-read", activity: "listen", typing: false },
+    };
+  });
+}
+
 export function supportEngineerInputs(support: SupportState, fast = false): EngineerInput[] {
-  return support.agents.map((agent) => {
+  // the on-call N3 works from home: no walk to the office, the work shows on the panel only
+  return support.agents.filter((agent) => !agent.remote).map((agent): EngineerInput => {
     const onBreak = agent.task?.kind === "break";
     // B04 sick leave: the technician leaves through the entrance until the server says they are back
     const away = (agent.shift_state ?? "on_shift") !== "on_shift";
@@ -106,7 +141,7 @@ export function supportEngineerInputs(support: SupportState, fast = false): Engi
       fresh: false,
       duty,
     };
-  });
+  }).concat(morningInputs(support));
 }
 
 // the crowd's sense of urgency follows the open tickets the player can already see
@@ -129,6 +164,20 @@ export function supportCrisisService(support: SupportState): string | null {
 const cache = new Map<string, { sig: string; eng: Engineer }>();
 
 export function supportEngineerView(support: SupportState | null | undefined, id: string): Engineer | undefined {
+  const member = support ? morningTeam(support).find((m) => m.owner_id === id) : undefined;
+  if (support && member) {
+    const hit = cache.get(id);
+    if (hit && hit.sig === "morning") return hit.eng;
+    const seated = support.agents.filter((a) => !a.remote).length;
+    const index = morningTeam(support).indexOf(member);
+    const eng: Engineer = {
+      id, session_id: support.run_id, name: member.name, assigned_service_id: supportSeatService({ seat: seated + index }),
+      core_competency: "gateway", stress_index: 10, stamina: 100, on_call_status: "on_duty", hired_at_tick: 0,
+      level: TIER_LEVEL[member.tier],
+    };
+    cache.set(id, { sig: "morning", eng });
+    return eng;
+  }
   const agent = support?.agents.find((a) => a.agent_id === id);
   if (!support || !agent) return undefined;
   const stress = supportStress(support, agent);

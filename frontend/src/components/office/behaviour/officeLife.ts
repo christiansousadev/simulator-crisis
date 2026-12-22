@@ -52,7 +52,7 @@ export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: Re
     return {
       engineers: supportEngineerInputs(t.support, t.is_running && t.tick_rate_seconds <= 0.25),
       crisis: supportCrisis(t.support),
-      headcount: t.support.agents.length,
+      headcount: t.support.agents.filter((a) => !a.remote).length,
       upgrades: t.purchased_upgrades,
       nocStage: nocStageOf(t.purchased_upgrades),
       reduced: opts.reduced,

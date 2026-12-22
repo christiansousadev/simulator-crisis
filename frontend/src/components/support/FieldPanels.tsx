@@ -11,7 +11,8 @@ import { agentName, clockAt } from "./supportFormat";
 // shown here comes from the server (phases, times, stock); nothing is decided in the browser.
 
 export function fieldState(support: SupportState): FieldModeState | null {
-  return support.mode_id === "field_support" ? (support.mode_state as unknown as FieldModeState) : null;
+  // M04 night shift reuses the same visit and shelf state for its 02:00 rack call
+  return support.mode_id === "field_support" || support.mode_id === "night_shift" ? (support.mode_state as unknown as FieldModeState) : null;
 }
 
 export function destinationLabel(t: SupportStrings, dest: SupportTicket["destination"]): string {

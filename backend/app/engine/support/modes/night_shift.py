@@ -306,8 +306,9 @@ class NightShiftMode(SupportMode):
         owner = next((m for m in NEXT_SHIFT if m["owner_id"] == entry["next_owner_id"]), None)
         if owner is None:
             raise SupportError("unknown_owner", status=422, owner_id=entry["next_owner_id"])
-        if TIER_RANK[owner["tier"]] < TIER_RANK[CASES[ticket["case_id"]].min_tier]:
-            raise SupportError("owner_tier_too_low", ticket_id=tid, required=CASES[ticket["case_id"]].min_tier)
+        required = self.required_owner_tier(ticket)
+        if TIER_RANK[owner["tier"]] < TIER_RANK[required]:
+            raise SupportError("owner_tier_too_low", ticket_id=tid, required=required)
         if not self._action_ok(ticket, entry["next_action_id"]):
             raise SupportError("handoff_action_incompatible", ticket_id=tid, action=entry["next_action_id"],
                                status=ticket["status"])
@@ -322,6 +323,15 @@ class NightShiftMode(SupportMode):
         if low <= due <= high and due >= run.tick and follow > due:
             # the original deadline is still reachable in the morning: the follow-up must keep it
             raise SupportError("follow_up_after_deadline", ticket_id=tid, due=due)
+
+    @staticmethod
+    def required_owner_tier(ticket) -> str:
+        """Level the morning owner needs, from what the player can see: the ticket's current level
+        (raised by escalations) and a declared P1, which only an N3 takes over."""
+        tier = ticket["min_tier"]
+        if ticket.get("priority_declared") == "P1" and TIER_RANK["N3"] > TIER_RANK[tier]:
+            tier = "N3"
+        return tier
 
     def _attachment(self, run, ticket) -> Dict[str, Any]:
         last_diag = None
@@ -461,7 +471,8 @@ class NightShiftMode(SupportMode):
         return actions
 
     def public_ticket_extra(self, run, ticket) -> Dict[str, Any]:
-        extra: Dict[str, Any] = {"night_kind": self.kind_of(ticket), "external_eta": self._eta(ticket)}
+        extra: Dict[str, Any] = {"night_kind": self.kind_of(ticket), "external_eta": self._eta(ticket),
+                                 "handoff_min_tier": self.required_owner_tier(ticket)}
         if self.is_wave(ticket):
             extra.update(self.inv.public_ticket_extra(run, ticket))
         if self.is_field(ticket):

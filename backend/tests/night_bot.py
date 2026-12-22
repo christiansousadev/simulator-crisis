@@ -11,7 +11,7 @@ from support_bot import (
     send,
 )
 
-from app.engine.support.cases import CASES, SOLUTIONS
+from app.engine.support.cases import SOLUTIONS
 from app.engine.support.constants import TIER_RANK
 from app.engine.support.run import SupportRun
 
@@ -23,7 +23,7 @@ def handoff_entries(run: SupportRun):
     entries = []
     for tid in run.mode.handoff_status(run)["required"]:
         t = run.ticket(tid)
-        owner = OWNER_FOR_TIER[CASES[t["case_id"]].min_tier]
+        owner = OWNER_FOR_TIER[run.mode.required_owner_tier(t)]
         if t["status"] == "waiting_external":
             entries.append({"ticket_id": tid, "next_owner_id": owner, "next_action_id": "follow_up_vendor",
                             "follow_up_tick": 102})

@@ -1,8 +1,18 @@
+import { nightPt } from "./night";
 import type { SupportStrings } from "../../supportStrings";
 
 export const supportPt: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    night_shift: {
+      title: "Plantão Noturno",
+      tagline: "Das 22h às 06h com equipe reduzida e passagem para a manhã",
+      decision: "Quando chamar o especialista e quando liberar alguém para descansar?",
+      description:
+        "Um N1 e um N2 presenciais e um N3 de sobreaviso em casa. Uma pendência herdada, uma onda de reclamações parecidas à meia-noite, um chamado no rack às 02h, um aviso de vendas antes de uma queda crítica e um item do fornecedor que só pode ser repassado. Mantenha alguém na mesa, acione o especialista a tempo e deixe para a manhã uma passagem com que ela possa agir.",
+      defeat: "Às 06h qualquer P1 ou P2 atrasado ou aberto, mais de duas pendências, pendência sem passagem válida ou SLA abaixo do mínimo.",
+      scene: "Uma mesa iluminada pelo abajur, o telefone do sobreaviso toca e um colega se alonga antes da próxima ligação.",
+    },
     technical_investigation: {
       title: "Investigação Técnica",
       tagline: "Ondas de reclamações parecidas, das 08h às 16h",
@@ -80,6 +90,13 @@ export const supportPt: SupportStrings = {
     chaos: { name: "Caos", blurb: "Mais chamados, equipe menor e alcance que você precisa perguntar." },
   },
   difficultyFacts: {
+    energy: (n) => `Energia presencial ${n}`,
+    n3Wait: (m) => `N3 responde em ${m} min`,
+    pages: (n) => `${n} acionamento${n === 1 ? "" : "s"}`,
+    extras: (n) => (n === 0 ? "Sem chamados extras" : `${n} chamado${n === 1 ? "" : "s"} extra${n === 1 ? "" : "s"}`),
+    criticalOnTime: "Todos os P1 e P2 fechados no prazo",
+    maxPending: (n) => `No máximo ${n} pendências`,
+    handoffRequired: "Passagem válida para cada pendência",
     tickets: (n) => `${n} chamados`,
     staff: (s) => `Equipe: ${s}`,
     minClosed: (n) => `≥ ${n} fechados`,
@@ -136,6 +153,9 @@ export const supportPt: SupportStrings = {
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
     no_open_p1: (v) => (v === "0" ? "Nenhum P1 aberto" : `${v} P1 aberto${v === "1" ? "" : "s"}`),
+    critical_on_time: (v) => (v === "0" ? "P1/P2 no prazo" : `${v} P1/P2 atrasado${v === "1" ? "" : "s"} ou aberto${v === "1" ? "" : "s"}`),
+    pending_max: (v, t) => `Pendências ${v} / máx. ${t}`,
+    handoff_valid: (v, t) => `Passagem ${v}/${t}`,
   },
   status: {
     new: "Novo",
@@ -321,6 +341,9 @@ export const supportPt: SupportStrings = {
     noActions: "Nada a fazer neste chamado agora.",
   },
   historyKind: {
+    inherited: (e) => `Herdado do turno da tarde (aberto há ${String(e.age_ticks ?? 0)} ticks, já respondido)`,
+    waiting_external: () => "Aguardando o fornecedor",
+    returned_to_queue: () => "Voltou para a fila quando o especialista saiu",
     linked: (e) => `Vinculado a ${String(e.incident_id)}`,
     unlinked: (e) => `Desvinculado de ${String(e.incident_id)}`,
     evidence_requested: () => "Fonte técnica solicitada",
@@ -350,6 +373,8 @@ export const supportPt: SupportStrings = {
     tired: "Cansado: próxima tarefa +5 min",
     free: "Disponível",
     busy: {
+      on_call: "Em casa, de sobreaviso",
+      coverage_ended: "Cobertura encerrada",
       assigned: "Com um chamado",
       solution: "Aplicando solução",
       break: "Em pausa",
@@ -416,6 +441,14 @@ export const supportPt: SupportStrings = {
     violation_resolution: (e) => `${e.ticket}: prazo de confirmação perdido`,
     break_started: (e) => `${e.agent} foi tomar um café`,
     break_finished: (e) => `${e.agent} voltou da pausa`,
+    specialist_paged: () => "Especialista acionado",
+    specialist_online: () => "O especialista está online remotamente",
+    specialist_offline: () => "A cobertura do especialista terminou",
+    sales_warning: () => "Aviso: instabilidade de vendas",
+    handoff_opened: () => "A passagem para a manhã está aberta",
+    handoff_saved: (e) => `Versão ${String(e.data?.version ?? "")} da passagem salva`,
+    handoff_incomplete: (e) => `Novo item ${e.ticket ?? ""}: a passagem ficou incompleta`,
+    date_changed: () => "Meia-noite: um novo dia",
     run_finished: () => "Fim do turno",
   },
   errors: {
@@ -473,6 +506,21 @@ export const supportPt: SupportStrings = {
     request_conflict: "Esse pedido de início já foi usado.",
     request_superseded: "Esse pedido de início está desatualizado.",
     mode_unavailable: "Este jogo não está disponível.",
+    remote_no_break: "O especialista de sobreaviso trabalha de casa e não faz pausa aqui.",
+    specialist_already_paged: "O especialista já foi acionado ou está online.",
+    no_pages_left: "Não restam acionamentos nesta noite.",
+    coverage_ended: "O especialista não aceita mais novos trabalhos nesta noite.",
+    visit_not_needed: "Este chamado se resolve da mesa, sem visita.",
+    visit_required: "Este precisa de uma visita com a peça certa.",
+    not_in_investigation: "Este chamado não faz parte da onda investigada.",
+    handoff_not_open: "A passagem abre às 05h.",
+    duplicate_entry: "O mesmo chamado aparece duas vezes na passagem.",
+    unknown_owner: "Escolha alguém da equipe da manhã.",
+    owner_tier_too_low: "O responsável da manhã precisa de um nível maior para este chamado.",
+    handoff_action_incompatible: "Essa próxima ação não combina com o estado do chamado.",
+    follow_up_out_of_window: "Retome entre 06h e 07h.",
+    follow_up_before_vendor: "O fornecedor só responde às 06h30.",
+    follow_up_after_deadline: "Retome antes do prazo original do chamado.",
     career_not_started: "Abra a carreira primeiro.",
     career_complete: "A carreira já está concluída.",
     mission_not_current: "Esta não é a sua missão de promoção atual.",
@@ -495,6 +543,11 @@ export const supportPt: SupportStrings = {
     tryNext: "Experimente na próxima",
     insight: {
       link_quality: (n) => `${n} vínculo${n === 1 ? " correto" : "s corretos"} em uma investigação.`,
+      specialist_wait: (n, t) => `${n} chamado${n === 1 ? "" : "s"} esperou${n === 1 ? "" : "ram"} o especialista (${t}).`,
+      break_timing: (n, t) => `${n} chamado${n === 1 ? "" : "s"} esperou${n === 1 ? "" : "ram"} enquanto alguém estava em pausa (${t}).`,
+      slow_diagnosis: (n, t) => `${n} chamado${n === 1 ? "" : "s"} perdeu${n === 1 ? "" : "ram"} o prazo no diagnóstico (${t}).`,
+      handoff_missing: (n, t) => `${n} pendência${n === 1 ? "" : "s"} sem passagem válida (${t}).`,
+      clean_night: () => "Noite limpa: prazos cumpridos e a manhã tem tudo de que precisa.",
       wrong_actions: (n) => `${n} aç${n === 1 ? "ão perdida" : "ões perdidas"} com hipótese ou procedimento errado.`,
       local_open: (n, t) => `${n} caso${n === 1 ? "" : "s"} local${n === 1 ? "" : "is"} ficou aberto (${t}).`,
       field_trips: (n) => `${n} viage${n === 1 ? "m" : "ns"} saindo da base.`,
@@ -523,6 +576,9 @@ export const supportPt: SupportStrings = {
     },
     tryIt: {
       compare_other_station: "Pergunte se acontece em outra estação antes de vincular.",
+      page_on_warning: "Acione o N3 no aviso ou quando a onda chegar, não quando a queda já estiver aberta.",
+      rest_before_peaks: "Programe pausas nos trechos calmos, longe das 00h, 02h e 03h30.",
+      review_handoff: "Revise a passagem depois das 05h e de novo quando algo novo chegar.",
       read_discriminant_signal: "Leia o sinal que diferencia as causas antes de propor.",
       fix_local_with_n2: "O caso local parecido precisa da própria correção por um N2.",
       ask_before_leaving: "Pergunte o que está acontecendo antes de sair — a resposta indica a peça.",
@@ -680,4 +736,5 @@ export const supportPt: SupportStrings = {
     closed: (id) => `${id} fechado`,
     refused: (id) => `${id} recusado pelo solicitante`,
   },
+  night: nightPt,
 };
