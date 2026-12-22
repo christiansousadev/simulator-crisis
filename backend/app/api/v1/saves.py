@@ -133,6 +133,9 @@ async def save(slot: Slot, payload: SaveRequest, request: Request):
         raise HTTPException(409, "Pause an active operation after the first tick")
     if payload.player_id != engine.player_id:
         raise HTTPException(409, "This operation belongs to a different local profile")
+    if engine.support is not None and engine.support.data.get("variant") == "daily_challenge":
+        # M12: one official timeline per attempt; manual slots stay untouched
+        raise HTTPException(409, detail={"code": "daily_no_slots", "params": {}})
     engine._persist_snapshot()
     with engine._db_write_lock, SessionLocal.begin() as db:
         sid = engine.session_id
@@ -166,6 +169,10 @@ async def load(slot: Slot, payload: Owner, request: Request):
     previous = request.app.state.engine
     if previous.is_running:
         raise HTTPException(409, "Pause before loading a checkpoint")
+    current = previous.support
+    if current is not None and current.data.get("variant") == "daily_challenge" and not current.finished:
+        # M12: loading a slot over a running daily attempt would rewind it; abandon it first
+        raise HTTPException(409, detail={"code": "daily_no_slots", "params": {}})
     with SessionLocal() as db:
         saved = db.get(SaveSlot, (payload.player_id, slot))
         if not saved:

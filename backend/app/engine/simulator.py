@@ -2729,6 +2729,14 @@ class SimulationEngine:
                 result_json=json.dumps(result),
                 decisions_json=json.dumps(support.data["decisions"][-2000:]),
             ))
+            if support.data["variant"] == "daily_challenge" and support.data.get("challenge_id"):
+                # M12: the attempt's result once, with the extra goal and the points computed here
+                from app.engine.support import daily as daily_rules
+                from app.engine.support import daily_store
+
+                edition = daily_rules.edition_from_id(support.data["challenge_id"])
+                if edition is not None:
+                    daily_store.settle(db, support.run_id, edition, result, support.data["tickets"])
             if support.data["variant"] == "career" and support.data.get("mission_id"):
                 # M11: one receipt per original attempt, committed with the result or not at all
                 from app.engine.support import career_store

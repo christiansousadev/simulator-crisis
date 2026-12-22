@@ -193,6 +193,12 @@ class TimeAttackMode(SupportMode):
             {"id": "no_open_p1", "target": 0, "value": len(open_p1), "tickets": open_p1, "met": not open_p1},
         ]
 
+    def career_facts(self, run) -> Dict[str, int]:
+        """M12 sprint: every P1 closed within both of its deadlines (1 when there was at least one P1)."""
+        p1 = [t for t in run.data["tickets"] if t["priority_effective"] == "P1"]
+        ok = bool(p1) and all(t["status"] == "closed" and not t["response_violated"] and not t["resolution_violated"] for t in p1)
+        return {"p1_all_on_time": int(ok)}
+
     def evaluate(self, run) -> Dict[str, Any]:
         objectives = self.objectives(run)
         victory = all(o["met"] for o in objectives)

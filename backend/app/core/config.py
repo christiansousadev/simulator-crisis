@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     # browser captures of month-long games (M05/M07) replay hundreds of shifts' ticks: a shorter
     # real-time support tick for the test server only. Ignored in production.
     SUPPORT_TICK_SECONDS_OVERRIDE: str = os.getenv("SUPPORT_TICK_SECONDS_OVERRIDE", "")
+    # M12: a fixed UTC date (YYYY-MM-DD) for the daily challenge in tests. Ignored in production.
+    DAILY_FIXED_DATE: str = os.getenv("DAILY_FIXED_DATE", "")
 
 
 settings = Settings()

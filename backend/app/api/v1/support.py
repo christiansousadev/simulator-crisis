@@ -17,7 +17,8 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.engine.support import career_store
+from app.engine.support import career_store, daily_store
+from app.engine.support import daily as daily_rules
 from app.engine.support.career import CareerError, validate_start
 from app.engine.support.commands import validate_payload
 from app.engine.support.constants import DIFFICULTIES, SUPPORT_TICK_SECONDS
@@ -158,9 +159,17 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
     mode = MODE_REGISTRY.get(payload.mode_id)
     if mode is None or not mode.exposed:
         raise HTTPException(status_code=404, detail={"code": "mode_unavailable", "params": {"mode_id": payload.mode_id}})
+    daily_edition = None
     if payload.variant == "daily_challenge":
-        # the daily challenge (M12) chooses its conditions on the server and is not built yet
-        raise HTTPException(status_code=422, detail={"code": "variant_unavailable", "params": {"variant": payload.variant}})
+        # M12: the server decides the edition (UTC date), the seed and the difficulty
+        if not payload.challenge_id or payload.mission_id or payload.seed is not None or payload.options:
+            raise HTTPException(status_code=422, detail={"code": "variant_fields_not_allowed", "params": {}})
+        daily_edition = daily_rules.edition_from_id(payload.challenge_id)
+        if daily_edition is None or daily_edition["challenge_id"] != daily_rules.edition(daily_store.today())["challenge_id"]:
+            raise HTTPException(status_code=409, detail={"code": "challenge_not_current",
+                                                         "params": {"challenge_id": payload.challenge_id}})
+        if daily_edition["mode_id"] != payload.mode_id or payload.difficulty != daily_edition["difficulty"]:
+            raise HTTPException(status_code=422, detail={"code": "challenge_mismatch", "params": {"mode_id": payload.mode_id}})
     if payload.variant == "career":
         # M11: the server validates the mission against the profile and draws the seed
         if not payload.mission_id or payload.challenge_id or payload.seed is not None or payload.options:
@@ -171,7 +180,7 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
             validate_start(state, payload.mission_id, payload.mode_id, _available_mode_ids())
         except CareerError as exc:
             raise HTTPException(status_code=exc.status, detail=exc.detail()) from exc
-    elif payload.mission_id or payload.challenge_id:
+    elif payload.variant != "daily_challenge" and (payload.mission_id or payload.challenge_id):
         raise HTTPException(status_code=422, detail={"code": "variant_fields_not_allowed", "params": {}})
     if _has_active_session(engine) and payload.replace_run_id != engine.run_id:
         raise _conflict(
@@ -189,6 +198,8 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
     seed = payload.seed if payload.seed is not None else secrets.randbelow(2**31 - 1)
     if payload.variant == "career":
         seed = _career_seed()
+    if daily_edition is not None:
+        seed = daily_edition["seed"]
     engine.start_support_mode(
         params_override=override,
         mode_id=payload.mode_id,
@@ -197,9 +208,15 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
         seed=seed,
         variant=payload.variant,
         mission_id=payload.mission_id,
+        challenge_id=payload.challenge_id if daily_edition is not None else None,
         start_request={"request_id": payload.request_id, "hash": digest},
     )
-    return {"run_id": engine.run_id, "replayed": False, "state": engine.get_state_payload()}
+    daily_kind = None
+    if daily_edition is not None:
+        with SessionLocal() as db:
+            daily_kind = daily_store.reserve(db, payload.player_id, daily_edition, engine.run_id)
+            db.commit()
+    return {"run_id": engine.run_id, "replayed": False, "daily_kind": daily_kind, "state": engine.get_state_payload()}
 
 
 @router.post("/api/support/commands")
@@ -316,3 +333,10 @@ async def career_ack(run_id: RunId, body: CareerOwner) -> Dict[str, Any]:
     """The result screen showed this receipt; reconnecting no longer brings it back."""
     _career_call(lambda db: career_store.acknowledge(db, body.player_id, run_id))
     return {"ok": True}
+
+
+@router.get("/api/support/daily")
+async def daily_view(player_id: Annotated[PlayerId, Query()]) -> Dict[str, Any]:
+    """M12: today's edition (UTC), whether the official attempt is still available and my results."""
+    with SessionLocal() as db:
+        return daily_store.view(db, player_id)
