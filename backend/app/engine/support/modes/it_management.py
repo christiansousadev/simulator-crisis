@@ -103,6 +103,10 @@ class ITManagementMode(SupportMode):
                   "end_tick": SHIFT_TICKS * MONTH_SHIFTS},
     }
 
+    # M07 reuses the staff rules without the M05 month events (absence of the N2)
+    month_events = True
+    total_shifts = MONTH_SHIFTS
+
     def __init__(self) -> None:
         self.field = FieldSupportMode()
         self.inv = TechnicalInvestigationMode()
@@ -187,7 +191,11 @@ class ITManagementMode(SupportMode):
         run.emit("expense", expense=kind, cents=cents, balance=state["balance"], key=key)
 
     def _open_shift(self, run, index: int) -> None:
-        params = run.params
+        self._open_staff(run, index)
+        self._open_agenda(run, index)
+        run.emit("shift_started", shift=index, payroll=self.payroll(run), balance=run.mode_state["balance"])
+
+    def _open_staff(self, run, index: int) -> None:
         state = run.mode_state
         origin = SHIFT_TICKS * (index - 1)
         state.update(shift=index, phase="active", origin=origin)
@@ -202,7 +210,7 @@ class ITManagementMode(SupportMode):
                 run.data["agents"].append(agent)
                 hire["agent_id"] = agent["agent_id"]
                 run.emit("technician_joined", agent_id=agent["agent_id"], level=hire["level"])
-        if index == ABSENCE_SHIFT:
+        if index == ABSENCE_SHIFT and self.month_events:
             n2 = next((a for a in self.staff(run) if a["agent_id"] == "A-03"), None)
             if n2 is not None:
                 n2["shift_state"] = "absent"
@@ -210,6 +218,11 @@ class ITManagementMode(SupportMode):
                 run.emit("technician_absent", agent_id="A-03", shift=index)
         # the day's payroll is registered at the opening with its composition and debited at the closing
         state["roster"] = [{"agent_id": a["agent_id"], "tier": a["tier"], "cents": WAGE[a["tier"]]} for a in self.staff(run)]
+
+    def _open_agenda(self, run, index: int) -> None:
+        params = run.params
+        state = run.mode_state
+        origin = state["origin"]
         # the base series, with prevention removing the first ordinary occurrence of a category
         total = params["tickets"]
         plan = [SERIES[i % len(SERIES)] for i in range(total)]
@@ -247,7 +260,6 @@ class ITManagementMode(SupportMode):
             for _ in range(3):
                 run.add_arrival(origin + 2, "account_access", priority="P3", tags=[f"shift:{index}", "onboarding"])
                 state["generated"] += 1
-        run.emit("shift_started", shift=index, payroll=self.payroll(run), balance=state["balance"])
 
     def _close_shift(self, run) -> None:
         state = run.mode_state
@@ -294,11 +306,15 @@ class ITManagementMode(SupportMode):
                   "open": [t["ticket_id"] for t in run.data["tickets"] if t["status"] != "closed"],
                   "announce": "n2_absence" if index == ABSENCE_SHIFT - 1 else None,
                   "projection": self.projection(run, from_shift=index + 1)}
+        self._after_close(run, index, report)
         state["shift_reports"].append(report)
         del state["shift_reports"][:-8]
         self._archive(run)
         state["phase"] = "summary"
         run.emit("shift_closed", shift=index, morale=state["morale"], balance=state["balance"])
+
+    def _after_close(self, run, index: int, report: Dict[str, Any]) -> None:
+        """M07 adds revenue, client reviews and reputation here (before the archive)."""
 
     def _archive(self, run) -> None:
         state = run.mode_state
@@ -360,7 +376,7 @@ class ITManagementMode(SupportMode):
         state = run.mode_state
         level = payload["level"]
         join = state["shift"] + 1
-        if join > MONTH_SHIFTS:
+        if join > self.total_shifts:
             raise SupportError("month_ending")
         if len(self.staff(run)) + sum(1 for h in state["hires"] if "agent_id" not in h) >= MAX_STAFF:
             raise SupportError("no_vacancy", maximum=MAX_STAFF)
@@ -543,7 +559,7 @@ class ITManagementMode(SupportMode):
         if state["balance"] < 0 or state["morale"] <= 0:
             state["end_reason"] = "bankrupt" if state["balance"] < 0 else "morale"
             return True
-        if state["shift"] >= MONTH_SHIFTS:
+        if state["shift"] >= self.total_shifts:
             state["end_reason"] = "month_closed"
             return True
         return False
@@ -591,7 +607,7 @@ class ITManagementMode(SupportMode):
             **field, **inv,
             "script_version": SCRIPT_VERSION, "shift": state["shift"], "month_shifts": MONTH_SHIFTS, "phase": state["phase"],
             "local_tick": self.local_tick(run), "origin": state["origin"], "balance": state["balance"],
-            "budget": run.params["budget"], "payroll": self.payroll(run), "operations": OPERATIONS,
+            "budget": run.params.get("budget", run.params.get("cash")), "payroll": self.payroll(run), "operations": OPERATIONS,
             "ledger": state["ledger"][-30:], "morale": state["morale"], "morale_log": state["morale_log"][-20:],
             "dispatch_policy": state["dispatch_policy"], "policies": list(POLICIES), "prevention": dict(state["prevention"]),
             "avoided": state["avoided"], "hires": list(state["hires"]), "trainings": list(state["trainings"]),
@@ -600,7 +616,7 @@ class ITManagementMode(SupportMode):
             "projection": self.projection(run), "generated": state["generated"],
             "prices": {"hire": HIRE_COST, "train": TRAIN_COST, "relief": RELIEF_COST, "prevention": PREVENTION_COST,
                        "wage": WAGE},
-            "max_staff": MAX_STAFF, "goals": {k: run.params[k] for k in ("min_sla", "min_csat", "min_morale", "min_reserve")},
+            "max_staff": MAX_STAFF, "goals": {k: run.params[k] for k in ("min_sla", "min_csat", "min_morale", "min_reserve") if k in run.params},
             "result_parts": state["result_parts"], "end_reason": state["end_reason"],
             "next_shift_events": self._upcoming(state["shift"] + 1), "roster": list(state.get("roster", [])),
         }

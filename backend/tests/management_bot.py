@@ -92,3 +92,41 @@ def play_month(run: SupportRun, play=None, *, until_shift: int = 20) -> SupportR
         if run.mode_state["phase"] == "active":
             run.advance()
     return run
+
+
+# ---------------------------------------------------------------- M07 managed services
+def play_company_tick(run: SupportRun, *, grow: bool = True, hire_for=("clinic", "college", "industry", "hospitals"),
+                      credit: bool = True, skip_clients=(), max_staff_hires: int = 2) -> None:
+    """Grow the portfolio when an offer is eligible, hire the staff a wanted client requires, offer a credit to
+    a contract at risk, then run the desk like the M05 coordinator. ``skip_clients`` ignores their tickets."""
+    state = run.mode_state
+    mode = run.mode
+    if state["phase"] == "summary":
+        if credit:
+            for c in state["contracts"]:
+                if c["status"] == "at_risk" and not c["credit_used"] and state["balance"] > c["monthly"] // 20:
+                    send(run, "offer_service_credit", contract_id=c["contract_id"])
+        if grow and state["shift"] < 38:
+            offers = mode.offers(run)
+            ready = [o for o in offers if not o["missing"]]
+            if ready and state["balance"] - ready[0]["fee"] > 300_000:
+                send(run, "sign_contract", client_id=ready[0]["client_id"], offer_id=ready[0]["offer_id"])
+            else:
+                wanted = next((o for o in offers if o["missing"] == ["staff"] and o["client_id"] in hire_for), None)
+                hires = len(state["hires"])
+                if wanted and hires < max_staff_hires and state["balance"] > 900_000:
+                    send(run, "hire_technician", level="N2")
+    skip = set(skip_clients)
+    if skip:
+        saved = run.data["tickets"]
+        run.data["tickets"] = [t for t in saved if mode.public_ticket_extra(run, t).get("client_id") not in skip]
+        try:
+            play_management_tick(run, relief=False)
+        finally:
+            run.data["tickets"] = saved
+    else:
+        play_management_tick(run, relief=False)
+
+
+def company_strategy(**kwargs):
+    return lambda run: play_company_tick(run, **kwargs)
