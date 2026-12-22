@@ -34,6 +34,21 @@ from app.models.service import Service
 from app.models.session import CURRENT_SCHEMA_VERSION, GameSession
 from app.models.upgrade import PurchasedUpgrade
 
+
+def _support_tick_seconds() -> float:
+    """Real seconds of a support tick at 1x (6 s). The test server may shorten it for long captures."""
+    from app.core.config import settings
+
+    override = settings.SUPPORT_TICK_SECONDS_OVERRIDE.strip()
+    if override and settings.ENVIRONMENT != "production":
+        try:
+            value = float(override)
+        except ValueError:
+            value = 0.0
+        if 0.1 <= value <= SUPPORT_TICK_SECONDS:
+            return value
+    return SUPPORT_TICK_SECONDS
+
 DEFAULT_PLAYER_ID = "local-player"
 
 # starting budget and incident-hazard multiplier per difficulty preset, applied on reset()
@@ -1417,7 +1432,7 @@ class SimulationEngine:
         try:
             while self.is_running:
                 # support ticks are five virtual minutes: 6 s at 1x, 3 s at 2x, 1.2 s at 5x
-                await asyncio.sleep(self.tick_rate_seconds * (SUPPORT_TICK_SECONDS if self.support else 1.0))
+                await asyncio.sleep(self.tick_rate_seconds * (_support_tick_seconds() if self.support else 1.0))
                 if self.support is not None:
                     self._advance_support()
                 else:

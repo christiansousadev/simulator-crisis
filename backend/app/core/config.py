@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     # fixed server-side seed of career attempts for acceptance runs (M11 uses 1111). Ignored in
     # production, where the server always draws the seed.
     SUPPORT_FIXTURE_SEED: str = os.getenv("SUPPORT_FIXTURE_SEED", "")
+    # browser captures of month-long games (M05/M07) replay hundreds of shifts' ticks: a shorter
+    # real-time support tick for the test server only. Ignored in production.
+    SUPPORT_TICK_SECONDS_OVERRIDE: str = os.getenv("SUPPORT_TICK_SECONDS_OVERRIDE", "")
 
 
 settings = Settings()

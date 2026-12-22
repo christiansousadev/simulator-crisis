@@ -335,7 +335,7 @@ def test_complete_minimum_track_reaches_cto_at_1100_and_pays_the_final_prize_onc
         ("career_coordinator", "night_shift", {"valid_handover": 1}),
         ("career_coordinator", "time_attack", {}),
         ("career_manager", "it_management", {"positive_cash": 1}),
-        ("career_director", "support_company", {}),
+        ("career_director", "managed_services", {}),
         ("career_director", "crisis_room", {}),
         ("career_cto", "survival", {"voluntary_retreat_after_two_shifts": 1}),
     ]
@@ -359,3 +359,49 @@ def test_one_rank_per_result_and_excess_xp_is_kept():
     assert receipt["promoted"] and state["rank_id"] == "support_technician" and state["xp"] == 150
     state, receipt = _win(state, "career_n1", "help_desk", difficulty="chaos")
     assert state["rank_id"] == "analyst_n1" and state["xp"] == 300 and receipt["rank_before"] == "support_technician"
+
+
+# ---------------------------------------------------------------- complete track (M11, second delivery)
+
+
+def test_complete_track_reaches_cto_with_the_real_games(client):
+    """Eleven real victories in intern (the N3 one in chaos, like the initial track) from intern to CTO;
+    the coordinator and director promotions keep the first win while the second is chased."""
+    from crisis_bot import strategy as crisis_strategy
+    from isp_bot import strategy as isp_strategy
+    from management_bot import company_strategy
+    from management_bot import strategy as management_strategy
+    from night_bot import play_night_tick
+    from survival_bot import strategy as survival_strategy
+    from time_bot import strategy as time_strategy
+
+    pid = player()
+    client.post("/api/support/career/begin", json={"player_id": pid})
+    play_mission(client, pid, "career_technician")
+    play_mission(client, pid, "career_n1")
+    play_mission(client, pid, "career_n2", "field_support")
+    play_mission(client, pid, "career_n3", "technical_investigation", difficulty="chaos")
+    assert career(client, pid)["rank_id"] == "analyst_n3"
+    play_mission(client, pid, "career_network", "isp_support", strategy=isp_strategy())
+    view = career(client, pid)
+    assert view["rank_id"] == "network_specialist" and view["xp"] == 550
+    play_mission(client, pid, "career_coordinator", "night_shift", strategy=play_night_tick)
+    view = career(client, pid)
+    assert view["rank_id"] == "network_specialist"
+    assert [r["met"] for r in view["next_mission"]["requirements"]] == [True, False]
+    play_mission(client, pid, "career_coordinator", "time_attack", strategy=time_strategy())
+    assert career(client, pid)["rank_id"] == "it_coordinator"
+    play_mission(client, pid, "career_manager", "it_management", strategy=management_strategy())
+    assert career(client, pid)["rank_id"] == "it_manager"
+    play_mission(client, pid, "career_director", "managed_services", strategy=company_strategy())
+    play_mission(client, pid, "career_director", "crisis_room", strategy=crisis_strategy())
+    assert career(client, pid)["rank_id"] == "technology_director"
+    play_mission(client, pid, "career_cto", "survival", strategy=survival_strategy(retire_after=2))
+    view = career(client, pid)
+    assert view["rank_id"] == "cto" and view["xp"] == 1150 and "retrospective" in view["rewards"]
+    assert view["next_mission"] is None
+    promotions = [r for r in receipts(pid) if r.promoted]
+    assert len(promotions) == 9 and {r.rank_after for r in promotions} >= {"cto", "technology_director", "it_manager"}
+    # a further survival win pays nothing new and never repeats the final badge
+    again = start(client, pid, "career_cto", "survival")
+    assert again.status_code in (409, 422) and again.json()["detail"]["code"]

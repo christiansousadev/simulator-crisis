@@ -44,7 +44,7 @@ REQUIREMENTS: Dict[str, Dict[str, Any]] = {
     "night_handover": {"mode_id": "night_shift", "measure": "valid_handover", "minimum": 1},
     "time_attack_win": {"mode_id": "time_attack", "measure": None, "minimum": 0},
     "it_management_cash": {"mode_id": "it_management", "measure": "positive_cash", "minimum": 1},
-    "company_win": {"mode_id": "support_company", "measure": None, "minimum": 0},
+    "company_win": {"mode_id": "managed_services", "measure": None, "minimum": 0},
     "crisis_room_win": {"mode_id": "crisis_room", "measure": None, "minimum": 0},
     "survival_retreat": {"mode_id": "survival", "measure": "voluntary_retreat_after_two_shifts", "minimum": 1},
 }
