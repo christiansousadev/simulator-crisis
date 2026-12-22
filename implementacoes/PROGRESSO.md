@@ -68,6 +68,9 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 21. **Leitura atual para declarar (M06).** Uma queda só é declarada com a leitura mais recente do segmento, anormal e posterior à última mudança dele (`reading_outdated`), o que evita redeclarar uma área já reparada.
 22. **Desafio diário sem classificação compartilhada (M12).** Edição pela data UTC do servidor; oficial única por dono e edição; slots desligados durante a tentativa; apenas "meus resultados". Testes de navegador fixam a data com `DAILY_FIXED_DATE` (ignorada em produção).
 23. **Paradas exatas nos testes de navegador.** `/api/session/start?pause_at=` (fora de produção) faz o motor parar sozinho no tick pedido, e o laço do relógio termina quando deixa de ser a tarefa corrente, o que impede dois laços.
+24. **Academia sobre os jogos validados (B05).** Três lições (`academy_triage`, `academy_diagnosis`, `academy_visit`) são subclasses dos modos de origem com plano fixo, um único nível, término antecipado e sem XP; o grupo `academy` aparece no catálogo. A lição do banco de dados mostra o diagnóstico no rack do gateway de API (cinco racks fixos, sem construção).
+25. **Tempo restante do turno.** A projeção pública traz `shift_length`; a barra conta o dia útil (M05/M07) ou o turno (M10), não a campanha inteira.
+26. **Correções de robustez da Q01.** O laço do relógio volta a conferir `is_running` depois de dormir (sem tick fantasma ao iniciar um jogo pausado); `SupportError` com `status` textual (estado do chamado) responde 409 com o estado como parâmetro, em vez de 500.
 
 ## Arquivos principais
 
@@ -94,7 +97,7 @@ Transformar o IncidentZero em **IncidentZero — IT Support & Operations Simulat
 
 ## Próxima ação
 
-Conferir as capturas de M05/M07/M06 (em execução) e completar suas auditorias; depois Q01: suítes completas (backend com cobertura, Vitest com cobertura, build, E2E completa), protocolo de validação e auditoria Q01.
+Repetir `capture-survival capture-operations` (a rodada de 22/12 foi interrompida pelo sistema por falta de memória no primeiro teste; as imagens parciais em `docs/screenshots/modos/it_management|managed_services` não foram conferidas e não estão versionadas), conferir as cenas e completar as auditorias M05/M07/M06; depois Q01: suítes completas (backend com cobertura, Vitest com cobertura, build, E2E completa), protocolo de validação e auditoria Q01.
 
 ## Pendências abertas
 
@@ -102,6 +105,6 @@ Conferir as capturas de M05/M07/M06 (em execução) e completar suas auditorias;
 
 ## Último ponto de continuidade
 
-2026-12-22 — M10, M11 completa, M12 e B05 (Academia) validadas (`8c555e8`); M05, M07 e M06 com auditorias redigidas e capturas em execução. Backend 388 testes; Vitest 843.
+2026-12-22 — M10, M11 completa, M12 e B05 (Academia) validadas; correções da Q01 em `754092d` (tick fantasma, 409 em vez de 500, parada exata nos testes). Backend 391 testes, cobertura 90% (núcleo de suporte 93%); Vitest 848, ramos 80,6%; lint, audit e build aprovados. Pendentes: capturas M05/M07/M06 e E2E completa da Q01.
 
 Antes: 2026-12-21 — M03 validado (commit seguinte a `8a3db5c`). Antes: commit `ee80c9a`: B01, B02, B03 (escopo M01), M13 e M01 validados localmente; B05 em validação. Suíte E2E completa: 37 aprovados, 4 ignorados (capturas opcionais). Lições: ao editar arquivos com Python no Windows usar `newline=""` para preservar LF; o host compartilha recursos com outros Chrome, então benchmarks variam ±6 FPS entre rodadas.
