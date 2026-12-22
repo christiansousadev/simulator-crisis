@@ -7,6 +7,7 @@ from app.engine.support.modes.crisis_room import CrisisRoomMode
 from app.engine.support.modes.field_support import FieldSupportMode
 from app.engine.support.modes.help_desk import HelpDeskMode
 from app.engine.support.modes.night_shift import NightShiftMode
+from app.engine.support.modes.survival import SurvivalMode
 from app.engine.support.modes.technical_investigation import TechnicalInvestigationMode
 from app.engine.support.modes.time_attack import TimeAttackMode
 
@@ -19,6 +20,7 @@ MODE_REGISTRY: Dict[str, SupportMode] = {
         NightShiftMode(),
         TimeAttackMode(),
         CrisisRoomMode(),
+        SurvivalMode(),
     )
 }
 

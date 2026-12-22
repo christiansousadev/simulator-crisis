@@ -43,7 +43,7 @@ def play_crisis_tick(run: SupportRun, *, late_first=0, skip_stage: Optional[str]
     for inv in invs:
         if inv["lead"] is None:
             leads = [a for a in run.data["agents"] if a.get("lead_enabled") and mode.lead_of(run, a["agent_id"]) is None
-                     and not a.get("ticket_id")]
+                     and not a.get("ticket_id") and a.get("shift_state", "on_shift") == "on_shift"]
             if one_lead:
                 leads = leads[:1] if not any(mode.lead_of(run, a["agent_id"]) for a in run.data["agents"]) else []
             if leads:

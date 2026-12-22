@@ -356,6 +356,7 @@ class SupportRun:
             raise SupportError("run_finished")
         if expected_revision != self.revision:
             raise SupportError("stale_revision", revision=self.revision)
+        self.mode.guard_command(self, action)
         handler = self._handler(action)
         self._fresh_events = []
         handler(payload)
@@ -648,7 +649,7 @@ class SupportRun:
 
     def advance(self) -> None:
         """Advance exactly one tick in the B01 order. No-op once finished."""
-        if self.finished:
+        if self.finished or self.mode.holds(self):
             return
         self._fresh_events = []
         previous = self.tick

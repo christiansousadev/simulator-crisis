@@ -73,6 +73,14 @@ class SupportMode:
     def should_end(self, run: "SupportRun") -> bool:
         return False
 
+    def guard_command(self, run: "SupportRun", action: str) -> None:
+        """Reject a whole family of actions in a phase (M10 summary). Raise SupportError."""
+
+    def holds(self, run: "SupportRun") -> bool:
+        """True while the game waits for the player between phases (M10 shift summary): the clock
+        keeps running in the session but no support tick is processed."""
+        return False
+
     def on_ticket_opened(self, run: "SupportRun", ticket: Dict[str, Any]) -> None:
         pass
 

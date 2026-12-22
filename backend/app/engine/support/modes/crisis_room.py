@@ -185,6 +185,8 @@ class CrisisRoomMode(TechnicalInvestigationMode):
         agent = run.agent(payload["agent_id"])
         if not agent.get("lead_enabled"):
             raise SupportError("not_a_lead", agent_id=agent["agent_id"])
+        if agent.get("shift_state", "on_shift") != "on_shift":
+            raise SupportError("agent_unavailable", agent_id=agent["agent_id"], reason=agent["shift_state"])
         if inv["lead"] == agent["agent_id"]:
             raise SupportError("already_lead", agent_id=agent["agent_id"], incident_id=inv["incident_id"])
         current = self.lead_of(run, agent["agent_id"])
