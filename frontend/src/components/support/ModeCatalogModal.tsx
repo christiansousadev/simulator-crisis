@@ -236,6 +236,8 @@ export default function ModeCatalogModal() {
                         {typeof f.n3_wait === "number" && <span className="iz-chip">{s.difficultyFacts.n3Wait(f.n3_wait * 5)}</span>}
                         {typeof f.pages === "number" && <span className="iz-chip">{s.difficultyFacts.pages(f.pages)}</span>}
                         {Array.isArray(f.extras) && <span className="iz-chip">{s.difficultyFacts.extras(f.extras.length)}</span>}
+                        {typeof f.per_wave === "number" && <span className="iz-chip">{s.difficultyFacts.perWave(f.per_wave)}</span>}
+                        {typeof f.estimate === "string" && <span className="iz-chip">{s.difficultyFacts.estimateAt(f.estimate)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
                       </span>
@@ -259,7 +261,7 @@ export default function ModeCatalogModal() {
                       {facts?.min_closed !== undefined && <span className="iz-chip">{s.difficultyFacts.minClosed(facts.min_closed)}</span>}
                       {facts?.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(facts.min_sla)}</span>}
                       {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
-                      {mode.mode_id === "help_desk" && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
+                      {(mode.mode_id === "help_desk" || mode.mode_id === "time_attack") && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
                       {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
                       {mode.mode_id === "technical_investigation" && <span className="iz-chip">{s.objectives.local_cases_closed("0", "0")}</span>}
                       {mode.mode_id === "night_shift" && (

@@ -5,6 +5,7 @@ import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
 import { ConnectionPill, SpeedControls } from "../layout/Topbar";
 import { formatClock, objectiveText, remainingMinutes } from "./supportFormat";
+import { TimeStrip } from "./TimePanels";
 
 // SUPPORT GAMES TOP BAR (B05): time, rhythm, goals and immediate risks; the scene stays the main area
 const ShiftClock = memo(function ShiftClock() {
@@ -16,6 +17,8 @@ const ShiftClock = memo(function ShiftClock() {
   // M04: the night crosses midnight; the server says which day it is (never the machine's clock)
   const day = useGameStore((s) => (s.telemetry.support?.mode_id === "night_shift" ? (s.telemetry.support.mode_state as { day?: number }).day ?? null : null));
   const remaining = useGameStore((s) => (s.telemetry.support ? remainingMinutes(s.telemetry.support) : 0));
+  // M09: the wave strip replaces the plain meter
+  const timed = useGameStore((s) => s.telemetry.support?.mode_id === "time_attack");
   const clock = formatClock(minute);
   const pct = Math.min(100, (tick / Math.max(1, end)) * 100);
   return (
@@ -26,9 +29,13 @@ const ShiftClock = memo(function ShiftClock() {
         {day !== null && <span className="text-caption font-semibold text-info-200" data-testid="night-day">· {t.night.day(day)}</span>}
         <span className="text-caption font-semibold text-ink-400">· {t.hud.shift(shift)} · {t.hud.remaining(remaining)}</span>
       </p>
-      <span className="iz-meter h-1.5 w-44" role="progressbar" aria-valuemin={0} aria-valuemax={end} aria-valuenow={tick}>
-        <span className="iz-meter-fill block h-full bg-brand-400" style={{ width: `${pct}%` }} />
-      </span>
+      {timed ? (
+        <TimeStrip />
+      ) : (
+        <span className="iz-meter h-1.5 w-44" role="progressbar" aria-valuemin={0} aria-valuemax={end} aria-valuenow={tick}>
+          <span className="iz-meter-fill block h-full bg-brand-400" style={{ width: `${pct}%` }} />
+        </span>
+      )}
     </div>
   );
 });

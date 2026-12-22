@@ -1,3 +1,4 @@
+import { timeEn, TimeStrings } from "./timeStrings";
 import { nightEn, NightStrings } from "./nightStrings";
 // strings of the IT support games (catalog, help desk HUD, tickets, results). Merged into
 // Translations as `support`; pt-BR and es live in locales/<lang>/support.ts. Rule data (which answer
@@ -58,6 +59,8 @@ export interface SupportStrings {
     noOpenP1: string;
     hints: string;
     hiddenReach: string;
+    perWave: (n: number) => string;
+    estimateAt: (when: string) => string;
     energy: (n: number) => string;
     n3Wait: (minutes: number) => string;
     pages: (n: number) => string;
@@ -71,7 +74,7 @@ export interface SupportStrings {
     begin: string;
     howTo: string;
     steps: string[];
-    goalsTitle: string;
+    goalsTitle: (clock: string) => string;
     tips: string;
     skipTips: string;
   };
@@ -292,11 +295,21 @@ export interface SupportStrings {
     refused: (id: string) => string;
   };
   night: NightStrings;
+  time: TimeStrings;
 }
 
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    time_attack: {
+      title: "Against the Clock",
+      tagline: "08:00–12:00 in four fixed waves, scored once",
+      decision: "In what order do you answer, who needs the specialist and what can wait?",
+      description:
+        "The morning ends at noon and the team must free the operations. In the same wave a till cannot sell, a printer stopped and someone asks for ERP access. Four waves arrive at fixed times with the same sequence every time you repeat, so you can compare strategies: close on time, avoid reopenings and finish early for the time bonus.",
+      defeat: "At 12:00 fewer closures than the minimum, SLA below the minimum or any P1 open — even with a high score.",
+      scene: "A wall clock over the service desk, four marks on the board and the first calls coming in.",
+    },
     night_shift: {
       title: "Night Shift",
       tagline: "22:00–06:00 with a reduced team and a hand-off to the morning",
@@ -398,6 +411,8 @@ export const supportEn: SupportStrings = {
     noOpenP1: "No P1 left open",
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
+    perWave: (n) => `${n} cases per wave`,
+    estimateAt: (when) => (when === "first_contact" ? "Work time shown after the first contact" : "Work time shown after triage"),
     noOpenP2: "No P2 left open",
     waves: (n) => `${n} waves of 5 reports`,
     stock: (n) => `${n} unit${n === 1 ? "" : "s"} of each part`,
@@ -413,7 +428,7 @@ export const supportEn: SupportStrings = {
       "Assign someone qualified, start the work and choose the fix. N1 can escalate to N2, N2 to N3.",
       "The requester confirms one step after the fix. A wrong fix is refused and the ticket comes back.",
     ],
-    goalsTitle: "Goals at 16:00",
+    goalsTitle: (c) => `Goals at ${c}`,
     tips: "The clock only runs after you begin. Pausing still lets you read and plan.",
     skipTips: "Got it",
   },
@@ -742,6 +757,8 @@ export const supportEn: SupportStrings = {
     handoff_saved: (e) => `Hand-off version ${String(e.data?.version ?? "")} saved`,
     handoff_incomplete: (e) => `New item ${e.ticket ?? ""}: the hand-off is incomplete`,
     date_changed: () => "Midnight: a new day",
+    wave_released: (e) => `Wave ${Number(e.data?.wave ?? 0) + 1} arrived`,
+    final_minutes: () => "Final 30 minutes",
     run_finished: () => "Shift over",
   },
   errors: {
@@ -841,6 +858,8 @@ export const supportEn: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} missed the deadline in the diagnosis (${t}).`,
       handoff_missing: (n, t) => `${n} pending item${n === 1 ? "" : "s"} without a valid hand-off (${t}).`,
       clean_night: () => "A clean night: deadlines kept and the morning has everything it needs.",
+      no_time_bonus: (n) => `Victory without the time bonus: ${n} case${n === 1 ? "" : "s"} still open at the end.`,
+      high_score_defeat: (n) => `${n} points, but a goal was missed: the score never replaces the goals.`,
       wrong_actions: (n) => `${n} action${n === 1 ? "" : "s"} wasted on a wrong hypothesis or procedure.`,
       local_open: (n, t) => `${n} local case${n === 1 ? "" : "s"} left open (${t}).`,
       field_trips: (n) => `${n} trip${n === 1 ? "" : "s"} out of base.`,
@@ -856,6 +875,7 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      score: "Fewer points in the final score.",
       refusals_or_retests: "Wrong links are refused; missing ones need a retest.",
       lost_time: "Each wrong attempt kept the specialist busy.",
       lost_trips: "A wasted trip keeps the person away while the deadline keeps running.",
@@ -883,6 +903,8 @@ export const supportEn: SupportStrings = {
       schedule_breaks: "Plan short breaks while the queue is calm.",
       escalate_p1_to_n3: "Send company-wide stops straight to the specialist.",
       raise_difficulty: "Try the next difficulty.",
+      close_everything: "Close every case before 12:00 to earn the time bonus.",
+      meet_goals_first: "Secure the P1s and the minimum closures before chasing points.",
     },
     playAgain: "Play again (same conditions)",
     playAgainHint: "Same game, difficulty and seed.",
@@ -1030,4 +1052,5 @@ export const supportEn: SupportStrings = {
     refused: (id) => `${id} refused by the requester`,
   },
   night: nightEn,
+  time: timeEn,
 };

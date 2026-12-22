@@ -8,6 +8,7 @@ import { sceneHour } from "../../utils/officeClock";
 import { isStaleSupport } from "../../utils/supportCommands";
 import { MORNING_ARRIVAL_TICK, supportCrisis, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
 import { clockAt, deadlineState, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
+import { sortTickets, timeState } from "./TimePanels";
 
 function ticket(over: Partial<SupportTicket> = {}): SupportTicket {
   return {
@@ -215,6 +216,43 @@ describe("night shift in the office (M04)", () => {
         expect(copy.errors[k]).toBeTruthy();
       }
       expect(copy.agent.busy.on_call).toBeTruthy();
+    }
+  });
+});
+
+describe("against the clock (M09)", () => {
+  const rows = [
+    ticket({ ticket_id: "T-001", impact: "P4", estimate_ticks: 2, min_tier: "N1" }),
+    ticket({ ticket_id: "T-002", impact: "P1", estimate_ticks: null, min_tier: "N1", hints: { suggested_tier: "N3" } }),
+    ticket({ ticket_id: "T-003", impact: "P2", estimate_ticks: 3, min_tier: "N2", status: "closed" }),
+    ticket({ ticket_id: "T-004", priority_declared: "P3", impact: "P3", estimate_ticks: 1, min_tier: "N2" }),
+  ];
+  const ids = (list: SupportTicket[]) => list.map((t) => t.ticket_id);
+
+  it("keeps the server order by deadline risk and sorts the other three ways with closed items last", () => {
+    expect(ids(sortTickets(rows, "risk"))).toEqual(["T-001", "T-002", "T-003", "T-004"]);
+    expect(ids(sortTickets(rows, "service"))).toEqual(["T-004", "T-001", "T-002", "T-003"]);
+    expect(ids(sortTickets(rows, "tier"))).toEqual(["T-001", "T-004", "T-002", "T-003"]);
+    expect(ids(sortTickets(rows, "priority"))).toEqual(["T-002", "T-004", "T-001", "T-003"]);
+  });
+
+  it("reads the mode state only for the time attack", () => {
+    expect(timeState(support())).toBeNull();
+    expect(timeState(support({ mode_id: "time_attack", mode_state: { ticks_left: 6 } }))?.ticks_left).toBe(6);
+  });
+
+  it("names every time attack key in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(copy.modes.time_attack.title).toBeTruthy();
+      for (const k of ["no_time_bonus", "high_score_defeat"]) expect(copy.result.insight[k]?.(2, "T-001")).toBeTruthy();
+      for (const k of ["close_everything", "meet_goals_first"]) expect(copy.result.tryIt[k]).toBeTruthy();
+      expect(copy.result.effect.score).toBeTruthy();
+      expect(copy.events.wave_released({ data: { wave: 1 } })).toContain("2");
+      expect(copy.events.final_minutes({})).toBeTruthy();
+      expect(copy.difficultyFacts.perWave(3)).toContain("3");
+      expect(copy.time.endReason.all_closed("11:30")).toContain("11:30");
+      expect(Object.keys(copy.time.sorts).sort()).toEqual(["priority", "risk", "service", "tier"]);
+      expect(copy.time.finalMinutes(30, 1)).toContain("30");
     }
   });
 });

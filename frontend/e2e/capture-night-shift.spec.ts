@@ -110,8 +110,9 @@ for (const lang of ["en", "pt-BR"] as const) {
     const late = await openPage(browser, lang, playerId);
     await enter(late.page);
     const p1 = (await state(request)).support.tickets.find((t: any) => t.night_kind === "critical");
+    await late.page.getByTestId("support-tab-queue").click();
+    await late.page.getByTestId(`ticket-${p1.ticket_id}`).click({ timeout: 10_000 });
     await late.page.getByTestId("support-tab-night").click();
-    await late.page.getByTestId(`ticket-${p1.ticket_id}`).click().catch(() => undefined);
     await late.page.waitForTimeout(1500);
     await late.page.screenshot({ path: path.join(root, `on-call${suffix}.png`) });
     await late.context.close();

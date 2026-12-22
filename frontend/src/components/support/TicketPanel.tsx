@@ -18,6 +18,7 @@ import Modal, { ModalBody, ModalHeader } from "../common/Modal";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt } from "./supportFormat";
 import { FieldTicketSection } from "./FieldPanels";
 import { InvestigationTicketSection } from "./InvestigationPanels";
+import { TimeTicketFacts } from "./TimePanels";
 import "./support.css";
 
 const CATEGORIES: SupportCategory[] = ["printing", "access", "workstation", "sales", "erp", "network"];
@@ -94,6 +95,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
           {ticket.refusals ? ` · ${t.ticket.reopened(ticket.refusals)}` : ""}
           {ticket.min_tier !== "N1" ? ` · ${t.ticket.needsTier(ticket.min_tier)}` : ""}
         </p>
+        <TimeTicketFacts ticket={ticket} />
         {ticket.task && (
           <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-info-200" role="status">
             <Clock3 className="h-4 w-4" aria-hidden />

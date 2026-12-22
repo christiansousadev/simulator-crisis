@@ -18,7 +18,16 @@
 .ticket-row[data-urgency="done"] { opacity: 0.62; }
 .ticket-row[data-selected="true"] { outline: 2px solid rgb(255 215 122 / 0.85); outline-offset: -2px; }
 
-.ticket-row.is-new { animation: ticket-arrive 520ms cubic-bezier(0.16, 1, 0.3, 1); }
+.ticket-row.is-new { animation: ticket-arrive 520ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: var(--arrive-delay, 0ms); }
+
+/* M09: the wave strip advances smoothly; the final-minutes label breathes once per second-ish */
+.time-strip-fill { transition: width 900ms linear, background-color 300ms ease; }
+.time-mark[data-released="true"] { animation: time-mark-in 420ms ease-out; }
+@keyframes time-mark-in { from { transform: translateX(-50%) scaleY(0.3); } to { transform: translateX(-50%) scaleY(1); } }
+.time-final { animation: time-final 2.4s ease-in-out infinite; }
+@keyframes time-final { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.mode-scene .scene-sweep { animation: scene-sweep 8s linear infinite; transform-origin: 72px 44px; }
+@keyframes scene-sweep { to { transform: rotate(360deg); } }
 @keyframes ticket-arrive { from { transform: translateX(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .support-panel-in { animation: support-panel-in 260ms cubic-bezier(0.16, 1, 0.3, 1); }
@@ -29,11 +38,17 @@
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-reduce-motion="off"]) .mode-scene *,
   :root:not([data-reduce-motion="off"]) .ticket-row.is-new,
-  :root:not([data-reduce-motion="off"]) .support-panel-in { animation: none !important; }
+  :root:not([data-reduce-motion="off"]) .support-panel-in,
+  :root:not([data-reduce-motion="off"]) .time-final,
+  :root:not([data-reduce-motion="off"]) .time-mark { animation: none !important; }
+  :root:not([data-reduce-motion="off"]) .time-strip-fill { transition: none; }
 }
 :root[data-reduce-motion="on"] .mode-scene *,
 :root[data-reduce-motion="on"] .ticket-row.is-new,
-:root[data-reduce-motion="on"] .support-panel-in { animation: none !important; }
+:root[data-reduce-motion="on"] .support-panel-in,
+:root[data-reduce-motion="on"] .time-final,
+:root[data-reduce-motion="on"] .time-mark { animation: none !important; }
+:root[data-reduce-motion="on"] .time-strip-fill { transition: none; }
 
 /* ---------------------------------------------------------------- M11 career */
 .career-badge-icon {

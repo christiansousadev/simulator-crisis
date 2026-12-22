@@ -4,8 +4,9 @@ import type { CareerReceipt, SupportDifficulty } from "../types/support";
 // PRESENTATIONAL STATE OF THE SUPPORT GAMES (selection, open panels, in-flight decision). The game
 // state itself only lives on the server and arrives in telemetry.support -- nothing here decides a
 // rule, a deadline or a result.
-export type SupportDockTab = "queue" | "team" | "field" | "investigations" | "night" | "indicators" | "log";
+export type SupportDockTab = "queue" | "team" | "field" | "investigations" | "night" | "clock" | "indicators" | "log";
 export type QueueFilter = "all" | "overdue" | "unassigned" | "agent";
+export type QueueSort = "risk" | "service" | "tier" | "priority";
 
 interface SupportUiState {
   catalogOpen: boolean;
@@ -23,6 +24,7 @@ interface SupportUiState {
   dockTab: SupportDockTab;
   dockCollapsed: boolean;
   filter: QueueFilter;
+  sort: QueueSort;
   sending: number;
   // last conditions used to start, for "play again" with the same seed
   lastStart: { modeId: string; difficulty: SupportDifficulty; seed: number | null; missionId?: string | null } | null;
@@ -43,6 +45,7 @@ interface SupportUiState {
   setDockTab: (tab: SupportDockTab) => void;
   setDockCollapsed: (collapsed: boolean) => void;
   setFilter: (filter: QueueFilter) => void;
+  setSort: (sort: QueueSort) => void;
   beginSend: () => void;
   endSend: () => void;
   setLastStart: (value: SupportUiState["lastStart"]) => void;
@@ -62,6 +65,7 @@ export const useSupportStore = create<SupportUiState>((set) => ({
   dockTab: "queue",
   dockCollapsed: false,
   filter: "all",
+  sort: "risk",
   sending: 0,
   lastStart: null,
 
@@ -81,9 +85,10 @@ export const useSupportStore = create<SupportUiState>((set) => ({
   setDockTab: (tab) => set({ dockTab: tab, dockCollapsed: false }),
   setDockCollapsed: (collapsed) => set({ dockCollapsed: collapsed }),
   setFilter: (filter) => set({ filter }),
+  setSort: (sort) => set({ sort }),
   beginSend: () => set((s) => ({ sending: s.sending + 1 })),
   endSend: () => set((s) => ({ sending: Math.max(0, s.sending - 1) })),
   setLastStart: (value) => set({ lastStart: value }),
   resetForRun: () =>
-    set({ selectedTicketId: null, selectedAgentId: null, abandonOpen: false, filter: "all", dockTab: "queue", resultDismissedRunId: null }),
+    set({ selectedTicketId: null, selectedAgentId: null, abandonOpen: false, filter: "all", sort: "risk", dockTab: "queue", resultDismissedRunId: null }),
 }));

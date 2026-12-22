@@ -16,7 +16,7 @@ export default function ModeScene({ modeId, caption }: { modeId: string; caption
         <rect width="320" height="180" fill={modeId === "night_shift" ? "#0e1222" : `url(#floor-${modeId})`} rx="10" />
         {/* floor diamond */}
         <path d="M160 70 280 128 160 176 40 128Z" fill="#323852" />
-        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : modeId === "night_shift" ? <NightScene /> : <HelpDeskScene />}
+        {modeId === "classic" ? <ClassicScene /> : modeId === "field_support" ? <FieldScene /> : modeId === "technical_investigation" ? <InvestigationScene /> : modeId === "night_shift" ? <NightScene /> : modeId === "time_attack" ? <TimeScene /> : <HelpDeskScene />}
       </svg>
       <figcaption className="mt-2 text-xs text-ink-300">{caption}</figcaption>
     </figure>
@@ -166,6 +166,48 @@ function NightScene() {
         <circle cx="0" cy="4" r="7" fill="#8d5524" />
         <path d="M-9 14l-6-14M9 14l6-14" stroke="#047857" strokeWidth="3" strokeLinecap="round" />
       </g>
+    </g>
+  );
+}
+
+// M09: a wall clock over the desk with its hand sweeping, a board with four wave marks and the
+// cards of the first wave arriving at the operator's screen
+function TimeScene() {
+  return (
+    <g>
+      {/* wall clock */}
+      <circle cx="72" cy="44" r="24" fill="#f1f5f9" stroke="#475569" strokeWidth="3" />
+      {[0, 90, 180, 270].map((a) => (
+        <path key={a} d="M72 24v5" stroke="#334155" strokeWidth="2.5" transform={`rotate(${a} 72 44)`} />
+      ))}
+      <path d="M72 44V31" stroke="#0f172a" strokeWidth="3" strokeLinecap="round" />
+      <path d="M72 44V26" stroke="#ef4444" strokeWidth="1.6" strokeLinecap="round" className="scene-sweep" />
+      <circle cx="72" cy="44" r="2.5" fill="#0f172a" />
+      {/* board with four wave marks */}
+      <rect x="150" y="18" width="140" height="36" rx="5" fill="#1e293b" stroke="#334155" strokeWidth="2" />
+      <path d="M162 40h116" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+      <path d="M162 40h52" stroke="#ffd77a" strokeWidth="4" strokeLinecap="round" />
+      {[162, 186, 216, 246].map((x, i) => (
+        <rect key={x} x={x - 2} y="30" width="4" height="18" rx="1" fill={i < 2 ? "#f8fafc" : "#64748b"} />
+      ))}
+      {/* desk, monitor and operator */}
+      <path d="M110 112 190 82 236 104 156 136Z" fill="#b07a1c" />
+      <path d="M110 112 156 136V146L110 122Z" fill="#7c560f" />
+      <path d="M156 136 236 104V114L156 146Z" fill="#94680f" />
+      <path d="M170 70 204 57 204 85 170 98Z" fill="#0b0d16" stroke="#60a5fa" strokeWidth="1.5" />
+      <g className="scene-scroll">
+        <path d="M175 76 199 66" stroke="#f87171" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 83 199 73" stroke="#fbbf24" strokeWidth="3" strokeLinecap="round" />
+        <path d="M175 90 192 83" stroke="#60a5fa" strokeWidth="3" strokeLinecap="round" />
+      </g>
+      <ellipse cx="160" cy="130" rx="16" ry="5" fill="#000" opacity="0.35" />
+      <path d="M148 100q12-10 24 0v24h-24Z" fill="#7c3aed" />
+      <circle cx="160" cy="88" r="9" fill="#c68642" className="scene-nod" />
+      {/* the phone of the next call */}
+      <g className="scene-ring" stroke="#fbbf24" strokeWidth="2" fill="none" strokeLinecap="round">
+        <path d="M128 92q-6 6 0 12" />
+      </g>
+      <rect x="130" y="94" width="12" height="8" rx="2" fill="#e2e8f0" />
     </g>
   );
 }

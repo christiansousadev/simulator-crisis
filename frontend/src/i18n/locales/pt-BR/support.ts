@@ -1,9 +1,19 @@
+import { timePt } from "./time";
 import { nightPt } from "./night";
 import type { SupportStrings } from "../../supportStrings";
 
 export const supportPt: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    time_attack: {
+      title: "Contra o Relógio",
+      tagline: "Das 08h às 12h em quatro ondas fixas, com placar único",
+      decision: "Em que ordem responder, quem precisa do especialista e o que pode esperar?",
+      description:
+        "O expediente termina ao meio-dia e a equipe precisa liberar as operações. Na mesma onda, uma caixa não consegue vender, a impressora parou e alguém pede acesso ao ERP. Quatro ondas chegam em horários fixos com a mesma sequência sempre que você repete, para comparar estratégias: feche no prazo, evite reaberturas e termine antes para ganhar o bônus de tempo.",
+      defeat: "Às 12h menos fechamentos que o mínimo, SLA abaixo do mínimo ou qualquer P1 aberto — mesmo com placar alto.",
+      scene: "Um relógio de parede sobre a central, quatro marcas no quadro e as primeiras ligações chegando.",
+    },
     night_shift: {
       title: "Plantão Noturno",
       tagline: "Das 22h às 06h com equipe reduzida e passagem para a manhã",
@@ -105,6 +115,8 @@ export const supportPt: SupportStrings = {
     noOpenP1: "Nenhum P1 aberto",
     hints: "Dicas: pergunta útil e o porquê da prioridade",
     hiddenReach: "Alcance dos casos ambíguos oculto até perguntar",
+    perWave: (n) => `${n} casos por onda`,
+    estimateAt: (when) => (when === "first_contact" ? "Tempo de serviço após o primeiro contato" : "Tempo de serviço após a triagem"),
     noOpenP2: "Nenhum P2 aberto",
     waves: (n) => `${n} ondas de 5 relatos`,
     stock: (n) => `${n} unidade${n === 1 ? "" : "s"} de cada peça`,
@@ -120,7 +132,7 @@ export const supportPt: SupportStrings = {
       "Atribua alguém habilitado, inicie o trabalho e escolha a solução. N1 escala para N2, N2 para N3.",
       "O solicitante confirma um passo depois da solução. Uma solução errada é recusada e o chamado volta.",
     ],
-    goalsTitle: "Metas às 16h",
+    goalsTitle: (c) => `Metas às ${c}`,
     tips: "O relógio só anda depois que você começa. Pausado, ainda dá para ler e planejar.",
     skipTips: "Entendi",
   },
@@ -449,6 +461,8 @@ export const supportPt: SupportStrings = {
     handoff_saved: (e) => `Versão ${String(e.data?.version ?? "")} da passagem salva`,
     handoff_incomplete: (e) => `Novo item ${e.ticket ?? ""}: a passagem ficou incompleta`,
     date_changed: () => "Meia-noite: um novo dia",
+    wave_released: (e) => `Onda ${Number(e.data?.wave ?? 0) + 1} chegou`,
+    final_minutes: () => "Últimos 30 minutos",
     run_finished: () => "Fim do turno",
   },
   errors: {
@@ -548,6 +562,8 @@ export const supportPt: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} chamado${n === 1 ? "" : "s"} perdeu${n === 1 ? "" : "ram"} o prazo no diagnóstico (${t}).`,
       handoff_missing: (n, t) => `${n} pendência${n === 1 ? "" : "s"} sem passagem válida (${t}).`,
       clean_night: () => "Noite limpa: prazos cumpridos e a manhã tem tudo de que precisa.",
+      no_time_bonus: (n) => `Vitória sem bônus de tempo: ${n} caso${n === 1 ? "" : "s"} ainda aberto${n === 1 ? "" : "s"} no fim.`,
+      high_score_defeat: (n) => `${n} pontos, mas uma meta ficou de fora: o placar nunca substitui as metas.`,
       wrong_actions: (n) => `${n} aç${n === 1 ? "ão perdida" : "ões perdidas"} com hipótese ou procedimento errado.`,
       local_open: (n, t) => `${n} caso${n === 1 ? "" : "s"} local${n === 1 ? "" : "is"} ficou aberto (${t}).`,
       field_trips: (n) => `${n} viage${n === 1 ? "m" : "ns"} saindo da base.`,
@@ -563,6 +579,7 @@ export const supportPt: SupportStrings = {
       clean_shift: () => "Um turno limpo: prazos cumpridos e nenhuma recusa.",
     },
     effect: {
+      score: "Menos pontos no placar final.",
       refusals_or_retests: "Vínculos errados são recusados; os que faltam exigem reteste.",
       lost_time: "Cada tentativa errada ocupou o especialista.",
       lost_trips: "Uma viagem perdida deixa a pessoa fora enquanto o prazo continua correndo.",
@@ -590,6 +607,8 @@ export const supportPt: SupportStrings = {
       schedule_breaks: "Programe pausas curtas enquanto a fila está calma.",
       escalate_p1_to_n3: "Mande paradas gerais direto para o especialista.",
       raise_difficulty: "Tente a próxima dificuldade.",
+      close_everything: "Feche todos os casos antes das 12h para ganhar o bônus de tempo.",
+      meet_goals_first: "Garanta os P1 e o mínimo de fechamentos antes de buscar pontos.",
     },
     playAgain: "Jogar de novo (mesmas condições)",
     playAgainHint: "Mesmo jogo, dificuldade e semente.",
@@ -737,4 +756,5 @@ export const supportPt: SupportStrings = {
     refused: (id) => `${id} recusado pelo solicitante`,
   },
   night: nightPt,
+  time: timePt,
 };

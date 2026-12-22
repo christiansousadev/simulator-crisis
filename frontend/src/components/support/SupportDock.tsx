@@ -1,21 +1,23 @@
-import { BarChart2, ChevronDown, ChevronUp, Coffee, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, Users } from "lucide-react";
+import { BarChart2, ChevronDown, ChevronUp, Coffee, Hourglass, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, Users } from "lucide-react";
 import { FieldDockPanel } from "./FieldPanels";
 import { NightDockPanel } from "./NightPanels";
+import { sortTickets, TimeDockPanel } from "./TimePanels";
 import { InvestigationDockPanel } from "./InvestigationPanels";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
-import { QueueFilter, SupportDockTab, useSupportStore } from "../../store/useSupportStore";
+import { QueueFilter, QueueSort, SupportDockTab, useSupportStore } from "../../store/useSupportStore";
 import type { SupportState, SupportTicket } from "../../types/support";
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { focusSupportAgent } from "./supportScene";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt, deadlineState, formatRatio } from "./supportFormat";
 import "./support.css";
 
-const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation" | "night"; modes?: string[] }[] = [
+const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab" | "indicatorsTab" | "logTab" | "field" | "investigation" | "night" | "clock"; modes?: string[] }[] = [
   { id: "queue", icon: Inbox, key: "queueTab" },
   { id: "team", icon: Users, key: "teamTab" },
   { id: "night", icon: Moon, key: "night", modes: ["night_shift"] },
+  { id: "clock", icon: Hourglass, key: "clock", modes: ["time_attack"] },
   { id: "field", icon: Package, key: "field", modes: ["field_support", "night_shift"] },
   { id: "investigations", icon: Microscope, key: "investigation", modes: ["technical_investigation", "night_shift"] },
   { id: "indicators", icon: BarChart2, key: "indicatorsTab" },
@@ -37,7 +39,7 @@ function filterTickets(support: SupportState, filter: QueueFilter, agentId: stri
   }
 }
 
-export const TicketRow = memo(function TicketRow({ ticket, support, fresh }: { ticket: SupportTicket; support: SupportState; fresh: boolean }) {
+export const TicketRow = memo(function TicketRow({ ticket, support, fresh, delay = 0 }: { ticket: SupportTicket; support: SupportState; fresh: boolean; delay?: number }) {
   const t = useTranslation().support;
   const selected = useSupportStore((s) => s.selectedTicketId === ticket.ticket_id);
   const select = useSupportStore((s) => s.selectTicket);
@@ -53,6 +55,7 @@ export const TicketRow = memo(function TicketRow({ ticket, support, fresh }: { t
         data-selected={selected}
         onClick={() => select(selected ? null : ticket.ticket_id)}
         aria-pressed={selected}
+        style={fresh && delay ? ({ "--arrive-delay": `${delay}ms` } as CSSProperties) : undefined}
         className={`ticket-row ${fresh ? "is-new" : ""} grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg px-3 py-2 text-left hover:bg-ink-700/50`}
       >
         <span
@@ -89,9 +92,14 @@ function QueuePanel({ support }: { support: SupportState }) {
   const filter = useSupportStore((s) => s.filter);
   const setFilter = useSupportStore((s) => s.setFilter);
   const agentId = useSupportStore((s) => s.selectedAgentId);
-  const tickets = useMemo(() => filterTickets(support, filter, agentId), [support, filter, agentId]);
+  const sort = useSupportStore((s) => s.sort);
+  const setSort = useSupportStore((s) => s.setSort);
+  const sortable = support.mode_id === "time_attack";
+  const tickets = useMemo(() => sortTickets(filterTickets(support, filter, agentId), sortable ? sort : "risk"), [support, filter, agentId, sort, sortable]);
   const seen = useRef<Set<string>>(new Set(support.tickets.map((tk) => tk.ticket_id)));
   const fresh = new Set(support.tickets.filter((tk) => !seen.current.has(tk.ticket_id)).map((tk) => tk.ticket_id));
+  // a wave's cards come in one after another (M09), never all in the same frame
+  const freshOrder = tickets.filter((tk) => fresh.has(tk.ticket_id)).map((tk) => tk.ticket_id);
   useEffect(() => {
     for (const tk of support.tickets) seen.current.add(tk.ticket_id);
   });
@@ -110,6 +118,15 @@ function QueuePanel({ support }: { support: SupportState }) {
             {f.label}
           </button>
         ))}
+        {sortable && (
+          <label className="flex items-center gap-1 text-xs text-ink-300">
+            {t.time.sort}
+            <select className="rounded-md bg-ink-800 px-1.5 py-1 text-xs text-ink-50" value={sort} data-testid="queue-sort"
+              onChange={(e) => setSort(e.target.value as QueueSort)}>
+              {(Object.keys(t.time.sorts) as QueueSort[]).map((k) => <option key={k} value={k}>{t.time.sorts[k]}</option>)}
+            </select>
+          </label>
+        )}
         <span className="ml-auto self-center text-xs tabular-nums text-ink-400">
           {t.metrics.backlog}: {support.metrics.backlog.open} · {support.metrics.backlog.overdue} {t.metrics.overdue}
         </span>
@@ -117,7 +134,7 @@ function QueuePanel({ support }: { support: SupportState }) {
       <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-2" aria-label={t.hud.queueTab} data-testid="support-queue">
         {tickets.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-400">{t.hud.emptyQueue}</li>}
         {tickets.map((tk) => (
-          <TicketRow key={tk.ticket_id} ticket={tk} support={support} fresh={fresh.has(tk.ticket_id)} />
+          <TicketRow key={tk.ticket_id} ticket={tk} support={support} fresh={fresh.has(tk.ticket_id)} delay={freshOrder.indexOf(tk.ticket_id) * 90} />
         ))}
       </ul>
     </div>
@@ -254,7 +271,7 @@ export default function SupportDock() {
             onClick={() => setTab(id)}
             className={`hud-dock-tab flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold ${tab === id ? "text-brand-200" : "text-ink-300"}`}>
             <Icon className="h-3.5 w-3.5" aria-hidden />
-            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : key === "night" ? t.night.tab : t.hud[key]}
+            {key === "field" ? t.field.tab : key === "investigation" ? t.investigation.tab : key === "night" ? t.night.tab : key === "clock" ? t.time.tab : t.hud[key]}
             {id === "queue" && openCount > 0 && <span className="rounded-full bg-crit-500 px-1.5 text-[10px] text-white tabular-nums">{openCount}</span>}
           </button>
         ))}
@@ -276,6 +293,7 @@ export default function SupportDock() {
           {tab === "field" && <FieldDockPanel support={support} />}
           {tab === "investigations" && <InvestigationDockPanel support={support} />}
           {tab === "night" && <NightDockPanel support={support} />}
+          {tab === "clock" && <TimeDockPanel support={support} />}
         </div>
       )}
     </section>

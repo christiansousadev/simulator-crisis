@@ -10,8 +10,9 @@ import { beginSupportShift, launchSupportMode } from "../../utils/supportLaunch"
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
 import { HandoffReport, NightBriefing } from "./NightPanels";
+import { TimeBriefing, TimeScoreCard } from "./TimePanels";
 import { IndicatorsGrid } from "./SupportDock";
-import { formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
+import { clockAt, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
 // THE SHIFT BRIEFING: the game opens paused on it; "Begin shift" starts the clock at 1x
 export function SupportBriefing() {
@@ -31,13 +32,14 @@ export function SupportBriefing() {
         <p className="iz-label">{t.briefing.kicker} · {formatClock(support.clock_minute)}</p>
         <p className="text-sm text-ink-100">{copy?.decision}</p>
         <section>
-          <h3 className="iz-label mb-2">{t.briefing.goalsTitle}</h3>
+          <h3 className="iz-label mb-2">{t.briefing.goalsTitle(clockAt(support, support.end_tick))}</h3>
           <ul className="flex flex-wrap gap-1.5">
             {support.objectives.map((o) => <li key={o.id} className="iz-chip">{goalText(o, t)}</li>)}
           </ul>
           <p className="mt-2 text-xs text-ink-300">{t.difficultyFacts.staff(staffSummary(support.agents.map((a) => a.tier)))}</p>
         </section>
         <NightBriefing support={support} />
+        <TimeBriefing support={support} />
         <section>
           <h3 className="iz-label mb-2">{t.briefing.howTo}</h3>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-200">
@@ -60,6 +62,7 @@ function ResultBody({ support }: { support: SupportState }) {
   const result = support.result!;
   return (
     <div className="space-y-4">
+      <TimeScoreCard support={support} />
       <HandoffReport support={support} />
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>

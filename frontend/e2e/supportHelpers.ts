@@ -140,7 +140,10 @@ export async function replayUntil(
     await request.post(`${BACKEND_URL}/api/session/start${query}`);
     const reached = await waitTick(request, next);
     await request.post(`${BACKEND_URL}/api/session/pause`);
-    const after = (await state(request)).support.tick;
+    const live = (await state(request)).support;
+    // a game may end before the target (M09 ends early when everything is closed)
+    if (live.phase === "finished") return;
+    const after = live.tick;
     if (reached !== next || after !== next) throw new Error(`replay overshot tick ${next} (at ${after})`);
     tick = after;
   }

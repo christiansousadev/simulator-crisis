@@ -140,7 +140,7 @@ export interface SupportTicket {
   solutions: SupportSolutionOption[];
   allowed_actions: SupportAction[];
   breach_risk: number | null;
-  hints: { useful_question?: SupportQuestion; explain_priority?: SupportPriority; category?: SupportCategory; recommended_part?: FieldPart };
+  hints: { useful_question?: SupportQuestion; explain_priority?: SupportPriority; category?: SupportCategory; recommended_part?: FieldPart; suggested_tier?: SupportTier };
   task: SupportTask | null;
   // M03 field support
   destination?: { location: "reception" | "station" | "rack"; service: string | null; node: string };
@@ -155,6 +155,9 @@ export interface SupportTicket {
   night_kind?: "inherited" | "desk" | "wave" | "field" | "critical" | "vendor" | "extra";
   external_eta?: number | null;
   handoff_min_tier?: SupportTier;
+  // M09 time attack
+  estimate_ticks?: number | null;
+  points?: number;
   clue_refs?: string[];
 }
 
@@ -506,4 +509,39 @@ export interface NightModeState extends InvestigationModeState, FieldModeState {
   warning: { tick: number; kind: string } | null;
   handoff: NightHandoff;
   vendor_eta_tick: number;
+}
+
+// M09 time attack: four fixed waves, a live estimate and the score settled once by the server
+export interface TimeScore {
+  service: number;
+  reopenings: number;
+  penalty: number;
+  time_bonus: number;
+  total: number;
+  closed_on_time: number;
+  closed_late: number;
+}
+
+export interface TimeWave {
+  index: number;
+  tick: number;
+  count: number;
+  released: boolean;
+  tickets: string[];
+}
+
+export interface TimeModeState {
+  script_version: string;
+  ticks_left: number;
+  final_minutes: boolean;
+  waves: TimeWave[];
+  next_wave: { index: number; tick: number; count: number } | null;
+  released: number;
+  total: number;
+  goals: { min_closed: number; min_sla: number };
+  open_p1: string[];
+  estimate: TimeScore | null;
+  score: TimeScore | null;
+  final_tick: number | null;
+  end_reason: "all_closed" | "time_up" | null;
 }

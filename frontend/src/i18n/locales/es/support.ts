@@ -1,9 +1,19 @@
+import { timeEs } from "./time";
 import { nightEs } from "./night";
 import type { SupportStrings } from "../../supportStrings";
 
 export const supportEs: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    time_attack: {
+      title: "Contrarreloj",
+      tagline: "De 08:00 a 12:00 en cuatro olas fijas, con un marcador único",
+      decision: "¿En qué orden respondes, quién necesita al especialista y qué puede esperar?",
+      description:
+        "La jornada termina al mediodía y el equipo debe liberar las operaciones. En la misma ola una caja no puede vender, la impresora se detuvo y alguien pide acceso al ERP. Cuatro olas llegan en horarios fijos con la misma secuencia cada vez que repites, para comparar estrategias: cierra a tiempo, evita reaperturas y termina antes para ganar el bono de tiempo.",
+      defeat: "A las 12:00 menos cierres que el mínimo, SLA por debajo del mínimo o cualquier P1 abierto, incluso con un marcador alto.",
+      scene: "Un reloj de pared sobre la mesa de soporte, cuatro marcas en la pizarra y las primeras llamadas entrando.",
+    },
     night_shift: {
       title: "Guardia Nocturna",
       tagline: "De 22:00 a 06:00 con equipo reducido y relevo para la mañana",
@@ -105,6 +115,8 @@ export const supportEs: SupportStrings = {
     noOpenP1: "Ningún P1 abierto",
     hints: "Pistas: pregunta útil y el porqué de la prioridad",
     hiddenReach: "Alcance de los casos ambiguos oculto hasta preguntar",
+    perWave: (n) => `${n} casos por ola`,
+    estimateAt: (when) => (when === "first_contact" ? "Tiempo de servicio tras el primer contacto" : "Tiempo de servicio tras el triaje"),
     noOpenP2: "Ningún P2 abierto",
     waves: (n) => `${n} oleadas de 5 reportes`,
     stock: (n) => `${n} unidad${n === 1 ? "" : "es"} de cada pieza`,
@@ -120,7 +132,7 @@ export const supportEs: SupportStrings = {
       "Asigna a alguien habilitado, inicia el trabajo y elige la solución. N1 escala a N2, N2 a N3.",
       "El solicitante confirma un paso después de la solución. Una solución equivocada se rechaza y el ticket vuelve.",
     ],
-    goalsTitle: "Metas a las 16:00",
+    goalsTitle: (c) => `Metas a las ${c}`,
     tips: "El reloj solo avanza cuando empiezas. En pausa aún puedes leer y planificar.",
     skipTips: "Entendido",
   },
@@ -449,6 +461,8 @@ export const supportEs: SupportStrings = {
     handoff_saved: (e) => `Versión ${String(e.data?.version ?? "")} del relevo guardada`,
     handoff_incomplete: (e) => `Nuevo pendiente ${e.ticket ?? ""}: el relevo quedó incompleto`,
     date_changed: () => "Medianoche: un nuevo día",
+    wave_released: (e) => `Llegó la ola ${Number(e.data?.wave ?? 0) + 1}`,
+    final_minutes: () => "Últimos 30 minutos",
     run_finished: () => "Fin del turno",
   },
   errors: {
@@ -548,6 +562,8 @@ export const supportEs: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} perdió${n === 1 ? "" : "eron"} el plazo en el diagnóstico (${t}).`,
       handoff_missing: (n, t) => `${n} pendiente${n === 1 ? "" : "s"} sin relevo válido (${t}).`,
       clean_night: () => "Una noche limpia: plazos cumplidos y la mañana tiene todo lo que necesita.",
+      no_time_bonus: (n) => `Victoria sin bono de tiempo: ${n} caso${n === 1 ? "" : "s"} aún abierto${n === 1 ? "" : "s"} al final.`,
+      high_score_defeat: (n) => `${n} puntos, pero faltó una meta: el marcador nunca sustituye las metas.`,
       wrong_actions: (n) => `${n} acci${n === 1 ? "ón perdida" : "ones perdidas"} con hipótesis o procedimiento equivocado.`,
       local_open: (n, t) => `${n} caso${n === 1 ? "" : "s"} local${n === 1 ? "" : "es"} quedó abierto (${t}).`,
       field_trips: (n) => `${n} viaje${n === 1 ? "" : "s"} fuera de la base.`,
@@ -563,6 +579,7 @@ export const supportEs: SupportStrings = {
       clean_shift: () => "Un turno limpio: plazos cumplidos y ningún rechazo.",
     },
     effect: {
+      score: "Menos puntos en el marcador final.",
       refusals_or_retests: "Los vínculos equivocados se rechazan; los que faltan requieren reprueba.",
       lost_time: "Cada intento equivocado ocupó al especialista.",
       lost_trips: "Un viaje perdido mantiene a la persona fuera mientras el plazo sigue corriendo.",
@@ -590,6 +607,8 @@ export const supportEs: SupportStrings = {
       schedule_breaks: "Programa pausas cortas mientras la cola está tranquila.",
       escalate_p1_to_n3: "Envía las paradas generales directo al especialista.",
       raise_difficulty: "Prueba la siguiente dificultad.",
+      close_everything: "Cierra todos los casos antes de las 12:00 para ganar el bono de tiempo.",
+      meet_goals_first: "Asegura los P1 y el mínimo de cierres antes de buscar puntos.",
     },
     playAgain: "Jugar de nuevo (mismas condiciones)",
     playAgainHint: "Mismo juego, dificultad y semilla.",
@@ -737,4 +756,5 @@ export const supportEs: SupportStrings = {
     refused: (id) => `${id} rechazado por el solicitante`,
   },
   night: nightEs,
+  time: timeEs,
 };
