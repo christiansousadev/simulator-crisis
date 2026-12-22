@@ -717,7 +717,7 @@ class SupportRun:
     # ------------------------------------------------------------ result
 
     def metrics(self) -> Dict[str, Any]:
-        return metrics_mod.compute_metrics(self.data["tickets"], self.tick)
+        return metrics_mod.compute_metrics(self.mode.metric_tickets(self), self.tick)
 
     def finish(self, outcome: Optional[str] = None) -> None:
         if self.finished:
@@ -828,8 +828,9 @@ class SupportRun:
             "end_tick": self.data["end_tick"],
             "shift_index": self.mode.shift_index(self),
             "shift_tick": self.mode.shift_tick(self),
-            "clock_minute": clock_minute(self.tick, self.data["start_minute"]),
+            "clock_minute": clock_minute(self.tick - self.mode.clock_origin(self), self.data["start_minute"]),
             "start_minute": self.data["start_minute"],
+            "clock_origin": self.mode.clock_origin(self),
             "phase": self.data["phase"],
             "tickets": [self.public_ticket(t) for t in self.data["tickets"]],
             "queue_order": self.queue_order(),

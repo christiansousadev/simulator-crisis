@@ -158,6 +158,10 @@ class SupportMode:
     def shift_tick(self, run: "SupportRun") -> int:
         return run.tick
 
+    def clock_origin(self, run: "SupportRun") -> int:
+        """Tick at which the wall clock shows ``start_minute`` (M05: every working day starts at 08:00)."""
+        return 0
+
     def objectives(self, run: "SupportRun") -> List[Dict[str, Any]]:
         return []
 
@@ -165,6 +169,10 @@ class SupportMode:
         objectives = self.objectives(run)
         victory = all(o["met"] for o in objectives)
         return {"outcome": "victory" if victory else "defeat", "objectives": objectives}
+
+    def metric_tickets(self, run: "SupportRun") -> List[Dict[str, Any]]:
+        """Tickets the indicators are computed over (M05 adds the archived ones of earlier shifts)."""
+        return run.data["tickets"]
 
     def career_facts(self, run: "SupportRun") -> Dict[str, int]:
         """Counts measured on the server that career missions (M11) may require."""

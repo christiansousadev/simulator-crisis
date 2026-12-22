@@ -57,8 +57,9 @@ def play_survival_tick(run: SupportRun, *, retire_after: Optional[int] = None, r
         send(run, "survival_continue", shift_index=state["shift"] + 1)
         return
     crisis = mode.is_crisis
-    held = (lambda t: hold is not None and t["report_id"] in hold[0] and t["created_tick"] >= hold[1]
-            and run.tick < hold[2])
+    def held(t) -> bool:
+        return hold is not None and t["report_id"] in hold[0] and t["created_tick"] >= hold[1] and run.tick < hold[2]
+
     if not idle_common:
         _only(run, lambda t: not crisis(t) and not held(t), lambda: play_tick(run, breaks=False))
     if run.tick in reserve_ticks and state["reserve"]["status"] == "available" and state["tokens"]:

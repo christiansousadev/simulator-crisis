@@ -854,7 +854,10 @@ class SurvivalMode(CrisisRoomMode):
         ]
 
     def career_facts(self, run) -> Dict[str, int]:
-        return {"shifts_complete": run.mode_state["counters"]["shifts_complete"]}
+        """M11 CTO mission: a voluntary retirement after at least two complete shifts."""
+        shifts = run.mode_state["counters"]["shifts_complete"]
+        return {"shifts_complete": shifts,
+                "voluntary_retreat_after_two_shifts": int(bool(run.mode_state["retired"]) and shifts >= 2)}
 
     def evaluate(self, run) -> Dict[str, Any]:
         state = run.mode_state
