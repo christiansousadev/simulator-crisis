@@ -41,7 +41,19 @@ export type SupportAction =
   | "crisis_assign_lead"
   | "survival_call_reserve"
   | "survival_continue"
-  | "survival_retire";
+  | "survival_retire"
+  | "hire_technician"
+  | "train_technician"
+  | "book_relief"
+  | "fund_prevention"
+  | "set_dispatch_policy"
+  | "it_continue"
+  | "sign_contract"
+  | "offer_service_credit"
+  | "inspect_segment"
+  | "declare_outage"
+  | "dispatch_repair"
+  | "request_recovery";
 
 export type FieldPart = "cartridge" | "video_cable" | "spare_reader" | "network_cable";
 export type VisitPhase = "outbound" | "inspect" | "repair" | "test" | "return" | "done";
@@ -159,6 +171,16 @@ export interface SupportTicket {
   night_kind?: "inherited" | "desk" | "wave" | "field" | "critical" | "vendor" | "extra";
   external_eta?: number | null;
   handoff_min_tier?: SupportTier;
+  // M05/M07 management and M06 provider facts
+  client_id?: string | null;
+  contract_id?: string | null;
+  onboarding?: boolean;
+  erp_p1?: boolean;
+  sector_move?: boolean;
+  shared?: boolean;
+  subscriber?: string;
+  area?: string;
+  waiting_other_fault?: boolean;
   // M08 crisis room: the outage whose recovery resolved the report
   resolved_by?: string | null;
   // M09 time attack
@@ -196,6 +218,11 @@ export interface SupportAgent {
   // M10 survival: the team of the agent and whether they are off duty right now
   team?: "day" | "evening" | "night" | "reserve";
   off?: boolean;
+  // M05/M07 management: daily wage (cents), training in progress, promotion and absence
+  wage?: number;
+  training_end?: number | null;
+  promoted?: boolean;
+  absent?: boolean;
 }
 
 export interface Ratio {
@@ -273,6 +300,8 @@ export interface SupportState {
   shift_tick: number;
   clock_minute: number;
   start_minute: number;
+  // tick at which the wall clock shows start_minute (each working day of M05/M07 starts at 08:00)
+  clock_origin?: number;
   phase: "running" | "finished";
   tickets: SupportTicket[];
   queue_order: string[];
@@ -667,4 +696,157 @@ export interface SurvivalModeState extends Omit<CrisisModeState, "score" | "esti
   collapse: { reason: "queue" | "stability"; tick: number; open?: number; limit?: number } | null;
   estimate: SurvivalScore | null;
   score: SurvivalScore | null;
+}
+
+// M05 IT management / M07 support company (amounts are BRL cents)
+export interface LedgerEntry {
+  key: string;
+  tick: number;
+  kind: string;
+  cents: number;
+  balance: number;
+  client?: string;
+  contract?: string;
+}
+
+export interface ManagementContract {
+  contract_id: string;
+  client_id: string;
+  monthly: number;
+  daily: number;
+  sla: number;
+  status: "active" | "at_risk" | "pending" | "cancelled";
+  streak: number;
+  reason: string[] | null;
+  credit_used: boolean;
+  start_shift: number;
+  ended_shift: number | null;
+  billed: number;
+}
+
+export interface ManagementOffer {
+  offer_id: string;
+  client_id: string;
+  users: number;
+  monthly: number;
+  daily: number;
+  fee: number;
+  volume: number;
+  sla: number;
+  missing: string[];
+  starts: number;
+}
+
+export interface ManagementReview {
+  contract_id: string;
+  client_id: string;
+  sla: number | null;
+  csat: number | null;
+  verdict: "good" | "bad" | "neutral";
+  reasons: string[];
+}
+
+export interface ManagementReport {
+  shift: number;
+  morale_before: number;
+  morale: number;
+  changes: { reason: string; points: number }[];
+  balance: number;
+  announce: string | null;
+  projection: { remaining_shifts: number; final_balance: number };
+  revenue?: number;
+  reviews?: ManagementReview[];
+}
+
+export interface ManagementModeState {
+  shift: number;
+  month_shifts: number;
+  month?: number;
+  phase: "active" | "summary";
+  origin: number;
+  balance: number;
+  budget: number;
+  payroll: number;
+  ledger: LedgerEntry[];
+  morale: number;
+  dispatch_policy: string;
+  policies: string[];
+  prevention: Record<string, { from_shift: number }>;
+  avoided: number;
+  hires: { level: string; shift: number; agent_id?: string }[];
+  relief_used: boolean;
+  shift_reports: ManagementReport[];
+  projection: { remaining_shifts: number; final_balance: number };
+  prices: { hire: Record<"N1" | "N2" | "N3", number>; train: number; relief: Record<"N1" | "N2", number>; prevention: number };
+  max_staff: number;
+  next_shift_events: string[];
+  end_reason: string | null;
+  result_parts: {
+    balance: number;
+    spent?: Record<string, number>;
+    expenses?: Record<string, number>;
+    avoided?: number;
+    profit?: number;
+    revenue?: number;
+    delays?: { reason: string; count: number }[];
+    cancelled?: { contract_id: string; client_id: string; monthly_lost: number }[];
+    months?: { month: number; balance: number }[];
+  } | null;
+  // M07 only
+  contracts?: ManagementContract[];
+  offers?: ManagementOffer[];
+  reputation?: number;
+  monthly?: number;
+  profit?: number;
+}
+
+// M06 internet provider (fictitious network; amounts in BRL cents)
+export interface IspReading {
+  reading_id: string;
+  segment: string;
+  tick: number;
+  signal: string;
+  agent_id: string;
+}
+
+export interface IspOutage {
+  incident_id: string;
+  segment: string;
+  signal: string;
+  declared_tick: number;
+  status: "open" | "restored";
+  links: string[];
+  updates: { tick: number; template_id: string; reached: string[] }[];
+  restored_tick: number | null;
+  mission_id: string | null;
+  recovery: string | null;
+  areas: string[];
+}
+
+export interface IspMission {
+  mission_id: string;
+  incident_id: string;
+  segment: string;
+  arrive_tick: number;
+  repair_end: number;
+  back_tick: number;
+  phase: "outbound" | "repair" | "return" | "done";
+}
+
+export interface IspModeState {
+  areas: Record<string, number>;
+  segments: { segment_id: string; areas: string[]; last_reading: IspReading | null }[];
+  readings: IspReading[];
+  outages: IspOutage[];
+  missions: IspMission[];
+  crew: { crew_id: string; status: "base" | "mission"; mission_id: string | null; mission: IspMission | null };
+  balance: number;
+  budget: number;
+  prices: { failover: number; failover_ticks: number; provider_ticks: number };
+  impact: number;
+  max_impact: number;
+  availability: number;
+  offline_now: number;
+  offline_by_area: Record<string, number>;
+  impact_log: { tick: number; offline: number }[];
 }

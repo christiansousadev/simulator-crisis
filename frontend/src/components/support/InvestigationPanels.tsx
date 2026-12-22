@@ -17,6 +17,7 @@ export function investigationState(support: SupportState): InvestigationModeStat
   // M04 night shift reuses the same investigation state for its 00:00 wave
   // M08 crisis room adds leads, staged updates and two deadlines to the same cards
   return support.mode_id === "technical_investigation" || support.mode_id === "night_shift" || support.mode_id === "crisis_room" || support.mode_id === "survival"
+    || support.mode_id === "it_management"
     ? (support.mode_state as unknown as InvestigationModeState)
     : null;
 }

@@ -344,3 +344,28 @@ describe("survival (M10)", () => {
     }
   });
 });
+
+describe("management, company and provider copy (M05, M07, M06)", () => {
+  it("names every new key in the three languages", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      for (const mode of ["it_management", "managed_services", "isp_support"]) expect(copy.modes[mode].title).toBeTruthy();
+      for (const k of ["morale", "reserve", "no_open_p1_p2", "closed_share", "active_clients", "monthly_revenue", "profit",
+        "contracts_healthy", "client_sla", "impact", "segments_ok"]) expect(copy.objectives[k]("1", "2")).toBeTruthy();
+      for (const k of ["bankrupt", "morale_zero", "delay_reason", "clean_month", "contract_lost", "clean_campaign", "impact_over",
+        "provider_wait", "local_fault_refused", "clean_network", "goal_profit", "goal_client_sla"]) {
+        expect(copy.result.insight[k]?.(2, "X")).toBeTruthy();
+      }
+      for (const k of ["watch_projection", "rest_the_team", "plan_the_month", "staff_for_peaks", "grow_with_capacity",
+        "use_service_credit", "declare_and_repair_early", "consider_failover", "ask_what_the_device_shows"]) expect(copy.result.tryIt[k]).toBeTruthy();
+      for (const k of ["insufficient_funds", "no_vacancy", "relief_already_booked", "directors_update_required", "offer_requirements",
+        "credit_already_used", "reading_outdated", "crew_busy", "mission_already_sent"]) expect(copy.errors[k]).toBeTruthy();
+      for (const k of ["contract_signed", "contract_at_risk", "contract_cancelled", "technician_promoted", "outage_declared",
+        "segment_restored", "repair_dispatched"]) expect(copy.events[k]({ data: { contract: "C-01", tier: "N2", incident: "OUT-01", segment: "x" } })).toBeTruthy();
+      for (const r of ["wifi_unstable", "registration_pending", "invoice_doubt", "no_internet"]) expect(copy.report[r]("N001")).toContain("N001");
+      for (const sol of ["guide_wifi", "guide_power_check", "fix_registration", "explain_invoice"]) expect(copy.solution[sol]).toBeTruthy();
+      expect(Object.keys(copy.management).sort()).toEqual(Object.keys(supportEn.management).sort());
+      expect(Object.keys(copy.isp).sort()).toEqual(Object.keys(supportEn.isp).sort());
+      expect(copy.management.brl(123456)).toContain("1");
+    }
+  });
+});

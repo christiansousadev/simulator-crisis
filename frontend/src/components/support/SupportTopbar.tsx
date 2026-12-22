@@ -8,6 +8,7 @@ import { formatClock, objectiveText, remainingMinutes } from "./supportFormat";
 import { TimeStrip } from "./TimePanels";
 import { CrisisAnnouncer, ConfidenceMeter, crisisState } from "./CrisisPanels";
 import { SurvivalStatus } from "./SurvivalPanels";
+import { ManagementStatus } from "./ManagementPanels";
 
 // SUPPORT GAMES TOP BAR (B05): time, rhythm, goals and immediate risks; the scene stays the main area
 const ShiftClock = memo(function ShiftClock() {
@@ -95,6 +96,7 @@ export default function SupportTopbar() {
         <Goals />
         <TopbarConfidence />
         <SurvivalStatus />
+        <ManagementStatus />
         <CrisisAnnouncer />
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-2">

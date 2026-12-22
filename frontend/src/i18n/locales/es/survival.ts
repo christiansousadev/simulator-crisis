@@ -73,4 +73,5 @@ export const survivalEs: SurvivalStrings = {
   briefing: (limit, tokens) => `Los equipos cambian a las 08:00, 16:00 y 00:00. Más de ${limit} tickets abiertos terminan la partida. Tienes ${tokens} ficha${tokens === 1 ? "" : "s"} de refuerzo.`,
   briefingRules: "Cada turno trae cuatro olas y una o dos caídas. Plazos incumplidos, comunicados tarde y relevos incompletos cuestan estabilidad; un turno limpio devuelve 5. Termina en cualquier balance para guardar el récord.",
   points: (n) => `${n} pts`,
+  indicatorsNote: "Los indicadores se guardan por turno; el récord de arriba cuenta todos los tickets cerrados de la operación.",
 };

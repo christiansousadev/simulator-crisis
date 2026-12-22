@@ -4,7 +4,7 @@ import type { CareerReceipt, SupportDifficulty } from "../types/support";
 // PRESENTATIONAL STATE OF THE SUPPORT GAMES (selection, open panels, in-flight decision). The game
 // state itself only lives on the server and arrives in telemetry.support -- nothing here decides a
 // rule, a deadline or a result.
-export type SupportDockTab = "queue" | "team" | "field" | "investigations" | "night" | "clock" | "operation" | "indicators" | "log";
+export type SupportDockTab = "queue" | "team" | "field" | "investigations" | "night" | "clock" | "operation" | "management" | "network" | "indicators" | "log";
 export type QueueFilter = "all" | "overdue" | "unassigned" | "agent";
 export type QueueSort = "risk" | "service" | "tier" | "priority";
 

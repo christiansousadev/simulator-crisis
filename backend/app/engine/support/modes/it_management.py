@@ -690,7 +690,7 @@ class ITManagementMode(SupportMode):
             insights.append({"id": f"goal_{o['id']}", "count": o["value"] if isinstance(o["value"], int) else 0,
                              "tickets": o.get("tickets", []), "effect": "defeat", "try": "plan_the_month"})
         for d in parts["delays"]:
-            insights.append({"id": "delay_reason", "reason": d["reason"], "count": d["count"], "effect": "sla",
+            insights.append({"id": "delay_reason", "reason": d["reason"], "count": d["count"], "tickets": [d["reason"]], "effect": "sla",
                              "try": "staff_for_peaks"})
         if victory and not insights:
             insights.append({"id": "clean_month", "count": MONTH_SHIFTS, "effect": "none", "try": "raise_difficulty"})

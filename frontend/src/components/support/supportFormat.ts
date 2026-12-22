@@ -9,8 +9,9 @@ export function formatClock(minute: number): string {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
-export function clockAt(support: Pick<SupportState, "start_minute">, tick: number): string {
-  return formatClock(support.start_minute + 5 * tick);
+// M05/M07: every working day starts at 08:00, so the wall clock counts from the shift origin
+export function clockAt(support: Pick<SupportState, "start_minute"> & { clock_origin?: number }, tick: number): string {
+  return formatClock(support.start_minute + 5 * (tick - (support.clock_origin ?? 0)));
 }
 
 export function formatRatio(r: Ratio | null | undefined, t: SupportStrings, digits = 1): string {
@@ -102,6 +103,24 @@ export function goalText(o: SupportObjective, t: SupportStrings): string {
       return t.difficultyFacts.queueLimit(o.target);
     case "shifts_complete":
       return t.objectives.shifts_complete("≥ 1", "1");
+    case "morale":
+      return t.difficultyFacts.minMorale(o.target);
+    case "reserve":
+      return t.objectives.reserve("≥", String(o.target));
+    case "closed_share":
+      return t.objectives.closed_share("≥ 95", "95");
+    case "no_open_p1_p2":
+      return t.objectives.no_open_p1_p2("0", "0");
+    case "active_clients":
+      return t.difficultyFacts.minClients(o.target);
+    case "monthly_revenue":
+      return t.difficultyFacts.minMonthly(o.target * 100);
+    case "profit":
+      return t.objectives.profit("> 0", "0");
+    case "impact":
+      return t.difficultyFacts.maxImpact(o.target);
+    case "segments_ok":
+      return t.objectives.segments_ok("0", "0");
     default:
       return objectiveText(o, t);
   }

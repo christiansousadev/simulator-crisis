@@ -1,3 +1,5 @@
+import { ispEn, IspStrings } from "./ispStrings";
+import { managementEn, ManagementStrings } from "./managementStrings";
 import { survivalEn, SurvivalStrings } from "./survivalStrings";
 import { crisisEn, CrisisStrings } from "./crisisStrings";
 import { timeEn, TimeStrings } from "./timeStrings";
@@ -73,6 +75,16 @@ export interface SupportStrings {
     tokensStart: (n: number) => string;
     queueLimit: (n: number) => string;
     secondCrisis: (n: number) => string;
+    budget: (cents: number) => string;
+    minMorale: (n: number) => string;
+    minReserve: (cents: number) => string;
+    cash: (cents: number) => string;
+    minClients: (n: number) => string;
+    minMonthly: (cents: number) => string;
+    startReputation: (n: number) => string;
+    individual: (n: number) => string;
+    eventsCount: (n: number) => string;
+    maxImpact: (n: number) => string;
     energy: (n: number) => string;
     n3Wait: (minutes: number) => string;
     pages: (n: number) => string;
@@ -310,11 +322,40 @@ export interface SupportStrings {
   time: TimeStrings;
   crisis: CrisisStrings;
   survival: SurvivalStrings;
+  management: ManagementStrings;
+  isp: IspStrings;
 }
 
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    isp_support: {
+      title: "Internet Provider",
+      tagline: "The operations centre of a fictitious provider for one shift",
+      decision: "Is it one subscriber's Wi-Fi or a whole neighbourhood down — and who goes out first?",
+      description:
+        "600 fictitious subscribers in three areas behind one shared transit link. Tell a Wi-Fi complaint from a collective break, read the network, declare the outage, inform the affected reports and send the field crew or the failover. One intervention can bring a whole area back, but a subscriber with a second problem may still have no internet.",
+      defeat: "At 16:00 fewer closures, SLA or satisfaction than the minimum, more subscriber-minutes without service than the limit, a segment still down or a P1 open.",
+      scene: "The NOC wall with the provider map, a north area going red and a crew van leaving the building.",
+    },
+    it_management: {
+      title: "IT Management",
+      tagline: "A month of 20 working days with one budget",
+      decision: "Who answers, who goes out on a visit, who trains, and how much do you keep for the next emergency?",
+      description:
+        "Run the company's internal IT for a month. Each day brings the desk queue, printer visits and a few surprises: new employees, the N2 away for a day, an ERP failure after an update and a sector move. Hire, train, book a relief or fund prevention — the board reviews deadlines, satisfaction, the team's morale and the cash left at the end.",
+      defeat: "Cash below zero or morale at zero after any closing; on day 20 any goal missed, a P1 or P2 open, or less than 95% of the tickets closed.",
+      scene: "A planning board with twenty days, the team at the desks and a technician leaving with the toolkit.",
+    },
+    managed_services: {
+      title: "Support Company",
+      tagline: "Two months running an IT services provider",
+      decision: "Take the big client now, or keep the team able to deliver every SLA you already signed?",
+      description:
+        "Start with an accounting office and a supermarket. Sign new clients when the reputation and the team allow, deliver each contract's SLA and keep satisfaction up. Two bad days in a row cancel a contract; one service credit per client can buy time. Revenue is daily, payroll is daily, and the cash is all in BRL.",
+      defeat: "Negative cash, morale or reputation at zero, or no client left after any closing; on day 40 any goal missed, a contract at risk, a P1 open or a client below its SLA.",
+      scene: "A client walks into the reception, a contract is signed in the boardroom and the portfolio grows on the wall.",
+    },
     survival: {
       title: "Survival",
       tagline: "A 24-hour operation, shift after shift, until you retire",
@@ -443,6 +484,16 @@ export const supportEn: SupportStrings = {
     noOpenP1: "No P1 left open",
     hints: "Hints: useful question and why the priority",
     hiddenReach: "Reach of ambiguous cases hidden until you ask",
+    individual: (n) => `${n} individual reports`,
+    eventsCount: (n) => `${n} network events`,
+    maxImpact: (n) => `Impact ≤ ${n.toLocaleString("en-US")} subscriber-min`,
+    budget: (cents) => `Budget R$ ${(cents / 100).toLocaleString("en-US")}`,
+    minMorale: (n) => `Morale ≥ ${n}`,
+    minReserve: (cents) => `Keep R$ ${(cents / 100).toLocaleString("en-US")}`,
+    cash: (cents) => `Cash R$ ${(cents / 100).toLocaleString("en-US")}`,
+    minClients: (n) => `≥ ${n} clients`,
+    minMonthly: (cents) => `≥ R$ ${(cents / 100).toLocaleString("en-US")}/month`,
+    startReputation: (n) => `Reputation ${n}`,
     initialWave: (n) => `${n} cases per wave at first`,
     waveCap: (n) => `Up to ${n} per wave`,
     tokensStart: (n) => `${n} reserve token${n === 1 ? "" : "s"}`,
@@ -503,6 +554,17 @@ export const supportEn: SupportStrings = {
     sla: (v, t) => `SLA ${v} / ${t}%`,
     csat: (v, t) => `CSAT ${v} / ${t}`,
     no_open_p1: (v) => (v === "0" ? "No open P1" : `${v} P1 open`),
+    impact: (v, t) => `Impact ${v} / ${t}`,
+    segments_ok: (v) => (v === "0" ? "Network operational" : `${v} segment${v === "1" ? "" : "s"} down`),
+    morale: (v, t) => `Morale ${v} / ${t}`,
+    reserve: (v, t) => `Cash R$ ${v} / R$ ${t}`,
+    no_open_p1_p2: (v) => (v === "0" ? "No P1/P2 open" : `${v} P1/P2 open`),
+    closed_share: (v, t) => `Closed ${v}% / ${t}%`,
+    active_clients: (v, t) => `Clients ${v}/${t}`,
+    monthly_revenue: (v, t) => `R$ ${v}/month · ≥ R$ ${t}`,
+    profit: (v) => `Profit R$ ${v}`,
+    contracts_healthy: (v) => (v === "0" ? "No contract at risk" : `${v} at risk`),
+    client_sla: (v, t) => `Clients within SLA ${v}/${t}`,
     stability: (v) => `Stability ${v}`,
     queue_limit: (v, t) => `Open ${v}/${t}`,
     shifts_complete: (v) => `Shifts ${v}`,
@@ -526,6 +588,9 @@ export const supportEn: SupportStrings = {
   },
   channel: { phone: "Phone", chat: "Chat", email: "E-mail", walk_in: "Walk-in" },
   sector: {
+    center: "Center",
+    north: "North",
+    south: "South",
     customer_service: "Customer service",
     directors: "Directors",
     store: "Store",
@@ -566,6 +631,10 @@ export const supportEn: SupportStrings = {
     session_dropped: (n) => `${n}: “The system keeps logging me out.”`,
     payments_slow: (n) => `${n}: “Payment confirmations take forever.”`,
     search_hangs: (n) => `${n}: “Searching freezes the screen.”`,
+    wifi_unstable: (n) => `${n}: “My Wi-Fi keeps dropping.”`,
+    registration_pending: (n) => `${n}: “My new plan was never activated.”`,
+    invoice_doubt: (n) => `${n}: “I do not understand my invoice.”`,
+    no_internet: (n) => `${n}: “I have no internet at all.”`,
     login_failing: (n) => `${n}: “Nobody can log in since this morning's change.”`,
     payments_unconfirmed: (n) => `${n}: “Payments are not being confirmed.”`,
     portal_intermittent: (n) => `${n}: “The portal keeps dropping.”`,
@@ -596,6 +665,16 @@ export const supportEn: SupportStrings = {
     colleagues_also_logged_out: "“My colleagues are being logged out as well.”",
     works_on_other_station: "“On another station it works fine.”",
     only_me_it_seems: "“It seems to be only me.”",
+    only_my_wifi_drops: "“Only the Wi-Fi drops; with a cable it works.”",
+    neighbours_fine: "“My neighbours are fine.”",
+    wifi_light_blinking: "“The Wi-Fi light keeps blinking.”",
+    contract_signed_not_activated: "“I signed the contract last week; it was never activated.”",
+    only_my_contract: "“It is only about my contract.”",
+    plan_changed_this_month: "“I changed my plan this month.”",
+    only_my_invoice: "“It is only about my invoice.”",
+    neighbours_also_offline: "“My neighbours have no internet either.”",
+    router_lights_normal_no_link: "“The router lights look normal, but there is no connection.”",
+    equipment_lights_off: "“The equipment has no lights at all.”",
     login_fails_for_everyone_since_change: "“Everyone here fails to log in, since the change.”",
     payments_pending_in_every_store: "“Every store has payments stuck as pending.”",
     portal_drops_for_partners_too: "“Our partners see the portal drop too.”",
@@ -659,6 +738,11 @@ export const supportEn: SupportStrings = {
     clear_erp_cache: "Clear the ERP cache",
     sector_contingency: "Switch the sector to contingency",
     activate_backup_link: "Activate the backup link",
+    guide_wifi: "Guide the Wi-Fi setup",
+    guide_power_check: "Guide the power check of the equipment",
+    fix_registration: "Activate the registration",
+    explain_invoice: "Explain the invoice",
+    isp_recovery: "Service recovered (area)",
   },
   template: {
     acknowledge: "We got it, we're on it",
@@ -750,6 +834,11 @@ export const supportEn: SupportStrings = {
     tired: "Tired: next task +5 min",
     free: "Available",
     busy: {
+      inspect_segment: "Reading the network",
+      failover: "Running the failover",
+      training: "In training",
+      absent: "Away",
+      gone: "Gone",
       reserve: "In reserve",
       en_route: "On the way",
       reserve_ended: "Reserve time over",
@@ -849,6 +938,32 @@ export const supportEn: SupportStrings = {
     task_suspended: () => "A task waits for someone qualified",
     task_resumed: (e) => `${e.agent ?? ""} resumed a waiting task`,
     shift_summary: (e) => `Shift ${String(e.data?.shift ?? "")} summary`,
+    expense: (e) => `Expense: ${String(e.data?.expense ?? "")}`,
+    technician_joined: (e) => `${e.agent ?? ""} joined the team`,
+    technician_absent: (e) => `${e.agent ?? ""} is away today`,
+    technician_hired: (e) => `Hired an ${String(e.data?.level ?? "")} for tomorrow`,
+    training_started: (e) => `${e.agent ?? ""} started a training`,
+    technician_promoted: (e) => `${e.agent ?? ""} was promoted to ${String(e.data?.tier ?? "")}`,
+    relief_booked: (e) => `Relief ${String(e.data?.level ?? "")} booked`,
+    prevention_funded: (e) => `Prevention funded: ${String(e.data?.category ?? "")}`,
+    dispatch_policy: (e) => `Dispatch policy: ${String(e.data?.policy ?? "")}`,
+    prevented: () => "A case was avoided by prevention",
+    shift_closed: (e) => `Day ${String(e.data?.shift ?? "")} closed`,
+    contract_activated: (e) => `Contract ${String(e.data?.contract ?? "")} active`,
+    contract_signed: (e) => `Contract ${String(e.data?.contract ?? "")} signed`,
+    contract_at_risk: (e) => `Contract ${String(e.data?.contract ?? "")} at risk`,
+    contract_cancelled: (e) => `Contract ${String(e.data?.contract ?? "")} cancelled`,
+    service_credit: (e) => `Service credit for ${String(e.data?.contract ?? "")}`,
+    inspection_started: (e) => `Reading ${String(e.data?.segment ?? "")}`,
+    segment_read: (e) => `${String(e.data?.segment ?? "")} read: ${String(e.data?.signal ?? "")}`,
+    outage_declared: (e) => `Outage ${String(e.data?.incident ?? "")} declared`,
+    area_update: (e) => `Update sent to ${String(e.data?.reached ?? "")} report(s)`,
+    repair_dispatched: (e) => `Crew sent to ${String(e.data?.incident ?? "")}`,
+    crew_arrived: () => "The crew arrived on site",
+    crew_back: () => "The crew is back at base",
+    segment_restored: (e) => `${String(e.data?.segment ?? "")} restored`,
+    recovery_requested: (e) => `Transit recovery: ${String(e.data?.method ?? "")}`,
+    isp_charge: (e) => `Spent on ${String(e.data?.charge ?? "")}`,
     run_finished: () => "Shift over",
   },
   errors: {
@@ -906,6 +1021,31 @@ export const supportEn: SupportStrings = {
     request_conflict: "That start request was already used.",
     request_superseded: "That start request is outdated.",
     mode_unavailable: "This game is not available.",
+    reading_not_abnormal: "That reading is normal or not the latest one.",
+    reading_outdated: "The segment changed after this reading: read it again.",
+    outage_already_open: "There is already an open outage for that segment.",
+    area_not_compatible: "That subscriber is not in an area of this outage.",
+    unknown_crew: "Unknown crew.",
+    repair_not_applicable: "This outage is not fixed by a field visit.",
+    mission_already_sent: "A mission was already sent to this outage.",
+    crew_busy: "The crew is on another mission.",
+    recovery_not_applicable: "Only the transit outage takes a failover or the provider.",
+    recovery_already_requested: "A recovery was already requested.",
+    insufficient_funds: "Not enough cash for that.",
+    month_ending: "No day left for a new person to start.",
+    no_vacancy: "The team is at its maximum size.",
+    not_trainable: "Only an N1 or N2 of the team can be trained.",
+    already_trained: "One promotion per person per month.",
+    training_does_not_fit: "The training does not fit in what is left of the day.",
+    relief_already_booked: "One relief per day.",
+    prevention_already_funded: "That prevention was already funded this month.",
+    directors_update_required: "Send an update to the directors before the fix.",
+    unknown_contract: "Unknown contract.",
+    unknown_offer: "Unknown offer.",
+    client_not_available: "That client is not available.",
+    offer_requirements: "The offer requirements are not met yet.",
+    contract_not_at_risk: "Only a contract at risk takes a service credit.",
+    credit_already_used: "This contract already had its service credit.",
     shift_summary_open: "The shift summary is open: continue, save or retire.",
     not_the_reserve: "Only the reserve N2 can be called with a token.",
     reserve_busy: "The reserve is already on the way or working.",
@@ -965,6 +1105,32 @@ export const supportEn: SupportStrings = {
       slow_diagnosis: (n, t) => `${n} ticket${n === 1 ? "" : "s"} missed the deadline in the diagnosis (${t}).`,
       handoff_missing: (n, t) => `${n} pending item${n === 1 ? "" : "s"} without a valid hand-off (${t}).`,
       clean_night: () => "A clean night: deadlines kept and the morning has everything it needs.",
+      impact_over: (n) => `${n.toLocaleString("en-US")} subscriber-minutes without service, above the limit.`,
+      provider_wait: (n) => `Waiting for the provider kept the transit down for ${n} minutes.`,
+      local_fault_refused: (n, t) => `${n} subscriber${n === 1 ? "" : "s"} still had a local problem after the area came back (${t}).`,
+      clean_network: () => "A clean shift: every outage found, explained and fixed.",
+      bankrupt: () => "The cash went below zero after a closing.",
+      morale_zero: () => "The team's morale reached zero.",
+      goal_sla: () => "The SLA goal was missed.",
+      goal_csat: () => "The satisfaction goal was missed.",
+      goal_morale: () => "Morale ended below the goal.",
+      goal_reserve: () => "The cash left was below the reserve.",
+      goal_no_open_p1_p2: (n, t) => `A P1 or P2 was still open (${t}).`,
+      goal_closed_share: () => "Less than 95% of the tickets were closed.",
+      goal_active_clients: () => "Fewer active clients than the goal.",
+      goal_monthly_revenue: () => "The contracted revenue was below the goal.",
+      goal_profit: () => "The two months ended without profit.",
+      goal_contracts_healthy: (n, t) => `A contract ended at risk (${t}).`,
+      goal_no_open_p1: (n, t) => `A P1 was still open (${t}).`,
+      goal_client_sla: () => "A client ended below its contracted SLA.",
+      delay_reason: (n, t) => `${n} late ticket${n === 1 ? "" : "s"} in ${t}.`,
+      clean_month: () => "A clean month: every goal met with cash to spare.",
+      end_bankrupt: () => "The cash went below zero.",
+      end_morale: () => "Morale reached zero.",
+      end_reputation: () => "Reputation reached zero.",
+      end_no_clients: () => "No client was left.",
+      contract_lost: (n, t) => `Contract ${t} cancelled: R$ ${n} a month lost.`,
+      clean_campaign: (n) => `Two months with ${n} healthy contracts.`,
       queue_collapse: (n) => `The queue reached ${n} open tickets, above the limit.`,
       stability_collapse: (n) => `Stability ran out after ${n} debits.`,
       debit_sla: (n) => `Missed deadlines cost ${n} stability points.`,
@@ -996,6 +1162,8 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      impact: "Every minute of an outage counts for every subscriber without service.",
+      revenue: "Less revenue in the following days.",
       stability: "Each debit lowers operational stability.",
       stability_watch: "Each relapse restarted the stability watch.",
       confidence: "Each loss lowers the operation's confidence.",
@@ -1027,6 +1195,15 @@ export const supportEn: SupportStrings = {
       schedule_breaks: "Plan short breaks while the queue is calm.",
       escalate_p1_to_n3: "Send company-wide stops straight to the specialist.",
       raise_difficulty: "Try the next difficulty.",
+      declare_and_repair_early: "Read the area as soon as several reports say the same, then declare and send the crew.",
+      consider_failover: "The failover costs money but saves minutes for 600 subscribers.",
+      ask_what_the_device_shows: "Ask what the device shows before linking a report to an outage.",
+      watch_projection: "Check the projected cash before each spend.",
+      rest_the_team: "Plan breaks and relief before people burn out.",
+      plan_the_month: "Plan the peaks: onboarding days, the N2 absence and the ERP failure.",
+      staff_for_peaks: "Book relief or train someone before the peak days.",
+      grow_with_capacity: "Grow the portfolio only when the team can deliver every SLA.",
+      use_service_credit: "Offer a service credit after the first bad day.",
       call_reserve_early: "Call the reserve before the queue is near the limit.",
       protect_deadlines: "Answer first and keep P1/P2 deadlines; each miss costs stability once.",
       read_the_debits: "Read the stability changes in the Operation tab: each one names the ticket or outage.",
@@ -1194,4 +1371,6 @@ export const supportEn: SupportStrings = {
   time: timeEn,
   crisis: crisisEn,
   survival: survivalEn,
+  management: managementEn,
+  isp: ispEn,
 };

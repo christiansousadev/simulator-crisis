@@ -13,6 +13,8 @@ import { HandoffReport, NightBriefing } from "./NightPanels";
 import { TimeBriefing, TimeScoreCard } from "./TimePanels";
 import { CrisisBriefing, CrisisDebrief } from "./CrisisPanels";
 import { SurvivalBriefing, SurvivalResult } from "./SurvivalPanels";
+import { ManagementBriefing, ManagementResult } from "./ManagementPanels";
+import { IspBriefing, IspResult } from "./IspPanels";
 import { IndicatorsGrid } from "./SupportDock";
 import { clockAt, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -44,6 +46,8 @@ export function SupportBriefing() {
         <TimeBriefing support={support} />
         <CrisisBriefing support={support} />
         <SurvivalBriefing support={support} />
+        <ManagementBriefing support={support} />
+        <IspBriefing support={support} />
         <section>
           <h3 className="iz-label mb-2">{t.briefing.howTo}</h3>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-200">
@@ -69,6 +73,8 @@ function ResultBody({ support }: { support: SupportState }) {
       <TimeScoreCard support={support} />
       <CrisisDebrief support={support} />
       <SurvivalResult support={support} />
+      <ManagementResult support={support} />
+      <IspResult support={support} />
       <HandoffReport support={support} />
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>
@@ -83,7 +89,8 @@ function ResultBody({ support }: { support: SupportState }) {
       </section>
       <section>
         <h3 className="iz-label mb-2">{t.result.metricsTitle}</h3>
-        <IndicatorsGrid metrics={result.metrics} />
+        {/* M10 archives every shift: its indicators would only describe the last one */}
+        {support.mode_id === "survival" ? <p className="text-xs text-ink-400">{t.survival.indicatorsNote}</p> : <IndicatorsGrid metrics={result.metrics} />}
       </section>
       <section className="grid gap-3 md:grid-cols-3" data-testid="result-insights">
         <div>

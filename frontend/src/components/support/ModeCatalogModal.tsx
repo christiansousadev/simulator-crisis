@@ -247,6 +247,16 @@ export default function ModeCatalogModal() {
                         {typeof f.tokens === "number" && <span className="iz-chip">{s.difficultyFacts.tokensStart(f.tokens)}</span>}
                         {typeof f.queue_limit === "number" && <span className="iz-chip">{s.difficultyFacts.queueLimit(f.queue_limit)}</span>}
                         {typeof f.second_crisis_shift === "number" && <span className="iz-chip">{s.difficultyFacts.secondCrisis(f.second_crisis_shift)}</span>}
+                        {typeof f.budget === "number" && <span className="iz-chip">{s.difficultyFacts.budget(f.budget)}</span>}
+                        {typeof f.cash === "number" && <span className="iz-chip">{s.difficultyFacts.cash(f.cash)}</span>}
+                        {typeof f.min_morale === "number" && <span className="iz-chip">{s.difficultyFacts.minMorale(f.min_morale)}</span>}
+                        {typeof f.min_reserve === "number" && <span className="iz-chip">{s.difficultyFacts.minReserve(f.min_reserve)}</span>}
+                        {typeof f.min_clients === "number" && <span className="iz-chip">{s.difficultyFacts.minClients(f.min_clients)}</span>}
+                        {typeof f.min_monthly === "number" && <span className="iz-chip">{s.difficultyFacts.minMonthly(f.min_monthly)}</span>}
+                        {typeof f.reputation === "number" && <span className="iz-chip">{s.difficultyFacts.startReputation(f.reputation)}</span>}
+                        {typeof f.individual === "number" && <span className="iz-chip">{s.difficultyFacts.individual(f.individual)}</span>}
+                        {Array.isArray(f.events) && <span className="iz-chip">{s.difficultyFacts.eventsCount(f.events.length)}</span>}
+                        {typeof f.max_impact === "number" && <span className="iz-chip">{s.difficultyFacts.maxImpact(f.max_impact)}</span>}
                         {typeof f.estimate === "string" && <span className="iz-chip">{s.difficultyFacts.estimateAt(f.estimate)}</span>}
                         {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
                         {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}

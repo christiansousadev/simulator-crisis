@@ -204,7 +204,7 @@ export function CrisisAnnouncer() {
 export function CrisisBriefing({ support }: { support: SupportState }) {
   const c = useTranslation().support.crisis;
   const state = crisisState(support);
-  if (!state) return null;
+  if (!state || support.mode_id !== "crisis_room") return null;
   return (
     <section className="iz-well flex flex-col gap-1.5 p-3 text-sm" data-testid="crisis-briefing">
       <h3 className="iz-label flex items-center gap-1.5"><Siren className="h-3.5 w-3.5" aria-hidden />{c.briefingTitle}</h3>
@@ -220,7 +220,7 @@ export function CrisisDebrief({ support }: { support: SupportState }) {
   const c = useTranslation().support.crisis;
   const state = crisisState(support);
   const result = support.result;
-  if (!state?.score || !result) return null;
+  if (!state?.score || !result || support.mode_id !== "crisis_room") return null;
   const score = state.score;
   const timeline = (result.summary as { timeline?: CrisisTimelineRow[] }).timeline ?? [];
   const reason = (state.end_reason ?? "time_up") as keyof typeof c.endReason;

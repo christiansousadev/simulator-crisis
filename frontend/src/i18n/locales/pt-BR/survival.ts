@@ -73,4 +73,5 @@ export const survivalPt: SurvivalStrings = {
   briefing: (limit, tokens) => `As equipes trocam às 08h, 16h e 00h. Mais de ${limit} chamados abertos encerram a partida. Você tem ${tokens} ficha${tokens === 1 ? "" : "s"} de reforço.`,
   briefingRules: "Cada turno traz quatro ondas e uma ou duas quedas. Prazos perdidos, informes atrasados e passagens incompletas custam estabilidade; um turno limpo devolve 5. Encerre em qualquer balanço para guardar o recorde.",
   points: (n) => `${n} pts`,
+  indicatorsNote: "Os indicadores são mantidos por turno; o recorde acima conta todos os chamados fechados da operação.",
 };

@@ -19,6 +19,8 @@ import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt } from "
 import { FieldTicketSection } from "./FieldPanels";
 import { InvestigationTicketSection } from "./InvestigationPanels";
 import { TimeTicketFacts } from "./TimePanels";
+import { ManagementTicketFacts } from "./ManagementPanels";
+import { IspTicketSection } from "./IspPanels";
 import "./support.css";
 
 const CATEGORIES: SupportCategory[] = ["printing", "access", "workstation", "sales", "erp", "network"];
@@ -96,6 +98,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
           {ticket.min_tier !== "N1" ? ` · ${t.ticket.needsTier(ticket.min_tier)}` : ""}
         </p>
         <TimeTicketFacts ticket={ticket} />
+        <ManagementTicketFacts ticket={ticket} />
         {ticket.task && (
           <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-info-200" role="status">
             <Clock3 className="h-4 w-4" aria-hidden />
@@ -190,6 +193,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
 
       <FieldTicketSection ticket={ticket} support={support} disabled={disabled} />
       <InvestigationTicketSection ticket={ticket} support={support} disabled={disabled} />
+      <IspTicketSection ticket={ticket} support={support} disabled={disabled} />
 
       {actions.has("assign_ticket") && (
         <Section title={t.ticket.assign} icon={<UserCheck className="h-3.5 w-3.5" aria-hidden />} testId="ticket-assign">

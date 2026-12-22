@@ -58,6 +58,7 @@ export interface SurvivalStrings {
   briefing: (limit: number, tokens: number) => string;
   briefingRules: string;
   points: (n: number) => string;
+  indicatorsNote: string;
 }
 
 export const survivalEn: SurvivalStrings = {
@@ -133,4 +134,5 @@ export const survivalEn: SurvivalStrings = {
   briefing: (limit, tokens) => `Shifts change at 08:00, 16:00 and 00:00. More than ${limit} open tickets ends the run. You have ${tokens} reserve token${tokens === 1 ? "" : "s"}.`,
   briefingRules: "Each shift brings four waves and one or two outages. Missed deadlines, late updates and incomplete hand-offs cost stability; a clean shift gives 5 back. Retire at any summary to keep the record.",
   points: (n) => `${n} pts`,
+  indicatorsNote: "Indicators are kept per shift; the record above counts every closed ticket of the operation.",
 };
