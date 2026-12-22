@@ -131,7 +131,8 @@ for (const lang of ["en", "pt-BR"] as const) {
     // day 4 closed with the supermarket neglected: at risk, the reason and the credit offer
     await replayUntil(request, fixture.decisions, 384, { playerId });
     await expect(main.page.getByTestId("management-summary")).toBeVisible({ timeout: 20_000 });
-    await expect(main.page.getByTestId("credit-market")).toBeVisible();
+    // the credit is offered in the day summary (the same button also sits in the portfolio behind it)
+    await expect(main.page.getByTestId("management-summary").getByTestId("credit-market")).toBeVisible();
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `contract-at-risk${suffix}.png`) });
     // day 5: the second bad day without the credit cancels the supermarket

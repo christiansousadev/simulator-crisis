@@ -106,8 +106,10 @@ async def start_simulation(
     """RESUME SIMULATION TICK ADVANCEMENT"""
     engine = request.app.state.engine
     # browser tests replaying a recorded support game stop exactly on the next decision tick; outside
-    # production only (the game itself never uses it)
-    engine._support_pause_at = pause_at if pause_at is not None and settings.ENVIRONMENT != "production" else None
+    # production only (the game itself never uses it). A start without pause_at (the page resuming the
+    # clock) keeps a stop already requested by the test.
+    if pause_at is not None and settings.ENVIRONMENT != "production":
+        engine._support_pause_at = pause_at
     if player_id and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
         engine.player_id = player_id
         engine._load_career_progress()

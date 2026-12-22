@@ -353,3 +353,17 @@ def test_reset_leaves_support_and_tick_rate():
 def test_send_helper_rejects_quietly():
     run = new_run()
     assert send(run, "start_work", ticket_id="T-001") is None
+
+
+def test_test_only_pause_at_survives_a_plain_start_and_is_cleared_by_pause():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    with TestClient(app) as client:
+        engine = app.state.engine
+        client.post("/api/session/start?pause_at=5")
+        client.post("/api/session/start")  # the page resuming the clock keeps the requested stop
+        assert engine._support_pause_at == 5
+        client.post("/api/session/pause")
+        assert engine._support_pause_at is None

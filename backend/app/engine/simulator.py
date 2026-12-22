@@ -1320,6 +1320,7 @@ class SimulationEngine:
     def pause(self):
         """PAUSE SIMULATION TICK LOOP"""
         self.is_running = False
+        self._support_pause_at = None
         if self._loop_task and not self._loop_task.done():
             self._loop_task.cancel()
 
@@ -2662,6 +2663,7 @@ class SimulationEngine:
         """Close the current run and open a support game, paused at tick 0."""
         self._reset_state(None, player_id, difficulty, None)
         self.current_tick = 0
+        self._support_pause_at = None
         self.support = SupportRun.create(
             mode_id, run_id=self.run_id, difficulty=difficulty, seed=seed, player_id=self.player_id,
             variant=variant, mission_id=mission_id, challenge_id=challenge_id, params_override=params_override,

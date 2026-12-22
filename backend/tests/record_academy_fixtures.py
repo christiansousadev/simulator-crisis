@@ -8,8 +8,9 @@ import json
 from pathlib import Path
 from uuid import uuid4
 
-from app.engine.support.run import SupportRun
 from support_bot import play_field_tick, play_full, play_investigation_tick, play_tick
+
+from app.engine.support.run import SupportRun
 
 OUT = Path(__file__).resolve().parents[2] / "frontend" / "e2e" / "fixtures"
 STRATEGY = {"academy_triage": play_tick, "academy_diagnosis": play_investigation_tick, "academy_visit": play_field_tick}
