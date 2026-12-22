@@ -157,3 +157,33 @@ def test_support_career_is_isolated_per_account(keys):
         client.cookies.clear()
         client.cookies.set(COOKIE, alice_token)
         assert client.get(alice + "/api/support/career", params={"player_id": "same"}).json()["intro_pending"] is False
+
+
+def test_time_attack_finished_run_rejects_replays_and_other_accounts(keys):
+    """M09: a finished time attack accepts no new decision and never answers another account."""
+    from uuid import uuid4
+
+    with TestClient(create_hosted(), base_url=ORIGIN, headers=HEADERS) as client:
+        alice, alice_token = login(client, keys[0])
+        bob, bob_token = login(client, keys[1])
+        client.cookies.clear()
+        client.cookies.set(COOKIE, bob_token)
+        body = {"request_id": str(uuid4()), "mode_id": "time_attack", "difficulty": "standard", "player_id": "same",
+                "seed": 909}
+        run = client.post(bob + "/api/modes/start", json=body).json()["state"]["support"]
+        ticket = run["tickets"][0]["ticket_id"]
+        abandon = {"command_id": str(uuid4()), "run_id": run["run_id"], "expected_revision": run["revision"],
+                   "action": "abandon_run", "payload": {"confirm": True}}
+        first = client.post(bob + "/api/support/commands", json=abandon)
+        assert first.is_success
+        again = client.post(bob + "/api/support/commands", json=abandon)
+        assert again.json()["receipt"] == first.json()["receipt"]
+        late = {"command_id": str(uuid4()), "run_id": run["run_id"], "expected_revision": first.json()["receipt"]["revision"],
+                "action": "triage_ticket", "payload": {"ticket_id": ticket, "category_id": "sales", "priority": "P1"}}
+        refused = client.post(bob + "/api/support/commands", json=late)
+        assert refused.status_code == 409 and refused.json()["detail"]["code"] == "run_finished"
+        client.cookies.clear()
+        client.cookies.set(COOKIE, alice_token)
+        denied = client.post(alice + "/api/support/commands", json=late)
+        assert denied.status_code == 409 and denied.json()["detail"]["code"] == "run_not_active"
+        assert client.get(alice + "/api/session/state").json()["support"] is None

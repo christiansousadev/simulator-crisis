@@ -7,6 +7,7 @@ from app.engine.support.modes.field_support import FieldSupportMode
 from app.engine.support.modes.help_desk import HelpDeskMode
 from app.engine.support.modes.night_shift import NightShiftMode
 from app.engine.support.modes.technical_investigation import TechnicalInvestigationMode
+from app.engine.support.modes.time_attack import TimeAttackMode
 
 MODE_REGISTRY: Dict[str, SupportMode] = {
     mode.mode_id: mode
@@ -15,6 +16,7 @@ MODE_REGISTRY: Dict[str, SupportMode] = {
         FieldSupportMode(),
         TechnicalInvestigationMode(),
         NightShiftMode(),
+        TimeAttackMode(),
     )
 }
 
