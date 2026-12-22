@@ -12,7 +12,7 @@ import { agentName, clockAt } from "./supportFormat";
 
 export function fieldState(support: SupportState): FieldModeState | null {
   // M04 night shift reuses the same visit and shelf state for its 02:00 rack call
-  return support.mode_id === "field_support" || support.mode_id === "night_shift" || support.mode_id === "it_management" ? (support.mode_state as unknown as FieldModeState) : null;
+  return support.mode_id === "field_support" || support.mode_id === "academy_visit" || support.mode_id === "night_shift" || support.mode_id === "it_management" ? (support.mode_state as unknown as FieldModeState) : null;
 }
 
 export function destinationLabel(t: SupportStrings, dest: SupportTicket["destination"]): string {

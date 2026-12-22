@@ -383,3 +383,17 @@ describe("daily challenge copy (M12)", () => {
     }
   });
 });
+
+describe("support academy copy (B05)", () => {
+  it("names the three lessons, their reports, signals and results in every language", () => {
+    for (const copy of [supportEn, supportPt, supportEs]) {
+      expect(copy.groups.academy).toBeTruthy();
+      for (const mode of ["academy_triage", "academy_diagnosis", "academy_visit"]) expect(copy.modes[mode]?.title).toBeTruthy();
+      for (const r of ["erp_slow", "orders_missing", "payroll_unavailable", "reports_empty", "sales_app_stopped"]) expect(copy.report[r]?.("Ana")).toContain("Ana");
+      for (const a of ["colleague_login_works", "whole_team_slow", "reports_empty_since_nine"]) expect(copy.answer[a]).toBeTruthy();
+      for (const sig of ["no_change_on_database", "database_lock_waits_grow", "database_lock_timeouts"]) expect(copy.investigation.signal[sig]).toBeTruthy();
+      expect(copy.objectives.triage_correct("3", "4")).toContain("3");
+      for (const i of ["triage_mismatch", "lesson_refused", "lesson_lookalike", "lesson_clean"]) expect(copy.result.insight[i]?.(1, "T-001")).toBeTruthy();
+    }
+  });
+});

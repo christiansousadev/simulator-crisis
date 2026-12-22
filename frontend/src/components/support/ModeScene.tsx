@@ -3,7 +3,10 @@ import "./support.css";
 // SHORT, SPECIFIC SCENE OF A GAME IN THE CATALOG (B05). Original vector art in the office palette.
 // The motion is a gentle loop on the focused preview only; with reduced motion the same frame is
 // shown static (support.css). Purely decorative: the caption carries the meaning.
-export default function ModeScene({ modeId, caption }: { modeId: string; caption: string }) {
+const LESSON_SCENE: Record<string, string> = { academy_triage: "help_desk", academy_diagnosis: "technical_investigation", academy_visit: "field_support" };
+
+export default function ModeScene({ modeId: requested, caption }: { modeId: string; caption: string }) {
+  const modeId = LESSON_SCENE[requested] ?? requested;
   return (
     <figure className="mode-scene iz-well overflow-hidden p-3" data-mode={modeId}>
       <svg viewBox="0 0 320 180" className="h-auto w-full" role="img" aria-label={caption}>

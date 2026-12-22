@@ -21,7 +21,7 @@ export interface ModeCopy {
 export interface SupportStrings {
   productShort: string;
   modes: Record<string, ModeCopy>;
-  groups: Record<"support" | "operations" | "crisis" | "classic" | "progression", string>;
+  groups: Record<"support" | "operations" | "crisis" | "academy" | "classic" | "progression", string>;
   catalog: {
     title: string;
     subtitle: string;
@@ -212,6 +212,8 @@ export interface SupportStrings {
   errors: Record<string, string>;
   result: {
     victory: string;
+    lessonPassed: string;
+    lessonFailed: string;
     defeat: string;
     abandoned: string;
     subtitle: (mode: string, difficulty: string) => string;
@@ -331,6 +333,30 @@ export interface SupportStrings {
 export const supportEn: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    academy_triage: {
+      title: "Academy · Triage",
+      tagline: "Four tickets, twenty minutes: read each report and set the category and the real priority the first time.",
+      decision: "Category and priority right on the first triage",
+      description: "A practice lesson on the Help Desk rules. Four people write in during the first 20 minutes. Ask what you need, triage each ticket once, assign the right level and let each requester confirm. The lesson checks the first triage, not a later correction. No career XP.",
+      defeat: "A first triage with the wrong category or priority, an open ticket or a refused fix ends the lesson without the pass.",
+      scene: "The desk with four new tickets on the board",
+    },
+    academy_diagnosis: {
+      title: "Academy · Diagnosis",
+      tagline: "Five complaints in other words, one database behind them, and a look-alike in the second round.",
+      decision: "Group by cause, not by wording",
+      description: "A practice lesson on the Technical Investigation rules. The ERP is slow, orders disappear, HR cannot open payroll, reports come out empty and the sales app stops: different words, one shared dependency. Ask where it happens, link the reports, read a source, back the cause and let the N3 fail over the database. In the second round one payroll complaint is a single person's permission: keep it out of the group. No career XP.",
+      defeat: "An unrecovered round or a local case left open ends the lesson without the pass.",
+      scene: "The analysts compare five different complaints on the board",
+    },
+    academy_visit: {
+      title: "Academy · Visit",
+      tagline: "Two visits, one part each: find out what is broken before the technician walks.",
+      decision: "Ask first, then take the right part",
+      description: "A practice lesson on the Field Support rules: a dark workstation and a stopped reception printer. Ask what is happening, pick the part and send a technician; each visit should solve its ticket on the first trip. No career XP.",
+      defeat: "A visit that comes back without the fix or a ticket left open ends the lesson without the pass.",
+      scene: "A technician leaves with the toolkit",
+    },
     isp_support: {
       title: "Internet Provider",
       tagline: "The operations centre of a fictitious provider for one shift",
@@ -431,6 +457,7 @@ export const supportEn: SupportStrings = {
     },
   },
   groups: {
+    academy: "Support Academy",
     support: "Service desk",
     operations: "Operations",
     crisis: "Crises & challenges",
@@ -549,6 +576,9 @@ export const supportEn: SupportStrings = {
     paused: "Paused",
   },
   objectives: {
+    triage_correct: (v, t) => `First triage right ${v}/${t}`,
+    no_refusals: (v) => (v === "0" ? "No refused fix" : `${v} refused fix${v === "1" ? "" : "es"}`),
+    first_visit: (v, t) => `Solved on the first trip ${v}/${t}`,
     causes_recovered: (v, t) => `Causes recovered ${v}/${t}`,
     local_cases_closed: (v) => (v === "0" ? "No local case open" : `${v} local case${v === "1" ? "" : "s"} open`),
     no_open_p2: (v) => (v === "0" ? "No open P2" : `${v} P2 open`),
@@ -630,6 +660,11 @@ export const supportEn: SupportStrings = {
   },
   impactUnknown: "Reach unknown — ask the requester",
   report: {
+    erp_slow: (n) => `${n}: “The ERP takes forever to open.”`,
+    orders_missing: (n) => `${n}: “Today's orders are not showing up.”`,
+    payroll_unavailable: (n) => `${n}: “I cannot open the payroll.”`,
+    reports_empty: (n) => `${n}: “The reports come out empty.”`,
+    sales_app_stopped: (n) => `${n}: “The sales app stopped.”`,
     session_dropped: (n) => `${n}: “The system keeps logging me out.”`,
     payments_slow: (n) => `${n}: “Payment confirmations take forever.”`,
     search_hangs: (n) => `${n}: “Searching freezes the screen.”`,
@@ -663,6 +698,12 @@ export const supportEn: SupportStrings = {
     error_message: "What exactly is on the screen?",
   },
   answer: {
+    whole_team_slow: "“The whole team is waiting on the ERP.”",
+    colleagues_missing_orders_too: "“My colleagues are missing orders too.”",
+    hr_team_all_affected: "“Nobody in HR can open it.”",
+    reports_empty_since_nine: "“They have been empty since about nine; yesterday they were fine.”",
+    sales_app_down_for_team: "“It stopped for the whole sales team.”",
+    colleague_login_works: "“A colleague opens payroll fine on my computer — only my user is denied.”",
     error_follows_account: "“On another computer it logs me out too — it follows my account.”",
     colleagues_also_logged_out: "“My colleagues are being logged out as well.”",
     works_on_other_station: "“On another station it works fine.”",
@@ -1096,6 +1137,8 @@ export const supportEn: SupportStrings = {
   },
   result: {
     victory: "Shift won",
+    lessonPassed: "Lesson passed",
+    lessonFailed: "Lesson not passed yet",
     defeat: "Shift lost",
     abandoned: "Shift abandoned",
     subtitle: (m, d) => `${m} · ${d}`,
@@ -1104,6 +1147,10 @@ export const supportEn: SupportStrings = {
     howAffected: "How it affected the result",
     tryNext: "Try next time",
     insight: {
+      triage_mismatch: (n, t) => `${n} ticket${n === 1 ? "" : "s"} had the wrong category or priority on the first triage (${t}).`,
+      lesson_refused: (n, t) => `${n} requester${n === 1 ? "" : "s"} refused the fix (${t}).`,
+      lesson_lookalike: (n, t) => `The look-alike was grouped with the shared cause and refused it (${t}).`,
+      lesson_clean: () => "Lesson passed: every step was right the first time.",
       link_quality: (n) => `${n} correct link${n === 1 ? "" : "s"} in an investigation.`,
       specialist_wait: (n, t) => `${n} ticket${n === 1 ? "" : "s"} waited for the specialist (${t}).`,
       break_timing: (n, t) => `${n} ticket${n === 1 ? "" : "s"} waited while someone was on a break (${t}).`,
@@ -1167,6 +1214,8 @@ export const supportEn: SupportStrings = {
       clean_shift: () => "A clean shift: deadlines met and no refusals.",
     },
     effect: {
+      wrong_queue: "A wrong priority puts the ticket in the wrong place in the queue.",
+      reopenings: "Each refusal sends the ticket back and costs time.",
       impact: "Every minute of an outage counts for every subscriber without service.",
       revenue: "Less revenue in the following days.",
       stability: "Each debit lowers operational stability.",
@@ -1185,6 +1234,9 @@ export const supportEn: SupportStrings = {
       none: "Nothing held the shift back.",
     },
     tryIt: {
+      ask_scope_first: "Ask who else is affected before choosing the priority.",
+      read_the_clue: "Pick the fix from the requester's answer, not from the title.",
+      next_lesson: "Try the next lesson or the full game.",
       compare_other_station: "Ask whether it happens on another station before linking.",
       page_on_warning: "Page the N3 on the warning or when the wave arrives, not when the outage is already open.",
       rest_before_peaks: "Schedule breaks in quiet stretches, away from 00:00, 02:00 and 03:30.",
@@ -1258,6 +1310,9 @@ export const supportEn: SupportStrings = {
     collect: "Read a source",
     source: { change_history: "Change history", metrics: "Metrics", logs: "Logs" },
     signal: {
+      no_change_on_database: "No recent change on the database",
+      database_lock_waits_grow: "Queries wait longer and longer on locks",
+      database_lock_timeouts: "Database calls time out on locks",
       auth_config_changed_before_failures: "A login configuration change went out minutes before the failures",
       auth_errors_spike: "Login errors spiked at the same time",
       auth_rejects_new_config_tokens: "The login service rejects tokens issued by the new configuration",
@@ -1287,6 +1342,7 @@ export const supportEn: SupportStrings = {
       isolate_search: "Isolate search and check recovery", restart_service: "Restart the service", failover_database: "Fail over the database",
     },
     contradiction: {
+      database_locks_persist: "the database locks persist",
       no_auth_change_recorded: "no login change was recorded", payment_queue_normal: "the payment queue is normal",
       search_latency_normal: "search latency is normal", network_traffic_normal: "network traffic is normal",
       database_locks_normal: "database locks are normal",

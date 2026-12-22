@@ -13,7 +13,7 @@ import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import ModeScene from "./ModeScene";
 import { staffSummary } from "./supportFormat";
 
-const GROUP_ORDER: ModeCatalogEntry["group"][] = ["support", "operations", "crisis", "progression", "classic"];
+const GROUP_ORDER: ModeCatalogEntry["group"][] = ["support", "operations", "crisis", "academy", "progression", "classic"];
 const DIFFICULTIES: SupportDifficulty[] = ["intern", "standard", "chaos"];
 type Step = "mode" | "difficulty" | "briefing";
 

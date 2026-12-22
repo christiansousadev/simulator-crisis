@@ -329,7 +329,7 @@ export interface ModeDifficultyInfo {
 
 export interface ModeCatalogEntry {
   mode_id: string;
-  group: "support" | "operations" | "crisis" | "classic" | "progression";
+  group: "support" | "operations" | "crisis" | "academy" | "classic" | "progression";
   rules_version: string;
   duration_ticks: number | null;
   real_seconds_1x: number | null;
@@ -496,6 +496,7 @@ export interface CareerView {
   intro_pending?: boolean;
   next_mission?: CareerMission | null;
   complete?: boolean;
+  retrospective?: CareerRetrospective | null;
   learning_paid?: string[];
   pending_receipt?: CareerReceipt | null;
   history?: { page: number; page_size: number; total: number; items: CareerReceipt[] };
@@ -892,4 +893,14 @@ export interface DailyView {
   history: DailyAttempt[];
   best: DailyAttempt[];
   board: "mine";
+}
+
+export interface CareerRetrospective {
+  attempts: number;
+  victories: number;
+  xp: number;
+  started_at: string | null;
+  finished_at: string | null;
+  promotions: { rank_id: string; mode_id: string; difficulty: string; recorded_at: string | null }[];
+  by_mode: Record<string, { attempts: number; victories: number }>;
 }

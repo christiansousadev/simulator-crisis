@@ -42,6 +42,15 @@ export interface CareerStrings {
   practice: string;
   blocked: Record<string, string>;
   complete: string;
+  retro: {
+    title: string;
+    intro: string;
+    totals: (attempts: number, victories: number, xp: number) => string;
+    promotions: string;
+    perGame: string;
+    wins: (victories: number, attempts: number) => string;
+    via: (game: string, level: string) => string;
+  };
   timeline: string;
   timelineNow: string;
   timelineDone: string;
@@ -193,6 +202,15 @@ export const careerEn: CareerStrings = {
     version_limit: "This version has no game for the next promotion yet. Your XP is kept and the career continues when the game arrives.",
   },
   complete: "Career complete. Keep playing any game.",
+  retro: {
+    title: "CTO retrospective",
+    intro: "From the first ticket at the desk to the company's technology: the attempts that counted, read from your receipts.",
+    totals: (a, v, xp) => `${a} counted attempts · ${v} wins · ${xp} XP`,
+    promotions: "Promotions",
+    perGame: "Wins per game",
+    wins: (v, a) => `${v} of ${a}`,
+    via: (game, level) => `${game} · ${level}`,
+  },
   timeline: "Career timeline",
   timelineNow: "now",
   timelineDone: "reached",

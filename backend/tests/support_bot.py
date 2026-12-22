@@ -166,9 +166,16 @@ SIGNAL_CAUSE = {
     "gateway_waits_concentrated_on_search": "search_dependency_slow", "search_timeouts_from_gateway": "search_dependency_slow",
     "no_change_on_search": "search_dependency_slow",
 }
+SIGNAL_CAUSE.update({"no_change_on_database": "database_lock", "database_lock_waits_grow": "database_lock",
+                     "database_lock_timeouts": "database_lock"})
 CAUSE_RUNBOOK = {"auth_config_regression": "restore_previous_config", "payment_capacity": "scale_replicas",
-                 "search_dependency_slow": "isolate_search"}
-INV_CATEGORY = {"session_dropped": "access", "payments_slow": "sales", "search_hangs": "network"}
+                 "search_dependency_slow": "isolate_search", "database_lock": "failover_database"}
+INV_CATEGORY = {"session_dropped": "access", "payments_slow": "sales", "search_hangs": "network",
+                # B05 academy, database lesson
+                "erp_slow": "erp", "orders_missing": "sales", "payroll_unavailable": "erp", "reports_empty": "erp",
+                "sales_app_stopped": "sales"}
+# answers that say "only me / only here": a local look-alike, never linked to the shared cause
+LOCAL_ANSWERS = {"works_on_other_station", "colleague_login_works"}
 
 
 def play_investigation_tick(run: SupportRun) -> None:
@@ -188,7 +195,7 @@ def play_investigation_tick(run: SupportRun) -> None:
             send(run, "ask_user", ticket_id=tid, question_id="other_device")
             continue
         answers = {a["answer_id"] for a in t["answers"]}
-        local = "works_on_other_station" in answers
+        local = bool(answers & LOCAL_ANSWERS)
         wave_inv = next(w["incident_id"] for w in view["waves"] if w["index"] == run.mode.wave_of(t))
         if not answers:
             continue

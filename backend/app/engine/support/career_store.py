@@ -112,6 +112,7 @@ def view(db, player_id: str, available_modes, *, page: int = 1, page_size: int =
         .limit(1)
     ).first()
     mission = rules.mission_view(state, available_modes)
+    retrospective = _retrospective(db, player_id, state) if mission is None else None
     return {
         "started": True,
         "player_id": player_id,
@@ -131,4 +132,32 @@ def view(db, player_id: str, available_modes, *, page: int = 1, page_size: int =
         "pending_receipt": _receipt_view(pending) if pending else None,
         "history": {"page": page, "page_size": page_size, "total": total, "items": [_receipt_view(r) for r in rows]},
         "rules_version": rules.CAREER_RULES_VERSION,
+        "retrospective": retrospective,
+    }
+
+
+def _retrospective(db, player_id: str, state: Dict[str, Any]) -> Dict[str, Any]:
+    """The CTO's look back: every counted attempt, the wins per game and the date of each promotion.
+    Read from the receipts only, so it never pays or changes anything."""
+    rows: List[SupportCareerReceipt] = db.scalars(
+        select(SupportCareerReceipt).where(SupportCareerReceipt.player_id == player_id)
+        .order_by(SupportCareerReceipt.recorded_at, SupportCareerReceipt.run_id)
+    ).all()
+    by_mode: Dict[str, Dict[str, int]] = {}
+    promotions = []
+    for r in rows:
+        slot = by_mode.setdefault(r.mode_id, {"attempts": 0, "victories": 0})
+        slot["attempts"] += 1
+        slot["victories"] += 1 if r.outcome == "victory" else 0
+        if r.promoted:
+            promotions.append({"rank_id": r.rank_after, "mode_id": r.mode_id, "difficulty": r.difficulty,
+                               "recorded_at": r.recorded_at.isoformat() if r.recorded_at else None})
+    return {
+        "attempts": len(rows),
+        "victories": sum(1 for r in rows if r.outcome == "victory"),
+        "xp": state["xp"],
+        "started_at": rows[0].recorded_at.isoformat() if rows and rows[0].recorded_at else None,
+        "finished_at": promotions[-1]["recorded_at"] if promotions else None,
+        "promotions": promotions,
+        "by_mode": by_mode,
     }

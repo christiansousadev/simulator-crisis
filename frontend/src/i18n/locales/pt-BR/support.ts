@@ -10,6 +10,30 @@ import type { SupportStrings } from "../../supportStrings";
 export const supportPt: SupportStrings = {
   productShort: "IncidentZero",
   modes: {
+    academy_triage: {
+      title: "Academia · Triagem",
+      tagline: "Quatro chamados em vinte minutos: leia cada relato e acerte categoria e prioridade real na primeira vez.",
+      decision: "Categoria e prioridade certas na primeira triagem",
+      description: "Uma lição de treino com as regras da Central de Suporte. Quatro pessoas escrevem nos primeiros 20 minutos. Pergunte o que precisar, faça a triagem de cada chamado uma vez, atribua o nível certo e deixe cada solicitante confirmar. A lição confere a primeira triagem, não uma correção posterior. Não concede XP de carreira.",
+      defeat: "Uma primeira triagem com categoria ou prioridade errada, um chamado aberto ou uma solução recusada encerram a lição sem aprovação.",
+      scene: "A central com quatro chamados novos no quadro",
+    },
+    academy_diagnosis: {
+      title: "Academia · Diagnóstico",
+      tagline: "Cinco queixas com palavras diferentes, um banco de dados por trás e um parecido na segunda rodada.",
+      decision: "Agrupar pela causa, não pelo texto",
+      description: "Uma lição de treino com as regras da Investigação Técnica. O ERP demora, os pedidos somem, o RH não abre a folha, os relatórios saem vazios e o aplicativo comercial para: palavras diferentes, uma dependência compartilhada. Pergunte onde acontece, vincule os relatos, leia uma fonte, sustente a causa e deixe o N3 trocar o banco para a réplica. Na segunda rodada uma queixa da folha é a permissão de uma única pessoa: mantenha-a fora do grupo. Não concede XP de carreira.",
+      defeat: "Uma rodada sem recuperação ou um caso local aberto encerram a lição sem aprovação.",
+      scene: "Os analistas comparam cinco queixas diferentes no quadro",
+    },
+    academy_visit: {
+      title: "Academia · Visita",
+      tagline: "Duas visitas, uma peça cada: descubra o defeito antes de o técnico sair.",
+      decision: "Perguntar antes e levar a peça certa",
+      description: "Uma lição de treino com as regras do Suporte Presencial: uma estação sem imagem e a impressora da recepção parada. Pergunte o que está acontecendo, escolha a peça e envie um técnico; cada visita deve resolver o chamado na primeira ida. Não concede XP de carreira.",
+      defeat: "Uma visita que volta sem resolver ou um chamado aberto encerram a lição sem aprovação.",
+      scene: "Um técnico sai com a maleta",
+    },
     isp_support: {
       title: "Provedor de Internet",
       tagline: "O centro de operações de um provedor fictício por um turno",
@@ -110,6 +134,7 @@ export const supportPt: SupportStrings = {
     },
   },
   groups: {
+    academy: "Academia de suporte",
     support: "Atendimento",
     operations: "Operações",
     crisis: "Crises e desafios",
@@ -228,6 +253,9 @@ export const supportPt: SupportStrings = {
     paused: "Pausado",
   },
   objectives: {
+    triage_correct: (v, t) => `Primeira triagem certa ${v}/${t}`,
+    no_refusals: (v) => (v === "0" ? "Nenhuma solução recusada" : `${v} solução${v === "1" ? "" : "ões"} recusada${v === "1" ? "" : "s"}`),
+    first_visit: (v, t) => `Resolvido na primeira ida ${v}/${t}`,
     causes_recovered: (v, t) => `Causas recuperadas ${v}/${t}`,
     local_cases_closed: (v) => (v === "0" ? "Nenhum caso local aberto" : `${v} caso${v === "1" ? "" : "s"} local${v === "1" ? "" : "is"} aberto${v === "1" ? "" : "s"}`),
     no_open_p2: (v) => (v === "0" ? "Nenhum P2 aberto" : `${v} P2 aberto${v === "1" ? "" : "s"}`),
@@ -309,6 +337,11 @@ export const supportPt: SupportStrings = {
   },
   impactUnknown: "Alcance desconhecido — pergunte ao solicitante",
   report: {
+    erp_slow: (n) => `${n}: “O ERP está demorando muito para abrir.”`,
+    orders_missing: (n) => `${n}: “Os pedidos de hoje não aparecem.”`,
+    payroll_unavailable: (n) => `${n}: “Não consigo abrir a folha de pagamento.”`,
+    reports_empty: (n) => `${n}: “Os relatórios estão saindo vazios.”`,
+    sales_app_stopped: (n) => `${n}: “O aplicativo comercial parou.”`,
     session_dropped: (n) => `${n}: “O sistema fica me desconectando.”`,
     payments_slow: (n) => `${n}: “A confirmação de pagamento demora demais.”`,
     search_hangs: (n) => `${n}: “Pesquisar trava a tela.”`,
@@ -342,6 +375,12 @@ export const supportPt: SupportStrings = {
     error_message: "O que aparece exatamente na tela?",
   },
   answer: {
+    whole_team_slow: "“A equipe inteira está esperando o ERP.”",
+    colleagues_missing_orders_too: "“Meus colegas também não veem os pedidos.”",
+    hr_team_all_affected: "“Ninguém do RH consegue abrir.”",
+    reports_empty_since_nine: "“Estão vazios desde umas nove horas; ontem estavam normais.”",
+    sales_app_down_for_team: "“Parou para toda a equipe comercial.”",
+    colleague_login_works: "“Uma colega abre a folha normalmente no meu computador — só o meu usuário é negado.”",
     error_follows_account: "“Em outro computador também me desconecta — acompanha a minha conta.”",
     colleagues_also_logged_out: "“Meus colegas também estão sendo desconectados.”",
     works_on_other_station: "“Em outra estação funciona normalmente.”",
@@ -775,6 +814,8 @@ export const supportPt: SupportStrings = {
   },
   result: {
     victory: "Turno vencido",
+    lessonPassed: "Lição aprovada",
+    lessonFailed: "Lição ainda não aprovada",
     defeat: "Turno perdido",
     abandoned: "Turno abandonado",
     subtitle: (m, d) => `${m} · ${d}`,
@@ -783,6 +824,10 @@ export const supportPt: SupportStrings = {
     howAffected: "Como isso afetou o resultado",
     tryNext: "Experimente na próxima",
     insight: {
+      triage_mismatch: (n, t) => `${n} chamado${n === 1 ? "" : "s"} com categoria ou prioridade errada na primeira triagem (${t}).`,
+      lesson_refused: (n, t) => `${n} solicitante${n === 1 ? "" : "s"} recusou a solução (${t}).`,
+      lesson_lookalike: (n, t) => `O caso parecido foi agrupado com a causa compartilhada e recusou a correção (${t}).`,
+      lesson_clean: () => "Lição aprovada: cada passo certo na primeira vez.",
       link_quality: (n) => `${n} vínculo${n === 1 ? " correto" : "s corretos"} em uma investigação.`,
       specialist_wait: (n, t) => `${n} chamado${n === 1 ? "" : "s"} esperou${n === 1 ? "" : "ram"} o especialista (${t}).`,
       break_timing: (n, t) => `${n} chamado${n === 1 ? "" : "s"} esperou${n === 1 ? "" : "ram"} enquanto alguém estava em pausa (${t}).`,
@@ -846,6 +891,8 @@ export const supportPt: SupportStrings = {
       clean_shift: () => "Um turno limpo: prazos cumpridos e nenhuma recusa.",
     },
     effect: {
+      wrong_queue: "Uma prioridade errada põe o chamado no lugar errado da fila.",
+      reopenings: "Cada recusa devolve o chamado e custa tempo.",
       impact: "Cada minuto de queda conta para cada assinante sem serviço.",
       revenue: "Menos receita nos dias seguintes.",
       stability: "Cada débito reduz a estabilidade operacional.",
@@ -864,6 +911,9 @@ export const supportPt: SupportStrings = {
       none: "Nada segurou o turno.",
     },
     tryIt: {
+      ask_scope_first: "Pergunte quem mais é afetado antes de escolher a prioridade.",
+      read_the_clue: "Escolha a solução pela resposta do solicitante, não pelo título.",
+      next_lesson: "Tente a próxima lição ou o jogo completo.",
       compare_other_station: "Pergunte se acontece em outra estação antes de vincular.",
       page_on_warning: "Acione o N3 no aviso ou quando a onda chegar, não quando a queda já estiver aberta.",
       rest_before_peaks: "Programe pausas nos trechos calmos, longe das 00h, 02h e 03h30.",
@@ -937,6 +987,9 @@ export const supportPt: SupportStrings = {
     collect: "Ler uma fonte",
     source: { change_history: "Histórico de mudanças", metrics: "Métricas", logs: "Logs" },
     signal: {
+      no_change_on_database: "Nenhuma mudança recente no banco de dados",
+      database_lock_waits_grow: "As consultas esperam cada vez mais por bloqueios",
+      database_lock_timeouts: "Chamadas ao banco expiram por bloqueio",
       auth_config_changed_before_failures: "Uma mudança na configuração de login saiu minutos antes das falhas",
       auth_errors_spike: "Os erros de login dispararam no mesmo momento",
       auth_rejects_new_config_tokens: "O serviço de login rejeita tokens emitidos pela nova configuração",
@@ -966,6 +1019,7 @@ export const supportPt: SupportStrings = {
       isolate_search: "Isolar a busca e validar a recuperação", restart_service: "Reiniciar o serviço", failover_database: "Trocar para o banco reserva",
     },
     contradiction: {
+      database_locks_persist: "os bloqueios do banco persistem",
       no_auth_change_recorded: "nenhuma mudança de login foi registrada", payment_queue_normal: "a fila de pagamentos está normal",
       search_latency_normal: "a latência da busca está normal", network_traffic_normal: "o tráfego de rede está normal",
       database_locks_normal: "os bloqueios do banco estão normais",

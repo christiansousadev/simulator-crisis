@@ -147,6 +147,32 @@ CASES: Dict[str, CaseTemplate] = {
             "error_message", "rack_port_link_flapping", sector="operations",
             answers={"scope": "service_dropping_for_everyone", "recent_change": "nothing_changed_in_rack"},
         ),
+        # B05 academy, database lesson: five complaints in other words with one shared dependency, and
+        # the payroll look-alike of the second round (one person's permission)
+        CaseTemplate(
+            "academy_erp_slow", "erp_slow", "erp", "P2", "N1", "investigation",
+            "other_device", "same_on_other_station", answers={"scope": "whole_team_slow"},
+        ),
+        CaseTemplate(
+            "academy_orders_missing", "orders_missing", "sales", "P2", "N1", "investigation",
+            "scope", "colleagues_missing_orders_too", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "academy_payroll", "payroll_unavailable", "erp", "P3", "N1", "investigation",
+            "other_device", "same_on_other_station", answers={"scope": "hr_team_all_affected"},
+        ),
+        CaseTemplate(
+            "academy_reports_empty", "reports_empty", "erp", "P3", "N1", "investigation",
+            "recent_change", "reports_empty_since_nine", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "academy_sales_app", "sales_app_stopped", "sales", "P2", "N1", "investigation",
+            "scope", "sales_app_down_for_team", answers={"other_device": "same_on_other_station"},
+        ),
+        CaseTemplate(
+            "academy_payroll_permission", "payroll_unavailable", "erp", "P3", "N2", "sync_erp_profile",
+            "other_device", "colleague_login_works", answers={"scope": "only_me_it_seems"},
+        ),
         # M02 technical investigation: four shared reports and one local look-alike per wave. The
         # report text is the same; only asking whether it happens on another station tells them apart.
         CaseTemplate(

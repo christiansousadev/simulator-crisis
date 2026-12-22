@@ -167,7 +167,9 @@ export function SupportResultModal() {
     <Modal open={open} onClose={() => dismiss(support.run_id)} size="xl" labelledBy="support-result-title" panelClass="max-h-[92vh]">
       <ModalHeader
         id="support-result-title"
-        title={outcome === "victory" ? t.result.victory : outcome === "abandoned" ? t.result.abandoned : t.result.defeat}
+        title={support.mode_id.startsWith("academy_") && outcome !== "abandoned"
+          ? (outcome === "victory" ? t.result.lessonPassed : t.result.lessonFailed)
+          : outcome === "victory" ? t.result.victory : outcome === "abandoned" ? t.result.abandoned : t.result.defeat}
         icon={outcome === "victory" ? <Award className="h-5 w-5 text-ok-300" aria-hidden /> : <XCircle className="h-5 w-5 text-crit-300" aria-hidden />}
         onClose={() => dismiss(support.run_id)}
         closeLabel={tr.common.close}

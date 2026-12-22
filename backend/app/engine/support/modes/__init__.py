@@ -2,6 +2,7 @@
 
 from typing import Dict
 
+from app.engine.support.modes.academy import AcademyDiagnosisMode, AcademyTriageMode, AcademyVisitMode
 from app.engine.support.modes.base import SupportMode
 from app.engine.support.modes.crisis_room import CrisisRoomMode
 from app.engine.support.modes.field_support import FieldSupportMode
@@ -27,6 +28,9 @@ MODE_REGISTRY: Dict[str, SupportMode] = {
         ITManagementMode(),
         ManagedServicesMode(),
         IspSupportMode(),
+        AcademyTriageMode(),
+        AcademyDiagnosisMode(),
+        AcademyVisitMode(),
     )
 }
 

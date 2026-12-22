@@ -39,7 +39,7 @@ REQUIREMENTS: Dict[str, Dict[str, Any]] = {
     "field_first_visits3": {"mode_id": "field_support", "measure": "first_time_visits", "minimum": 3},
     "investigation_first_hypothesis": {"mode_id": "technical_investigation", "measure": "first_try_hypotheses",
                                        "minimum": 1},
-    # complete delivery (needs games that are not validated yet)
+    # complete delivery (M04-M10)
     "isp_north_fiber": {"mode_id": "isp_support", "measure": "north_fiber_restored", "minimum": 1},
     "night_handover": {"mode_id": "night_shift", "measure": "valid_handover", "minimum": 1},
     "time_attack_win": {"mode_id": "time_attack", "measure": None, "minimum": 0},

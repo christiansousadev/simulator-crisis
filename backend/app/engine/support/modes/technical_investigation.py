@@ -30,6 +30,13 @@ SCENARIO = {
                           "service": "srv-search", "runbook": "isolate_search", "persist": "search_waits_persist",
                           "signals": {"change_history": "no_change_on_search", "metrics": "gateway_waits_concentrated_on_search",
                                       "logs": "search_timeouts_from_gateway"}},
+    # B05 academy only (never drawn by M02): five complaints in other words over the database; the
+    # second round swaps payroll for one person's permission. The room has five fixed racks and no
+    # database rack, so the API gateway rack (where the ERP and the reports pass) shows the diagnosis.
+    "database_dependency": {"shared": "academy_erp_slow", "local": "academy_payroll_permission", "cause": "database_lock",
+                            "service": "srv-api-gw", "runbook": "failover_database", "persist": "database_locks_persist",
+                            "signals": {"change_history": "no_change_on_database", "metrics": "database_lock_waits_grow",
+                                        "logs": "database_lock_timeouts"}},
     # M08 crisis room only (never drawn by M02): the portal behind the API gateway and stalled notices
     "gateway_dependency": {"shared": "crisis_gateway", "local": None, "cause": "search_dependency_slow",
                            "service": "srv-api-gw", "runbook": "isolate_search", "persist": "search_waits_persist",

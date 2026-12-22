@@ -1,6 +1,7 @@
 """M11 - IT career, initial delivery (fixture seed 1111 controlled on the server)."""
 
 import json
+import os
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -400,6 +401,14 @@ def test_complete_track_reaches_cto_with_the_real_games(client):
     view = career(client, pid)
     assert view["rank_id"] == "cto" and view["xp"] == 1150 and "retrospective" in view["rewards"]
     assert view["next_mission"] is None
+    retro = view["retrospective"]
+    assert [p["rank_id"] for p in retro["promotions"]][-1] == "cto" and len(retro["promotions"]) == 9
+    assert retro["victories"] == retro["attempts"] == 11 and retro["xp"] == 1150
+    assert retro["by_mode"]["survival"] == {"attempts": 1, "victories": 1}
+    assert sum(m["victories"] for m in retro["by_mode"].values()) == 11
+    if os.environ.get("CAREER_CTO_FIXTURE"):
+        # the browser capture of the CTO retrospective shows this real server response
+        Path(os.environ["CAREER_CTO_FIXTURE"]).write_text(json.dumps(view, indent=1), encoding="utf-8")
     promotions = [r for r in receipts(pid) if r.promoted]
     assert len(promotions) == 9 and {r.rank_after for r in promotions} >= {"cto", "technology_director", "it_manager"}
     # a further survival win pays nothing new and never repeats the final badge

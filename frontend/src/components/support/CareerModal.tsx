@@ -257,6 +257,30 @@ export default function CareerModal() {
                   {launchError && <p role="alert" className="mt-2 text-sm text-crit-200">{launchError}</p>}
                 </section>
               )}
+              {view.retrospective && (
+                <section className="iz-card career-retro p-4" data-testid="career-retrospective">
+                  <p className="iz-label">{c.retro.title}</p>
+                  <p className="mt-1 text-sm text-ink-200">{c.retro.intro}</p>
+                  <p className="mt-2 text-sm font-bold text-brand-100" data-testid="career-retro-totals">
+                    {c.retro.totals(view.retrospective.attempts, view.retrospective.victories, view.retrospective.xp)}
+                  </p>
+                  <h4 className="iz-label mb-1 mt-3">{c.retro.promotions}</h4>
+                  <ol className="grid gap-1 text-xs">
+                    {view.retrospective.promotions.map((p) => (
+                      <li key={p.rank_id} className="iz-well grid grid-cols-[1fr_auto] gap-2 px-2 py-1">
+                        <span className="font-bold text-ink-50">{rankTitle(p.rank_id)}</span>
+                        <span className="text-ink-300">{c.retro.via(s.modes[p.mode_id]?.title ?? p.mode_id, s.difficulty[p.difficulty as keyof typeof s.difficulty]?.name ?? p.difficulty)}{p.recorded_at ? ` · ${new Date(p.recorded_at).toLocaleDateString()}` : ""}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  <h4 className="iz-label mb-1 mt-3">{c.retro.perGame}</h4>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {Object.entries(view.retrospective.by_mode).map(([mode, m]) => (
+                      <li key={mode} className="iz-chip">{s.modes[mode]?.title ?? mode}: {c.retro.wins(m.victories, m.attempts)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
 
             {/* timeline: reached roles, the current one, the next and those that need a later version */}

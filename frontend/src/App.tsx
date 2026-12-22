@@ -142,6 +142,7 @@ export default function App() {
       <ModeCatalogModal />
       <SupportHistoryModal />
       <CareerModal />
+      <DailyModal />
       <CareerPromotionOverlay />
     </>
   );
@@ -176,7 +177,6 @@ export default function App() {
           <SupportBriefing />
           <SurvivalSummary />
           <ManagementSummary />
-          <DailyModal />
           <SupportResultModal />
           <SupportAbandonDialog />
         </>

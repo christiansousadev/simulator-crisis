@@ -34,3 +34,15 @@ describe("career copy (M11)", () => {
     expect(careerEn.requirement.field_first_visits3(3)).toContain("3");
   });
 });
+
+describe("CTO retrospective copy (M11 complete)", () => {
+  it("exists in the three languages", async () => {
+    const { careerEn } = await import("../../i18n/careerStrings");
+    const { careerPt } = await import("../../i18n/locales/pt-BR/career");
+    const { careerEs } = await import("../../i18n/locales/es/career");
+    for (const c of [careerEn, careerPt, careerEs]) {
+      expect(c.retro.totals(11, 11, 1150)).toContain("1150");
+      expect(c.retro.wins(2, 3)).toContain("2");
+    }
+  });
+});
