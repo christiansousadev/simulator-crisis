@@ -55,6 +55,15 @@ describe("daily attempt safeguards", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("asks the server again after a failed load", async () => {
+    const daily = vi.spyOn(api, "daily").mockRejectedValueOnce(new Error("offline")).mockResolvedValue(view);
+    render(<DailyModal />);
+    fireEvent.click(await screen.findByRole("button", { name: TRANSLATIONS.en.support.catalog.retry }));
+    expect(await screen.findByTestId("daily-start")).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(daily).toHaveBeenCalledTimes(2);
+  });
+
   it.each([2, 30])("keeps the official row visible exactly once after %i practice attempts", async (count) => {
     const official: DailyAttempt = {
       ...challenge, run_id: "original", kind: "official", status: "defeat", base_outcome: "defeat",

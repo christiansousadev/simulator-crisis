@@ -25,6 +25,7 @@ function timeAt(iso: string, utc: boolean, language: string): string {
 export function useDailyView(open: boolean) {
   const [view, setView] = useState<DailyView | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!open) {
       setView(null);
@@ -36,8 +37,8 @@ export function useDailyView(open: boolean) {
     return () => {
       alive = false;
     };
-  }, [open]);
-  return { view, failed };
+  }, [open, attempt]);
+  return { view, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
 function AttemptRow({ attempt, best = false }: { attempt: DailyAttempt; best?: boolean }) {
@@ -62,7 +63,7 @@ export function DailyModal() {
   const playerId = useGameStore((s) => s.telemetry.player_id);
   const support = useGameStore((s) => s.telemetry.support);
   const startRef = useRef<HTMLButtonElement>(null);
-  const { view, failed } = useDailyView(open);
+  const { view, failed, retry } = useDailyView(open);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<{ runId: string; label: string; tick: number } | null>(null);
@@ -119,7 +120,7 @@ export function DailyModal() {
       heading={<h2 id="daily-title" className="m-stage-title">{d.title}</h2>}
       wall={
         <>
-          {failed && <p className="m-note" role="alert">{d.noServer}</p>}
+          {failed && <><p className="m-note" role="alert">{d.noServer}</p><Key className="mt-3" onClick={retry}>{t.catalog.retry}</Key></>}
           {!failed && !view && <p role="status" className="m-note">{t.catalog.loading}</p>}
           {edition && view && day && (
             <>
