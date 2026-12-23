@@ -1,8 +1,21 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Index, Integer, Numeric, String, Text
+from sqlalchemy import Column, DateTime, Index, Integer, Numeric, String, Text, UniqueConstraint
 
 from app.models.base import Base
+
+
+class SupportCommandReceipt(Base):
+    """Committed decisions and restore markers (no command_id) outside restorable snapshots."""
+
+    __tablename__ = "support_command_receipts"
+    __table_args__ = (UniqueConstraint("player_id", "run_id", "command_id", name="uq_support_command_id"),)
+
+    player_id = Column(String(64), primary_key=True)
+    run_id = Column(String(36), primary_key=True)
+    revision = Column(Integer, primary_key=True)
+    command_id = Column(String(36))
+    receipt_json = Column(Text)
 
 
 class SupportRunRecord(Base):

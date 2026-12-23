@@ -69,6 +69,8 @@ export const survivalPt: SurvivalStrings = {
   endReason: { retired: "Encerrou depois de um turno completo", queue: "A fila passou do limite", stability: "A estabilidade chegou a zero", stopped: "Interrompida" },
   collapseQueue: (open, limit) => `${open} chamados abertos, acima do limite de ${limit}`,
   collapseStability: "A estabilidade operacional chegou a zero",
+  previousBest: (shifts, points, reopenings) => `Recorde anterior nas derrotas com esta semente · ${shifts} turno${shifts === 1 ? " completo" : "s completos"} · ${points} pts · ${reopenings} reabertura${reopenings === 1 ? "" : "s"}`,
+  firstLoss: "Primeira derrota com esta semente, dificuldade e versão das regras.",
   briefingTitle: "Uma operação de 24 horas",
   briefing: (limit, tokens) => `As equipes trocam às 08h, 16h e 00h. Mais de ${limit} chamados abertos encerram a partida. Você tem ${tokens} ficha${tokens === 1 ? "" : "s"} de reforço.`,
   briefingRules: "Cada turno traz quatro ondas e uma ou duas quedas. Prazos perdidos, informes atrasados e passagens incompletas custam estabilidade; um turno limpo devolve 5. Encerre em qualquer balanço para guardar o recorde.",

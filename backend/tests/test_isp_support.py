@@ -18,8 +18,9 @@ from support_bot import play_full  # noqa: E402
 SEED = 606
 
 
-def new_run(difficulty="standard", seed=SEED) -> SupportRun:
-    return SupportRun.create("isp_support", run_id=uuid4().hex, difficulty=difficulty, seed=seed, player_id="qa")
+def new_run(difficulty="standard", seed=SEED, *, events=False) -> SupportRun:
+    return SupportRun.create("isp_support", run_id=uuid4().hex, difficulty=difficulty, seed=seed, player_id="qa",
+                             params_override={"events": True} if events else None)
 
 
 def cmd(run, action, **payload):
@@ -68,6 +69,73 @@ def test_opening_has_the_network_the_budget_and_no_private_agenda():
     assert "optical_loss" not in text and "isp_area" not in text and "faults" not in state
 
 
+@pytest.mark.parametrize("difficulty,planned", [("intern", 11), ("standard", 20), ("chaos", 26)])
+def test_optional_internet_card_reuses_the_fibre_failure_and_does_not_change_the_agenda(difficulty, planned):
+    normal = new_run(difficulty)
+    run = new_run(difficulty, events=True)
+    assert not normal.public_view()["events_enabled"] and "deck" not in normal.mode_state
+    assert run.public_view()["events_enabled"] and run.public_view()["mode_state"]["events"] == []
+    assert run.mode_state["planned"] == normal.mode_state["planned"] == planned
+    assert run.data["scheduled"] == normal.data["scheduled"] and run.data["arrivals"] == normal.data["arrivals"]
+    play_until(run, 10)
+    card, = run.public_view()["mode_state"]["events"]
+    assert card["code"] == "internet_down" and card["status"] == "warned" and card["start_tick"] == 12
+    assert "optical_loss" not in json.dumps(run.public_view())
+    with pytest.raises(SupportError) as early:
+        cmd(run, "respond_event", event_id="E-01", option_id="regional_check")
+    assert early.value.code == "event_not_open"
+    play_until(run, 12)
+    run = restore(run)
+    card, = run.public_view()["mode_state"]["events"]
+    assert card["status"] == "open" and card["options"] == ["regional_check"] and card["deadline_tick"] == 15
+    cmd(run, "respond_event", event_id="E-01", option_id="regional_check")
+    run = restore(run)
+    with pytest.raises(SupportError) as repeated:
+        cmd(run, "respond_event", event_id="E-01", option_id="regional_check")
+    assert repeated.value.code == "event_not_open"
+    play_until(run, 16)
+    play_until(normal, 16)
+    reading, = run.mode_state["readings"]
+    assert reading["tick"] == 13 and reading["signal"] == "optical_loss" and reading["agent_id"] == "A-03"
+    assert run.mode_state["charges"] == [] and run.mode_state["outages"] == []
+    assert run.mode_state["impact_log"] == normal.mode_state["impact_log"]
+    assert run.mode_state["impact"] == 5000 and run.mode_state["local_faults"] == {"N005": True}
+    assert run.data["tickets"] == normal.data["tickets"]
+
+
+@pytest.mark.parametrize("start", [12, 14, 15])
+def test_internet_card_reuses_existing_or_concurrent_inspection(start):
+    run = new_run(events=True)
+    play_until(run, min(start, 14))
+    if start == 15:
+        play_until(run, 15)  # no manual answer: start the automatic check on the deadline
+    else:
+        cmd(run, "inspect_segment", segment_id="north_pop", agent_id="A-04")
+        if start == 14:
+            cmd(run, "respond_event", event_id="E-01", option_id="regional_check")
+    play_until(run, 16)
+    reading, = run.mode_state["readings"]
+    card, = run.mode_state["deck"]
+    assert card["auto"] == (start != 14)
+    assert card["effect"]["agent_id"] == reading["agent_id"] and reading["tick"] == start + 1
+    if start == 12:
+        assert card["effect"]["reading_id"] == reading["reading_id"]
+
+
+def test_internet_card_waits_for_a_free_analyst_and_survives_a_save():
+    run = new_run(events=True)
+    play_until(run, 12)
+    for agent in ("A-03", "A-04"):
+        cmd(run, "inspect_segment", segment_id="center_pop", agent_id=agent)
+    cmd(run, "respond_event", event_id="E-01", option_id="regional_check")
+    assert run.mode_state["deck"][0]["effect"]["waiting"]
+    assert len(run.data["tasks"]) == 2
+    run = restore(run)
+    play_until(run, 16)
+    checks = [r for r in run.mode_state["readings"] if r["segment"] == "north_pop"]
+    assert len(checks) == 1 and checks[0]["tick"] == 14 and not run.data["tasks"]
+
+
 def test_north_restored_at_18_and_the_device_back_at_20_cost_6010_subscriber_minutes():
     run = new_run("intern")
     incident = declare_north(run)
@@ -90,6 +158,41 @@ def test_transit_and_south_together_add_3000_for_600_distinct_subscribers():
     before = run.mode_state["impact"]
     play_until(run, 44)
     assert run.mode_state["impact"] - before == 5 * 600 == 3000
+
+
+def test_unlinked_report_can_be_retested_after_restoration_but_local_fault_still_needs_repair():
+    run = new_run("intern")
+    incident = declare_north(run)
+    cmd(run, "dispatch_repair", incident_id=incident, crew_id="F-01")
+    area = by_sub(run, "N001")
+    local = by_sub(run, "N005")
+    for t in (area, local):
+        cmd(run, "triage_ticket", ticket_id=t["ticket_id"], category_id="network", priority="P2")
+        cmd(run, "assign_ticket", ticket_id=t["ticket_id"], agent_id="A-01" if t is area else "A-02")
+        cmd(run, "start_work", ticket_id=t["ticket_id"])
+    with pytest.raises(SupportError) as premature:
+        cmd(run, "apply_solution", ticket_id=area["ticket_id"], solution_id="isp_recovery")
+    assert premature.value.code == "solution_not_offered"
+    play_until(run, 18)
+    for t in (area, local):
+        assert "isp_recovery" in {s["solution_id"] for s in run.public_ticket(t)["solutions"]}
+        cmd(run, "apply_solution", ticket_id=t["ticket_id"], solution_id="isp_recovery")
+        assert t["status"] == "resolved" and not t["incident_id"]
+    run.advance()
+    assert area["status"] == "closed" and area["closed_tick"] == 19
+    assert local["status"] == "triaged" and local["refusals"] == 1
+
+
+def test_a_pending_answer_does_not_erase_the_confirmation_after_an_area_repair():
+    run = new_run()
+    incident = declare_north(run)
+    cmd(run, "dispatch_repair", incident_id=incident, crew_id="F-01")
+    play_until(run, 18)
+    area = by_sub(run, "N001")
+    cmd(run, "ask_user", ticket_id=area["ticket_id"], question_id="error_message")
+    cmd(run, "link_incident", ticket_id=area["ticket_id"], incident_id=incident)
+    play_until(run, 20)
+    assert area["status"] == "closed" and area["confirmations"] == 1
 
 
 def test_south_restored_at_47_lets_the_south_p1_confirm_at_48_and_the_crew_back_at_49():
@@ -227,3 +330,17 @@ def test_api_start_restore_and_catalog():
         modes = client.get("/api/modes", params=owner).json()["modes"]
         entry = next(m for m in modes if m["mode_id"] == "isp_support")
         assert entry["difficulties"]["chaos"]["max_impact"] == 36_000
+        assert "events" in entry["capabilities"] and "_faults" not in entry["difficulties"]["standard"]
+        engine = app.state.engine
+        response = client.post("/api/modes/start", json={**body, "request_id": str(uuid4()), "options": {"events": True},
+                                                         "replace_run_id": engine.run_id})
+        assert response.status_code == 200, response.text
+        training = response.json()["state"]["support"]
+        assert training["events_enabled"] and not training["mode_state"]["events"]
+        play_until(engine.support, 12)
+        engine.current_tick = engine.support.tick
+        command = {"command_id": str(uuid4()), "run_id": engine.support.run_id, "expected_revision": engine.support.revision,
+                   "action": "respond_event", "payload": {"event_id": "E-01", "option_id": "regional_check"}}
+        response = client.post("/api/support/commands", json=command)
+        response.raise_for_status()
+        assert response.json()["support"]["mode_state"]["events"][0]["effect"]["agent_id"] == "A-03"

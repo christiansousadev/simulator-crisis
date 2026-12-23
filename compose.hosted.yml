@@ -6,6 +6,7 @@ services:
       dockerfile: backend/Dockerfile
     command: ["uvicorn", "app.hosted:create_hosted", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--ws-max-size", "4096", "--no-access-log"]
     environment:
+      ENVIRONMENT: production
       PUBLIC_ORIGIN: https://${PUBLIC_DOMAIN:?set PUBLIC_DOMAIN}:${HTTPS_PORT:-443}
     volumes:
       - hosted-data:/app/data

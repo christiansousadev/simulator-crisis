@@ -1,12 +1,23 @@
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, APIResponse } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { BACKEND_URL } from "../playwright.config";
 
 // SUPPORT GAME HELPERS FOR BROWSER TESTS. They use only the public HTTP contract (the same routes
 // the interface calls), never a debug route.
 
+// Playwright retains response bodies until the whole context is closed. A replay can
+// poll thousands of times and each response includes the entire live session.
+async function readAndRelease(response: APIResponse) {
+  try {
+    if (!response.ok()) throw new Error(`${response.status()} ${await response.text()}`);
+    return await response.json();
+  } finally {
+    await response.dispose();
+  }
+}
+
 export async function state(request: APIRequestContext) {
-  return (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+  return readAndRelease(await request.get(`${BACKEND_URL}/api/session/state`));
 }
 
 export async function startMode(
@@ -102,10 +113,11 @@ export interface RecordedDecision {
 }
 
 async function waitTick(request: APIRequestContext, target: number) {
-  for (let i = 0; i < 4000; i += 1) {
+  const deadline = Date.now() + 120_000;
+  while (Date.now() < deadline) {
     const s = (await state(request)).support;
     if (s.tick >= target || s.phase === "finished") return s.tick;
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, Math.min(250, (target - s.tick) * 50)));
   }
   throw new Error(`tick ${target} not reached`);
 }
@@ -117,9 +129,19 @@ export async function applyDecisions(
   tick: number,
   skip?: (d: RecordedDecision) => boolean
 ) {
-  for (const d of decisions.filter((x) => x.tick === tick && !(skip?.(x) ?? false))) {
-    const res = await command(request, d.action, d.payload);
-    if (!res.ok()) throw new Error(`replay ${d.action} at ${tick}: ${res.status()} ${await res.text()}`);
+  const batch = decisions.filter((x) => x.tick === tick && !(skip?.(x) ?? false));
+  if (!batch.length) return;
+  let live = (await state(request)).support;
+  for (const d of batch) {
+    if (live.tick !== tick) throw new Error(`decision expected at ${tick}, got ${live.tick}`);
+    const res = await request.post(`${BACKEND_URL}/api/support/commands`, {
+      data: { command_id: randomUUID(), run_id: live.run_id, expected_revision: live.revision, action: d.action, payload: d.payload },
+    });
+    try {
+      live = (await readAndRelease(res)).support;
+    } catch (error) {
+      throw new Error(`replay ${d.action} at ${tick}: ${error}`);
+    }
   }
 }
 
@@ -132,8 +154,8 @@ export async function replayUntil(
   const owner = opts.playerId ? `player_id=${encodeURIComponent(opts.playerId)}&` : "";
   // setting the speed also resumes a paused clock (game behaviour): pause again before the first
   // decisions; the loop sleeps a whole tick before advancing and checks again when it wakes
-  await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
-  await request.post(`${BACKEND_URL}/api/session/pause`);
+  await readAndRelease(await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } }));
+  await readAndRelease(await request.post(`${BACKEND_URL}/api/session/pause`));
   const used = decisions.filter((d) => !(opts.skip?.(d) ?? false));
   let tick = (await state(request)).support.tick;
   while (tick < until) {
@@ -142,9 +164,9 @@ export async function replayUntil(
     const next = Math.min(until, ...used.filter((d) => d.tick > tick).map((d) => d.tick));
     // the test server stops by itself exactly on the next decision tick (pause_at), so a fast clock
     // never overshoots it
-    await request.post(`${BACKEND_URL}/api/session/start?${owner}pause_at=${next}`);
+    await readAndRelease(await request.post(`${BACKEND_URL}/api/session/start?${owner}pause_at=${next}`));
     const reached = await waitTick(request, next);
-    await request.post(`${BACKEND_URL}/api/session/pause`);
+    await readAndRelease(await request.post(`${BACKEND_URL}/api/session/pause`));
     const live = (await state(request)).support;
     // a game may end before the target (M09 ends early when everything is closed)
     if (live.phase === "finished") return;

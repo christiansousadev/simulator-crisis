@@ -2,7 +2,7 @@ import SaveMenu from "./SaveMenu";
 import { AlertTriangle, Building2, Compass, DollarSign, Flag, GraduationCap, HelpCircle, Home, Play, RotateCcw, Settings, Shield } from "lucide-react";
 import { useSupportStore } from "../../store/useSupportStore";
 import { formatClock, formatRatio } from "../support/supportFormat";
-import { launchSupportMode } from "../../utils/supportLaunch";
+import { launchSupportMode, replayOptions } from "../../utils/supportLaunch";
 import { KeyboardEvent, ReactNode, RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -58,6 +58,8 @@ export default function PauseMenuModal() {
   const openCareer = useSupportStore((s) => s.openCareer);
   const setAbandonOpen = useSupportStore((s) => s.setAbandonOpen);
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const [restartError, setRestartError] = useState<string | null>(null);
   const resumeRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const restartRef = useRef<HTMLButtonElement>(null);
@@ -73,25 +75,25 @@ export default function PauseMenuModal() {
 
   // a half-answered "restart?" must not greet the player on the next pause
   useEffect(() => {
-    if (!open) setConfirmRestart(false);
-  }, [open]);
+    setConfirmRestart(false);
+    setRestartError(null);
+  }, [open, support?.run_id]);
 
   const handleResume = () => {
     playUiBackSound();
     closePauseMenu();
   };
 
-  const handleRestart = () => {
+  const handleRestart = async () => {
     const s = useGameStore.getState();
     if (s.telemetry.support) {
       const run = s.telemetry.support;
-      void launchSupportMode({
-        modeId: run.mode_id,
-        difficulty: run.difficulty,
-        seed: run.seed,
-        label: t.support.catalog.starting,
-        replaceRunId: run.run_id,
-      });
+      if (restarting || run.variant === "daily_challenge") return;
+      setRestarting(true);
+      setRestartError(null);
+      const result = await launchSupportMode(replayOptions(run, t.support.catalog.starting));
+      setRestarting(false);
+      if (result.kind !== "started") setRestartError(result.kind === "failed" ? result.message : t.support.errors.stale_revision);
       return;
     }
     const scenarioId = s.telemetry.active_scenario?.scenario_id ?? null;
@@ -193,13 +195,15 @@ export default function PauseMenuModal() {
           </button>
           <SaveMenu />
 
-          {confirmRestart ? (
+          {restartError && <p role="alert" className="text-sm text-crit-200">{restartError}</p>}
+          {support?.variant === "daily_challenge" ? null : confirmRestart ? (
             <div role="alertdialog" aria-label={t.flow.restartPrompt} className="flex flex-wrap items-center gap-2 p-2 rounded-[14px] bg-crit-950/50 border border-crit-500/50 animate-item-in">
               <span className="min-w-0 flex-[1_1_10rem] text-xs text-crit-200 font-semibold px-2">{t.flow.restartPrompt}</span>
               <button
                 type="button"
                 data-menu-item
-                onClick={handleRestart}
+                disabled={restarting}
+                onClick={() => void handleRestart()}
                 className="iz-btn iz-btn-danger flex-1 py-1.5 px-3 text-xs"
               >
                 {t.flow.confirm}

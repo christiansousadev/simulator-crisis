@@ -1,6 +1,6 @@
 """M10 - Survival (``survival``): a 24-hour operation, shift after shift, until the player retires.
 
-Spec: implementacoes/modos/10-sobrevivencia.md
+Audit: audits/reports/implementacoes/M10/README.md
 
 Built on the validated rules instead of copies: the M01 queue and work times, the M02 technical
 cycle and the M08 crisis coordination (lead, staged updates, two healthy ticks, individual
@@ -668,10 +668,11 @@ class SurvivalMode(CrisisRoomMode):
                     run.data["tasks"].remove(task)
                     remaining = max(1, task["end_tick"] - run.tick)
                     state["suspended"].append({**task, "remaining": remaining, "need": need})
-                    if task.get("ticket_id"):
-                        run.ticket(task["ticket_id"])["solution_task_id"] = None
-                    if task.get("incident_id") and task["kind"] == "runbook":
-                        corr.investigation(run, task["incident_id"])["runbook_task_id"] = None
+                    # Keep the intervention IDs reserved until the replacement
+                    # takes over. Clearing them lets a second solution/runbook
+                    # start while the original one still has time remaining.
+                    if held and task.get("ticket_id") == held["ticket_id"]:
+                        run.release_agent(held)
                     run.emit("task_suspended", task_id=task["task_id"], ticket_id=task.get("ticket_id"))
                 if held and not task:
                     run.release_agent(held)
@@ -713,6 +714,7 @@ class SurvivalMode(CrisisRoomMode):
                         if prev.get("ticket_id") == ticket["ticket_id"]:
                             prev["ticket_id"] = None
                     ticket["agent_id"] = agent["agent_id"]
+                    ticket["last_agent_id"] = agent["agent_id"]
                     agent["ticket_id"] = ticket["ticket_id"]
             if item.get("incident_id") and item["kind"] == "runbook":
                 corr.investigation(run, item["incident_id"])["runbook_task_id"] = task["task_id"]
@@ -839,7 +841,7 @@ class SurvivalMode(CrisisRoomMode):
         shifts = counters["shifts_complete"]
         crises = counters["crises_on_time"]
         stability = state["stability"]
-        reopenings = counters["reopenings"] + sum(int(t["refusals"]) for t in run.data["tickets"] if t["status"] == "closed")
+        reopenings = counters["reopenings"] + sum(int(t["refusals"]) for t in run.data["tickets"])
         return {"shifts_complete": shifts, "closed_in_sla": in_sla, "crises_on_time": crises, "stability": stability,
                 "reopenings": reopenings, "total": 500 * shifts + 10 * in_sla + 50 * crises + stability}
 

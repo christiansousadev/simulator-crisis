@@ -26,8 +26,8 @@ CARDS: Dict[str, Dict[str, Any]] = {
     "erp_update": {"options": ("postpone", "update_now"), "needs": ()},
     "director_urgent": {"options": ("explain_deadline", "divert_agent"), "needs": ()},
     "month_close": {"options": ("watch_batch", "run_investigation"), "needs": ()},
-    "office_move": {"options": ("single_route",), "needs": ("visits",)},
-    "equipment_end_of_life": {"options": ("reserve_part",), "needs": ("visits", "stock")},
+    "office_move": {"options": ("separate_visits", "single_route"), "needs": ("visits",)},
+    "equipment_end_of_life": {"options": ("schedule_visit", "reserve_part"), "needs": ("visits", "stock")},
     "client_threatens_cancel": {"options": ("offer_credit", "prioritize"), "needs": ("contracts",)},
     "internet_down": {"options": ("regional_check",), "needs": ("isp",)},
 }

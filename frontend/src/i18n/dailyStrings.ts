@@ -3,6 +3,7 @@
 
 export interface DailyStrings {
   title: string;
+  menuHint: string;
   open: string;
   edition: (date: string) => string;
   mission: Record<string, string>;
@@ -19,6 +20,7 @@ export interface DailyStrings {
   startOfficial: string;
   startPractice: string;
   consumeWarning: string;
+  forfeitWarning: string;
   noServer: string;
   streak: (n: number) => string;
   myResults: string;
@@ -41,6 +43,7 @@ export interface DailyStrings {
 
 export const dailyEn: DailyStrings = {
   title: "Daily challenge",
+  menuHint: "New at 00:00 UTC",
   open: "Daily challenge",
   edition: (d) => `Edition of ${d} (UTC)`,
   mission: { queue_control: "Queue under control", decisive_clue: "Decisive clue", right_visit: "Right visit", service_sprint: "Service sprint" },
@@ -61,7 +64,8 @@ export const dailyEn: DailyStrings = {
   practice: "Practice",
   startOfficial: "Start the official attempt",
   startPractice: "Play as practice",
-  consumeWarning: "Starting uses today's official attempt. Leaving or abandoning ends it.",
+  consumeWarning: "Starting uses today's official attempt. You can resume from the menu. Abandoning or replacing the game ends the attempt.",
+  forfeitWarning: "Confirming ends your official attempt. You can only play that edition again as practice.",
   noServer: "The daily challenge needs the server. No local score is created.",
   streak: (n) => (n === 0 ? "No streak yet" : `${n}-day winning streak`),
   myResults: "My results",

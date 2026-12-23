@@ -21,8 +21,8 @@ const CAUSE_RUNBOOK: Record<string, string> = {
 };
 
 async function runUntil(request: APIRequestContext, done: (s: any) => boolean, timeout = 30_000) {
-  await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
-  await request.post(`${BACKEND_URL}/api/session/resume`);
+  const res = await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } });
+  expect(res.ok()).toBe(true);
   await expect.poll(async () => done((await state(request)).support), { timeout }).toBe(true);
   await request.post(`${BACKEND_URL}/api/session/pause`);
 }

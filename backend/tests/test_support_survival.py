@@ -7,7 +7,9 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
+from app.engine.support.commands import validate_payload
 from app.engine.support.modes.survival import RESERVE_ID
 from app.engine.support.run import SupportError, SupportRun
 from app.main import app
@@ -106,6 +108,53 @@ def test_a_fifth_crisis_with_every_service_busy_costs_10_once_and_is_not_created
 
 
 # ---------------------------------------------------------------- reserve and boundary
+
+
+@pytest.mark.parametrize("number, incident", [(10_000, 1_000), (3_000_000, 200_000)])
+def test_late_survival_ids_remain_valid_in_the_api(number, incident):
+    run = new_run()
+    run.data["seq"]["ticket"] = number - 1
+    run.mode_state["inv_seq"] = incident - 1
+    run.mode._crisis_entry(run)
+    run._emit_arrivals(run.tick)
+    tid = f"T-{number}"
+    inv = f"INV-{incident}"
+    for action, payload in (
+        ("triage_ticket", {"ticket_id": tid, "category_id": "access", "priority": "P1"}),
+        ("link_incident", {"ticket_id": tid, "incident_id": inv}),
+        ("crisis_assign_lead", {"incident_id": inv, "agent_id": "A-03"}),
+        ("publish_update", {"incident_id": inv, "template_id": "investigating"}),
+    ):
+        cmd(run, action, **validate_payload(run.mode, action, payload))
+    assert run.ticket(tid)["incident_id"] == inv
+    for ticket_id, incident_id in (("T-12345678", inv), (tid, "INV-1234567"), ("T-12", inv)):
+        with pytest.raises(ValidationError):
+            validate_payload(run.mode, "link_incident", {"ticket_id": ticket_id, "incident_id": incident_id})
+
+
+def test_night_handoff_holds_the_solution_until_a_qualified_technician_arrives():
+    run = new_run()
+    play_until(run, 187)
+    run.add_arrival(188, "sales_outage", tags=["shift:2"])
+    play_until(run, 190, idle)
+    ticket = next(t for t in run.data["tickets"] if t["created_tick"] == 188)
+    tid = ticket["ticket_id"]
+    cmd(run, "triage_ticket", ticket_id=tid, category_id="sales", priority="P1")
+    cmd(run, "assign_ticket", ticket_id=tid, agent_id="A-10")
+    cmd(run, "start_work", ticket_id=tid)
+    cmd(run, "apply_solution", ticket_id=tid, solution_id="sales_continuity")
+    play_until(run, 192, idle)
+    run = restore(run)
+    cmd(run, "survival_continue", shift_index=3)
+    assert run.agent("A-10")["ticket_id"] is None
+    assert run.mode_state["suspended"][0]["remaining"] == 1
+    with pytest.raises(SupportError):
+        cmd(run, "apply_solution", ticket_id=tid, solution_id="sales_continuity")
+    cmd(run, "page_specialist", reason_id="critical_incident")
+    play_until(run, 196, idle)
+    assert run.ticket(tid)["last_agent_id"] == "A-13"
+    assert run.ticket(tid)["confirmations"] == 1 and run.ticket(tid)["closed_tick"] == 196
+    assert run.ticket(tid)["work_ticks"] == 3
 
 
 def test_the_last_token_called_from_two_tabs_brings_one_reserve():

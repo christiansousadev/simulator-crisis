@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 
 EXPECTED_TABLES = {
     "game_sessions",
@@ -20,18 +20,19 @@ EXPECTED_TABLES = {
     "unlocked_cosmetics",
     "career_records",
     "archived_audit_ledgers",
+    "support_command_receipts",
     "alembic_version",
 }
 
 
-def _run_upgrade_head():
+def _run_upgrade_head(revision="head"):
     from alembic.config import Config
 
     from alembic import command
 
     backend_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(backend_root / "alembic.ini"))
-    command.upgrade(alembic_cfg, "head")
+    command.upgrade(alembic_cfg, revision)
 
 
 @pytest.fixture()
@@ -52,6 +53,23 @@ def test_migration_creates_every_expected_table(migrated_db_url):
 def test_migration_is_idempotent(migrated_db_url):
     """running upgrade head twice against an up-to-date db must not raise"""
     _run_upgrade_head()  # second run, should be a no-op
+
+
+def test_command_receipts_upgrade_preserves_daily_reservations(tmp_path, monkeypatch):
+    url = f"sqlite:///{(tmp_path / 'pre-receipts.db').as_posix()}"
+    monkeypatch.setenv("DATABASE_URL", url)
+    _run_upgrade_head("c3d4e5f6a7b8")
+    engine = create_engine(url)
+    try:
+        with engine.begin() as db:
+            db.execute(text("INSERT INTO support_daily_official (player_id, challenge_id, run_id) "
+                            "VALUES ('qa', 'edition', 'original')"))
+        _run_upgrade_head()
+        with engine.begin() as db:
+            assert db.scalar(text("SELECT run_id FROM support_daily_official WHERE player_id='qa'")) == "original"
+            assert db.scalar(text("SELECT count(*) FROM support_command_receipts")) == 0
+    finally:
+        engine.dispose()
 
 
 def test_new_columns_present_on_previously_existing_tables(migrated_db_url):

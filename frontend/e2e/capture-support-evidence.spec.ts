@@ -13,7 +13,9 @@ import { command, startMode, state } from "./supportHelpers";
 
 const ENABLED = process.env.CAPTURE_EVIDENCE === "1";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.resolve(HERE, "../../audits/reports/implementacoes/B03/evidencias");
+const OUT = process.env.EVIDENCE_OUTPUT_DIR
+  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "B03")
+  : path.resolve(HERE, "../../audits/reports/implementacoes/B03/evidencias");
 type Probe = { id: string; state: string; gesture: string | null; x: number; y: number; speed: number; feet: Array<{ x: number; y: number; planted: boolean }> };
 
 const probe = (page: Page, id: string) =>

@@ -16,8 +16,9 @@ from app.api.v1.audits import interview_paths
 from app.core.database import SessionLocal
 from app.core.runtime import current_rng
 from app.engine.simulator import SimulationEngine
+from app.engine.support import receipt_store
 from app.engine.support.constants import clock_minute
-from app.engine.support.run import SupportRun
+from app.engine.support.run import SupportError, SupportRun
 from app.models import (
     AuditLog,
     DilemmaEvent,
@@ -63,8 +64,13 @@ def _decode(saved):
         support = json.loads(session["runtime_json"] or "{}").get("support")
         if support is not None:
             run = SupportRun.from_dict(support)
-            if run.finished or run.data.get("player_id") != saved.player_id:
+            if (run.finished or run.data["variant"] == "daily_challenge" or run.data.get("player_id") != saved.player_id
+                    or run.run_id != session["run_id"] or run.tick != session["current_tick"]
+                    or run.data["difficulty"] != session["difficulty"]):
                 raise ValueError
+            # Listing a damaged slot must not break the other two. Exercise the projection
+            # needed for its objective summary before declaring this checkpoint compatible.
+            run.mode.objectives(run)
         for table in [SESSION, *CHILDREN]:
             records = [session] if table is SESSION else doc[table.name]
             if not isinstance(records, list):
@@ -84,7 +90,7 @@ def _decode(saved):
                 if content is not None and not isinstance(content, kind):
                     raise ValueError
         return doc
-    except (TypeError, KeyError, ValueError, AttributeError, OverflowError) as exc:
+    except (TypeError, KeyError, ValueError, AttributeError, OverflowError, IndexError, SupportError) as exc:
         raise HTTPException(409, "Incompatible checkpoint") from exc
 
 
@@ -110,7 +116,7 @@ def _summary(saved, *, listing=False):
             "game_mode": "support", "mode_id": run.data["mode_id"], "variant": run.data["variant"],
             "difficulty": run.data["difficulty"], "shift_index": run.mode.shift_index(run),
             "shift_tick": run.mode.shift_tick(run), "end_tick": run.data["end_tick"],
-            "clock_minute": clock_minute(run.tick, run.data["start_minute"]),
+            "clock_minute": clock_minute(run.tick - run.mode.clock_origin(run), run.data["start_minute"]),
             "pending_objectives": pending, "budget": None,
         })
     return summary
@@ -185,16 +191,13 @@ async def load(slot: Slot, payload: Owner, request: Request):
     # A rollback removes only files created exclusively by this attempt.
     revision = uuid4().hex
     runtime = json.loads(doc["session"]["runtime_json"] or "{}")
-    if runtime.get("support"):
-        # restored timeline: a revision above anything the previous screen saw invalidates the
-        # commands of the discarded line (they carry an older expected_revision)
-        seen = previous.support.revision if previous.support is not None else 0
-        runtime["support"]["revision"] = max(runtime["support"]["revision"], seen) + 1
-    doc["session"]["runtime_json"] = json.dumps({**runtime, "interview_revision": revision})
     with previous._db_write_lock, ExitStack() as rollback:
         rollback.callback(current_rng().setstate, current_rng().getstate())
         try:
             with SessionLocal.begin() as db:
+                if runtime.get("support"):
+                    receipt_store.next_timeline(db, runtime["support"], current.revision if current else 0)
+                doc["session"]["runtime_json"] = json.dumps({**runtime, "interview_revision": revision})
                 previous._archive_session_ledger(db)
                 db.flush()
                 for table in reversed(CHILDREN):
@@ -216,7 +219,7 @@ async def load(slot: Slot, payload: Owner, request: Request):
                         with path.open("x", encoding="utf-8") as stream:
                             rollback.callback(path.unlink, missing_ok=True)
                             json.dump(content, stream, allow_nan=False)
-        except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError, StatementError) as exc:
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError, OverflowError, StatementError, SupportError) as exc:
             raise HTTPException(409, "Incompatible checkpoint") from exc
         except OSError as exc:
             raise HTTPException(500, "Cannot restore interview history") from exc

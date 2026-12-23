@@ -58,6 +58,9 @@ export function FieldTicketSection({ ticket, support, disabled }: { ticket: Supp
           <CornerDownLeft className="h-3.5 w-3.5" aria-hidden /> {t.field.recall}
         </button>
       )}
+      {ticket.scheduled_visit_tick != null && !ticket.reserved_part && (
+        <p className="mt-2 text-xs text-info-200">{t.deck.option.schedule_visit} · {t.field.ordered(clockAt(support, ticket.scheduled_visit_tick))}</p>
+      )}
       {ticket.status === "triaged" && <p className="mt-2 text-xs text-ink-400">{t.field.assignFirst}</p>}
       {actions.has("dispatch_visit") && holder && (
         <div className="mt-2">
@@ -65,18 +68,21 @@ export function FieldTicketSection({ ticket, support, disabled }: { ticket: Supp
           <ul className="space-y-1.5">
             {(ticket.compatible_parts ?? []).map((part) => {
               const stock = field.stock[part];
+              const reserved = ticket.reserved_part === part;
+              const available = stock.free + Number(reserved);
               const recommended = ticket.hints.recommended_part === part;
               return (
                 <li key={part}>
-                  <button type="button" disabled={disabled || stock.free < 1} data-testid={`dispatch-${part}`}
+                  <button type="button" disabled={disabled || available < 1} data-testid={`dispatch-${part}`}
                     className={`iz-card iz-card-interactive flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm disabled:opacity-50 ${recommended ? "ring-1 ring-brand-400/70" : ""}`}
                     onClick={() => void sendSupportCommand("dispatch_visit", { ticket_id: ticket.ticket_id, agent_id: holder.agent_id, part_id: part })}>
                     <span className="flex items-center gap-2 font-semibold text-ink-50">
                       <Truck className="h-4 w-4 text-brand-300" aria-hidden />
                       {t.field.dispatch}: {t.field.part[part]}
+                      {reserved && <span className="iz-chip text-[10px] text-ok-200">{t.deck.reserved}</span>}
                       {recommended && <span className="iz-chip text-[10px] text-brand-200">{t.field.recommended}</span>}
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-ink-300">{stock.free}/{stock.capacity}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-ink-300">{available}/{stock.capacity}</span>
                   </button>
                 </li>
               );

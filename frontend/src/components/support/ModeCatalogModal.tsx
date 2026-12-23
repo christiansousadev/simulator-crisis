@@ -11,6 +11,7 @@ import { newCommandId } from "../../utils/supportCommands";
 import { launchSupportMode } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import ModeScene from "./ModeScene";
+import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 import { staffSummary } from "./supportFormat";
 
 const GROUP_ORDER: ModeCatalogEntry["group"][] = ["support", "operations", "crisis", "academy", "progression", "classic"];
@@ -83,6 +84,7 @@ export default function ModeCatalogModal() {
       openScenarioSelect();
       return;
     }
+    setEvents(false);
     setModeId(entry.mode_id);
     setStep("difficulty");
   };
@@ -226,7 +228,15 @@ export default function ModeCatalogModal() {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="font-extrabold text-ink-50">{s.difficulty[d].name}</span>
-                        <span className="text-xs text-ink-400">{best ? s.catalog.best(best.outcome, best.closed) : s.catalog.noRecord}</span>
+                        <span className="text-right text-xs text-ink-400">
+                          {!best ? s.catalog.noRecord : best.score == null ? s.catalog.best(best.outcome, best.closed) : (
+                            <>
+                              {s.history.record} · {s.time.points(best.score)}
+                              {mode.mode_id === "survival" && ` · ${best.outcome === "victory" ? s.result.victory : s.result.defeat}`}
+                              {mode.mode_id !== "crisis_room" && <span className="block">{s.history.seed(best.seed)}</span>}
+                            </>
+                          )}
+                        </span>
                       </span>
                       <span className="mt-1 block text-xs text-ink-300">{s.difficulty[d].blurb}</span>
                       <span className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold text-ink-200">
@@ -316,7 +326,7 @@ export default function ModeCatalogModal() {
                   {mode.capabilities.includes("events") && (
                     <label className="iz-well flex items-start gap-2 p-3 text-sm text-ink-100">
                       <input type="checkbox" checked={events} onChange={(e) => setEvents(e.target.checked)} data-testid="catalog-events" className="mt-1" />
-                      <span><span className="font-semibold">{s.deck.toggle}</span><span className="block text-xs text-ink-400">{s.deck.toggleHint}</span></span>
+                      <span><span className="font-semibold">{s.deck.toggle}</span><span className="block text-xs text-ink-400">{s.deck.modeHints[mode.mode_id] ?? s.deck.toggleHint}</span></span>
                     </label>
                   )}
                   {mode.duration_ticks && mode.real_seconds_1x && (
@@ -335,6 +345,7 @@ export default function ModeCatalogModal() {
             <div role="alertdialog" aria-labelledby="replace-title" className="iz-card mt-4 border border-warn-400/40 p-4" data-testid="replace-confirm">
               <h3 id="replace-title" className="font-extrabold text-warn-200">{s.catalog.replaceTitle}</h3>
               <p className="mt-1 text-sm text-ink-200">{s.catalog.replaceBody(conflict.label, conflict.tick)}</p>
+              <OfficialAttemptWarning runId={conflict.runId} />
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" className="iz-btn iz-btn-secondary" onClick={() => setConflict(null)}>{s.catalog.keepPlaying}</button>
                 <button type="button" data-testid="replace-confirm-btn" className="iz-btn iz-btn-danger" disabled={busy} onClick={() => void start(conflict.runId)}>

@@ -5,6 +5,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { ChaosInjectionConfig, CustomScenarioConfig } from "../../types/game";
 import { launchCustomScenario } from "../../utils/launchFlow";
+import { useConfirmReplacement } from "./useConfirmReplacement";
 import {
   CONFIG_LIMITS,
   ConfigError,
@@ -109,6 +110,7 @@ function Field({ children }: { children: ReactNode }) {
 export default function ScenarioBuilderModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.scenarioBuilderOpen);
+  const { guard, confirmation } = useConfirmReplacement();
   const close = useGameStore((s) => s.closeScenarioBuilder);
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
   const polish = screenPolishStrings(useGameStore((s) => s.language));
@@ -360,7 +362,7 @@ export default function ScenarioBuilderModal() {
         </span>
         <button
           type="button"
-          onClick={handleTest}
+          onClick={() => guard(() => void handleTest())}
           disabled={errors.length > 0 || busy}
           aria-describedby={errors.length > 0 ? statusId : undefined}
           aria-busy={busy || undefined}
@@ -370,6 +372,7 @@ export default function ScenarioBuilderModal() {
           {t.scenarioBuilder.testScenario}
         </button>
       </ModalFooter>
+      {confirmation}
     </Modal>
   );
 }

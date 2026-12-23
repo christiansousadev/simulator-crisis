@@ -54,6 +54,8 @@ export interface SurvivalStrings {
   endReason: Record<string, string>;
   collapseQueue: (open: number, limit: number) => string;
   collapseStability: string;
+  previousBest: (shifts: number, points: number, reopenings: number) => string;
+  firstLoss: string;
   briefingTitle: string;
   briefing: (limit: number, tokens: number) => string;
   briefingRules: string;
@@ -130,6 +132,8 @@ export const survivalEn: SurvivalStrings = {
   endReason: { retired: "Retired after a complete shift", queue: "The queue went over the limit", stability: "Stability reached zero", stopped: "Stopped" },
   collapseQueue: (open, limit) => `${open} open tickets, above the limit of ${limit}`,
   collapseStability: "Operational stability reached zero",
+  previousBest: (shifts, points, reopenings) => `Previous best for losses with this seed · ${shifts} complete shift${shifts === 1 ? "" : "s"} · ${points} pts · ${reopenings} reopening${reopenings === 1 ? "" : "s"}`,
+  firstLoss: "First loss with this seed and difficulty under these rules.",
   briefingTitle: "A 24-hour operation",
   briefing: (limit, tokens) => `Shifts change at 08:00, 16:00 and 00:00. More than ${limit} open tickets ends the run. You have ${tokens} reserve token${tokens === 1 ? "" : "s"}.`,
   briefingRules: "Each shift brings four waves and one or two outages. Missed deadlines, late updates and incomplete hand-offs cost stability; a clean shift gives 5 back. Retire at any summary to keep the record.",

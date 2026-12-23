@@ -294,7 +294,7 @@ export default function TitleScreen({ closing = false }: { closing?: boolean }) 
               icon={<CalendarDays className="w-4 h-4 text-brand-300" aria-hidden="true" />}
               testId="daily"
               label={t.support.daily.open}
-              hint={t.support.daily.conditions}
+              hint={t.support.daily.menuHint}
               onActivate={withMusicStart(openDaily)}
             />
           </div>

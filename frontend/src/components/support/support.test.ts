@@ -6,6 +6,8 @@ import type { SupportAgent, SupportState, SupportTicket } from "../../types/supp
 import { pauseReasons } from "../../hooks/useSimulationHolds";
 import { sceneHour } from "../../utils/officeClock";
 import { isStaleSupport } from "../../utils/supportCommands";
+import { replayOptions } from "../../utils/supportLaunch";
+import { supportPowerOutage, supportReceptionVisitors } from "../office/supportEvents";
 import { MORNING_ARRIVAL_TICK, supportCrisis, supportCrisisService, supportDuty, supportEngineerInputs, supportEngineerView, supportSeatNode } from "../office/supportRoster";
 import { clockAt, deadlineState, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 import { sortTickets, timeState } from "./TimePanels";
@@ -68,6 +70,18 @@ describe("support formatting", () => {
 });
 
 describe("support client contract", () => {
+  it("replays daily and career attempts in their own variant and preserves event settings in free play", () => {
+    const daily = support({ variant: "daily_challenge", challenge_id: "daily-1" });
+    expect(replayOptions(daily, "Start")).toEqual({
+      modeId: "help_desk", difficulty: "standard", label: "Start", replaceRunId: "r1", challengeId: "daily-1",
+    });
+    const career = support({ variant: "career", mission_id: "agent" });
+    expect(replayOptions(career, "Start")).toEqual({
+      modeId: "help_desk", difficulty: "standard", label: "Start", replaceRunId: "r1", missionId: "agent",
+    });
+    expect(replayOptions(support({ events_enabled: true }), "Start")).toMatchObject({ events: true, seed: 101 });
+  });
+
   it("drops frames older than the screen", () => {
     const now = support({ revision: 5, tick: 12 });
     expect(isStaleSupport(now, support({ revision: 4, tick: 13 }))).toBe(true);
@@ -85,6 +99,32 @@ describe("support client contract", () => {
   it("lights the office with the support clock", () => {
     expect(sceneHour({ tick: 23, support: { clock_minute: 575 } })).toBeCloseTo(9.583, 2);
     expect(sceneHour({ tick: 2 })).toBe(10);
+  });
+});
+
+describe("physical signs of support events (B04)", () => {
+  it("dims the office during the outage and uses the current tick and actual backup task to restore it", () => {
+    const outage = { code: "power_outage", status: "open" };
+    expect(supportPowerOutage(support({ mode_state: { events: [{ ...outage, status: "warned" }] } }))).toBe(false);
+    expect(supportPowerOutage(support({ mode_state: { events: [outage] } }))).toBe(true);
+    expect(supportPowerOutage(support({ mode_state: { blocked_until: 11 } }))).toBe(true);
+    expect(supportPowerOutage(support({ mode_state: { blocked_until: 10 } }))).toBe(false);
+    const backup = agent({ task: { task_id: "power", kind: "backup_power", start_tick: 9, end_tick: 11 } });
+    expect(supportPowerOutage(support({ agents: [backup] }))).toBe(true);
+    expect(supportPowerOutage(support({ mode_id: "isp_support", agents: [backup] }))).toBe(false);
+    expect(supportPowerOutage(null)).toBe(false);
+  });
+
+  it("fills only the two lounge chairs, keeping the second person in place when the first confirms", () => {
+    const hires = { event_id: "E-01", code: "new_hires", status: "open" };
+    expect(supportReceptionVisitors(support({ mode_state: { events: [hires] } }))).toHaveLength(2);
+    const mode_state = { events: [{ ...hires, status: "resolved", effect: { tickets: ["T-001", "T-002"] } }] };
+    const tickets = [ticket({ status: "closed" }), ticket({ ticket_id: "T-002" })];
+    expect(supportReceptionVisitors(support({ mode_state, tickets }))).toEqual([
+      { name: "Ana", key: "E-01:1", code: "new_hires", seat: 1 },
+    ]);
+    expect(supportReceptionVisitors(support({ mode_state, tickets: [ticket({ status: "closed" })] }))).toEqual([]);
+    expect(supportReceptionVisitors(null)).toEqual([]);
   });
 });
 
@@ -144,6 +184,15 @@ describe("support team in the office (B03)", () => {
 });
 
 describe("support copy covers every server id", () => {
+  it("localizes busy reasons and handover messages for the three locales", () => {
+    for (const t of [supportEn, supportPt, supportEs]) {
+      for (const reason of ["visit", "collect", "hypothesis_review", "runbook", "backup_power", "batch_watch", "onboarding"]) {
+        expect(t.agent.busy[reason]).toBeTruthy();
+      }
+      expect(t.historyKind.handed_over({ agent_name: "Rafa" })).toContain("Rafa");
+      expect(t.historyKind.waiting_other_fault({})).toBeTruthy();
+    }
+  });
   // mirrors backend/app/engine/support/cases.py (reports, answers, solutions) and run.py events
   const REPORTS = ["printer_stopped", "cannot_sell", "forgot_password", "computer_frozen", "erp_denied", "finance_offline", "stores_down", "network_down"];
   const SOLUTIONS = [

@@ -57,7 +57,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: "localhost"
+    host: "localhost",
+    // Keep editor saves from restarting a game while Playwright captures it.
+    ...(process.env.IZ_BROWSER_TEST === "1" ? { hmr: false, watch: null } : {}),
   },
   test: {
     environment: "jsdom",

@@ -80,6 +80,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await page.getByTestId("chapter-sandbox").click();
     await page.getByTestId("difficulty-standard").click();
     await page.getByTestId("launch-mission").click();
+    await page.getByTestId("classic-replace-confirm").click();
     await page.getByTestId("begin-shift").click();
     await expect.poll(async () => (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()).tick, { timeout: 15_000 }).toBeGreaterThan(0);
     await request.post(`${BACKEND_URL}/api/session/pause`);

@@ -1,6 +1,6 @@
 """M08 - Crisis room (``crisis_room``): coordinate simultaneous outages of several services.
 
-Spec: implementacoes/modos/08-sala-de-crise.md
+Audit: audits/reports/implementacoes/M08/README.md
 
 The crisis reuses the M02 rules (evidence, links, hypothesis, runbook by the N3, individual
 confirmation) over the same ``mode_state`` keys and adds what is new here: one N2 lead per incident,
@@ -15,7 +15,7 @@ from pydantic import Field, model_validator
 
 from app.engine.support import correlation as corr
 from app.engine.support.cases import REQUESTER_NAMES, UPDATE_TEMPLATES
-from app.engine.support.commands import AgentId, TicketId, _Payload
+from app.engine.support.commands import AgentId, InvestigationId, TicketId, _Payload
 from app.engine.support.modes.base import COMMON_ACTIONS
 from app.engine.support.modes.technical_investigation import CAUSES as INV_CAUSES
 from app.engine.support.modes.technical_investigation import RUNBOOKS as INV_RUNBOOKS
@@ -50,7 +50,7 @@ class CrisisPublishPayload(_Payload):
     """``publish_update`` accepts the M01 ticket contact or, with ``incident_id``, a crisis update."""
 
     ticket_id: Optional[TicketId] = None
-    incident_id: Optional[str] = Field(default=None, pattern=r"^INV-\d{2,3}$")
+    incident_id: Optional[InvestigationId] = None
     template_id: Literal[UPDATE_TEMPLATES + STATUS_STAGES]  # type: ignore[valid-type]
 
     @model_validator(mode="after")
@@ -65,18 +65,18 @@ class CrisisPublishPayload(_Payload):
 
 
 class AssignLeadPayload(_Payload):
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
     agent_id: AgentId
 
 
 class CrisisHypothesisPayload(_Payload):
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
     cause_id: Literal[CAUSES]  # type: ignore[valid-type]
     evidence_ids: List[str] = Field(min_length=1, max_length=8)
 
 
 class CrisisRunbookPayload(_Payload):
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
     agent_id: AgentId
     runbook_id: Literal[RUNBOOKS]  # type: ignore[valid-type]
 

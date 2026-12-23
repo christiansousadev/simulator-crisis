@@ -8,6 +8,9 @@ import { ApiError, api } from "../services/api";
 import { useGameStore } from "../store/useGameStore";
 import { useSupportStore } from "../store/useSupportStore";
 import type { SupportAction, SupportState } from "../types/support";
+import { isStaleSupport } from "./supportRevision";
+
+export { isStaleSupport };
 
 export function newCommandId(): string {
   const cryptoApi = globalThis.crypto as Crypto | undefined;
@@ -16,15 +19,9 @@ export function newCommandId(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-// A FRAME IS STALE WHEN IT BELONGS TO THE SAME RUN BUT IS OLDER THAN WHAT THE SCREEN ALREADY SHOWS
-export function isStaleSupport(current: SupportState | null | undefined, next: SupportState | null | undefined): boolean {
-  if (!current || !next || current.run_id !== next.run_id) return false;
-  return next.revision < current.revision || (next.revision === current.revision && next.tick < current.tick);
-}
-
 export function applySupportProjection(next: SupportState): void {
   useGameStore.setState((s) => {
-    if (isStaleSupport(s.telemetry.support, next)) return {};
+    if (s.telemetry.support?.run_id !== next.run_id || isStaleSupport(s.telemetry.support, next)) return s;
     return { telemetry: { ...s.telemetry, support: next, game_mode: "support" } };
   });
 }
@@ -39,8 +36,11 @@ export function supportErrorMessage(err: unknown): string {
 }
 
 export async function refreshState(): Promise<void> {
+  const active = useGameStore.getState().telemetry.support?.run_id;
   try {
-    useGameStore.getState().setTelemetry(await api.getState());
+    const fresh = await api.getState();
+    const game = useGameStore.getState();
+    if (game.telemetry.support?.run_id === active) game.setTelemetry(fresh);
   } catch {
     // the socket will reconcile when the backend is back
   }
@@ -50,10 +50,13 @@ export async function refreshState(): Promise<void> {
 let chain: Promise<unknown> = Promise.resolve();
 
 export function sendSupportCommand(action: SupportAction, payload: Record<string, unknown>): Promise<boolean> {
+  // Ticket and agent IDs are reused in every game. Never re-target a queued
+  // decision or its late response to a different session.
+  const intendedRun = useGameStore.getState().telemetry.support?.run_id;
   const run = async (): Promise<boolean> => {
     const game = useGameStore.getState();
     const support = game.telemetry.support;
-    if (!support) return false;
+    if (!support || support.run_id !== intendedRun) return false;
     if (!game.connected) {
       game.pushFloatingText(TRANSLATIONS[game.language].support.errors.network, "danger");
       return false;
@@ -68,9 +71,11 @@ export function sendSupportCommand(action: SupportAction, payload: Record<string
         action,
         payload,
       });
+      if (useGameStore.getState().telemetry.support?.run_id !== intendedRun || response.support.run_id !== intendedRun) return false;
       applySupportProjection(response.support);
       return true;
     } catch (err) {
+      if (useGameStore.getState().telemetry.support?.run_id !== intendedRun) return false;
       useGameStore.getState().pushFloatingText(supportErrorMessage(err), "danger");
       if (err instanceof ApiError && (err.code === "stale_revision" || err.code === "run_not_active" || err.code === "run_finished")) {
         await refreshState();
@@ -87,7 +92,9 @@ export function sendSupportCommand(action: SupportAction, payload: Record<string
 
 // a short sequence of decisions (e.g. assign -> start); stops at the first refusal
 export async function sendSupportSequence(steps: Array<[SupportAction, Record<string, unknown>]>): Promise<boolean> {
+  const intendedRun = useGameStore.getState().telemetry.support?.run_id;
   for (const [action, payload] of steps) {
+    if (useGameStore.getState().telemetry.support?.run_id !== intendedRun) return false;
     if (!(await sendSupportCommand(action, payload))) return false;
   }
   return true;

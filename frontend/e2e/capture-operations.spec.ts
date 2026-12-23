@@ -10,7 +10,7 @@ import { replayUntil, state, type RecordedDecision } from "./supportHelpers";
 // OFFICIAL CAPTURES OF M05, M07 and M06 at 1600x1000, EN and PT-BR, replayed from the reference
 // decisions. The month-long games are replayed with CAPTURE_TICK_SECONDS (a shorter real support tick
 // on the test server only); the images and the game state are the same. With CAPTURE_EVIDENCE=1 the
-// training walk and the next day (M05), the signing and the recovery of a client (M07) and the crew
+// training walk and the next day (M05), the signing and a client at risk (M07) and the crew
 // leaving and the partial recovery (M06) are recorded under audits/reports/implementacoes/<id>/evidencias/.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +64,15 @@ async function finishVideo(page: Page, dir: string, name: string) {
   if (handle) renameSync(await handle.path(), path.join(dir, name));
 }
 
+// Only jump through time by loading real slots prepared on the disposable
+// server. E2E_OPERATION_SAVES=0 also supports the full HTTP-only rehearsal.
+async function resume(request: APIRequestContext, playerId: string, slot: number, tick: number) {
+  if (process.env.E2E_OPERATION_SAVES === "0") return;
+  const response = await request.post(`${BACKEND_URL}/api/saves/${slot}/load`, { data: { player_id: playerId } });
+  expect(response.ok(), await response.text()).toBe(true);
+  expect((await state(request)).support.tick).toBe(tick);
+}
+
 for (const lang of ["en", "pt-BR"] as const) {
   const suffix = lang === "pt-BR" ? "-pt" : "";
   const record = lang === "en" && process.env.CAPTURE_EVIDENCE === "1";
@@ -72,7 +81,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(2_400_000);
     const root = shots("it_management", testInfo.outputDir);
     const fixture = load("it-management-505-standard.json");
-    const playerId = `gallery-itm-${lang}-${Date.now()}`;
+    const playerId = `gallery-itm-${lang}`;
     if (record) mkdirSync(evidence("M05"), { recursive: true });
     await resetSession(request, { pause: true });
     await start(request, playerId, "it_management", 505);
@@ -84,6 +93,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     if (record) {
       // day 2: the training at the whiteboard (10:10) and the closing / next day
       await main.context.close();
+      await resume(request, playerId, 1, 107);
       await replayUntil(request, fixture.decisions, 108, { playerId });
       main = await openPage(browser, lang, playerId, evidence("M05"));
       await enter(main.page, request);
@@ -99,13 +109,16 @@ for (const lang of ["en", "pt-BR"] as const) {
       await enter(main.page, request);
     }
     // day 6, 08:10: the N2 is away, three onboarding requests, the relief on duty
+    await resume(request, playerId, 2, 479);
     await replayUntil(request, fixture.decisions, 482, { playerId });
     await main.page.getByTestId("support-tab-management").click();
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `staff-shortage${suffix}.png`) });
     // day 20, 16:00: the month review
+    await resume(request, playerId, 3, 1919);
     await replayUntil(request, fixture.decisions, 1920, { playerId });
     await expect(main.page.getByTestId("support-result")).toBeVisible({ timeout: 30_000 });
+    await expect(main.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory");
     await main.page.waitForTimeout(1500);
     await expect(main.page.getByTestId("result-insights")).toContainText("ERP");
     await expect(main.page.getByTestId("result-insights")).not.toContainText("erp_p1");
@@ -117,7 +130,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(3_600_000);
     const root = shots("managed_services", testInfo.outputDir);
     const fixture = load("managed-services-707-standard.json");
-    const playerId = `gallery-ms-${lang}-${Date.now()}`;
+    const playerId = `gallery-ms-${lang}`;
     if (record) mkdirSync(evidence("M07"), { recursive: true });
     await resetSession(request, { pause: true });
     await start(request, playerId, "managed_services", 707);
@@ -127,28 +140,80 @@ for (const lang of ["en", "pt-BR"] as const) {
     await main.page.waitForTimeout(1200);
     await main.page.screenshot({ path: path.join(root, `client-portfolio${suffix}.png`) });
     await main.page.getByTestId("offer-clinic").scrollIntoViewIfNeeded();
-    await main.page.getByTestId("offer-clinic").hover();
+    await main.page.getByTestId("sign-clinic").click();
+    await expect(main.page.getByTestId("offer-terms")).toContainText("80");
     await main.page.waitForTimeout(800);
     await main.page.screenshot({ path: path.join(root, `clinic-proposal${suffix}.png`) });
+    await main.page.getByTestId("cancel-offer").click();
+    await expect(main.page.getByTestId("contract-clinic")).toHaveCount(0);
+    await expect(main.page.getByTestId("contract-visit")).toHaveCount(0);
+    if (process.env.E2E_OPERATION_SAVES !== "0") {
+      await main.page.getByTestId("sign-clinic").click();
+      await main.page.getByTestId("confirm-offer").click();
+      await expect(main.page.getByTestId("contract-clinic")).toHaveAttribute("data-status", "pending");
+      const visit = main.page.getByTestId("contract-visit");
+      await expect(visit).toHaveAttribute("data-client", "clinic");
+      await expect(visit).toHaveAttribute("data-step", "sign");
+      await main.page.screenshot({ path: path.join(root, `clinic-signing${suffix}.png`) });
+      await expect(visit).toHaveCount(0, { timeout: 10_000 });
+      if (record) {
+        // An alternative first day. Delaying T-002 misses the supermarket SLA.
+        // Only the clinic signature and the credit are issued from the browser.
+        const delayed = fixture.decisions
+          .filter((d) => d.action !== "sign_contract" && d.tick < 192)
+          .map((d) => d.payload.ticket_id === "T-002" && (d.tick === 18 || d.tick === 19)
+            ? { ...d, tick: d.tick + 10 } : d);
+        const review = main.page.getByTestId("review-contract-market");
+        await replayUntil(request, delayed, 96, { playerId });
+        await expect(review).toHaveAttribute("data-status", "at_risk", { timeout: 20_000 });
+        await expect(review).toContainText("50%");
+        const summary = main.page.getByTestId("management-summary");
+        const credit = summary.getByTestId("credit-market");
+        await expect(credit).toContainText("200");
+        await main.page.waitForTimeout(1500);
+        await credit.click();
+        await expect(credit).toHaveCount(0);
+        await expect(review).toHaveAttribute("data-status", "at_risk");
+        await replayUntil(request, delayed, 97, { playerId });
+        await expect(summary).toBeHidden();
+        const clinic = main.page.getByTestId("contract-clinic");
+        await expect(clinic).toHaveAttribute("data-status", "active");
+        await clinic.scrollIntoViewIfNeeded();
+        await main.page.waitForTimeout(1500);
+        await replayUntil(request, delayed, 192, { playerId });
+        await expect(review).toHaveAttribute("data-status", "active", { timeout: 20_000 });
+        await expect(review).toContainText("100%");
+        await review.scrollIntoViewIfNeeded();
+        await main.page.waitForTimeout(2000);
+      }
+    }
     // day 4 closed with the supermarket neglected: at risk, the reason and the credit offer
+    await resume(request, playerId, 1, 383);
     await replayUntil(request, fixture.decisions, 384, { playerId });
     await expect(main.page.getByTestId("management-summary")).toBeVisible({ timeout: 20_000 });
+    await expect(main.page.getByTestId("contract-call")).toHaveAttribute("data-status", "at_risk");
+    await expect(main.page.getByTestId("review-contract-market")).toHaveAttribute("data-status", "at_risk");
     // the credit is offered in the day summary (the same button also sits in the portfolio behind it)
     await expect(main.page.getByTestId("management-summary").getByTestId("credit-market")).toBeVisible();
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `contract-at-risk${suffix}.png`) });
     // day 5: the second bad day without the credit cancels the supermarket
+    await resume(request, playerId, 2, 479);
     await replayUntil(request, fixture.decisions, 480, { playerId });
     await expect(main.page.getByTestId("contract-market").first()).toHaveAttribute("data-status", "cancelled", { timeout: 20_000 });
     await main.page.waitForTimeout(1500);
+    await expect(main.page.getByTestId("contract-call")).toHaveAttribute("data-status", "cancelled");
+    await expect(main.page.getByTestId("review-contract-market")).toHaveAttribute("data-status", "cancelled");
     await main.page.screenshot({ path: path.join(root, `cancellation${suffix}.png`) });
     if (record) await finishVideo(main.page, evidence("M07"), "portfolio-signing-risk.webm");
     else await main.context.close();
     main = await openPage(browser, lang, playerId);
     await enter(main.page, request);
     // day 40: the campaign statement
+    await resume(request, playerId, 3, 3839);
     await replayUntil(request, fixture.decisions, 3840, { playerId });
     await expect(main.page.getByTestId("support-result")).toBeVisible({ timeout: 30_000 });
+    await expect(main.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory");
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `business-result${suffix}.png`) });
     await main.context.close();

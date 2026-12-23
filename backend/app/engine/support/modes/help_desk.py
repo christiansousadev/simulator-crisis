@@ -1,16 +1,17 @@
 """M01 - Help desk (``help_desk``): one 08:00-16:00 shift coordinating the service desk.
 
-Spec: implementacoes/modos/01-central-de-suporte.md
+Audit: audits/reports/implementacoes/M01/README.md
 """
 
 from typing import Any, Dict, List, Literal
 
 from pydantic import Field
 
+from app.engine.support import correlation as corr
 from app.engine.support import events as deck_mod
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import CASES
-from app.engine.support.commands import _Payload
+from app.engine.support.commands import InvestigationId, TicketId, TicketPayload, _Payload
 from app.engine.support.constants import TIER_RANK
 from app.engine.support.modes.base import COMMON_ACTIONS, SupportMode, arrival_ticks
 from app.engine.support.run import SupportError
@@ -25,14 +26,31 @@ class RespondEventPayload(_Payload):
     option_id: Literal[EVENT_OPTIONS]  # type: ignore[valid-type]
 
 
+class LinkReport(_Payload):
+    ticket_id: TicketId
+    incident_id: InvestigationId
+
+
+class ContactGroup(_Payload):
+    incident_id: InvestigationId
+    ticket_ids: List[TicketId] = Field(min_length=1, max_length=18)
+    template_id: Literal["acknowledge", "investigating"]
+
+
+GROUP_ACTIONS = {
+    "open_investigation": TicketPayload, "link_incident": LinkReport,
+    "unlink_incident": TicketPayload, "publish_group": ContactGroup,
+}
+
+
 class HelpDeskMode(SupportMode):
     mode_id = "help_desk"
     group = "support"
     rules_version = "1.0.0"
     reference_seed = 101
     exposed = True
-    capabilities = ("triage", "contact", "assignment", "escalation", "breaks", "events")
-    allowed_actions = COMMON_ACTIONS | {"respond_event"}
+    capabilities = ("triage", "contact", "assignment", "escalation", "breaks", "events", "correlation")
+    allowed_actions = COMMON_ACTIONS | {"respond_event"} | set(GROUP_ACTIONS)
     DIFFICULTY_TABLE = {
         "intern": {"tickets": 10, "staff": ["N1", "N1", "N2", "N3"], "min_closed": 7, "min_sla": 70, "min_csat": 65,
                    "hints": True, "hide_ambiguous_impact": False},
@@ -83,10 +101,41 @@ class HelpDeskMode(SupportMode):
     def command_handler(self, action: str):
         if action == "respond_event":
             return lambda run, payload: deck_mod.respond(run, payload, self.apply_event)
+        if action in GROUP_ACTIONS:
+            return lambda run, payload: self._group(run, action, payload)
         return None
 
     def payload_models(self):
-        return {"respond_event": RespondEventPayload}
+        return {"respond_event": RespondEventPayload, **GROUP_ACTIONS}
+
+    @staticmethod
+    def _group(run, action, payload):
+        # A desk investigation is a working hypothesis. No shared cause or fix
+        # is inferred from symptoms, and each ticket still needs confirmation.
+        if action == "publish_group":
+            group = corr.investigation(run, payload["incident_id"])
+            ids = payload["ticket_ids"]
+            if len(ids) != len(set(ids)) or not set(ids).issubset(group["links"]):
+                raise SupportError("not_linked")
+            # Validate the entire audience before recording anyone's response.
+            for tid in ids:
+                run._open_ticket_or_fail(tid)
+            for tid in ids:
+                run._cmd_publish_update({"ticket_id": tid, "template_id": payload["template_id"]})
+            return
+        ticket = run._open_ticket_or_fail(payload["ticket_id"])
+        if action == "unlink_incident":
+            corr.unlink(run, ticket)
+            return
+        if ticket.get("incident_id"):
+            raise SupportError("already_linked", ticket_id=ticket["ticket_id"])
+        if ticket["status"] == "resolved":
+            raise SupportError("ticket_awaiting_confirmation", ticket_id=ticket["ticket_id"])
+        if action == "open_investigation":
+            group = corr.open_investigation(run, cause_id="unconfirmed", origin="desk")
+        else:
+            group = corr.investigation(run, payload["incident_id"])
+        corr.link(run, ticket, group)
 
     def on_tick(self, run) -> None:
         for agent in run.data["agents"]:
@@ -221,7 +270,10 @@ class HelpDeskMode(SupportMode):
         return {}
 
     def public_state(self, run):
-        return {"events": deck_mod.public_deck(run), "blocked_until": run.mode_state.get("blocked_until")}
+        state = {"events": deck_mod.public_deck(run), "blocked_until": run.mode_state.get("blocked_until")}
+        if "open_investigation" in self.allowed_actions:
+            state["suggestions"] = corr.suggestions(run, lambda t: t["report_id"])
+        return state
 
     # ------------------------------------------------------------ hints (intern)
     def on_triaged(self, run, ticket) -> None:

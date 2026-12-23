@@ -23,8 +23,11 @@ from app.engine.support.constants import (
     PUBLIC_EVENT_LIMIT,
     RECEIPT_LIMIT,
     SUPPORT_BLOCK_VERSION,
+    TICK_MINUTES,
+    TICKET_STATUSES,
     TIER_RANK,
     TIRED_THRESHOLD,
+    VARIANTS,
     clock_minute,
 )
 
@@ -49,7 +52,7 @@ class SupportError(Exception):
 
 # ---------------------------------------------------------------- helpers
 
-def _hash_command(action: str, payload: Dict[str, Any], expected_revision: int) -> str:
+def command_hash(action: str, payload: Dict[str, Any], expected_revision: int) -> str:
     raw = json.dumps({"a": action, "p": payload, "r": expected_revision}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -68,6 +71,7 @@ def _rng_state(rng: random.Random) -> List[Any]:
 
 
 ACTIVE_TICKET_STATES = ("assigned", "in_progress")
+AGENT_COUNTERS = ("service_ticks", "closed_count", "quality_count", "metrics_since_tick")
 
 
 class SupportRun:
@@ -187,30 +191,68 @@ class SupportRun:
             "run_id": str, "mode_id": str, "variant": str, "difficulty": str, "seed": int, "revision": int,
             "tick": int, "end_tick": int, "phase": str, "tickets": list, "agents": list, "tasks": list,
             "scheduled": list, "receipts": dict, "events": list, "mode_state": dict, "params": dict, "arrivals": list,
+            "seq": dict, "receipt_order": list, "player_id": str, "rules_version": str, "decisions": list,
+            "start_minute": int, "rng_state": list,
         }
         for key, kind in required.items():
             if not isinstance(block.get(key), kind):
                 raise ValueError(f"Invalid support field {key}")
         if block["mode_id"] not in MODE_REGISTRY:
             raise ValueError("Unknown support mode")
+        if block["variant"] not in VARIANTS or block["difficulty"] not in MODE_REGISTRY[block["mode_id"]].DIFFICULTY_TABLE:
+            raise ValueError("Invalid support variant or difficulty")
+        if any(not isinstance(block["seq"].get(k), int) for k in ("ticket", "task", "event", "sched")):
+            raise ValueError("Invalid sequence counters")
+        if (len(block["receipts"]) != len(block["receipt_order"])
+                or set(block["receipts"]) != set(block["receipt_order"])):
+            raise ValueError("Invalid command receipts")
         if block["phase"] not in ("running", "finished") or block["tick"] < 0 or block["revision"] < 1:
             raise ValueError("Invalid support phase")
         ticket_ids = set()
         for ticket in block["tickets"]:
-            if not isinstance(ticket, dict) or ticket.get("case_id") not in CASES or ticket.get("ticket_id") in ticket_ids:
+            if (not isinstance(ticket, dict) or ticket.get("case_id") not in CASES
+                    or not ticket.get("ticket_id") or ticket["ticket_id"] in ticket_ids
+                    or ticket.get("status") not in TICKET_STATUSES):
                 raise ValueError("Invalid ticket")
             ticket_ids.add(ticket["ticket_id"])
         agent_ids = {a.get("agent_id") for a in block["agents"] if isinstance(a, dict)}
-        if len(agent_ids) != len(block["agents"]):
+        if None in agent_ids or len(agent_ids) != len(block["agents"]):
             raise ValueError("Invalid agents")
+        for agent in block["agents"]:
+            if not any(k in agent for k in AGENT_COUNTERS):
+                continue  # Older saves have no attendance history. Start observing at the next interval.
+            if (any(type(agent.get(k)) is not int or agent[k] < 0 for k in AGENT_COUNTERS)
+                    or agent["quality_count"] > agent["closed_count"]
+                    or agent["service_ticks"] + agent["metrics_since_tick"] > block["tick"]):
+                raise ValueError("Invalid agent counters")
+        for ticket in block["tickets"]:
+            if ticket.get("agent_id") is not None and ticket["agent_id"] not in agent_ids:
+                raise ValueError("Broken assignee reference")
         for agent in block["agents"]:
             if agent.get("ticket_id") is not None and agent["ticket_id"] not in ticket_ids:
                 raise ValueError("Broken agent reference")
         for task in block["tasks"]:
-            if task.get("agent_id") not in agent_ids:
+            if (not isinstance(task, dict) or task.get("agent_id") not in agent_ids
+                    or (task.get("ticket_id") and task.get("count_work", True) and task["ticket_id"] not in ticket_ids)):
                 raise ValueError("Broken task reference")
+        for item in block["scheduled"]:
+            if (not isinstance(item, dict) or not isinstance(item.get("tick"), int)
+                    or (item.get("resolved_agent_id") is not None and item["resolved_agent_id"] not in agent_ids)
+                    or (item.get("kind") in ("answer", "confirm") and item.get("ticket_id") not in ticket_ids)):
+                raise ValueError("Broken scheduled reference")
         run = cls(deepcopy(block))
         run.mode.validate_state(run)
+        # Older clients could start remote work on a reserved visit or escalate a field ticket
+        # to N3 on an N1/N2-only roster. Restore the dispatchable state without restarting trips.
+        for ticket in run.data["tickets"]:
+            if not run.needs_visit(ticket):
+                continue
+            if (ticket["status"] == "in_progress" and ticket.get("agent_id")
+                    and run.agent_task(ticket["agent_id"]) is None):
+                ticket["status"] = "assigned"
+            if (ticket["status"] == "triaged" and ticket["min_tier"] == "N3"
+                    and not run.has_tier("N3") and run.has_tier("N2")):
+                ticket["min_tier"] = "N2"
         return run
 
     # ------------------------------------------------------------ lookups
@@ -229,6 +271,13 @@ class SupportRun:
 
     def agent_task(self, agent_id: str) -> Optional[Dict[str, Any]]:
         return next((t for t in self.data["tasks"] if t["agent_id"] == agent_id), None)
+
+    def has_tier(self, tier: str) -> bool:
+        # An on-call specialist or a busy technician remains a valid escalation level.
+        return any(a["tier"] == tier for a in self.data["agents"])
+
+    def needs_visit(self, ticket: Dict[str, Any]) -> bool:
+        return ticket["ticket_id"] in self.mode_state.get("destinations", {})
 
     def agent_busy_reason(self, agent: Dict[str, Any]) -> Optional[str]:
         if agent.get("shift_state", "on_shift") != "on_shift":
@@ -351,7 +400,7 @@ class SupportRun:
         """Apply one decision. Returns the receipt. Raises SupportError (no state change)."""
         if run_id != self.run_id:
             raise SupportError("run_not_active")
-        digest = _hash_command(action, payload, expected_revision)
+        digest = command_hash(action, payload, expected_revision)
         stored = self.data["receipts"].get(command_id)
         if stored is not None:
             if stored["hash"] != digest:
@@ -488,6 +537,8 @@ class SupportRun:
         ticket = self._open_ticket_or_fail(payload["ticket_id"])
         if ticket["status"] != "assigned":
             raise SupportError("ticket_not_assigned", ticket_id=ticket["ticket_id"], status=ticket["status"])
+        if self.needs_visit(ticket):
+            raise SupportError("visit_required", ticket_id=ticket["ticket_id"])
         ticket["status"] = "in_progress"
         self.log(ticket, self.tick, "work_started", agent_id=ticket["agent_id"])
         self.emit("work_started", ticket_id=ticket["ticket_id"], agent_id=ticket["agent_id"])
@@ -509,6 +560,8 @@ class SupportRun:
         current_tier = self.agent(ticket["agent_id"])["tier"] if ticket["agent_id"] else ticket["min_tier"]
         if TIER_RANK[target] <= TIER_RANK[current_tier]:
             raise SupportError("escalation_not_higher", ticket_id=ticket["ticket_id"], current=current_tier)
+        if not self.has_tier(target):
+            raise SupportError("option_unavailable", option=target)
         case = CASES[ticket["case_id"]]
         needed = TIER_RANK[case.min_tier]
         # proven unnecessary escalation: the person holding it already had the required level
@@ -638,6 +691,14 @@ class SupportRun:
             ticket["status"] = "closed"
             ticket["closed_tick"] = self.tick
             ticket["csat"] = metrics_mod.csat_score(ticket)
+            # A collective recovery without a named technician stays in the team
+            # total. Never infer ownership from an earlier, released assignment.
+            if item.get("resolved_agent_id"):
+                owner = self.agent(item["resolved_agent_id"])
+                self._init_agent_counters(owner, self.tick)
+                owner["closed_count"] += 1
+                if not ticket["refusals"] and metrics_mod.response_met(ticket) and metrics_mod.resolution_met(ticket):
+                    owner["quality_count"] += 1
             self.log(ticket, self.tick, "confirmed", csat=ticket["csat"])
             self.emit("confirmation_accepted", ticket_id=ticket["ticket_id"], agent_id=ticket["last_agent_id"],
                       csat=ticket["csat"])
@@ -669,8 +730,19 @@ class SupportRun:
             self.finish()
         self._fresh_events = []
 
+    @staticmethod
+    def _init_agent_counters(agent: Dict[str, Any], start: int) -> None:
+        if "service_ticks" not in agent:
+            agent.update(service_ticks=0, closed_count=0, quality_count=0, metrics_since_tick=start)
+
     def _account_interval(self, start: int) -> None:
         """Energy and worked time of the interval [start, start + 1)."""
+        resting = {t["agent_id"] for t in self.data["tasks"]
+                   if t["kind"] == "break" and t["start_tick"] <= start < t["end_tick"]}
+        for agent in self.data["agents"]:
+            self._init_agent_counters(agent, start)
+            if agent.get("shift_state", "on_shift") == "on_shift" and agent["agent_id"] not in resting:
+                agent["service_ticks"] += 1
         for task in self.data["tasks"]:
             if not (task["start_tick"] <= start < task["end_tick"]):
                 continue
@@ -682,6 +754,11 @@ class SupportRun:
             agent["worked_ticks"] = agent.get("worked_ticks", 0) + 1
             if task.get("ticket_id") and task.get("count_work", True):
                 self.ticket(task["ticket_id"])["work_ticks"] += 1
+            elif task.get("kind") in ("runbook", "hypothesis_review") and task.get("incident_id"):
+                linked = [t for t in self.data["tickets"] if t["incident_id"] == task["incident_id"]
+                          and t["status"] not in ("resolved", "closed")]
+                for ticket in linked:
+                    ticket["work_ticks"] += 1 / len(linked)
 
     def _complete_tasks(self) -> None:
         due = sorted((t for t in self.data["tasks"] if t["end_tick"] <= self.tick), key=lambda t: (t["end_tick"], t["task_id"]))
@@ -701,10 +778,12 @@ class SupportRun:
 
     def mark_resolved(self, ticket: Dict[str, Any], *, solution_id: str, agent_id: Optional[str]) -> None:
         """Work finished: release the person, mark ``resolved`` and schedule the confirmation."""
+        owner = agent_id or ticket.get("agent_id")
         self.release_agent(ticket)
         ticket["status"] = "resolved"
         ticket["resolved_tick"] = self.tick
-        self.schedule(self.tick + 1, "confirm", ticket_id=ticket["ticket_id"], solution_id=solution_id)
+        self.schedule(self.tick + 1, "confirm", ticket_id=ticket["ticket_id"], solution_id=solution_id,
+                      resolved_agent_id=owner)
         self.log(ticket, self.tick, "resolved", solution_id=solution_id, agent_id=agent_id)
         self.emit("solution_finished", ticket_id=ticket["ticket_id"], agent_id=agent_id, solution_id=solution_id)
 
@@ -755,17 +834,20 @@ class SupportRun:
             actions.append("triage_ticket")
         actions.append("publish_update")
         if (ticket["pending_question"] is None and status not in ("waiting_user", "resolved", "waiting_external")
-                and ticket["solution_task_id"] is None and len(ticket["asked"]) < len(self.mode.questions)):
+                and ticket["solution_task_id"] is None and not self.mode.ticket_has_intervention(self, ticket)
+                and len(ticket["asked"]) < len(self.mode.questions)):
             actions.append("ask_user")
         if status == "triaged":
             actions.append("assign_ticket")
-        if status == "assigned":
+        if status == "assigned" and not self.needs_visit(ticket):
             actions.append("start_work")
+        current_tier = self.agent(ticket["agent_id"])["tier"] if ticket.get("agent_id") else ticket["min_tier"]
         if status in ("triaged", "assigned", "in_progress") and ticket["solution_task_id"] is None \
                 and not self.mode.ticket_has_intervention(self, ticket) \
-                and ticket["min_tier"] != "N3" and "escalate_ticket" in allowed:
+                and "escalate_ticket" in allowed \
+                and any(TIER_RANK[a["tier"]] > TIER_RANK[current_tier] for a in self.data["agents"]):
             actions.append("escalate_ticket")
-        if status == "in_progress" and ticket["solution_task_id"] is None:
+        if status == "in_progress" and ticket["solution_task_id"] is None and not self.needs_visit(ticket):
             actions.append("apply_solution")
         actions.extend(self.mode.extra_ticket_actions(self, ticket))
         return [a for a in actions if a in allowed]
@@ -798,6 +880,11 @@ class SupportRun:
     def public_agent(self, agent: Dict[str, Any]) -> Dict[str, Any]:
         task = self.agent_task(agent["agent_id"])
         public = deepcopy(agent)
+        self._init_agent_counters(public, self.tick)
+        minutes = public["service_ticks"] * TICK_MINUTES
+        closed = public["closed_count"]
+        public["productivity_per_hour"] = 60 * closed / minutes if minutes else None
+        public["quality_pct"] = 100 * public["quality_count"] / closed if closed else None
         public["busy_reason"] = self.agent_busy_reason(agent)
         public["task"] = None if task is None else {k: v for k, v in task.items() if k in (
             "task_id", "kind", "start_tick", "end_tick", "ticket_id", "solution_id", "phase", "destination")}
@@ -828,6 +915,8 @@ class SupportRun:
             "seed": self.data["seed"] if self.data["variant"] == "standalone" else None,
             "mission_id": self.data.get("mission_id"),
             "challenge_id": self.data.get("challenge_id"),
+            "daily_kind": self.data.get("daily_kind"),
+            "events_enabled": self.params.get("events") is True,
             "revision": self.revision,
             "tick": self.tick,
             "end_tick": self.data["end_tick"],

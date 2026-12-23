@@ -25,7 +25,7 @@ type Action = { slot: number; load: boolean };
 export default function SaveMenu() {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);
-  const [label, empty, save, load, overwrite, replace, nameLabel, tip, saved, failed] = copy[language];
+  const [label, empty, save, load, overwrite, replace, nameLabel, defaultTip, saved, failed] = copy[language];
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<SaveSlot[] | null>(null);
   const retry = language === "pt-BR" ? "Tentar de novo" : language === "es" ? "Reintentar" : "Try again";
@@ -38,9 +38,12 @@ export default function SaveMenu() {
   const [messageOk, setMessageOk] = useState(true);
   const polish = screenPolishStrings(language);
   const tipId = useId();
-  const [player] = useState(getOrCreatePlayerId);
+  const dailyActive = useGameStore((s) => s.telemetry.support?.variant === "daily_challenge" && s.telemetry.support.phase !== "finished");
+  const tip = dailyActive ? t.support.errors.daily_no_slots : defaultTip;
+  const player = getOrCreatePlayerId();
   const canSave = useGameStore((s) => s.telemetry.tick > 0 && s.telemetry.player_id === player
-    && !s.telemetry.is_running && s.telemetry.status !== "bankrupted" && s.telemetry.status !== "victory");
+    && !s.telemetry.is_running && s.telemetry.status !== "bankrupted" && s.telemetry.status !== "victory"
+    && s.telemetry.support?.variant !== "daily_challenge" && s.telemetry.support?.phase !== "finished");
   const close = () => { if (!busy) setOpen(false); };
   const show = async () => {
     setOpen(true);
@@ -55,7 +58,7 @@ export default function SaveMenu() {
     finally { setBusy(false); }
   };
   const confirm = async () => {
-    if (!pending || busy || !slots) return;
+    if (!pending || busy || !slots || dailyActive || (!pending.load && !canSave)) return;
     setBusy(true);
     setMessage("");
     try {
@@ -119,12 +122,12 @@ export default function SaveMenu() {
                   setName(item?.name ?? (live.support ? t.support.modes[live.support.mode_id]?.title ?? live.support.mode_id : scenarioName(t, live.active_scenario?.scenario_id)));
                   setPending({ slot, load: false });
                 }}><Save size={14} aria-hidden />{save}</button>
-                {item && <button type="button" className={actionClass} disabled={busy || item.incompatible}
-                  title={item.incompatible ? polish.incompatibleReason : undefined}
+                {item && <button type="button" className={actionClass} disabled={busy || item.incompatible || dailyActive}
+                  title={dailyActive ? tip : item.incompatible ? polish.incompatibleReason : undefined}
                   onClick={() => setPending({ slot, load: true })}><Download size={14} aria-hidden />{load}</button>}
               </div>
             </div>
-            {pending?.slot === slot && <form className="mt-3 space-y-3 animate-slide-down-in" onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
+            {pending?.slot === slot && !dailyActive && (pending.load || canSave) && <form className="mt-3 space-y-3 animate-slide-down-in" onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
               <p className="flex items-center gap-1.5 text-sm text-warn-300"><AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />{pending.load ? replace : item ? overwrite : nameLabel}</p>
               {!pending.load && <input required maxLength={48} aria-label={nameLabel} value={name} onChange={(e) => setName(e.target.value)}
                 className="iz-well px-3 py-2 w-full text-sm text-ink-50" />}

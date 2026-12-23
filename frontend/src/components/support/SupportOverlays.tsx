@@ -1,12 +1,12 @@
 import { Award, ClipboardList, Flag, History, Home, Play, RotateCcw, XCircle } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
-import type { SupportRecord, SupportState } from "../../types/support";
+import type { SupportRecord, SupportResult, SupportState } from "../../types/support";
 import { sendSupportCommand } from "../../utils/supportCommands";
-import { beginSupportShift, launchSupportMode } from "../../utils/supportLaunch";
+import { beginSupportShift, launchSupportMode, replayOptions } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
 import { HandoffReport, NightBriefing } from "./NightPanels";
@@ -16,6 +16,7 @@ import { SurvivalBriefing, SurvivalResult } from "./SurvivalPanels";
 import { ManagementBriefing, ManagementResult } from "./ManagementPanels";
 import { IspBriefing, IspResult } from "./IspPanels";
 import { DailyResultCard } from "./DailyPanels";
+import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 import { IndicatorsGrid } from "./SupportDock";
 import { clockAt, delayLabel, formatClock, goalText, objectiveText, staffSummary } from "./supportFormat";
 
@@ -34,7 +35,9 @@ export function SupportBriefing() {
       <ModalHeader id="support-briefing-title" title={`${copy?.title ?? support.mode_id} · ${t.difficulty[support.difficulty].name}`}
         icon={<ClipboardList className="h-5 w-5 text-brand-300" aria-hidden />} />
       <ModalBody className="space-y-4 px-5 py-4" data-testid="support-briefing">
-        <p className="iz-label">{t.briefing.kicker} · {formatClock(support.clock_minute)}</p>
+        <p className="iz-label">{t.briefing.kicker} · {formatClock(support.clock_minute)}
+          {support.daily_kind && ` · ${support.daily_kind === "official" ? t.daily.official : t.daily.practice}`}
+        </p>
         <p className="text-sm text-ink-100">{copy?.decision}</p>
         <section>
           <h3 className="iz-label mb-2">{t.briefing.goalsTitle(clockAt(support, support.end_tick))}</h3>
@@ -67,8 +70,6 @@ export function SupportBriefing() {
 }
 
 function ResultBody({ support }: { support: SupportState }) {
-  const t = useTranslation().support;
-  const result = support.result!;
   return (
     <div className="space-y-4">
       <TimeScoreCard support={support} />
@@ -78,6 +79,16 @@ function ResultBody({ support }: { support: SupportState }) {
       <IspResult support={support} />
       <DailyResultCard support={support} />
       <HandoffReport support={support} />
+      <ResultSummary result={support.result!} modeId={support.mode_id} />
+    </div>
+  );
+}
+
+// The history only needs the result stored at settlement, never a restored game or live HUD.
+function ResultSummary({ result, modeId }: { result: SupportResult; modeId: string }) {
+  const t = useTranslation().support;
+  return (
+    <>
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>
         <ul className="grid gap-1.5 sm:grid-cols-2" data-testid="result-objectives">
@@ -92,7 +103,7 @@ function ResultBody({ support }: { support: SupportState }) {
       <section>
         <h3 className="iz-label mb-2">{t.result.metricsTitle}</h3>
         {/* M10 archives every shift: its indicators would only describe the last one */}
-        {support.mode_id === "survival" ? <p className="text-xs text-ink-400">{t.survival.indicatorsNote}</p> : <IndicatorsGrid metrics={result.metrics} />}
+        {modeId === "survival" ? <p className="text-xs text-ink-400">{t.survival.indicatorsNote}</p> : <IndicatorsGrid metrics={result.metrics} />}
       </section>
       <section className="grid gap-3 md:grid-cols-3" data-testid="result-insights">
         <div>
@@ -122,7 +133,7 @@ function ResultBody({ support }: { support: SupportState }) {
           </ul>
         </div>
       </section>
-    </div>
+    </>
   );
 }
 
@@ -136,6 +147,7 @@ export function SupportResultModal() {
   const openHistory = useSupportStore((s) => s.openHistory);
   const showTitleScreen = useGameStore((s) => s.showTitleScreen);
   const [busy, setBusy] = useState(false);
+  const [retryError, setRetryError] = useState<string | null>(null);
   const careerReceipt = useSupportStore((s) => s.careerReceipt);
   const openCareer = useSupportStore((s) => s.openCareer);
   useCareerReceiptSync();
@@ -161,14 +173,9 @@ export function SupportResultModal() {
       return;
     }
     setBusy(true);
-    await launchSupportMode({
-      modeId: support.mode_id,
-      difficulty: support.difficulty,
-      seed: career ? null : support.seed,
-      missionId: career ? support.mission_id : null,
-      label: t.catalog.starting,
-      replaceRunId: support.run_id,
-    });
+    setRetryError(null);
+    const result = await launchSupportMode(replayOptions(support, t.catalog.starting));
+    if (result.kind !== "started") setRetryError(result.kind === "failed" ? result.message : t.errors.stale_revision);
     setBusy(false);
   };
   return (
@@ -189,6 +196,7 @@ export function SupportResultModal() {
         <ResultBody support={support} />
       </ModalBody>
       <ModalFooter className="flex-wrap">
+        {retryError && <p role="alert" className="basis-full text-sm text-crit-200">{retryError}</p>}
         <button type="button" className="iz-btn iz-btn-ghost" onClick={() => { dismiss(support.run_id); showTitleScreen(); }} data-testid="result-menu">
           <Home className="h-4 w-4" aria-hidden /> {t.result.backToMenu}
         </button>
@@ -201,7 +209,7 @@ export function SupportResultModal() {
           <History className="h-4 w-4" aria-hidden /> {t.result.history}
         </button>
         <button type="button" className="iz-btn iz-btn-primary" disabled={busy} onClick={() => void again()} title={t.result.playAgainHint} data-testid="result-again">
-          <RotateCcw className="h-4 w-4" aria-hidden /> {t.result.playAgain}
+          <RotateCcw className="h-4 w-4" aria-hidden /> {support.variant === "daily_challenge" ? t.daily.startPractice : t.result.playAgain}
         </button>
       </ModalFooter>
     </Modal>
@@ -209,19 +217,76 @@ export function SupportResultModal() {
 }
 
 // HISTORY OF FINISHED SUPPORT GAMES OF THIS PROFILE (statistics and records)
+function HistoryItem({ row }: { row: SupportRecord }) {
+  const { support: t, career } = useTranslation();
+  const language = useGameStore((s) => s.language);
+  const [expanded, setExpanded] = useState(false);
+  const id = useId();
+  const outcome = row.daily?.status ?? row.outcome;
+  const score = row.daily?.points ?? row.score;
+  const { script_version: script, score: breakdown } = row.result.summary;
+  const shifts = (breakdown as { shifts_complete?: number } | undefined)?.shifts_complete;
+  const variant = row.variant === "daily_challenge" ? t.daily.title : row.variant === "career" ? career.menu : t.history.standalone;
+  const when = row.recorded_at && new Date(row.recorded_at + (/[zZ]|[+-]\d\d:\d\d$/.test(row.recorded_at) ? "" : "Z")).toLocaleString(language);
+  return (
+    <li className="iz-well overflow-hidden">
+      <button type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}
+        className="grid w-full gap-2 p-3 text-left text-sm hover:bg-ink-700/50 sm:grid-cols-[1fr_auto]">
+        <span className="flex flex-col gap-1">
+          <span className="font-bold text-ink-50">{t.modes[row.mode_id]?.title ?? row.mode_id} · {t.difficulty[row.difficulty].name}</span>
+          <span className="text-xs text-ink-200">
+            {variant}
+            {row.daily && ` · ${row.daily.kind === "official" ? t.daily.officialLabel : t.daily.practiceLabel} · ${row.daily.date}`}
+            {" · "}{when}
+          </span>
+          <span className="text-xs text-ink-300">
+            {t.history.rules(row.rules_version)}{typeof script === "string" && ` · ${script}`} · {t.history.seed(row.seed)}
+          </span>
+          {row.mode_id !== "survival" && <span className="text-xs text-ink-300">
+            {t.history.columns.closed} {row.closed} · {t.history.columns.sla} {row.sla == null ? t.metrics.noSample : `${row.sla.toFixed(1)}%`}
+            {" · "}{t.history.columns.csat} {row.csat == null ? t.metrics.noSample : row.csat.toFixed(1)}
+          </span>}
+        </span>
+        <span className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <span className={outcome === "victory" ? "text-ok-200" : "text-crit-200"}>
+            {outcome === "victory" ? t.result.victory : outcome === "abandoned" ? t.result.abandoned : t.result.defeat}
+          </span>
+          {typeof shifts === "number" && <span className="text-xs text-ink-200">{t.history.shifts(shifts)}</span>}
+          {score != null && <span className="font-num font-bold text-brand-100">{t.time.points(score)}</span>}
+          {row.position != null && <span className="iz-chip text-brand-200">{t.history.position(row.position)}</span>}
+          <span className="basis-full text-xs font-semibold text-info-200 sm:text-right">{t.history.review} {expanded ? "▴" : "▾"}</span>
+        </span>
+      </button>
+      <div id={id} hidden={!expanded} className="space-y-4 border-t border-ink-700 p-3">
+        {expanded && <>
+          {row.daily && <p className="text-sm text-ink-100">
+            {row.outcome === "victory" ? t.daily.baseWon : t.daily.baseLost} · {row.daily.extra_met ? t.daily.extraMet : t.daily.extraMissed}
+          </p>}
+          <ResultSummary result={row.result} modeId={row.mode_id} />
+        </>}
+      </div>
+    </li>
+  );
+}
+
 export function SupportHistoryModal() {
   const tr = useTranslation();
   const t = tr.support;
   const open = useSupportStore((s) => s.historyOpen);
   const close = useSupportStore((s) => s.closeHistory);
-  const language = useGameStore((s) => s.language);
   const [rows, setRows] = useState<SupportRecord[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!open) return;
     setRows(null);
     setFailed(false);
-    api.supportRecords().then(setRows).catch(() => setFailed(true));
+    let active = true;
+    api.supportRecords().then((records) => {
+      if (active) setRows(records);
+    }).catch(() => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
   }, [open]);
   return (
     <Modal open={open} onClose={close} size="xl" labelledBy="support-history-title" layer="system">
@@ -231,32 +296,10 @@ export function SupportHistoryModal() {
         {!rows && !failed && <p role="status" className="text-sm text-ink-300">{t.catalog.loading}</p>}
         {rows && rows.length === 0 && <p className="text-sm text-ink-300">{t.history.empty}</p>}
         {rows && rows.length > 0 && (
-          <table className="w-full text-left text-sm">
-            <thead className="iz-label">
-              <tr>
-                <th className="py-1">{t.history.columns.when}</th>
-                <th>{t.history.columns.mode}</th>
-                <th>{t.history.columns.difficulty}</th>
-                <th>{t.history.columns.outcome}</th>
-                <th className="text-right">{t.history.columns.closed}</th>
-                <th className="text-right">{t.history.columns.sla}</th>
-                <th className="text-right">{t.history.columns.csat}</th>
-              </tr>
-            </thead>
-            <tbody className="tabular-nums text-ink-100">
-              {rows.map((r) => (
-                <tr key={r.run_id} className="border-t border-ink-700/60">
-                  <td className="py-1.5">{r.recorded_at ? new Date(r.recorded_at + (r.recorded_at.endsWith("Z") ? "" : "Z")).toLocaleString(language) : ""}</td>
-                  <td>{t.modes[r.mode_id]?.title ?? r.mode_id}</td>
-                  <td>{t.difficulty[r.difficulty]?.name ?? r.difficulty}</td>
-                  <td className={r.outcome === "victory" ? "text-ok-300" : "text-crit-300"}>{r.outcome === "victory" ? t.result.victory : r.outcome === "abandoned" ? t.result.abandoned : t.result.defeat}</td>
-                  <td className="text-right">{r.closed}</td>
-                  <td className="text-right">{r.sla === null ? t.metrics.noSample : `${r.sla.toFixed(1)}%`}</td>
-                  <td className="text-right">{r.csat === null ? t.metrics.noSample : r.csat.toFixed(1)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {rows.some((row) => row.position != null) && <p className="mb-3 text-xs text-ink-300">{t.history.groups}</p>}
+            <ul className="space-y-2">{rows.map((row) => <HistoryItem key={row.run_id} row={row} />)}</ul>
+          </>
         )}
       </ModalBody>
     </Modal>
@@ -273,7 +316,10 @@ export function SupportAbandonDialog() {
   return (
     <Modal open={open} onClose={() => setOpen(false)} role="alertdialog" size="sm" labelledBy="support-abandon-title" layer="system" initialFocusRef={cancelRef}>
       <ModalHeader id="support-abandon-title" title={t.pause.abandon} icon={<Flag className="h-5 w-5 text-crit-300" aria-hidden />} />
-      <ModalBody className="px-5 py-4 text-sm text-ink-200">{t.pause.abandonBody}</ModalBody>
+      <ModalBody className="px-5 py-4 text-sm text-ink-200">
+        {t.pause.abandonBody}
+        <OfficialAttemptWarning />
+      </ModalBody>
       <ModalFooter>
         <button ref={cancelRef} type="button" className="iz-btn iz-btn-secondary" onClick={() => setOpen(false)}>{tr.flow.cancel}</button>
         <button type="button" className="iz-btn iz-btn-danger" data-testid="abandon-confirm" onClick={async () => {

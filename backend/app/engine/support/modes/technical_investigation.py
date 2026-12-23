@@ -1,7 +1,7 @@
 """M02 - Technical investigation (``technical_investigation``): tell a shared outage from a local
 look-alike, back a hypothesis with evidence, run the right procedure and confirm each person.
 
-Spec: implementacoes/modos/02-investigacao-tecnica.md · correlation rules: implementacoes/base/04
+Audit: audits/reports/implementacoes/M02/README.md (correlation rules in audit B04)
 """
 
 from typing import Any, Dict, List, Literal
@@ -11,7 +11,7 @@ from pydantic import Field
 from app.engine.support import correlation as corr
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import CASES
-from app.engine.support.commands import AgentId, TicketId, _Payload
+from app.engine.support.commands import AgentId, InvestigationId, TicketId, _Payload
 from app.engine.support.constants import TIER_RANK
 from app.engine.support.modes.base import COMMON_ACTIONS, SupportMode
 from app.engine.support.run import SupportError
@@ -69,7 +69,7 @@ class CollectPayload(_Payload):
 
 class LinkPayload(_Payload):
     ticket_id: TicketId
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
 
 
 class UnlinkPayload(_Payload):
@@ -77,13 +77,13 @@ class UnlinkPayload(_Payload):
 
 
 class HypothesisPayload(_Payload):
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
     cause_id: Literal[CAUSES]  # type: ignore[valid-type]
     evidence_ids: List[str] = Field(min_length=1, max_length=8)
 
 
 class RunbookPayload(_Payload):
-    incident_id: str = Field(pattern=r"^INV-\d{2,3}$")
+    incident_id: InvestigationId
     agent_id: AgentId
     runbook_id: Literal[RUNBOOKS]  # type: ignore[valid-type]
 
@@ -213,6 +213,10 @@ class TechnicalInvestigationMode(SupportMode):
     def _link(self, run, payload: Dict[str, Any]) -> None:
         ticket = run.ticket(payload["ticket_id"])
         inv = corr.investigation(run, payload["incident_id"])
+        # A previous recovery only retests its own wave. Keep the local look-alike eligible
+        # within that wave. Crisis and survival have their own service-based confirmations.
+        if inv.get("origin") == "wave" and f"wave:{inv['wave']}" not in ticket["tags"]:
+            raise SupportError("not_in_investigation", ticket_id=ticket["ticket_id"])
         corr.link(run, ticket, inv, on_recovered=lambda t, i: self._retest(run, t, i))
 
     def _unlink(self, run, payload: Dict[str, Any]) -> None:

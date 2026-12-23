@@ -70,9 +70,12 @@ def test_training_at_10_saved_at_15_promotes_at_22_and_costs_the_new_wage_next_s
     play_until(run, 10, lambda r: None)
     n1 = next(a for a in run.data["agents"] if a["tier"] == "N1" and run.agent_busy_reason(a) is None)
     cmd(run, "train_technician", agent_id=n1["agent_id"])
+    assert run.mode.projection(run)["future_payroll"] == 70_000 + 19 * 76_000
     play_until(run, 15, lambda r: None)
     run = restore(run)
     play_until(run, 22, lambda r: None)
+    assert run.public_view()["mode_state"]["payroll"] == 70_000
+    assert run.mode.projection(run)["future_payroll"] == 70_000 + 19 * 76_000
     assert run.agent(n1["agent_id"])["tier"] == "N2"
     assert [e["key"] for e in run.mode_state["ledger"] if e["kind"] == "training"] == [f"training/{n1['agent_id']}"]
     play_until(run, 96, strategy())
@@ -82,6 +85,50 @@ def test_training_at_10_saved_at_15_promotes_at_22_and_costs_the_new_wage_next_s
     with pytest.raises(SupportError) as again:
         cmd(run, "train_technician", agent_id=n1["agent_id"])
     assert again.value.code in ("already_trained", "agent_unavailable")
+
+
+def test_printer_prevention_does_not_remove_the_sector_move():
+    run = new_run()
+    cmd(run, "fund_prevention", category="printer")
+    play_month(run, until_shift=18)
+    cmd(run, "it_continue", shift_index=19)
+    run.advance()
+    move = next(t for t in run.data["tickets"] if "sector_move" in t["tags"])
+    assert move["case_id"] == "field_station_monitor" and move["priority_effective"] == "P2"
+    assert run.mode_state["avoided"] == 18
+    assert sum(a["case_id"] == "field_reception_printer" for a in run.data["arrivals"]) == 1
+
+
+def test_departing_relief_cannot_complete_a_visit_after_leaving_the_shift():
+    run = new_run()
+    play_until(run, 95, lambda r: None)
+    cmd(run, "book_relief", level="N1")
+    relief = run.mode_state["relief"]["agent_id"]
+    ticket = run.data["tickets"][0]
+    tid = ticket["ticket_id"]
+    cmd(run, "triage_ticket", ticket_id=tid, category_id="printing", priority="P3")
+    cmd(run, "assign_ticket", ticket_id=tid, agent_id=relief)
+    cmd(run, "dispatch_visit", ticket_id=tid, agent_id=relief, part_id="cartridge")
+    run.advance()
+    assert ticket["status"] == "triaged" and ticket["agent_id"] is None
+    assert run.mode_state["stock"]["cartridge"]["reserved"] == 0
+    assert run.mode_state["stock"]["cartridge"]["free"] == 2
+    cmd(run, "it_continue", shift_index=2)
+    play_until(run, 108, lambda r: None)
+    assert ticket["status"] == "triaged" and ticket["closed_tick"] is None
+
+
+def test_dispatch_respects_required_tier_and_keeps_visits_assigned():
+    run = new_run()
+    play_until(run, 13, lambda r: None)
+    printer = run.data["tickets"][0]
+    erp = next(t for t in run.data["tickets"] if t["case_id"] == "erp_profile")
+    cmd(run, "triage_ticket", ticket_id=printer["ticket_id"], category_id="printing", priority="P3")
+    cmd(run, "triage_ticket", ticket_id=erp["ticket_id"], category_id="erp", priority="P3")
+    cmd(run, "set_dispatch_policy", policy="deadline")
+    run.advance()
+    assert printer["status"] == "assigned" and run.agent(printer["agent_id"])["tier"] == "N1"
+    assert erp["status"] == "in_progress" and run.agent(erp["agent_id"])["tier"] == "N2"
 
 
 def test_the_absent_n2_cannot_be_assigned_and_one_relief_is_charged_once():

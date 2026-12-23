@@ -1,6 +1,6 @@
 """M06 - Internet provider (``isp_support``): the operations centre of a fictitious provider for one shift.
 
-Spec: implementacoes/modos/06-provedor-de-internet.md
+Audit: audits/reports/implementacoes/M06/README.md
 
 The desk side reuses the M01 queue, contact and individual solutions. What is new here is a small
 simulated network (a shared transit link feeding three areas, each with a distribution point and a
@@ -15,11 +15,13 @@ from typing import Any, Dict, List, Literal, Optional, Set
 
 from pydantic import Field, model_validator
 
+from app.engine.support import events as deck_mod
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import CASES, UPDATE_TEMPLATES
 from app.engine.support.commands import AgentId, TicketId, _Payload
 from app.engine.support.constants import TIER_RANK
 from app.engine.support.modes.base import COMMON_ACTIONS, SupportMode
+from app.engine.support.modes.help_desk import RespondEventPayload
 from app.engine.support.run import SupportError
 
 SCRIPT_VERSION = "isp-1"
@@ -99,15 +101,16 @@ class IspSupportMode(SupportMode):
     rules_version = "1.0.0"
     reference_seed = 606
     exposed = True
-    capabilities = ("triage", "contact", "assignment", "readings", "outages", "field_crew", "recovery", "impact")
+    capabilities = ("triage", "contact", "assignment", "readings", "outages", "field_crew", "recovery", "impact",
+                    "isp", "events")
     allowed_actions = COMMON_ACTIONS | {"inspect_segment", "declare_outage", "link_incident", "unlink_incident",
-                                        "dispatch_repair", "request_recovery"}
+                                        "dispatch_repair", "request_recovery", "respond_event"}
     DIFFICULTY_TABLE = {
-        "intern": {"individual": 6, "events": ["A", "B"], "min_closed": 9, "min_sla": 70, "min_csat": 65,
+        "intern": {"individual": 6, "_faults": ["A", "B"], "min_closed": 9, "min_sla": 70, "min_csat": 65,
                    "max_impact": 18_000, "hints": True},
-        "standard": {"individual": 9, "events": ["A", "B", "C"], "min_closed": 17, "min_sla": 80, "min_csat": 75,
+        "standard": {"individual": 9, "_faults": ["A", "B", "C"], "min_closed": 17, "min_sla": 80, "min_csat": 75,
                      "max_impact": 30_000, "hints": False},
-        "chaos": {"individual": 12, "events": ["A", "B", "C", "D"], "min_closed": 24, "min_sla": 85, "min_csat": 80,
+        "chaos": {"individual": 12, "_faults": ["A", "B", "C", "D"], "min_closed": 24, "min_sla": 85, "min_csat": 80,
                   "max_impact": 36_000, "hints": False},
     }
 
@@ -127,7 +130,7 @@ class IspSupportMode(SupportMode):
             tick = (72 * i) // (n - 1)
             run.add_arrival(tick, INDIVIDUAL[i % 3], tags=[f"sub:{subscribers[i]}", "isp:individual"],
                             requester={"name": subscribers[i], "sector": AREA_NAME[subscribers[i][0]]})
-        for key in params["events"]:
+        for key in params["_faults"]:
             event = EVENTS[key]
             case = "isp_device" if key == "B" else "isp_area"
             for sub, priority in event["reports"]:
@@ -141,8 +144,14 @@ class IspSupportMode(SupportMode):
             "missions": [], "mission_seq": 0, "recoveries": [], "balance": BUDGET, "charges": [],
             "impact": 0, "impact_log": [], "last_measured_tick": -1, "crew": {"crew_id": CREW_ID, "status": "base",
                                                                               "mission_id": None},
-            "planned": n + sum(len(EVENTS[k]["reports"]) for k in params["events"]),
+            "planned": n + sum(len(EVENTS[k]["reports"]) for k in params["_faults"]),
         })
+        if params.get("events") is True:
+            # The card accompanies the existing fibre failure. Do not add another fault or report.
+            deck_mod.build_deck(run, self.capabilities, fixed=["internet_down"])
+            start = EVENTS["A"]["tick"]
+            deck_mod.deck(run)[0].update(warning_tick=start - deck_mod.WARNING_TICKS, start_tick=start,
+                                         deadline_tick=start + deck_mod.DECISION_TICKS)
         self._measure(run)
 
     def validate_state(self, run) -> None:
@@ -173,12 +182,13 @@ class IspSupportMode(SupportMode):
         state = run.mode_state
         if run.tick >= run.data["end_tick"] or state["last_measured_tick"] >= run.tick:
             return
-        count = len(self.offline(run))
+        offline = self.offline(run)
+        count = len(offline)
         state["impact"] += 5 * count
         state["last_measured_tick"] = run.tick
         if count:
             state["impact_log"].append({"tick": run.tick, "offline": count,
-                                        "by_area": {a: sum(1 for s in self.offline(run) if s[0] == a) for a in AREAS}})
+                                        "by_area": {a: sum(1 for s in offline if s[0] == a) for a in AREAS}})
 
     def on_scheduled(self, run, item) -> None:
         state = run.mode_state
@@ -216,7 +226,8 @@ class IspSupportMode(SupportMode):
         state = run.mode_state
         restored = {o["incident_id"] for o in state["outages"] if o["status"] == "restored"}
         for ticket in run.data["tickets"]:
-            if ticket.get("incident_id") not in restored or ticket["status"] in ("resolved", "closed"):
+            if (ticket.get("incident_id") not in restored or ticket["status"] in ("resolved", "closed")
+                    or ticket["pending_question"] or ticket["solution_task_id"]):
                 continue
             sub = subscriber_of(ticket)
             area_down = any(info["status"] != "ok" and sub[0] in SEGMENT_AREAS[seg] for seg, info in state["segments"].items())
@@ -230,14 +241,32 @@ class IspSupportMode(SupportMode):
 
     # ------------------------------------------------------------ commands
     def command_handler(self, action: str):
+        if action == "respond_event":
+            return lambda run, payload: deck_mod.respond(run, payload, self._regional_check)
         return {"inspect_segment": self._inspect, "declare_outage": self._declare, "link_incident": self._link,
                 "unlink_incident": self._unlink, "dispatch_repair": self._dispatch, "request_recovery": self._recovery,
-                "publish_update": self._publish}.get(action)
+                "publish_update": self._publish, "apply_solution": self._solve}.get(action)
 
     def payload_models(self) -> Dict[str, Any]:
         return {"inspect_segment": InspectPayload, "declare_outage": DeclarePayload, "link_incident": LinkPayload,
                 "unlink_incident": UnlinkPayload, "dispatch_repair": DispatchRepairPayload, "request_recovery": RecoveryPayload,
-                "publish_update": IspPublishPayload}
+                "publish_update": IspPublishPayload, "respond_event": RespondEventPayload}
+
+    def _regional_check(self, run, event, option) -> Dict[str, Any]:
+        """Use a current reading or an inspection already under way before booking an analyst."""
+        segment = EVENTS["A"]["segment"]
+        reading = next((r for r in reversed(run.mode_state["readings"]) if r["segment"] == segment
+                        and r["tick"] >= event["start_tick"] and r["signal"] != "normal"), None)
+        if reading:
+            return {"segment_id": segment, "reading_id": reading["reading_id"], "agent_id": reading["agent_id"]}
+        active = next((t for t in run.data["tasks"] if t["kind"] == "inspect_segment" and t["segment_id"] == segment), None)
+        if active:
+            return {"segment_id": segment, "agent_id": active["agent_id"]}
+        analyst = next((a for a in run.data["agents"] if a["tier"] in ("N2", "N3") and run.agent_busy_reason(a) is None), None)
+        if analyst is None:
+            return {"segment_id": segment, "waiting": True}
+        self._inspect(run, {"agent_id": analyst["agent_id"], "segment_id": segment})
+        return {"segment_id": segment, "agent_id": analyst["agent_id"]}
 
     def _charge(self, run, key: str, cents: int, kind: str) -> None:
         state = run.mode_state
@@ -306,6 +335,8 @@ class IspSupportMode(SupportMode):
         outage = self.outage(run, payload["incident_id"])
         if ticket["status"] in ("closed", "resolved"):
             raise SupportError("ticket_closed", ticket_id=ticket["ticket_id"])
+        if ticket["solution_task_id"]:
+            raise SupportError("intervention_in_progress", ticket_id=ticket["ticket_id"])
         if ticket.get("incident_id"):
             raise SupportError("already_linked", ticket_id=ticket["ticket_id"], incident_id=ticket["incident_id"])
         if subscriber_of(ticket)[0] not in outage["areas"]:
@@ -402,9 +433,29 @@ class IspSupportMode(SupportMode):
         run.emit("recovery_requested", incident=outage["incident_id"], method=payload["method"], due=record["due"])
 
     # ------------------------------------------------------------ rules hooks
-    def validate_solution(self, run, ticket, agent, solution) -> None:
-        if solution.solution_id == "isp_recovery":
+    @staticmethod
+    def _can_retest(run, ticket) -> bool:
+        # A missed area report can be confirmed individually after service returns.
+        # Offer the same check for look-alikes, without disclosing the hidden case.
+        return (ticket["report_id"] == "no_internet" and ticket["status"] == "in_progress"
+                and not ticket["incident_id"] and not ticket["solution_task_id"]
+                and any(o["status"] == "restored" and subscriber_of(ticket)[0] in o["areas"]
+                        and ticket["created_tick"] <= o["restored_tick"] for o in run.mode_state["outages"]))
+
+    def _solve(self, run, payload) -> None:
+        if payload["solution_id"] != "isp_recovery":
+            run._cmd_apply_solution(payload)
+            return
+        ticket = run.ticket(payload["ticket_id"])
+        if not self._can_retest(run, ticket):
             raise SupportError("solution_not_offered", ticket_id=ticket["ticket_id"], solution_id="isp_recovery")
+        ticket["attempts"] += 1
+        ticket["last_solution_id"] = "isp_recovery"
+        run.mark_resolved(ticket, solution_id="isp_recovery", agent_id=ticket["agent_id"])
+
+    def validate_solution(self, run, ticket, agent, solution) -> None:
+        if ticket.get("incident_id"):
+            raise SupportError("intervention_in_progress", ticket_id=ticket["ticket_id"])
 
     def confirmation_accepted(self, run, ticket, item) -> bool:
         sub = subscriber_of(ticket)
@@ -436,6 +487,11 @@ class IspSupportMode(SupportMode):
     # ------------------------------------------------------------ clock
     def on_tick(self, run) -> None:
         state = run.mode_state
+        if state.get("deck"):
+            for event in deck_mod.deck(run):
+                if event["status"] == "resolved" and event["effect"].get("waiting"):
+                    event["effect"] = self._regional_check(run, event, event["choice"])
+            deck_mod.tick_deck(run, self._regional_check)
         for mission in state["missions"]:
             if mission["phase"] == "outbound" and run.tick >= mission["arrive_tick"]:
                 mission["phase"] = "repair"
@@ -459,9 +515,13 @@ class IspSupportMode(SupportMode):
 
     def public_ticket_extra(self, run, ticket) -> Dict[str, Any]:
         sub = subscriber_of(ticket)
-        return {"subscriber": sub, "area": AREA_NAME[sub[0]], "waiting_other_fault": bool(
+        extra = {"subscriber": sub, "area": AREA_NAME[sub[0]], "waiting_other_fault": bool(
             ticket.get("incident_id") and ticket["status"] not in ("resolved", "closed")
             and any(o["incident_id"] == ticket["incident_id"] and o["status"] == "restored" for o in run.mode_state["outages"]))}
+        if self._can_retest(run, ticket):
+            extra["solutions"] = [{"solution_id": "isp_recovery", "min_tier": "N1", "ticks": 0, "onsite": False},
+                                  *run.offered_solutions(ticket)]
+        return extra
 
     def hints(self, run, ticket) -> Dict[str, Any]:
         if not run.params.get("hints") or ticket["status"] == "closed":
@@ -475,6 +535,7 @@ class IspSupportMode(SupportMode):
         crew_mission = next((m for m in state["missions"] if m["mission_id"] == state["crew"]["mission_id"]), None)
         return {
             "script_version": SCRIPT_VERSION, "areas": {AREA_NAME[a]: n for a, n in AREAS.items()},
+            "events": deck_mod.public_deck(run),
             # what the monitor shows: each segment's observed state is the last reading, not the private agenda
             "segments": [{"segment_id": s, "areas": [AREA_NAME[a] for a in SEGMENT_AREAS[s]],
                           "last_reading": next((r for r in reversed(state["readings"]) if r["segment"] == s), None)}

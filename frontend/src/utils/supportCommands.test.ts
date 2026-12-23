@@ -50,4 +50,29 @@ describe("support decisions", () => {
     expect(supportErrorMessage(err)).toBe("That person doesn't have the required level.");
     expect(supportErrorMessage(new TypeError("fetch failed"))).toMatch(/No connection/);
   });
+
+  it("does not roll back an accepted decision on an older socket frame, but allows a slot restore", () => {
+    const game = useGameStore.getState();
+    game.setTelemetry({ ...game.telemetry, support: { ...base, revision: 3, tick: 5 } as never });
+    expect(useGameStore.getState().telemetry.support).toEqual(base);
+    game.setTelemetry({ ...game.telemetry, support: { ...base, revision: 5, tick: 1 } as never });
+    expect(useGameStore.getState().telemetry.support).toMatchObject({ revision: 5, tick: 1 });
+  });
+
+  it.each(["classic", "support"])("drops in-flight and queued decisions after switching to %s", async (mode) => {
+    let finish!: () => void;
+    supportCommand.mockReturnValueOnce(new Promise((resolve) => {
+      finish = () => resolve({ support: { ...base, revision: 5 } });
+    }));
+    const first = sendSupportCommand("assign_ticket", { ticket_id: "T-001", agent_id: "A-01" });
+    const second = sendSupportCommand("start_work", { ticket_id: "T-001" });
+    await vi.waitFor(() => expect(supportCommand).toHaveBeenCalledOnce());
+    const replacement = mode === "classic" ? null : { ...base, run_id: "b".repeat(32) };
+    useGameStore.setState((s) => ({ telemetry: { ...s.telemetry, support: replacement as never } }));
+    finish();
+    expect(await Promise.all([first, second])).toEqual([false, false]);
+    expect(supportCommand).toHaveBeenCalledOnce();
+    expect(useGameStore.getState().telemetry.support).toEqual(replacement);
+    expect(useSupportStore.getState().sending).toBe(0);
+  });
 });

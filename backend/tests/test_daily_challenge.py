@@ -130,6 +130,7 @@ def test_a_double_click_opens_one_attempt_and_slots_stay_untouched(client, day):
     again = client.post("/api/modes/start", json=body)
     assert first.status_code == again.status_code == 200 and again.json()["replayed"] is True
     assert first.json()["daily_kind"] == "official"
+    assert again.json()["daily_kind"] == first.json()["state"]["support"]["daily_kind"] == "official"
     finish(time_strategy(), until=5)
     saved = client.put("/api/saves/1", json={"player_id": pid, "name": "Daily"})
     assert saved.status_code == 409 and saved.json()["detail"]["code"] == "daily_no_slots"
@@ -138,6 +139,8 @@ def test_a_double_click_opens_one_attempt_and_slots_stay_untouched(client, day):
     # a second start is a practice run from the beginning; the official one is closed
     practice = start(client, pid, ed)
     assert practice.json()["daily_kind"] == "practice"
+    assert practice.json()["state"]["support"]["daily_kind"] == "practice"
+    assert view(client, pid)["official_attempt"]["status"] == "abandoned"
     with SessionLocal() as db:
         rows = db.query(SupportDailyAttempt).filter_by(player_id=pid).all()
     assert sorted(r.kind for r in rows) == ["official", "practice"]
@@ -172,6 +175,7 @@ def test_a_base_win_without_the_extra_goal_is_not_a_challenge_win_and_practice_c
     after = view(client, pid)
     assert after["official_attempt"] == official and after["streak"] == 0
     assert any(h["kind"] == "practice" and h["challenge_won"] for h in after["history"])
+    assert after["best"] == []  # neither a loss nor a successful practice is an official record
     with SessionLocal() as db:
         assert db.query(SupportCareerReceipt).filter_by(player_id=pid).count() == 0
 
@@ -209,3 +213,63 @@ def test_a_wrong_mode_or_a_missing_edition_is_refused(client, day):
     missing = client.post("/api/modes/start", json={"request_id": str(uuid4()), "mode_id": "time_attack", "difficulty": "standard",
                                                     "player_id": pid, "variant": "daily_challenge"})
     assert missing.status_code == 422
+
+
+def test_replacing_a_daily_with_classic_closes_the_official_attempt(client, day):
+    ed = day("2026-01-04")
+    pid = player()
+    start(client, pid, ed).raise_for_status()
+    client.post("/api/session/reset", json={"player_id": pid}).raise_for_status()
+    record = view(client, pid)
+    assert record["official_attempt"]["status"] == "abandoned"
+    assert not record["official_available"] and not record["best"]
+
+
+def test_daily_reservation_and_replacement_commit_together(client, day, monkeypatch):
+    ed = day("2026-01-04")
+    previous, other = player(), player()
+    original = start(client, previous, ed).json()
+    reserve = daily_store.reserve
+
+    def fail_after_reservation(db, *args):
+        reserve(db, *args)
+        db.flush()
+        raise RuntimeError("failed to persist reservation")
+
+    monkeypatch.setattr(daily_store, "reserve", fail_after_reservation)
+    with pytest.raises(RuntimeError, match="failed to persist reservation"):
+        start(client, other, ed)
+    assert app.state.engine.run_id == original["run_id"]
+    assert view(client, previous)["official_attempt"]["status"] == "running"
+    assert view(client, other)["official_available"] is True
+    from app.engine.simulator import SimulationEngine
+
+    restored = SimulationEngine(session_id=app.state.engine.session_id)
+    assert restored.run_id == original["run_id"]
+    assert restored.support.public_view()["daily_kind"] == "official"
+
+
+def test_official_results_ignore_the_recent_history_limit(client, day):
+    from datetime import timedelta
+
+    ed = day("2026-03-10")
+    pid = player()
+    today = daily_store.today()
+    with SessionLocal.begin() as db:
+        for delta in reversed(range(64)):
+            edition = rules.edition(today - timedelta(days=delta))
+            run_id = uuid4().hex
+            assert daily_store.reserve(db, pid, edition, run_id) == "official"
+            db.flush()
+            attempt = db.get(SupportDailyAttempt, run_id)
+            attempt.status = "victory"
+            attempt.challenge_won = True
+            attempt.points = 100 + delta
+            attempt.final_tick = 42
+        for _ in range(61):
+            assert daily_store.reserve(db, pid, ed, uuid4().hex) == "practice"
+    record = view(client, pid)
+    assert len(record["history"]) == 30
+    assert record["official_attempt"]["status"] == "victory"
+    assert record["streak"] == 64
+    assert record["best"][0]["points"] == 163

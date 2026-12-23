@@ -1,4 +1,4 @@
-"""M03 - Field support acceptance (implementacoes/modos/03-suporte-presencial.md), reference seed 303."""
+"""M03 - Field support acceptance (audits/reports/implementacoes/M03/README.md), reference seed 303."""
 
 import json
 import sys
@@ -50,6 +50,33 @@ def test_opening_queue_and_arrivals():
     assert len(run.data["tickets"]) == 12 and not run.data["arrivals"]
     assert [a["tier"] for a in run.data["agents"]] == ["N1", "N2"]
     assert {p["free"] for p in run.mode_state["stock"].values()} == {2}
+
+
+def test_field_work_requires_dispatch_and_an_existing_tier_even_after_restoration():
+    run = new_run()
+    ticket = run.ticket("T-001")
+    prepare(run, ticket, "A-01", category="printing", priority="P3")
+    assert "start_work" not in run.allowed_actions_for(ticket)
+    assert "dispatch_visit" in run.allowed_actions_for(ticket)
+    with pytest.raises(SupportError) as blocked:
+        cmd(run, "start_work", ticket_id="T-001")
+    assert blocked.value.code == "visit_required" and ticket["status"] == "assigned"
+    with pytest.raises(SupportError) as blocked:
+        cmd(run, "escalate_ticket", ticket_id="T-001", target_tier="N3", reason_id="needs_tier")
+    assert blocked.value.code == "option_unavailable" and ticket["agent_id"] == "A-01"
+    legacy = run.to_dict()
+    legacy["tickets"][0]["status"] = "in_progress"
+    restored = SupportRun.from_dict(legacy)
+    assert restored.ticket("T-001")["status"] == "assigned"
+    cmd(restored, "dispatch_visit", ticket_id="T-001", agent_id="A-01", part_id="cartridge")
+    assert SupportRun.from_dict(restored.to_dict()).ticket("T-001")["status"] == "in_progress"
+    cmd(run, "escalate_ticket", ticket_id="T-001", target_tier="N2", reason_id="needs_tier")
+    assert "escalate_ticket" not in run.allowed_actions_for(ticket)
+    legacy = run.to_dict()
+    legacy["tickets"][0]["min_tier"] = "N3"
+    recovered = SupportRun.from_dict(legacy)
+    cmd(recovered, "assign_ticket", ticket_id="T-001", agent_id="A-02")
+    assert recovered.ticket("T-001")["status"] == "assigned"
 
 
 def test_rack_with_the_right_part_confirms_at_9_and_returns_at_11():
@@ -226,6 +253,147 @@ def test_restoring_mid_trip_continues_without_double_debit():
     assert restored.agent("A-02")["energy"] == 89
 
 
+def event_run(seed=306, difficulty="standard"):
+    return SupportRun.create("field_support", run_id=uuid4().hex, difficulty=difficulty, seed=seed, player_id="qa",
+                             params_override={"events": True})
+
+
+def snapshot(run):
+    return SupportRun.from_dict(json.loads(json.dumps(run.to_dict())))
+
+
+@pytest.mark.parametrize("difficulty, count, total", [("intern", 1, 8), ("standard", 2, 12), ("chaos", 3, 16)])
+def test_field_deck_uses_only_field_cards_and_existing_arrivals(difficulty, count, total):
+    baseline = new_run(difficulty)
+    run = event_run(SEED, difficulty)
+    assert "deck" not in baseline.mode_state
+    assert run.data["arrivals"] == baseline.data["arrivals"]
+    assert run.public_view()["mode_state"]["events"] == []
+    advance_to(run, 4)
+    warning, = run.public_view()["mode_state"]["events"]
+    assert warning["status"] == "warned" and "ticket_ids" not in warning
+    run = snapshot(run)
+    advance_to(run, 96)
+    advance_to(baseline, 96)
+    cards = run.public_view()["mode_state"]["events"]
+    assert len(cards) == count and all(e["auto"] and e["status"] == "resolved" for e in cards)
+    assert all(e["code"] in {"office_move", "equipment_end_of_life"} for e in cards)
+    assert all(len(e["ticket_ids"]) == (2 if e["code"] == "office_move" else 1) for e in cards)
+    assert len(run.data["tickets"]) == total and not run.data["arrivals"]
+    assert [t["created_tick"] for t in run.data["tickets"] if t["priority_effective"] == "P2"] == [
+        t["created_tick"] for t in baseline.data["tickets"] if t["priority_effective"] == "P2"]
+
+
+def test_office_move_sends_one_technician_to_two_stops_and_restores_between_legs():
+    run = event_run()
+    advance_to(run, 6)
+    event, = run.public_view()["mode_state"]["events"]
+    assert event["code"] == "office_move" and event["route_available"]
+    assert event["ticket_ids"] == ["T-003", "T-004"]
+    cmd(run, "respond_event", event_id="E-01", option_id="single_route")
+    assert run.ticket("T-004")["status"] == "waiting_external"
+    assert run.mode_state["stock"]["video_cable"]["reserved"] == 1
+    advance_to(run, 11)
+    restored = snapshot(run)
+    for game in (run, restored):
+        advance_to(game, 12)
+        first, second = game.mode_state["visits"]
+        assert first["agent_id"] == second["agent_id"] == "A-01"
+        assert first["destination"] == "reception-front" and second["destination"].startswith("seat-front-")
+        assert first["test_end"] == second["depart_tick"] == 12
+        assert game.ticket("T-003")["status"] == "resolved"
+        assert game.ticket("T-004")["status"] == "in_progress"
+        advance_to(game, 18)
+        assert [game.ticket(tid)["closed_tick"] for tid in event["ticket_ids"]] == [13, 18]
+        assert game.agent("A-01")["worked_ticks"] == 12
+        for part in ("cartridge", "video_cable"):
+            item = game.mode_state["stock"][part]
+            assert (item["reserved"], item["free"], item["consumed"]) == (0, 1, 1)
+    assert restored.to_dict() == run.to_dict()
+
+
+@pytest.mark.parametrize("at, back, consumed", [(6, 6, 0), (7, 8, 0), (12, 14, 1)])
+def test_recalling_either_stop_preserves_parts_and_confirmations(at, back, consumed):
+    run = event_run()
+    advance_to(run, 6)
+    cmd(run, "respond_event", event_id="E-01", option_id="single_route")
+    advance_to(run, at)
+    cmd(run, "recall_visit", visit_id=run.mode_state["visits"][-1]["visit_id"])
+    if at < back:
+        assert run.mode_state["stock"]["video_cable"]["reserved"] == 1
+    run = snapshot(run)
+    advance_to(run, back)
+    assert run.agent_task("A-01") is None
+    for part, used in [("cartridge", consumed), ("video_cable", 0)]:
+        stock = run.mode_state["stock"][part]
+        assert (stock["free"], stock["reserved"], stock["consumed"]) == (2 - used, 0, used)
+    assert run.ticket("T-003")["status"] == ("closed" if consumed else "triaged")
+    assert run.ticket("T-004")["status"] == "triaged"
+
+
+def test_busy_destination_disables_route_without_spending_the_card():
+    run = event_run()
+    advance_to(run, 6)
+    prepare(run, run.ticket("T-001"), "A-01", "printing", "P3")
+    cmd(run, "dispatch_visit", ticket_id="T-001", agent_id="A-01", part_id="cartridge")
+    assert not run.public_view()["mode_state"]["events"][0]["route_available"]
+    before = run.to_dict()
+    with pytest.raises(SupportError) as blocked:
+        cmd(run, "respond_event", event_id="E-01", option_id="single_route")
+    assert blocked.value.code == "option_unavailable" and run.to_dict() == before
+    cmd(run, "respond_event", event_id="E-01", option_id="separate_visits")
+    assert all(run.ticket(tid)["status"] == "new" for tid in ["T-003", "T-004"])
+
+
+def test_reserved_cable_belongs_to_the_equipment_ticket_across_restore_dispatch_and_recall():
+    run = event_run(42, "chaos")
+    advance_to(run, 6)
+    card, = run.public_view()["mode_state"]["events"]
+    assert card["part_available"] and card["part"] == "video_cable"
+    tid, = card["ticket_ids"]
+    cmd(run, "respond_event", event_id="E-01", option_id="reserve_part")
+    run = snapshot(run)
+    stock = run.mode_state["stock"]["video_cable"]
+    assert (stock["free"], stock["reserved"]) == (0, 1)
+    assert run.public_ticket(run.ticket(tid))["reserved_part"] == "video_cable"
+    prepare(run, run.ticket("T-002"), "A-02", "workstation", "P3")
+    with pytest.raises(SupportError) as blocked:
+        cmd(run, "dispatch_visit", ticket_id="T-002", agent_id="A-02", part_id="video_cable")
+    assert blocked.value.code == "part_unavailable"
+    prepare(run, run.ticket(tid), "A-01", "workstation", "P3")
+    cmd(run, "dispatch_visit", ticket_id=tid, agent_id="A-01", part_id="video_cable")
+    assert (stock["free"], stock["reserved"]) == (0, 1)
+    cmd(run, "recall_visit", visit_id="V-001")
+    assert (stock["free"], stock["reserved"]) == (1, 0)
+
+
+def test_scheduled_equipment_visit_uses_one_existing_delivery_at_zero_stock():
+    run = event_run(42, "chaos")
+    prepare(run, run.ticket("T-002"), "A-01", "workstation", "P3")
+    cmd(run, "dispatch_visit", ticket_id="T-002", agent_id="A-01", part_id="video_cable")
+    advance_to(run, 5)
+    cmd(run, "order_part", part_id="video_cable")
+    advance_to(run, 6)
+    card, = run.public_view()["mode_state"]["events"]
+    assert not card["part_available"]
+    tid, = card["ticket_ids"]
+    with pytest.raises(SupportError):
+        cmd(run, "respond_event", event_id="E-01", option_id="reserve_part")
+    cmd(run, "respond_event", event_id="E-01", option_id="schedule_visit")
+    assert run.public_ticket(run.ticket(tid))["scheduled_visit_tick"] == 11
+    assert len(run.mode_state["orders"]) == 1
+    run = snapshot(run)
+    advance_to(run, 11)
+    assert not run.mode_state["orders"]
+    assert run.ticket(tid)["reserved_part"] == "video_cable"
+    assert "scheduled_visit_tick" not in run.ticket(tid)
+    prepare(run, run.ticket(tid), "A-01", "workstation", "P3")
+    cmd(run, "dispatch_visit", ticket_id=tid, agent_id="A-01", part_id="video_cable")
+    advance_to(run, 18)
+    assert run.ticket(tid)["status"] == "closed"
+    assert run.mode_state["stock"]["video_cable"]["consumed"] == 2
+
+
 def test_api_lists_and_starts_field_support():
     from fastapi.testclient import TestClient
 
@@ -246,5 +414,11 @@ def test_api_lists_and_starts_field_support():
             "command_id": str(uuid4()), "run_id": support["run_id"], "expected_revision": support["revision"],
             "action": "dispatch_visit", "payload": {"ticket_id": "T-001", "agent_id": "A-01", "part_id": "hammer"}})
         assert bad.status_code == 422
+        body = {"request_id": str(uuid4()), "player_id": "qa-m03", "replace_run_id": support["run_id"],
+                "difficulty": "intern", "options": {"events": True}, "seed": 303}
+        assert client.post("/api/modes/start", json={**body, "mode_id": "academy_visit"}).status_code == 422
+        state = client.post("/api/modes/start", json={**body, "mode_id": "field_support"}).json()["state"]["support"]
+        assert state["events_enabled"] and state["mode_state"]["events"] == []
+        assert "respond_event" in state["allowed_actions"]
         client.post("/api/session/reset", json={"player_id": "qa-m03"}).raise_for_status()
         client.post("/api/session/pause")

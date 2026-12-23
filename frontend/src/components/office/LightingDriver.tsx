@@ -15,6 +15,7 @@ import {
   weatherAt,
 } from "./lighting";
 import { getLightingOverride, publishLightState, publishLightVars, setCurrentTargets, subscribeLightingOverride } from "./lightingBus";
+import { supportPowerOutage } from "./supportEvents";
 
 // the tick's hour / weather, unless a benchmark or capture script forced them (lightingBus
 // setLightingOverride, window.__IZ_LIGHTING__): presentation only, the simulation never sees it
@@ -28,7 +29,10 @@ function readTargets(): LightTargets {
     const rain = budget.weather ? Math.min(1, Math.max(0, forced.rain)) : 0;
     weather = { rain, overcast: Math.max(rain * 0.9, forced.rain > 0 ? 0.55 : 0) };
   }
-  const targets = computeLightTargets(hour, computeDefconLevel(telemetry), weather);
+  // Reuse the emergency lighting transition without changing incident state,
+  // classic alarms or any service's actual health.
+  const level = computeDefconLevel(telemetry);
+  const targets = computeLightTargets(hour, supportPowerOutage(telemetry.support) && level > 2 ? 2 : level, weather);
   setCurrentTargets(targets);
   return targets;
 }
@@ -92,7 +96,7 @@ export default function LightingDriver() {
     let lastKey = "";
     const onChange = () => {
       const { telemetry } = useGameStore.getState();
-      const key = `${telemetry.tick}|${computeDefconLevel(telemetry)}|${useGraphicsStore.getState().tier}`;
+      const key = `${telemetry.tick}|${computeDefconLevel(telemetry)}|${supportPowerOutage(telemetry.support)}|${useGraphicsStore.getState().tier}`;
       if (key === lastKey) return;
       lastKey = key;
       retarget();

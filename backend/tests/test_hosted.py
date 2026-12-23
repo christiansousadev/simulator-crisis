@@ -159,6 +159,28 @@ def test_support_career_is_isolated_per_account(keys):
         assert client.get(alice + "/api/support/career", params={"player_id": "same"}).json()["intro_pending"] is False
 
 
+def test_daily_official_is_scoped_to_hosted_account_even_after_profile_switch(keys):
+    from uuid import uuid4
+
+    with TestClient(create_hosted(), base_url=ORIGIN, headers=HEADERS) as client:
+        alice, _ = login(client, keys[0])
+        today = client.get(alice + "/api/support/daily", params={"player_id": "main"}).json()["edition"]
+        body = {"request_id": str(uuid4()), "mode_id": today["mode_id"], "difficulty": "standard",
+                "player_id": "main", "variant": "daily_challenge", "challenge_id": today["challenge_id"]}
+        first = client.post(alice + "/api/modes/start", json=body).json()
+        assert first["daily_kind"] == "official"
+        switched = client.get(alice + "/api/support/daily", params={"player_id": "other"}).json()
+        assert not switched["official_available"] and switched["official_attempt"]["run_id"] == first["run_id"]
+        practice = client.post(alice + "/api/modes/start", json={
+            **body, "request_id": str(uuid4()), "player_id": "other", "replace_run_id": first["run_id"],
+        }).json()
+        assert practice["daily_kind"] == "practice"
+        bob, _ = login(client, keys[1])
+        separate = client.get(bob + "/api/support/daily", params={"player_id": "main"}).json()
+        assert separate["official_available"] and not separate["history"]
+        assert client.post(bob + "/api/modes/start", json=body).json()["daily_kind"] == "official"
+
+
 def test_time_attack_finished_run_rejects_replays_and_other_accounts(keys):
     """M09: a finished time attack accepts no new decision and never answers another account."""
     from uuid import uuid4

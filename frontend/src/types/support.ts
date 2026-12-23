@@ -20,6 +20,8 @@ export type EscalationReason = "needs_tier" | "needs_access" | "needs_specialist
 export type SupportAction =
   | "triage_ticket"
   | "publish_update"
+  | "open_investigation"
+  | "publish_group"
   | "ask_user"
   | "assign_ticket"
   | "start_work"
@@ -161,6 +163,8 @@ export interface SupportTicket {
   // M03 field support
   destination?: { location: "reception" | "station" | "rack"; service: string | null; node: string };
   compatible_parts?: FieldPart[];
+  reserved_part?: FieldPart | null;
+  scheduled_visit_tick?: number | null;
   travel_ticks?: number;
   visit_id?: string | null;
   destination_busy_until?: number | null;
@@ -200,6 +204,12 @@ export interface SupportAgent {
   energy: number;
   ticket_id: string | null;
   worked_ticks: number;
+  service_ticks?: number;
+  closed_count?: number;
+  quality_count?: number;
+  productivity_per_hour?: number | null;
+  quality_pct?: number | null;
+  metrics_since_tick?: number;
   seat: number;
   busy_reason: string | null;
   task: SupportTask | null;
@@ -294,6 +304,8 @@ export interface SupportState {
   seed: number | null;
   mission_id: string | null;
   challenge_id: string | null;
+  daily_kind?: "official" | "practice" | null;
+  events_enabled?: boolean;
   revision: number;
   tick: number;
   end_tick: number;
@@ -339,7 +351,7 @@ export interface ModeCatalogEntry {
   difficulties: Partial<Record<SupportDifficulty, ModeDifficultyInfo>>;
   capabilities: string[];
   reference_seed?: number;
-  best?: Partial<Record<SupportDifficulty, { outcome: string; closed: number; sla: number | null; csat: number | null }>>;
+  best?: Partial<Record<SupportDifficulty, Pick<SupportRecord, "outcome" | "closed" | "sla" | "csat" | "score" | "seed">>>;
 }
 
 export interface ModeCatalog {
@@ -369,6 +381,8 @@ export interface SupportRecord {
   sla: number | null;
   csat: number | null;
   score: number | null;
+  position: number | null;
+  daily: Pick<DailyAttempt, "kind" | "status" | "date" | "points" | "extra_met"> | null;
   recorded_at: string | null;
   result: SupportResult;
 }
@@ -412,6 +426,15 @@ export interface InvestigationModeState {
 
 // B04 deck of unexpected events (help desk training)
 export interface DeckEvent {
+  ticket_ids?: string[];
+  part?: FieldPart;
+  route_available?: boolean;
+  part_available?: boolean;
+  credit_cents?: number;
+  contract_id?: string;
+  target_shift?: number;
+  client_id?: string;
+  incident_id?: string;
   event_id: string;
   code: string;
   warning_tick: number;
@@ -764,6 +787,7 @@ export interface ManagementReport {
 }
 
 export interface ManagementModeState {
+  events?: DeckEvent[];
   shift: number;
   month_shifts: number;
   month?: number;
@@ -781,7 +805,7 @@ export interface ManagementModeState {
   hires: { level: string; shift: number; agent_id?: string }[];
   relief_used: boolean;
   shift_reports: ManagementReport[];
-  projection: { remaining_shifts: number; final_balance: number };
+  projection: { remaining_shifts: number; final_balance: number; future_payroll: number };
   prices: { hire: Record<"N1" | "N2" | "N3", number>; train: number; relief: Record<"N1" | "N2", number>; prevention: number };
   max_staff: number;
   next_shift_events: string[];

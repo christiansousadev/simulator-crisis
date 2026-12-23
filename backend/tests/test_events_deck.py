@@ -167,7 +167,7 @@ def test_api_start_option():
         client.post("/api/session/pause")
         base = {"request_id": str(uuid4()), "difficulty": "chaos", "player_id": "qa-b04", "seed": 7,
                 "replace_run_id": client.get("/api/session/state").json()["run_id"], "options": {"events": True}}
-        assert client.post("/api/modes/start", json={**base, "mode_id": "field_support"}).status_code == 422
+        assert client.post("/api/modes/start", json={**base, "mode_id": "technical_investigation"}).status_code == 422
         state = client.post("/api/modes/start", json={**base, "mode_id": "help_desk"}).json()["state"]
         assert len(state["support"]["mode_state"]["events"]) == 0  # scheduled cards stay hidden until warned
         client.post("/api/session/reset", json={"player_id": "qa-b04"}).raise_for_status()

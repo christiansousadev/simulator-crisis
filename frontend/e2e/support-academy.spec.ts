@@ -74,6 +74,11 @@ for (const lang of ["en", "pt-BR"] as const) {
       const finished = (await state(request)).support;
       expect(finished.result.finished_tick).toBe(lesson.fixture.final_tick);
       if (index === 1) {
+        const investigations = finished.result.insights.filter((row: { id: string }) => row.id === "link_quality");
+        expect(investigations).toHaveLength(2);
+        for (const insight of investigations) {
+          await expect(result.getByTestId("result-insights")).toContainText(insight.incident);
+        }
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(root, `lesson-result${suffix}.png`) });
       }

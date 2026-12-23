@@ -1,7 +1,7 @@
 """B05 - Support Academy: three short practice lessons built on the validated games.
 
-Spec: implementacoes/base/05-menu-e-navegacao.md ("Academia") and implementacoes/base/04 (the
-database lesson). Each lesson is a normal support run of its parent game with a fixed, tiny plan:
+Audits B05 (Academy) and B04 (database lesson) cover the shared rules.
+Each lesson is a normal support run of its parent game with a fixed, tiny plan:
 
 * ``academy_triage`` (Help Desk rules): four tickets in the first 20 minutes; the lesson checks that
   each one was triaged right the FIRST time (category and real priority), closed, and never refused.
@@ -19,7 +19,7 @@ from typing import Any, Dict, List
 
 from app.engine.support.cases import CASES
 from app.engine.support.modes.field_support import FIELD_CASES, SERVICES, FieldSupportMode
-from app.engine.support.modes.help_desk import HelpDeskMode
+from app.engine.support.modes.help_desk import GROUP_ACTIONS, HelpDeskMode
 from app.engine.support.modes.technical_investigation import TechnicalInvestigationMode
 
 ACADEMY_RULES = "academy-1"
@@ -41,7 +41,7 @@ class AcademyTriageMode(HelpDeskMode):
     reference_seed = 1
     exposed = True
     capabilities = ("triage", "contact", "assignment")
-    allowed_actions = HelpDeskMode.allowed_actions - {"respond_event"}
+    allowed_actions = HelpDeskMode.allowed_actions - {"respond_event"} - set(GROUP_ACTIONS)
     PLAN = ((0, "print_queue"), (1, "sales_terminal"), (2, "erp_profile"), (4, "account_access"))
     DIFFICULTY_TABLE = {
         "intern": {"tickets": len(PLAN), "staff": ["N1", "N1", "N2"], "min_closed": len(PLAN), "hints": True,
@@ -157,6 +157,8 @@ class AcademyDiagnosisMode(TechnicalInvestigationMode):
 class AcademyVisitMode(FieldSupportMode):
     mode_id = "academy_visit"
     group = "academy"
+    capabilities = tuple(c for c in FieldSupportMode.capabilities if c != "events")
+    allowed_actions = FieldSupportMode.allowed_actions - {"respond_event"}
     rules_version = "1.0.0"
     duration_ticks = 36
     reference_seed = 3

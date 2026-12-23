@@ -2,6 +2,7 @@ import type { DailyStrings } from "../../dailyStrings";
 
 export const dailyPt: DailyStrings = {
   title: "Desafio diário",
+  menuHint: "Troca às 00:00 UTC",
   open: "Desafio diário",
   edition: (d) => `Edição de ${d} (UTC)`,
   mission: { queue_control: "Fila sob controle", decisive_clue: "Pista decisiva", right_visit: "Visita certeira", service_sprint: "Sprint de atendimento" },
@@ -22,7 +23,8 @@ export const dailyPt: DailyStrings = {
   practice: "Treino",
   startOfficial: "Iniciar a tentativa oficial",
   startPractice: "Jogar como treino",
-  consumeWarning: "Iniciar usa a tentativa oficial de hoje. Sair ou abandonar a encerra.",
+  consumeWarning: "Iniciar usa a tentativa oficial de hoje. Você pode retomar pelo menu. Abandonar ou substituir a partida encerra a tentativa.",
+  forfeitWarning: "Confirmar encerra sua tentativa oficial. Só será possível repetir essa edição como treino.",
   noServer: "O desafio diário precisa do servidor. Nenhum placar local é criado.",
   streak: (n) => (n === 0 ? "Nenhuma sequência ainda" : `Sequência de ${n} dia${n === 1 ? "" : "s"} com vitória`),
   myResults: "Meus resultados",

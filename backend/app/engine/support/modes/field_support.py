@@ -1,6 +1,6 @@
 """M03 - Field support (``field_support``): send technicians with the right part, in person.
 
-Spec: implementacoes/modos/03-suporte-presencial.md
+Audit: audits/reports/implementacoes/M03/README.md
 
 A visit is one server task for the technician covering the whole trip (energy is spent on every
 tick of it: way out, inspection, repair, test and way back). Its phases are computed when it is
@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.engine.support import events as deck_mod
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import CASES, FIELD_PARTS, LOCATION_PARTS
 from app.engine.support.commands import AgentId, TicketId, _Payload
@@ -29,6 +30,7 @@ FIELD_CASES: Dict[str, Dict[str, Any]] = {
 }
 ACTIVE_PHASES = ("outbound", "inspect", "repair", "test")
 BASE_NODE = "hall-bay"
+FIELD_CARDS = ("office_move", "equipment_end_of_life")
 
 
 def destination_node(location: str, service: Optional[str]) -> str:
@@ -56,14 +58,19 @@ class OrderPayload(_Payload):
     part_id: PartId
 
 
+class FieldEventPayload(_Payload):
+    event_id: str = Field(pattern=r"^E-[0-9]{2}$")
+    option_id: Literal["separate_visits", "single_route", "schedule_visit", "reserve_part"]
+
+
 class FieldSupportMode(SupportMode):
     mode_id = "field_support"
     group = "support"
     rules_version = "1.0.0"
     reference_seed = 303
     exposed = True
-    capabilities = ("triage", "contact", "visits", "stock", "breaks")
-    allowed_actions = (COMMON_ACTIONS - {"apply_solution"}) | {"dispatch_visit", "recall_visit", "order_part"}
+    capabilities = ("triage", "contact", "visits", "stock", "breaks", "events")
+    allowed_actions = (COMMON_ACTIONS - {"apply_solution"}) | {"dispatch_visit", "recall_visit", "order_part", "respond_event"}
     DIFFICULTY_TABLE = {
         "intern": {"tickets": 8, "staff": ["N1", "N2"], "stock_per_part": 3, "restock_ticks": 3, "min_closed": 6,
                    "min_sla": 70, "hints": True},
@@ -93,6 +100,11 @@ class FieldSupportMode(SupportMode):
         stock = {p: {"free": params["stock_per_part"], "reserved": 0, "consumed": 0, "capacity": params["stock_per_part"]}
                  for p in FIELD_PARTS}
         run.mode_state.update({"stock": stock, "orders": [], "visits": [], "seq": 0, "destinations": {}})
+        if params.get("events") is True and run.data["variant"] == "standalone":
+            cards = list(FIELD_CARDS)
+            run.rng.shuffle(cards)
+            count = deck_mod.CARDS_PER_LEVEL[run.data["difficulty"]]
+            deck_mod.build_deck(run, self.capabilities, fixed=(cards * 2)[:count])
 
     def validate_state(self, run) -> None:
         state = run.mode_state
@@ -101,9 +113,33 @@ class FieldSupportMode(SupportMode):
         for part in state["stock"].values():
             if min(part["free"], part["reserved"]) < 0:
                 raise ValueError("negative stock")
+        tickets = {t["ticket_id"]: t for t in run.data["tickets"]}
         for visit in state.get("visits", []):
-            if visit["ticket_id"] not in {t["ticket_id"] for t in run.data["tickets"]}:
+            if visit["ticket_id"] not in tickets:
                 raise ValueError("broken visit")
+        if run.data["mode_id"] == "field_support" and state.get("deck"):
+            reserved = {part: 0 for part in FIELD_PARTS}
+            for card in state["deck"]:
+                ids = card.get("ticket_ids", [])
+                if card["code"] not in FIELD_CARDS or any(tid not in tickets for tid in ids) or len(ids) != len(set(ids)):
+                    raise ValueError("broken field event")
+            for ticket in tickets.values():
+                if ticket.get("reserved_part"):
+                    if ticket["reserved_part"] != "video_cable" or ticket["case_id"] != "field_station_monitor":
+                        raise ValueError("invalid field reservation")
+                    reserved["video_cable"] += 1
+            for visit in state["visits"]:
+                if visit.get("next_ticket") and visit["phase"] in ACTIVE_PHASES:
+                    queued = tickets.get(visit["next_ticket"])
+                    if (not queued or queued["status"] != "waiting_external"
+                            or queued.get("reserved_part") != "video_cable"):
+                        raise ValueError("broken route")
+                if visit["phase"] in ("outbound", "inspect", "repair") or visit["carrying_back"]:
+                    reserved[visit["part_id"]] += 1
+                if visit.get("return_extra_part"):
+                    reserved[visit["return_extra_part"]] += 1
+            if any(state["stock"][p]["reserved"] != n for p, n in reserved.items()):
+                raise ValueError("unbalanced field reservations")
 
     def on_ticket_opened(self, run, ticket) -> None:
         location = next(t[4:] for t in ticket["tags"] if t.startswith("loc:"))
@@ -118,7 +154,14 @@ class FieldSupportMode(SupportMode):
         return run.mode_state["visits"]
 
     def active_visit_at(self, run, node: str) -> Optional[Dict[str, Any]]:
-        return next((v for v in self.visits(run) if v["destination"] == node and v["phase"] in ACTIVE_PHASES), None)
+        for visit in self.visits(run):
+            if visit["phase"] not in ACTIVE_PHASES:
+                continue
+            if visit["destination"] == node:
+                return visit
+            if visit.get("next_destination") == node:
+                return {"ticket_id": visit["next_ticket"], "frees_at": visit["next_frees_at"]}
+        return None
 
     def ticket_visit(self, run, ticket_id: str) -> Optional[Dict[str, Any]]:
         return next((v for v in self.visits(run) if v["ticket_id"] == ticket_id and v["phase"] in ACTIVE_PHASES), None)
@@ -126,12 +169,135 @@ class FieldSupportMode(SupportMode):
     def _incoming(self, run, part: str) -> int:
         return sum(1 for o in run.mode_state["orders"] if o["part_id"] == part)
 
+    # ------------------------------------------------------------ optional field events
+    @staticmethod
+    def _open_card(run, card) -> None:
+        # Reuse planned P3 requests. Never remove a rack (P2), create extra demand
+        # or invent a destination outside the existing office.
+        cases = ["field_station_monitor"]
+        if card["code"] == "office_move":
+            cases.insert(0, "field_reception_printer")
+        else:
+            card["part"] = "video_cable"
+        arrivals = run.data["arrivals"]
+        targets = [a for a in arrivals if a["case_id"] != "field_rack_link" and a["tick"] > run.tick]
+        card["ticket_ids"] = []
+        for case, arrival in zip(cases, targets, strict=False):
+            arrivals.remove(arrival)
+            location = FIELD_CASES[case]["location"]
+            service = run.rng.choice(SERVICES) if location == "station" else ""
+            arrival.update(case_id=case, tick=run.tick, tags=[f"loc:{location}", f"svc:{service}"])
+            ticket = run.open_ticket(arrival)
+            card["ticket_ids"].append(ticket["ticket_id"])
+
+    def _route_agent(self, run, card):
+        ids = card.get("ticket_ids", [])
+        if len(ids) != 2:
+            return None
+        for tid in ids:
+            ticket = run.ticket(tid)
+            part = FIELD_CASES[ticket["case_id"]]["part"]
+            node = run.mode_state["destinations"][tid]["node"]
+            if (ticket["status"] not in ("new", "triaged") or self.active_visit_at(run, node)
+                    or run.mode_state["stock"][part]["free"] < 1):
+                return None
+        minimum = max(TIER_RANK[run.ticket(tid)["min_tier"]] for tid in ids)
+        return next((a for a in run.data["agents"] if TIER_RANK[a["tier"]] >= minimum
+                     and run.agent_busy_reason(a) is None), None)
+
+    @staticmethod
+    def _can_reserve(run, card) -> bool:
+        ids = card.get("ticket_ids", [])
+        return bool(ids and run.ticket(ids[0])["status"] not in ("in_progress", "resolved", "closed")
+                    and run.mode_state["stock"][card["part"]]["free"] > 0)
+
+    def _respond(self, run, payload):
+        card = next((c for c in deck_mod.deck(run) if c["event_id"] == payload["event_id"]), None)
+        option = payload["option_id"]
+        if card and card["status"] == "open" and option in card["options"]:
+            if option == "single_route" and self._route_agent(run, card) is None:
+                raise SupportError("option_unavailable", option=option)
+            if option == "reserve_part" and not self._can_reserve(run, card):
+                raise SupportError("part_unavailable", part_id=card["part"])
+        deck_mod.respond(run, payload, self._apply_card)
+
+    @staticmethod
+    def _reserve_part(run, ticket, part):
+        stock = run.mode_state["stock"][part]
+        stock["free"] -= 1
+        stock["reserved"] += 1
+        ticket["reserved_part"] = part
+
+    def _delivery(self, run, part):
+        stock = run.mode_state["stock"][part]
+        if stock["free"] + stock["reserved"] < stock["capacity"] and not self._incoming(run, part):
+            self._order(run, {"part_id": part})
+        return next((o["due_tick"] for o in run.mode_state["orders"] if o["part_id"] == part), None)
+
+    def _apply_card(self, run, card, option):
+        ids = card["ticket_ids"]
+        effect = {"tickets": ids}
+        if not ids or option == "separate_visits":
+            return effect
+        first = run.ticket(ids[0])
+        if option == "single_route":
+            agent = self._route_agent(run, card)
+            second = run.ticket(ids[1])
+            for ticket in (first, second):
+                tid = ticket["ticket_id"]
+                if ticket["status"] == "new":
+                    run._cmd_triage({"ticket_id": tid, "category_id": CASES[ticket["case_id"]].category, "priority": "P3"})
+                run._cmd_publish_update({"ticket_id": tid, "template_id": "acknowledge"})
+            # One technician leaves with both parts. The second stop is locked until
+            # the first test succeeds, or until the outbound route is cancelled.
+            self._send_stop(run, first, agent)
+            visit = self.visits(run)[-1]
+            self._reserve_part(run, second, "video_cable")
+            second["status"] = "waiting_external"
+            duration = visit["test_end"] - run.tick
+            tired = agent["energy"] - duration < TIRED_THRESHOLD
+            next_spec = FIELD_CASES[second["case_id"]]
+            visit.update(next_ticket=ids[1], next_destination=run.mode_state["destinations"][ids[1]]["node"],
+                         next_frees_at=visit["test_end"] + next_spec["travel"] + next_spec["repair"] + 2 + int(tired))
+            return {**effect, "route": ids, "agent_id": agent["agent_id"]}
+        part = card["part"]
+        if option == "reserve_part":
+            self._reserve_part(run, first, part)
+            return {**effect, "reserved": True, "part": part}
+        if first["status"] not in ("in_progress", "resolved", "closed"):
+            due = self._delivery(run, part) or run.tick + run.params["restock_ticks"]
+            first["scheduled_visit_tick"] = due
+            return {**effect, "part": part, "due_tick": due}
+        return effect
+
+    def _send_stop(self, run, ticket, agent):
+        target = {"ticket_id": ticket["ticket_id"], "agent_id": agent["agent_id"]}
+        run._cmd_assign(target)
+        self._dispatch(run, {**target, "part_id": FIELD_CASES[ticket["case_id"]]["part"]})
+
+    def _tick_cards(self, run):
+        deck_mod.tick_deck(run, self._apply_card)
+        for card in deck_mod.deck(run):
+            if card["status"] == "open" and "ticket_ids" not in card:
+                self._open_card(run, card)
+        for ticket in run.data["tickets"]:
+            if "scheduled_visit_tick" not in ticket:
+                continue
+            part = "video_cable"
+            if run.tick >= ticket["scheduled_visit_tick"] and run.mode_state["stock"][part]["free"] > 0:
+                self._reserve_part(run, ticket, part)
+                del ticket["scheduled_visit_tick"]
+            elif due := self._delivery(run, part):
+                ticket["scheduled_visit_tick"] = due
+
     # ------------------------------------------------------------ commands
     def command_handler(self, action: str):
-        return {"dispatch_visit": self._dispatch, "recall_visit": self._recall, "order_part": self._order}.get(action)
+        return {"dispatch_visit": self._dispatch, "recall_visit": self._recall, "order_part": self._order,
+                "respond_event": self._respond}.get(action)
 
     def payload_models(self) -> Dict[str, Any]:
-        return {"dispatch_visit": DispatchPayload, "recall_visit": RecallPayload, "order_part": OrderPayload}
+        return {"dispatch_visit": DispatchPayload, "recall_visit": RecallPayload, "order_part": OrderPayload,
+                "respond_event": FieldEventPayload}
 
     def _dispatch(self, run, payload: Dict[str, Any]) -> None:
         ticket = run.ticket(payload["ticket_id"])
@@ -150,7 +316,8 @@ class FieldSupportMode(SupportMode):
         if part not in LOCATION_PARTS[dest["location"]]:
             raise SupportError("part_not_compatible", part_id=part, location=dest["location"])
         stock = run.mode_state["stock"][part]
-        if stock["free"] < 1:
+        held = ticket.get("reserved_part")
+        if held != part and stock["free"] < 1:
             raise SupportError("part_unavailable", part_id=part)
         busy = self.active_visit_at(run, dest["node"])
         if busy is not None:
@@ -179,8 +346,15 @@ class FieldSupportMode(SupportMode):
             "correct": correct, "outcome": None, "carrying_back": not correct, "recalled": False,
         }
         self.visits(run).append(visit)
-        stock["free"] -= 1
-        stock["reserved"] += 1
+        ticket.pop("scheduled_visit_tick", None)
+        ticket.pop("reserved_part", None)
+        if held != part:
+            if held:
+                previous = run.mode_state["stock"][held]
+                previous["reserved"] -= 1
+                previous["free"] += 1
+            stock["free"] -= 1
+            stock["reserved"] += 1
         task = run.start_task(agent, "visit", return_end - now, ticket_id=ticket["ticket_id"], visit_id=visit["visit_id"],
                               phase="outbound", destination=dest["node"])
         visit["task_id"] = task["task_id"]
@@ -197,8 +371,14 @@ class FieldSupportMode(SupportMode):
             raise SupportError("unknown_visit", visit_id=payload["visit_id"])
         if visit["phase"] != "outbound":
             raise SupportError("visit_not_recallable", visit_id=visit["visit_id"], phase=visit["phase"])
-        travelled = run.tick - visit["depart_tick"]
+        # A second leg starts at reception. Recalling it at departure still
+        # requires the technician to carry the unused cable back to base.
+        travelled = run.tick - visit["depart_tick"] + visit.get("origin_distance", 0)
         ticket = run.ticket(visit["ticket_id"])
+        if visit.get("next_ticket"):
+            queued = run.ticket(visit["next_ticket"])
+            queued["status"] = "triaged"
+            visit["return_extra_part"] = queued.pop("reserved_part")
         task = next(t for t in run.data["tasks"] if t["task_id"] == visit["task_id"])
         visit.update(phase="return", recalled=True, carrying_back=True, outcome="recalled", frees_at=run.tick,
                      return_end=run.tick + travelled)
@@ -267,6 +447,17 @@ class FieldSupportMode(SupportMode):
                 visit.update(phase="return", outcome="fixed")
                 self._task_phase(task, "return", count_work=False)
                 run.mark_resolved(ticket, solution_id="field_visit", agent_id=visit["agent_id"])
+                if visit.get("next_ticket"):
+                    # Leave the first stop directly for the second. The requester
+                    # still confirms on the next tick, independently of the route.
+                    run.data["tasks"].remove(task)
+                    visit.update(phase="done", return_end=tick)
+                    queued = run.ticket(visit["next_ticket"])
+                    queued["status"] = "triaged"
+                    self._send_stop(run, queued, run.agent(visit["agent_id"]))
+                    self.visits(run)[-1]["origin_distance"] = visit["travel"]
+        if run.data["mode_id"] == "field_support" and run.mode_state.get("deck"):
+            self._tick_cards(run)
 
     @staticmethod
     def _task_phase(task, phase: str, count_work: Optional[bool] = None) -> None:
@@ -283,6 +474,10 @@ class FieldSupportMode(SupportMode):
         self._back_at_base(run, visit)
 
     def _back_at_base(self, run, visit) -> None:
+        if extra := visit.pop("return_extra_part", None):
+            stock = run.mode_state["stock"][extra]
+            stock["reserved"] -= 1
+            stock["free"] += 1
         if visit["carrying_back"]:
             stock = run.mode_state["stock"][visit["part_id"]]
             stock["reserved"] -= 1
@@ -315,6 +510,7 @@ class FieldSupportMode(SupportMode):
         busy = self.active_visit_at(run, dest["node"]) if dest else None
         return {
             "destination": dest,
+            **{k: ticket[k] for k in ("reserved_part", "scheduled_visit_tick") if k in ticket},
             "compatible_parts": list(LOCATION_PARTS[dest["location"]]) if dest else [],
             "travel_ticks": FIELD_CASES[ticket["case_id"]]["travel"],
             "visit_id": visit["visit_id"] if visit else None,
@@ -341,7 +537,7 @@ class FieldSupportMode(SupportMode):
         return public
 
     def public_state(self, run) -> Dict[str, Any]:
-        return {
+        state = {
             "base_node": BASE_NODE,
             "stock": run.mode_state["stock"],
             "orders": run.mode_state["orders"],
@@ -349,6 +545,16 @@ class FieldSupportMode(SupportMode):
             "visits": [self.public_visit(v) for v in self.visits(run)][-30:],
             "parts": list(FIELD_PARTS),
         }
+        if run.data["mode_id"] == "field_support" and run.mode_state.get("deck"):
+            state["events"] = deck_mod.public_deck(run)
+            for card in state["events"]:
+                if card["status"] != "open":
+                    continue
+                if card["code"] == "office_move":
+                    card["route_available"] = self._route_agent(run, card) is not None
+                else:
+                    card["part_available"] = self._can_reserve(run, card)
+        return state
 
     def public_agent_extra(self, run, agent) -> Dict[str, Any]:
         visit = next((v for v in self.visits(run) if v["agent_id"] == agent["agent_id"] and v["phase"] != "done"), None)

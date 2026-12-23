@@ -7,7 +7,7 @@ M02 cycle (with the update to the directors first), a relief N2 on the day the N
 
 from typing import Iterable
 
-from support_bot import CAUSE_RUNBOOK, SIGNAL_CAUSE, play_field_tick, play_tick, send
+from support_bot import CAUSE_RUNBOOK, SIGNAL_CAUSE, play_field_tick, play_investigation_tick, play_tick, send
 
 from app.engine.support.run import SupportRun
 
@@ -76,7 +76,9 @@ def play_management_tick(run: SupportRun, *, relief: bool = True, spend: Iterabl
     _only(run, lambda t: mode.is_field(t) and t["report_id"] not in skip, lambda: play_field_tick(run))
     _only(run, lambda t: not mode.is_field(t) and not mode.is_wave(t) and t["report_id"] not in skip,
           lambda: play_tick(run, breaks=True))
-    _only(run, mode.is_wave, lambda: _erp_p1(run))
+    if state["waves"]:
+        investigate = _erp_p1 if mode.month_events else play_investigation_tick
+        _only(run, mode.is_wave, lambda: investigate(run))
 
 
 def strategy(**kwargs):
@@ -117,7 +119,9 @@ def play_company_tick(run: SupportRun, *, grow: bool = True, hire_for=("clinic",
                 if wanted and hires < max_staff_hires and state["balance"] > 900_000:
                     send(run, "hire_technician", level="N2")
     skip = set(skip_clients)
-    if skip:
+    # Opening a shift emits the tick-zero arrivals into the real queue. Filtering
+    # during it_continue would silently discard those arrivals on list restoration.
+    if skip and state["phase"] == "active":
         saved = run.data["tickets"]
         run.data["tickets"] = [t for t in saved if mode.public_ticket_extra(run, t).get("client_id") not in skip]
         try:

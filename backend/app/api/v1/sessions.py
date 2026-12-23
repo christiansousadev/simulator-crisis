@@ -110,7 +110,7 @@ async def start_simulation(
     # clock) keeps a stop already requested by the test.
     if pause_at is not None and settings.ENVIRONMENT != "production":
         engine._support_pause_at = pause_at
-    if player_id and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
+    if player_id and engine.support is None and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
         engine.player_id = player_id
         engine._load_career_progress()
         engine._persist_snapshot()

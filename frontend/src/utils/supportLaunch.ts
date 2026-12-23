@@ -6,7 +6,7 @@ import { ApiError, api } from "../services/api";
 import { useFlowStore } from "../store/useFlowStore";
 import { useGameStore } from "../store/useGameStore";
 import { useSupportStore } from "../store/useSupportStore";
-import type { SupportDifficulty } from "../types/support";
+import type { SupportDifficulty, SupportState } from "../types/support";
 import { simPause } from "./simPause";
 import { playReadySound, playUiConfirmSound } from "./sound";
 import { newCommandId, supportErrorMessage } from "./supportCommands";
@@ -32,6 +32,20 @@ export interface SupportLaunch {
   challengeId?: string | null;
 }
 
+// A new attempt keeps its variant. The server supplies the seed in career
+// and daily games and decides whether a daily run is official or practice.
+export function replayOptions(run: SupportState, label: string): SupportLaunch {
+  return {
+    modeId: run.mode_id,
+    difficulty: run.difficulty,
+    label,
+    replaceRunId: run.run_id,
+    ...(run.variant === "career" ? { missionId: run.mission_id }
+      : run.variant === "daily_challenge" ? { challengeId: run.challenge_id }
+        : { seed: run.seed, events: run.events_enabled }),
+  };
+}
+
 export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutcome> {
   useFlowStore.getState().setDeploying(opts.label);
   playUiConfirmSound();
@@ -44,7 +58,7 @@ export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutc
       ...(opts.challengeId ? { variant: "daily_challenge" as const, challenge_id: opts.challengeId } : {}),
       ...(!opts.missionId && !opts.challengeId && opts.seed !== undefined && opts.seed !== null ? { seed: opts.seed } : {}),
       ...(opts.replaceRunId ? { replace_run_id: opts.replaceRunId } : {}),
-      ...(opts.events && !opts.missionId ? { options: { events: true } } : {}),
+      ...(opts.events && !opts.missionId && !opts.challengeId ? { options: { events: true } } : {}),
     });
     const game = useGameStore.getState();
     game.setTelemetry(response.state);

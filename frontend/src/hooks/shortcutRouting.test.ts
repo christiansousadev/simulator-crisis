@@ -104,4 +104,11 @@ describe("pauseReasons", () => {
     expect(pauseReasons({ titleScreenVisible: false, pauseMenuOpen: false, scenarioBriefingOpen: false })).toEqual([]);
     expect(pauseReasons({ titleScreenVisible: true, pauseMenuOpen: true, scenarioBriefingOpen: true })).toEqual(["title", "pause-menu", "briefing"]);
   });
+
+  it("holds a running shift through catalog handoffs when the title and pause menus have closed", () => {
+    const closed = { titleScreenVisible: false, pauseMenuOpen: false, scenarioBriefingOpen: false };
+    expect(pauseReasons({ ...closed, careerOpen: true })).toEqual(["career"]);
+    expect(pauseReasons({ ...closed, dailyOpen: true })).toEqual(["daily"]);
+    expect(pauseReasons({ ...closed, scenarioSelectOpen: true })).toEqual(["scenario-select"]);
+  });
 });

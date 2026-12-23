@@ -11,6 +11,7 @@ import { launchSupportMode } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { CareerReceiptCard } from "./CareerReceipt";
 import ModeScene from "./ModeScene";
+import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 
 const DIFFICULTIES: SupportDifficulty[] = ["intern", "standard", "chaos"];
 
@@ -248,6 +249,7 @@ export default function CareerModal() {
                   {conflictRunId && (
                     <div role="alertdialog" aria-labelledby="career-replace-title" className="iz-card mt-3 border border-warn-400/40 p-3">
                       <h4 id="career-replace-title" className="font-extrabold text-warn-200">{s.catalog.replaceTitle}</h4>
+                      <OfficialAttemptWarning runId={conflictRunId} />
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button type="button" className="iz-btn iz-btn-secondary" onClick={() => setConflictRunId(null)}>{s.catalog.keepPlaying}</button>
                         <button type="button" className="iz-btn iz-btn-danger" data-testid="career-replace-confirm" disabled={busy} onClick={() => void start(conflictRunId)}>{s.catalog.replaceConfirm}</button>

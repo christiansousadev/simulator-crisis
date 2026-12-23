@@ -4,6 +4,7 @@ Fractions are compared without rounding. ``None`` means "no sample" and never sa
 Every ratio is returned with its numerator and denominator so the interface can always show both.
 """
 
+from math import fsum
 from typing import Any, Dict, Iterable, List, Optional
 
 from app.engine.support.constants import (
@@ -83,7 +84,8 @@ def compute_metrics(tickets: Iterable[Dict[str, Any]], tick: int) -> Dict[str, A
         "numerator": TICK_MINUTES * tme_sum,
         "denominator": len(responded),
     }
-    work = sum(int(t.get("work_ticks", 0)) for t in closed)
+    # A shared intervention contributes a fraction of each tick to each linked ticket.
+    work = fsum(t.get("work_ticks", 0) for t in closed)
     tma = {
         "value": (TICK_MINUTES * work / len(closed)) if closed else None,
         "numerator": TICK_MINUTES * work,

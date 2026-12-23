@@ -3,6 +3,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { hopDurationMs } from "./waypointGraph";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import BoardroomMetricsDisplay from "./BoardroomMetricsDisplay";
+import { BoardroomContact } from "./ContractScene";
 import { ChairBackrest, ChairSeat } from "./EngineerDesk";
 import { Credenza, GroundShadow, METAL, OfficePlant, useRichInterior } from "./OfficeProps";
 import IsoBox, { IsoCylinder, Slab, quadPoints } from "./IsoBox";
@@ -208,7 +209,7 @@ export default function BoardRoom({ originX, originY }: BoardRoomProps) {
       <Slab x={tbl.x + 0.4} y={tbl.y + TABLE.d / 2 - 0.03} z={1.14} w={TABLE.w - 0.8} d={0.06} h={0.04} color={METAL.graphite} />
 
       {/* standing visitor with a briefcase, waiting by the display */}
-      <OfficeWorker x={originX + 3.9} y={originY + 1.6} shirtColor="#111827" hairColor="#1c1917" role="executive" mood="idle" />
+      <BoardroomContact x={originX + 3.9} y={originY + 1.6} />
       <IsoBox x={originX + 4.02} y={originY + 1.66} z={0} w={0.18} d={0.08} h={0.14} color="#6e4630" chamfer />
     </g>
   );

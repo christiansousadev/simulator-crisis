@@ -20,6 +20,7 @@ import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
 import { CareerRecord, DifficultyId, DifficultyPresetInfo, ScenarioCatalogEntry } from "../../types/game";
 import { launchScenario } from "../../utils/launchFlow";
+import { useConfirmReplacement } from "./useConfirmReplacement";
 import { playUiConfirmSound, playUiHoverSound } from "../../utils/sound";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import Spinner from "../common/Spinner";
@@ -37,6 +38,7 @@ export default function ScenarioSelectModal() {
   const open = useGameStore((s) => s.scenarioSelectOpen);
   const closeScenarioSelect = useGameStore((s) => s.closeScenarioSelect);
   const openScenarioBuilder = useGameStore((s) => s.openScenarioBuilder);
+  const { guard, confirmation } = useConfirmReplacement();
 
   const [catalog, setCatalog] = useState<ScenarioCatalogEntry[]>([]);
   const [sandboxBest, setSandboxBest] = useState<CareerRecord | null>(null);
@@ -161,7 +163,7 @@ export default function ScenarioSelectModal() {
             }
             launching={launching === "sandbox"}
             busy={launching !== null}
-            onLaunch={() => handleLaunch(undefined, sandboxName)}
+            onLaunch={() => guard(() => void handleLaunch(undefined, sandboxName))}
           />}
 
           {ordered.filter((entry) => entry.scenario_id === selected).map((entry) => {
@@ -189,7 +191,7 @@ export default function ScenarioSelectModal() {
                 }
                 launching={launching === entry.scenario_id}
                 busy={launching !== null}
-                onLaunch={() => handleLaunch(entry.scenario_id, name)}
+                onLaunch={() => guard(() => void handleLaunch(entry.scenario_id, name))}
               />
             );
           })}
@@ -220,6 +222,7 @@ export default function ScenarioSelectModal() {
           {t.flow.activeDifficulty}: <strong className="text-ink-300 font-bold uppercase">{t.difficulty[difficulty]}</strong>
         </span>
       </ModalFooter>
+      {confirmation}
     </Modal>
   );
 }

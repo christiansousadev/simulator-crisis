@@ -485,6 +485,15 @@
   animation-delay: var(--chip-delay, 0ms);
 }
 
+@keyframes ol-sign-contract {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.ol-contract-ink {
+  stroke-dasharray: 1;
+  animation: ol-sign-contract 820ms 260ms ease-in-out both;
+}
+
 
 /* ======================================================================================
    GRAPHICS TIERS (store/useGraphicsStore). The office container carries data-gfx-tier. Looping

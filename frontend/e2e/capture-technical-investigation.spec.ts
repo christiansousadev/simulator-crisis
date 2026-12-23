@@ -5,14 +5,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
 import { resetSession } from "./helpers";
-import { command, startMode, state } from "./supportHelpers";
+import { command, replayUntil, startMode, state } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M02 (docs/screenshots/modos/technical_investigation/) and of the B04 event
 // card (docs/screenshots/modos/help_desk/event*.png) at 1600x1000; with CAPTURE_EVIDENCE=1 the
 // full investigation loop is recorded in audits/reports/implementacoes/M02/evidencias/.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M02/evidencias");
+const EVIDENCE = process.env.EVIDENCE_OUTPUT_DIR
+  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "M02")
+  : path.resolve(HERE, "../../audits/reports/implementacoes/M02/evidencias");
 const CATEGORY: Record<string, string> = { session_dropped: "access", payments_slow: "sales", search_hangs: "network" };
 const SIGNAL_CAUSE: Record<string, string> = {
   auth_config_changed_before_failures: "auth_config_regression", auth_errors_spike: "auth_config_regression",
@@ -28,8 +30,8 @@ const pause = (request: APIRequestContext) => request.post(`${BACKEND_URL}/api/s
 const follow = (page: Page, id: string) => page.evaluate((a) => window.dispatchEvent(new CustomEvent("incidentzero:focus-actor", { detail: { id: a } })), id);
 
 async function runUntil(request: APIRequestContext, done: (s: any) => boolean, multiplier = 5) {
-  await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier } });
-  await request.post(`${BACKEND_URL}/api/session/resume`);
+  const res = await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier } });
+  expect(res.ok()).toBe(true);
   await expect.poll(async () => done((await state(request)).support), { timeout: 90_000, intervals: [200] }).toBe(true);
   await pause(request);
 }
@@ -73,6 +75,21 @@ async function refuseLocal(request: APIRequestContext, local: any) {
 
 for (const lang of ["en", "pt-BR"] as const) {
   const suffix = lang === "pt-BR" ? "-pt" : "";
+  test(`onboarding requests bring two visitors to the lobby (${lang})`, async ({ page, request }, testInfo) => {
+    test.setTimeout(60_000);
+    const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/help_desk") : testInfo.outputDir;
+    await resetSession(request, { pause: true });
+    await setLanguage(page, lang);
+    await startMode(request, { modeId: "help_desk", difficulty: "standard", seed: 9, events: true });
+    await replayUntil(request, [], 6);
+    await page.goto("/");
+    await page.getByTestId("title-primary").click();
+    await expect(page.getByTestId("event-banner")).toBeVisible();
+    await expect(page.locator('[data-actor="support-visitor"]')).toHaveCount(2);
+    await page.waitForTimeout(1100);
+    await page.screenshot({ path: path.join(root, `lobby-onboarding${suffix}.png`) });
+  });
+
   test(`capture technical investigation screens (${lang})`, async ({ page, request }, testInfo) => {
     test.setTimeout(300_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/technical_investigation") : testInfo.outputDir;

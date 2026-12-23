@@ -1,6 +1,6 @@
 """M05 - IT management (``it_management``): run the internal IT desk for a month of 20 working shifts.
 
-Spec: implementacoes/modos/05-gestao-de-ti.md
+Audit: audits/reports/implementacoes/M05/README.md
 
 Composes the validated games instead of copying them: the M01 queue and confirmations, the M03 visits
 and parts shelf (delegated to :class:`FieldSupportMode`) and, for the ERP failure of shift 12, the
@@ -183,14 +183,16 @@ class ITManagementMode(SupportMode):
         return [a for a in run.data["agents"] if a["role"] == "staff"]
 
     def payroll(self, run) -> int:
-        return sum(WAGE[a["tier"]] for a in self.staff(run)) + OPERATIONS
+        # The shift's wage is fixed at opening, even after a midday promotion.
+        return sum(r["cents"] for r in run.mode_state["roster"]) + OPERATIONS
 
     def _charge(self, run, key: str, cents: int, kind: str, **data: Any) -> None:
         state = run.mode_state
         if any(entry["key"] == key for entry in state["ledger"]):
             return
         state["balance"] -= cents
-        state["ledger"].append({"key": key, "tick": run.tick, "kind": kind, "cents": -cents, "balance": state["balance"], **data})
+        state["ledger"].append({"key": key, "tick": run.tick, "shift": state["shift"], "kind": kind,
+                                "cents": -cents, "balance": state["balance"], **data})
         run.emit("expense", expense=kind, cents=cents, balance=state["balance"], key=key)
 
     def _open_shift(self, run, index: int) -> None:
@@ -202,6 +204,8 @@ class ITManagementMode(SupportMode):
         state = run.mode_state
         origin = SHIFT_TICKS * (index - 1)
         state.update(shift=index, phase="active", origin=origin)
+        if index > 1 and (index - 1) % MONTH_SHIFTS == 0:
+            state["promoted"] = []
         # people rest overnight; hires join and trainings were within their own shift
         for agent in run.data["agents"]:
             if agent["role"] == "staff":
@@ -216,6 +220,7 @@ class ITManagementMode(SupportMode):
         if index == ABSENCE_SHIFT and self.month_events:
             n2 = next((a for a in self.staff(run) if a["agent_id"] == "A-03"), None)
             if n2 is not None:
+                self._return_work(run, n2)
                 n2["shift_state"] = "absent"
                 state["absences"].append({"agent_id": "A-03", "shift": index})
                 run.emit("technician_absent", agent_id="A-03", shift=index)
@@ -234,7 +239,8 @@ class ITManagementMode(SupportMode):
         for i, case in enumerate(plan):
             tick = origin + 1 + (72 * i) // total
             extra: Dict[str, Any] = {"tags": [f"shift:{index}"]}
-            if case in suppressed:
+            # The move replaces the first printer job. Prevent the next ordinary job.
+            if case in suppressed and not (index == MOVE_SHIFT and i == 0):
                 suppressed.discard(case)
                 state["avoided"] += 1
                 run.emit("prevented", case=case, shift=index)
@@ -264,6 +270,28 @@ class ITManagementMode(SupportMode):
                 run.add_arrival(origin + 2, "account_access", priority="P3", tags=[f"shift:{index}", "onboarding"])
                 state["generated"] += 1
 
+    def _return_work(self, run, agent) -> None:
+        """A temporary or absent technician cannot keep working off shift."""
+        task = run.agent_task(agent["agent_id"])
+        if task:
+            run.data["tasks"].remove(task)
+            if task["kind"] == "visit":
+                # Also settle the reservation and vacate the physical destination.
+                visit = next(v for v in self.field.visits(run) if v["visit_id"] == task["visit_id"])
+                if visit["phase"] in ("outbound", "inspect", "repair"):
+                    visit.update(carrying_back=True, outcome="recalled", recalled=True)
+                self.field.on_task_complete(run, task)
+            elif task["kind"] == "runbook":
+                corr.investigation(run, task["incident_id"])["runbook_task_id"] = None
+            elif task["kind"] == "solution":
+                run.ticket(task["ticket_id"])["solution_task_id"] = None
+        if agent.get("ticket_id"):
+            held = run.ticket(agent["ticket_id"])
+            run.release_agent(held)
+            if held["status"] in ("assigned", "in_progress"):
+                held["status"] = "triaged"
+            run.log(held, run.tick, "returned_to_queue", agent_id=agent["agent_id"])
+
     def _close_shift(self, run) -> None:
         state = run.mode_state
         index = state["shift"]
@@ -289,27 +317,19 @@ class ITManagementMode(SupportMode):
         relief = state["relief"]
         if relief:
             agent = run.agent(relief["agent_id"])
-            for task in [t for t in run.data["tasks"] if t["agent_id"] == agent["agent_id"]]:
-                run.data["tasks"].remove(task)
-                if task.get("ticket_id"):
-                    run.ticket(task["ticket_id"])["solution_task_id"] = None
-            if agent.get("ticket_id"):
-                held = run.ticket(agent["ticket_id"])
-                run.release_agent(held)
-                if held["status"] in ("assigned", "in_progress"):
-                    held["status"] = "triaged"
-                run.log(held, run.tick, "returned_to_queue", agent_id=agent["agent_id"])
+            self._return_work(run, agent)
             agent["shift_state"] = "gone"
             state["relief"] = None
         for agent in self.staff(run):
             if agent["shift_state"] == "absent":
                 agent["shift_state"] = "on_shift"
         report = {"shift": index, "tick": run.tick, "morale_before": before, "morale": state["morale"], "changes": changes,
-                  "balance": state["balance"], "payroll": self.payroll(run),
+                  "payroll": self.payroll(run),
                   "open": [t["ticket_id"] for t in run.data["tickets"] if t["status"] != "closed"],
-                  "announce": "n2_absence" if index == ABSENCE_SHIFT - 1 else None,
-                  "projection": self.projection(run, from_shift=index + 1)}
+                  "announce": "n2_absence" if self.month_events and index == ABSENCE_SHIFT - 1 else None}
         self._after_close(run, index, report)
+        # M07 bills clients and settles cancellations in _after_close.
+        report.update(balance=state["balance"], projection=self.projection(run, from_shift=index + 1))
         state["shift_reports"].append(report)
         del state["shift_reports"][:-8]
         self._archive(run)
@@ -337,15 +357,21 @@ class ITManagementMode(SupportMode):
         return run.mode_state["archive"] + run.data["tickets"]
 
     def projection(self, run, *, from_shift: Optional[int] = None) -> Dict[str, Any]:
-        """Balance at the end of shift 20 with every committed expense (payroll of the current roster)."""
+        """Apply today's frozen wages and each committed change starting on its effective day."""
         state = run.mode_state
         start = from_shift if from_shift is not None else state["shift"] + 1
-        remaining = max(0, MONTH_SHIFTS - start + 1)
+        remaining = max(0, self.total_shifts - start + 1)
+        next_payroll = OPERATIONS + sum(WAGE[a["tier"]] for a in self.staff(run))
+        for job in state["trainings"]:
+            if not job["done"]:
+                new_level = "N2" if job["from"] == "N1" else "N3"
+                next_payroll += WAGE[new_level] - WAGE[job["from"]]
+        pending_hires = sum(WAGE[h["level"]] * max(0, self.total_shifts - h["shift"] + 1)
+                            for h in state["hires"] if h["shift"] >= start)
+        future_payroll = next_payroll * remaining + pending_hires
         if state["phase"] == "active" and from_shift is None:
-            remaining += 1  # the running shift is debited at its closing
-        pending_hires = sum(WAGE[h["level"]] * max(0, MONTH_SHIFTS - h["shift"] + 1) for h in state["hires"]
-                            if h["shift"] >= start)
-        future_payroll = self.payroll(run) * remaining + pending_hires
+            remaining += 1
+            future_payroll += self.payroll(run)
         return {"remaining_shifts": remaining, "future_payroll": future_payroll,
                 "final_balance": state["balance"] - future_payroll}
 
@@ -361,7 +387,7 @@ class ITManagementMode(SupportMode):
             inner = self.inv.command_handler(action)
             if action == "apply_runbook":
                 return lambda run, payload: (self._require_directors_update(run, payload), inner(run, payload))
-            if action == "collect_evidence":
+            if action in ("collect_evidence", "link_incident"):
                 return lambda run, payload: (self._require_erp_case(run, payload), inner(run, payload))
             return inner
         return None
@@ -405,7 +431,9 @@ class ITManagementMode(SupportMode):
         task = run.start_task(agent, "training", TRAIN_TICKS, count_work=False)
         state["trainings"].append({"agent_id": agent["agent_id"], "task_id": task["task_id"], "from": agent["tier"],
                                    "start": run.tick, "end": task["end_tick"], "done": False})
-        self._charge(run, f"training/{agent['agent_id']}", TRAIN_COST, "training", agent_id=agent["agent_id"])
+        month = 1 + (state["shift"] - 1) // MONTH_SHIFTS
+        key = f"training/{agent['agent_id']}" + (f"/{month}" if month > 1 else "")
+        self._charge(run, key, TRAIN_COST, "training", agent_id=agent["agent_id"])
         run.emit("training_started", agent_id=agent["agent_id"], ends=task["end_tick"])
 
     def _relief(self, run, payload) -> None:
@@ -429,7 +457,7 @@ class ITManagementMode(SupportMode):
         if category in state["prevention"]:
             raise SupportError("prevention_already_funded", category=category)
         self._spend(run, PREVENTION_COST)
-        start = state["shift"] + 1 if state["phase"] == "active" else state["shift"] + 1
+        start = state["shift"] + 1
         state["prevention"][category] = {"tick": run.tick, "from_shift": start}
         self._charge(run, f"prevention/{category}", PREVENTION_COST, "prevention", category=category)
         run.emit("prevention_funded", category=category, from_shift=start)
@@ -537,23 +565,22 @@ class ITManagementMode(SupportMode):
         rank = {"P1": 1, "P2": 2, "P3": 3, "P4": 4}
         waiting = [t for t in run.data["tickets"] if t["status"] == "triaged" and not t.get("incident_id")]
         if policy == "deadline":
-            waiting.sort(key=lambda t: (t["resolution_due_tick"] - run.tick, t["created_tick"], t["ticket_id"]))
+            waiting.sort(key=lambda t: (t["response_due_tick"] if t["first_response_tick"] is None else t["resolution_due_tick"],
+                                        t["created_tick"], t["ticket_id"]))
         else:
             waiting.sort(key=lambda t: (rank[t["priority_declared"] or t["priority_effective"]], t["created_tick"], t["ticket_id"]))
         for ticket in waiting:
+            required = "N2" if self.is_wave(ticket) else CASES[ticket["case_id"]].min_tier
+            minimum = max(TIER_RANK[ticket["min_tier"]], TIER_RANK[required])
             free = sorted((a for a in run.data["agents"] if a["shift_state"] == "on_shift" and run.agent_busy_reason(a) is None
-                           and TIER_RANK[a["tier"]] >= TIER_RANK[ticket["min_tier"]]),
+                           and TIER_RANK[a["tier"]] >= minimum),
                           key=lambda a: (TIER_RANK[a["tier"]], a["agent_id"]))
             if not free:
                 continue
             agent = free[0]
-            ticket.update(status="assigned", agent_id=agent["agent_id"], last_agent_id=agent["agent_id"])
-            agent["ticket_id"] = ticket["ticket_id"]
-            run.log(ticket, run.tick, "assigned", agent_id=agent["agent_id"], policy=policy)
-            run.emit("ticket_assigned", ticket_id=ticket["ticket_id"], agent_id=agent["agent_id"], policy=policy)
+            run._cmd_assign({"ticket_id": ticket["ticket_id"], "agent_id": agent["agent_id"]})
             if not self.is_field(ticket):
-                ticket["status"] = "in_progress"
-                run.log(ticket, run.tick, "work_started", agent_id=agent["agent_id"])
+                run._cmd_start_work({"ticket_id": ticket["ticket_id"]})
 
     def should_end(self, run) -> bool:
         state = run.mode_state

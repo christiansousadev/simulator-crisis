@@ -135,6 +135,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await expect(end.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "defeat", { timeout: 20_000 });
     await expect(end.page.getByTestId("result-insights")).toContainText(lang === "en" ? "The queue reached 20" : "20");
     await expect(end.page.getByTestId("result-insights")).not.toContainText("P1");
+    await expect(end.page.getByTestId("survival-previous-best")).toBeVisible();
     await end.page.waitForTimeout(1500);
     await end.page.screenshot({ path: path.join(root, `collapse${suffix}.png`) });
     await end.context.close();

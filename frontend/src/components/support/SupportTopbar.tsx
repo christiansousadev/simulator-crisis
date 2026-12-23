@@ -76,6 +76,7 @@ export default function SupportTopbar() {
   const modeId = useGameStore((s) => s.telemetry.support?.mode_id ?? "");
   const difficulty = useGameStore((s) => s.telemetry.support?.difficulty ?? "standard");
   const daily = useGameStore((s) => s.telemetry.support?.variant === "daily_challenge");
+  const dailyKind = useGameStore((s) => s.telemetry.support?.daily_kind);
   const openAcademy = useGameStore((s) => s.openAcademy);
   const openSettings = useGameStore((s) => s.openSettings);
   const openHistory = useSupportStore((s) => s.openHistory);
@@ -92,7 +93,9 @@ export default function SupportTopbar() {
           </h1>
           <ShiftClock />
         </div>
-        {daily && <span className="iz-chip text-brand-100" data-testid="daily-chip">{t.daily.title}</span>}
+        {daily && <span className="iz-chip text-brand-100" data-testid="daily-chip">
+          {t.daily.title}{dailyKind && ` · ${dailyKind === "official" ? t.daily.officialLabel : t.daily.practiceLabel}`}
+        </span>}
         <ConnectionPill />
         {sending && <span role="status" className="iz-chip text-info-200">{t.hud.sending}</span>}
       </div>

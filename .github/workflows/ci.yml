@@ -88,9 +88,13 @@ jobs:
         run: npm run build
 
   e2e:
-    name: End-to-end (Playwright, real backend + frontend)
+    name: End-to-end (Playwright ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v6
 
@@ -123,11 +127,14 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run e2e suite
-        # Dedicated ports and a temporary database keep browser sessions isolated.
+        # One sequential browser worker per disposable DB. No two shards share a server.
         working-directory: frontend
-        run: npm run test:e2e
+        env:
+          CAPTURE_TICK_SECONDS: "2"
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - name: Check compiled bundle and PWA update
+        if: matrix.shard == 1
         working-directory: frontend
         run: npm run test:production
 
@@ -135,7 +142,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             frontend/playwright-report/
             frontend/test-results/

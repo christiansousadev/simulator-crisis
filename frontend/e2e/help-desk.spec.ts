@@ -56,6 +56,23 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await expect(page.getByTestId("support-queue").locator("li")).toHaveCount(2);
 });
 
+test("desk investigation lets the operator choose exactly who receives an update", async ({ page, request }) => {
+  await withCleanLocalStorage(page);
+  await page.goto("/");
+  for (const id of ["new-game", "mode-help_desk", "catalog-next", "catalog-start", "support-begin"]) {
+    await page.getByTestId(id).click();
+  }
+  await page.getByTestId("support-tab-investigations").click();
+  await page.getByTestId("open-group-T-001").click();
+  await page.getByTestId("group-T-002-INV-01").click();
+  await page.getByTestId("recipient-T-002").check();
+  await page.getByTestId("publish-INV-01").click();
+  await expect.poll(async () => (await state(request)).support.tickets[1].first_response_tick).not.toBeNull();
+  const tickets = (await state(request)).support.tickets;
+  expect(tickets[0].first_response_tick).toBeNull();
+  expect(tickets[1].status).toBe("new");
+});
+
 test("a ticket goes from triage to confirmation and stale decisions are refused", async ({ page, request, browser }) => {
   test.setTimeout(120_000);
   await withCleanLocalStorage(page);

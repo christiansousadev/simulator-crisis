@@ -1,6 +1,6 @@
 """M07 - Support company (``managed_services``): run a managed IT services provider for two months.
 
-Spec: implementacoes/modos/07-empresa-de-suporte.md
+Audit: audits/reports/implementacoes/M07/README.md
 
 Built on :class:`ITManagementMode` (M05): staff, payroll registered at the opening and debited at
 the closing, energy, morale, hiring, training, relief staff, the dispatch policy, the summary that
@@ -15,10 +15,12 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import Field
 
+from app.engine.support import events as deck_mod
 from app.engine.support import metrics as metrics_mod
 from app.engine.support.cases import FIELD_PARTS
 from app.engine.support.commands import _Payload
-from app.engine.support.modes.it_management import OPERATIONS, SHIFT_TICKS, WAGE, ITManagementMode
+from app.engine.support.modes.help_desk import RespondEventPayload
+from app.engine.support.modes.it_management import SHIFT_TICKS, ITManagementMode
 from app.engine.support.run import SupportError
 
 CATALOG_VERSION = "ms-1"
@@ -68,10 +70,15 @@ class ManagedServicesMode(ITManagementMode):
     month_events = False
     total_shifts = CAMPAIGN_SHIFTS
     duration_ticks = SHIFT_TICKS * CAMPAIGN_SHIFTS
-    capabilities = ("triage", "contact", "assignment", "escalation", "breaks", "visits", "stock", "contracts", "reputation",
+    capabilities = ("triage", "contact", "assignment", "escalation", "breaks", "contracts", "reputation",
+                    "evidence", "hypothesis", "runbooks", "events",
                     "hiring", "training", "relief", "dispatch_policy", "morale")
-    allowed_actions = (ITManagementMode.allowed_actions - {"fund_prevention"}) | {"sign_contract", "offer_service_credit"}
-    SUMMARY_ACTIONS = ITManagementMode.SUMMARY_ACTIONS | {"sign_contract", "offer_service_credit", "train_technician"}
+    allowed_actions = (ITManagementMode.allowed_actions - {"fund_prevention"}) | {
+        "sign_contract", "offer_service_credit", "respond_event",
+    }
+    SUMMARY_ACTIONS = ITManagementMode.SUMMARY_ACTIONS | {
+        "sign_contract", "offer_service_credit", "train_technician", "respond_event",
+    }
     DIFFICULTY_TABLE = {
         "intern": {"cash": 1_800_000, "reputation": 75, "extras": [], "min_clients": 3, "min_monthly": 1_350_000,
                    "min_csat": 70, "stock_per_part": 3, "restock_ticks": 3, "context_lines": 2, "hints": True,
@@ -134,9 +141,16 @@ class ManagedServicesMode(ITManagementMode):
         return found
 
     # ------------------------------------------------------------ shifts
+    def wave_of(self, ticket) -> int:
+        return self.inv.wave_of(ticket)
+
     def _open_agenda(self, run, index: int) -> None:
         state = run.mode_state
         origin = state["origin"]
+        # Only an accepted it_continue reaches this point. The summary blocks time, so
+        # advancing the day settles an unanswered card before the tick-zero arrivals.
+        if state.get("deck"):
+            deck_mod.tick_deck(run, self._threat_effect)
         for c in self.contracts(run, "pending"):
             if c["start_shift"] == index:
                 c["status"] = "active"
@@ -162,7 +176,7 @@ class ManagedServicesMode(ITManagementMode):
         by_client = {c["client_id"]: c for c in serving}
         replaced: Dict[str, Dict[str, Any]] = {}
         if index == 5 and "market" in by_client:
-            replaced["market"] = {"case": "sales_outage", "priority": "P1", "tag": "sales_stop"}
+            replaced["market"] = {"case": "sales_outage", "priority": "P1", "tag": "sales_stop", "tick": 0}
         if index == 5 and "clinic" in by_client:
             replaced["clinic"] = {"case": "account_access", "priority": "P2", "tag": "reception_agenda", "tick": 0}
         n = len(plan)
@@ -182,10 +196,16 @@ class ManagedServicesMode(ITManagementMode):
             run.add_arrival(tick, case, **extra)
             state["generated"] += 1
         if index == 18 and {"college", "industry"} <= set(by_client):
+            # The two clients share an ERP dependency, but their contacts and
+            # confirmations are individual. Reuse the Academy's database scenario.
+            wave = len(state["waves"])
+            state["waves"].append({"index": wave, "tick": origin + 36, "scenario": "database_dependency",
+                                   "incident_id": None})
             for client in ("college", "industry"):
                 c = by_client[client]
-                run.add_arrival(origin + 36, "erp_profile", priority="P2",
-                                tags=[f"shift:{index}", f"client:{client}", f"contract:{c['contract_id']}", "shared:erp_vendor"])
+                run.add_arrival(origin + 36, "academy_erp_slow", priority="P2",
+                                tags=[f"shift:{index}", f"client:{client}", f"contract:{c['contract_id']}",
+                                      f"wave:{wave}", "shared:erp_vendor"])
                 state["generated"] += 1
         if index == 35 and "hospitals" in by_client:
             c = by_client["hospitals"]
@@ -245,7 +265,7 @@ class ManagedServicesMode(ITManagementMode):
                 state["revenue_total"] += c["daily"]
                 c["billed"] += c["daily"]
                 c["last_billed_shift"] = index
-                state["ledger"].append({"key": key, "tick": run.tick, "kind": "revenue", "cents": c["daily"],
+                state["ledger"].append({"key": key, "tick": run.tick, "shift": index, "kind": "revenue", "cents": c["daily"],
                                         "balance": state["balance"], "client": c["client_id"], "contract": c["contract_id"]})
                 revenue += c["daily"]
             if c["status"] not in ("active", "at_risk"):
@@ -275,10 +295,16 @@ class ManagedServicesMode(ITManagementMode):
         state["rep_log"].append({"shift": index, "reputation": state["reputation"]})
         state["daily_reviews"].append({"shift": index, "reviews": reviews})
         del state["daily_reviews"][:-6]
-        spent_today = -sum(e["cents"] for e in state["ledger"] if e["cents"] < 0 and e["tick"] > state["origin"] - 1
-                           and e["tick"] <= run.tick and e["kind"] != "revenue")
+        # Closing and the next opening share the same tick. Attribute expenses by
+        # shift, falling back to timestamps for snapshots from before this field.
+        spent_today = -sum(e["cents"] for e in state["ledger"] if e["cents"] < 0 and (
+            e["shift"] == index if "shift" in e else state["origin"] <= e["tick"] <= run.tick
+        ))
         report.update(revenue=revenue, reviews=reviews, reputation=state["reputation"], reputation_delta=delta,
                       profit=self.profit(run), monthly=self.monthly(run), spent=spent_today)
+        if (run.params.get("events") is True and index < CAMPAIGN_SHIFTS and state["balance"] >= 0
+                and state["morale"] > 0 and state["reputation"] > 0):
+            self._open_threat(run, reviews)
         if index % MONTH == 0:
             month = index // MONTH
             state["monthly_reports"].append({
@@ -289,6 +315,60 @@ class ManagedServicesMode(ITManagementMode):
                 "at_risk": [c["contract_id"] for c in self.contracts(run, "at_risk")],
             })
 
+    # ------------------------------------------------------------ B04: one account asking for help
+    def _open_threat(self, run, reviews) -> None:
+        bad = {r["contract_id"] for r in reviews if r["verdict"] == "bad"}
+        at_risk = [c for c in self.contracts(run, "at_risk") if c["contract_id"] in bad]
+        if not at_risk:
+            return
+        # Focus on the largest monthly exposure. The other accounts keep their usual controls.
+        client = max(at_risk, key=lambda c: c["monthly"])
+        history = deck_mod.deck(run)
+        deck_mod.build_deck(run, self.capabilities, fixed=["client_threatens_cancel"])
+        card = deck_mod.deck(run)[0]
+        cost = client["monthly"] * CREDIT_RATE // 100
+        # The risk becomes known at the review. Open the decision now and make continuing
+        # the explicit deadline. Never spend company money automatically.
+        card.update(event_id=f"E-{len(history) + 1:02d}", client_id=client["client_id"], contract_id=client["contract_id"],
+                    credit_cents=cost, target_shift=run.mode_state["shift"] + 1, default_option="prioritize",
+                    warning_tick=run.tick, start_tick=run.tick, deadline_tick=run.tick, status="open")
+        if client["credit_used"] or run.mode_state["balance"] < cost:
+            card["options"] = ["prioritize"]
+        run.mode_state["deck"] = [*history, card]
+        run.emit("event_started", event_id=card["event_id"], code=card["code"], deadline=run.tick)
+
+    @staticmethod
+    def _threat_effect(run, event, option):
+        effect = {"contract_id": event["contract_id"]}
+        if option == "offer_credit":
+            effect["credit_cents"] = event["credit_cents"]
+        else:
+            effect["shift"] = event["target_shift"]
+        return effect
+
+    def _respond_event(self, run, payload):
+        # Validate and debit through the ordinary credit command before resolving the card.
+        # Failed payments leave the decision open and its free alternative available.
+        event = next((e for e in deck_mod.deck(run) if e["event_id"] == payload["event_id"]), None)
+        if (event and event["status"] == "open" and payload["option_id"] == "offer_credit"
+                and "offer_credit" in event["options"]):
+            self._credit(run, {"contract_id": event["contract_id"]})
+            return
+        deck_mod.respond(run, payload, self._threat_effect)
+
+    def on_ticket_opened(self, run, ticket) -> None:
+        super().on_ticket_opened(run, ticket)
+        cards = deck_mod.deck(run)
+        if not cards:
+            return
+        event = cards[-1]
+        if (event["choice"] == "prioritize" and event["target_shift"] == run.mode_state["shift"]
+                and event["contract_id"] == self.contract_of(ticket) and "ticket_id" not in event["effect"]):
+            # One immediate callback when the account next contacts the desk. Retain the
+            # real priority, the original deadlines and the individual confirmation.
+            run._cmd_publish_update({"ticket_id": ticket["ticket_id"], "template_id": "acknowledge"})
+            event["effect"]["ticket_id"] = ticket["ticket_id"]
+
     # ------------------------------------------------------------ money
     def profit(self, run) -> int:
         return run.mode_state["balance"] - run.params["cash"]
@@ -297,19 +377,16 @@ class ManagedServicesMode(ITManagementMode):
         return sum(c["monthly"] for c in self.contracts(run, "active", "at_risk"))
 
     def projection(self, run, *, from_shift: Optional[int] = None) -> Dict[str, Any]:
-        state = run.mode_state
-        start = from_shift if from_shift is not None else state["shift"] + 1
-        remaining = max(0, CAMPAIGN_SHIFTS - start + 1)
-        if state["phase"] == "active" and from_shift is None:
-            remaining += 1
-        daily_revenue = sum(c["daily"] for c in self.contracts(run, "active", "at_risk", "pending"))
-        payroll = sum(WAGE[a["tier"]] for a in self.staff(run)) + OPERATIONS
-        return {"remaining_shifts": remaining, "future_payroll": payroll * remaining,
-                "future_revenue": daily_revenue * remaining,
-                "final_balance": state["balance"] + (daily_revenue - payroll) * remaining}
+        forecast = super().projection(run, from_shift=from_shift)
+        first = self.total_shifts - forecast["remaining_shifts"] + 1
+        revenue = sum(c["daily"] * max(0, self.total_shifts - max(first, c["start_shift"]) + 1)
+                      for c in self.contracts(run, "active", "at_risk", "pending"))
+        return {**forecast, "future_revenue": revenue, "final_balance": forecast["final_balance"] + revenue}
 
     # ------------------------------------------------------------ commands
     def command_handler(self, action: str):
+        if action == "respond_event":
+            return self._respond_event
         if action == "sign_contract":
             return self._sign
         if action == "offer_service_credit":
@@ -318,7 +395,7 @@ class ManagedServicesMode(ITManagementMode):
 
     def payload_models(self) -> Dict[str, Any]:
         return {**super().payload_models(), "sign_contract": SignPayload, "offer_service_credit": CreditPayload,
-                "it_continue": ContinueCampaignPayload}
+                "it_continue": ContinueCampaignPayload, "respond_event": RespondEventPayload}
 
     def offers(self, run) -> List[Dict[str, Any]]:
         state = run.mode_state
@@ -370,6 +447,11 @@ class ManagedServicesMode(ITManagementMode):
             raise SupportError("contract_not_at_risk", contract_id=contract["contract_id"], status=contract["status"])
         if contract["credit_used"]:
             raise SupportError("credit_already_used", contract_id=contract["contract_id"])
+        if run.mode_state["phase"] == "summary":
+            for event in deck_mod.deck(run):
+                if (event["contract_id"] == contract["contract_id"] and event["choice"] == "prioritize"
+                        and event["target_shift"] == run.mode_state["shift"] + 1):
+                    raise SupportError("event_not_open", event_id=event["event_id"], status=event["status"])
         cost = contract["monthly"] * CREDIT_RATE // 100
         self._spend(run, cost)
         contract.update(credit_used=True, streak=0)
@@ -377,6 +459,10 @@ class ManagedServicesMode(ITManagementMode):
         self._charge(run, f"credit/{contract['contract_id']}", cost, "service_credit", client=contract["client_id"],
                      contract=contract["contract_id"])
         run.emit("service_credit", contract=contract["contract_id"], client=contract["client_id"], cents=cost)
+        for event in deck_mod.deck(run):
+            if event["contract_id"] == contract["contract_id"] and event["status"] == "open":
+                deck_mod.respond(run, {"event_id": event["event_id"], "option_id": "offer_credit"}, self._threat_effect)
+                break
 
     # ------------------------------------------------------------ rules
     def validate_assignment(self, run, ticket, agent) -> None:
@@ -416,6 +502,7 @@ class ManagedServicesMode(ITManagementMode):
         state = run.mode_state
         base = super().public_state(run)
         base.update({
+            "events": deck_mod.public_deck(run),
             "catalog_version": CATALOG_VERSION, "month_shifts": CAMPAIGN_SHIFTS, "month": 1 + (max(1, state["shift"]) - 1) // MONTH,
             "contracts": [dict(c) for c in state["contracts"]], "offers": self.offers(run), "reputation": state["reputation"],
             "rep_log": state["rep_log"][-20:], "daily_reviews": state["daily_reviews"][-3:],
@@ -459,7 +546,7 @@ class ManagedServicesMode(ITManagementMode):
         state = run.mode_state
         objectives = self.objectives(run)
         if state["end_reason"] is None and state["phase"] == "summary" and state["shift"] >= CAMPAIGN_SHIFTS:
-            state["end_reason"] = "campaign_closed"
+            self.should_end(run)
         reason = state["end_reason"] or "stopped"
         victory = reason == "campaign_closed" and all(o["met"] for o in objectives)
         expenses: Dict[str, int] = {}

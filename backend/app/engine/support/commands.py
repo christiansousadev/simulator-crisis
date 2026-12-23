@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.engine.support.cases import CATEGORIES, ESCALATION_REASONS, QUESTIONS, SOLUTIONS, UPDATE_TEMPLATES
 
-TicketId = Annotated[str, StringConstraints(pattern=r"^T-\d{3,4}$", max_length=8)]
+# M10 may generate 30 tickets and two investigations per shift, up to 100,000 shifts.
+TicketId = Annotated[str, StringConstraints(pattern=r"^T-\d{3,7}$", max_length=9)]
+InvestigationId = Annotated[str, StringConstraints(pattern=r"^INV-\d{2,6}$", max_length=10)]
 AgentId = Annotated[str, StringConstraints(pattern=r"^A-\d{2}$", max_length=4)]
 Ident = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
 

@@ -2,6 +2,7 @@ import type { DailyStrings } from "../../dailyStrings";
 
 export const dailyEs: DailyStrings = {
   title: "Desafío diario",
+  menuHint: "Cambio a las 00:00 UTC",
   open: "Desafío diario",
   edition: (d) => `Edición del ${d} (UTC)`,
   mission: { queue_control: "Cola bajo control", decisive_clue: "Pista decisiva", right_visit: "Visita certera", service_sprint: "Sprint de atención" },
@@ -22,7 +23,8 @@ export const dailyEs: DailyStrings = {
   practice: "Práctica",
   startOfficial: "Iniciar el intento oficial",
   startPractice: "Jugar como práctica",
-  consumeWarning: "Iniciar usa el intento oficial de hoy. Salir o abandonar lo termina.",
+  consumeWarning: "Iniciar usa el intento oficial de hoy. Puedes reanudar desde el menú. Abandonar o sustituir la partida termina el intento.",
+  forfeitWarning: "Al confirmar, termina tu intento oficial. Solo podrás repetir esa edición como práctica.",
   noServer: "El desafío diario necesita el servidor. No se crea ninguna puntuación local.",
   streak: (n) => (n === 0 ? "Aún sin racha" : `Racha de ${n} día${n === 1 ? "" : "s"} con victoria`),
   myResults: "Mis resultados",

@@ -321,7 +321,7 @@ export interface TelemetryState {
   stakeholder_feed?: StakeholderMessage[];
   // service_id -> tick the emergency throttle was last fired
   throttle_cooldowns?: Record<string, number>;
-  // "support" while an IT support game owns the session (implementacoes/base/01)
+  // "support" while an IT support game owns the session (audit B01)
   game_mode?: "classic" | "support";
   support?: import("./support").SupportState | null;
 }

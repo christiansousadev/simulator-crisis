@@ -1,4 +1,4 @@
-"""M01 - Help desk acceptance (implementacoes/modos/01-central-de-suporte.md), reference seed 101."""
+"""M01 - Help desk acceptance (audits/reports/implementacoes/M01/README.md), reference seed 101."""
 
 import sys
 from pathlib import Path
@@ -38,6 +38,27 @@ def p1_ticket(run):
 def test_arrival_plan_formula():
     assert arrival_ticks(14) == [0, 0, 6, 12, 18, 24, 30, 36, 42, 48, 54, 60, 66, 72]
     assert 36 in arrival_ticks(10) and 36 in arrival_ticks(18)
+
+
+def test_manual_group_targets_only_listed_people_and_does_not_close_tickets():
+    run = new_run()
+    cmd(run, "open_investigation", ticket_id="T-001")
+    group = run.ticket("T-001")["incident_id"]
+    cmd(run, "link_incident", incident_id=group, ticket_id="T-002")
+    cmd(run, "publish_group", incident_id=group, ticket_ids=["T-002"], template_id="investigating")
+    run.advance()
+    assert run.ticket("T-001")["first_response_tick"] is None
+    assert run.ticket("T-002")["first_response_tick"] == 0
+    cmd(run, "publish_group", incident_id=group, ticket_ids=["T-002", "T-001"], template_id="acknowledge")
+    assert run.ticket("T-001")["first_response_tick"] == 1
+    assert run.ticket("T-002")["first_response_tick"] == 0
+    assert all(ticket["status"] == "new" for ticket in run.data["tickets"])
+    cmd(run, "unlink_incident", ticket_id="T-002")
+    before = run.public_view()
+    for ids in [["T-001", "T-002"], ["T-001", "T-001"]]:
+        with pytest.raises(SupportError):
+            cmd(run, "publish_group", incident_id=group, ticket_ids=ids, template_id="investigating")
+        assert run.public_view() == before
     assert max(arrival_ticks(18)) == 72
 
 

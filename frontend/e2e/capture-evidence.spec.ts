@@ -28,7 +28,16 @@ async function stageCompany(request: APIRequestContext, hires: number, chaos: st
   });
   const comps = ["auth", "payments", "gateway", "db"];
   for (let i = 0; i < hires; i++) await request.post(`${BACKEND_URL}/api/staff/hire`, { data: { core_competency: comps[i % 4] } });
-  await request.post(`${BACKEND_URL}/api/session/start`);
+  // The first CAB decision is possible at tick 40. Keep the actual scene
+  // animation running in real time while the simulated business clock advances
+  // slowly enough to record unobstructed movements, even on a slow machine.
+  if (chaos.length) {
+    await expect(await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 2 } })).toBeOK();
+    const lastInjection = 6 + (chaos.length - 1) * 2;
+    await expect.poll(async () => (await (await request.get(`${BACKEND_URL}/api/session/state`)).json()).tick,
+      { timeout: 20_000 }).toBeGreaterThanOrEqual(lastInjection);
+  }
+  await expect(await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 0.1 } })).toBeOK();
 }
 
 async function open(browser: Browser, lang: "pt-BR" | "en", opts: { video?: string; width?: number; height?: number } = {}) {
@@ -58,7 +67,10 @@ async function saveVideo(page: Page, name: string) {
 }
 
 const actors = (page: Page) => page.evaluate(() => (window as unknown as { __IZ_ACTORS__: () => Probe[] }).__IZ_ACTORS__());
-const shot = (page: Page, name: string) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
+async function shot(page: Page, name: string) {
+  await expect(page.locator("#cab-dilemma-title")).toHaveCount(0);
+  await page.screenshot({ path: path.join(OUT, `${name}.png`) });
+}
 const level = (page: Page, l: string) => page.getByTestId(`camera-level-${l}`).click();
 const light = (page: Page, v: object | null) => page.evaluate((x) => (window as unknown as { __IZ_LIGHTING__?: { set: (o: object | null) => void } }).__IZ_LIGHTING__?.set(x), v);
 const follow = (page: Page, id: string) => page.evaluate((a) => window.dispatchEvent(new CustomEvent("incidentzero:focus-actor", { detail: { id: a } })), id);
@@ -155,7 +167,6 @@ test.describe("evidence", () => {
   test("crisis: alarm, responders, diagnosis, war room, relief", async ({ browser, request }) => {
     test.setTimeout(600_000);
     await stageCompany(request, 8, ["srv-payment", "srv-auth"]);
-    await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 2 } });
     const { page } = await open(browser, "pt-BR", { video: "crisis" });
     await page.waitForTimeout(9000);
     await shot(page, "20-crisis-alarm");

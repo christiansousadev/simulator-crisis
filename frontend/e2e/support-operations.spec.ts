@@ -99,6 +99,11 @@ test("Support company: sign the clinic on day 1, bill it from day 2", async ({ p
   const signs = fixture.decisions.filter((d) => d.action === "sign_contract");
   expect(signs[0].payload.client_id).toBe("clinic");
   await page.getByTestId("sign-clinic").click();
+  await expect(page.getByTestId("offer-terms")).toContainText("80 users");
+  await page.getByTestId("cancel-offer").click();
+  await expect(page.getByTestId("contract-clinic")).toHaveCount(0);
+  await page.getByTestId("sign-clinic").click();
+  await page.getByTestId("confirm-offer").click();
   await expect(page.getByTestId("contract-clinic")).toHaveAttribute("data-status", "pending");
   await replayUntil(request, fixture.decisions, 96, { playerId, skip: (d) => d.action === "sign_contract" || d.action === "it_continue" });
   await expect(page.getByTestId("management-summary")).toContainText("Revenue today R$ 275.00");

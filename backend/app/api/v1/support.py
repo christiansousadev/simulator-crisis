@@ -1,4 +1,4 @@
-"""HTTP contract of the support games (implementacoes/base/01-motor-e-persistencia.md).
+"""HTTP contract of the support games (audits/reports/implementacoes/B01/README.md).
 
 ``/api/modes`` lists and starts games; ``/api/support/commands`` is the single entry point of
 every decision. Session start/pause/speed reuse the classic routes. Hosted mode reaches these
@@ -17,13 +17,14 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.engine.support import career_store, daily_store
+from app.engine.support import career_store, daily_store, records
 from app.engine.support import daily as daily_rules
 from app.engine.support.career import CareerError, validate_start
 from app.engine.support.commands import validate_payload
 from app.engine.support.constants import DIFFICULTIES, SUPPORT_TICK_SECONDS
 from app.engine.support.modes import MODE_REGISTRY, exposed_modes
 from app.engine.support.run import SupportError
+from app.models.support_daily import SupportDailyAttempt
 from app.models.support_record import SupportRunRecord
 
 router = APIRouter(tags=["support"])
@@ -90,35 +91,15 @@ def _classic_entry() -> Dict[str, Any]:
     }
 
 
-def _best_records(player_id: Optional[str]) -> Dict[str, Dict[str, Any]]:
-    if not player_id:
-        return {}
-    best: Dict[str, Dict[str, Any]] = {}
-    with SessionLocal() as db:
-        rows = db.scalars(select(SupportRunRecord).where(SupportRunRecord.player_id == player_id)).all()
-    for row in rows:
-        key = f"{row.mode_id}:{row.difficulty}"
-        rank = (1 if row.outcome == "victory" else 0, row.closed, float(row.sla or 0))
-        current = best.get(key)
-        if current is None or rank > current["_rank"]:
-            best[key] = {"_rank": rank, "run_id": row.id, "outcome": row.outcome, "closed": row.closed,
-                         "sla": float(row.sla) if row.sla is not None else None,
-                         "csat": float(row.csat) if row.csat is not None else None, "mode_id": row.mode_id,
-                         "difficulty": row.difficulty}
-    return best
-
-
 @router.get("/api/modes")
 async def list_modes(player_id: Annotated[Optional[PlayerId], Query()] = None) -> Dict[str, Any]:
     """Only games that are implemented and validated are listed (B05: no inactive promises)."""
-    best = _best_records(player_id)
+    with SessionLocal() as db:
+        best = records.catalog_bests(db, player_id) if player_id else {}
     modes: List[Dict[str, Any]] = [_classic_entry()]
     for mode in exposed_modes():
         entry = mode.catalog_entry()
-        entry["best"] = {
-            d: {k: v for k, v in best[f"{mode.mode_id}:{d}"].items() if not k.startswith("_")}
-            for d in entry["difficulties"] if f"{mode.mode_id}:{d}" in best
-        }
+        entry["best"] = best.get(mode.mode_id, {})
         modes.append(entry)
     return {"tick_seconds_1x": SUPPORT_TICK_SECONDS, "modes": modes}
 
@@ -154,11 +135,14 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
         if previous.get("hash") != digest:
             raise _conflict("request_conflict")
         if engine.support is not None and engine.support.run_id == previous.get("run_id"):
-            return {"run_id": engine.run_id, "replayed": True, "state": engine.get_state_payload()}
+            return {"run_id": engine.run_id, "replayed": True, "daily_kind": engine.support.data.get("daily_kind"),
+                    "state": engine.get_state_payload()}
         raise _conflict("request_superseded")
     mode = MODE_REGISTRY.get(payload.mode_id)
     if mode is None or not mode.exposed:
         raise HTTPException(status_code=404, detail={"code": "mode_unavailable", "params": {"mode_id": payload.mode_id}})
+    if payload.difficulty not in mode.DIFFICULTY_TABLE:
+        raise HTTPException(status_code=422, detail={"code": "option_unavailable", "params": {"option": "difficulty"}})
     daily_edition = None
     if payload.variant == "daily_challenge":
         # M12: the server decides the edition (UTC date), the seed and the difficulty
@@ -211,11 +195,7 @@ async def start_mode(payload: StartRequest, request: Request) -> Dict[str, Any]:
         challenge_id=payload.challenge_id if daily_edition is not None else None,
         start_request={"request_id": payload.request_id, "hash": digest},
     )
-    daily_kind = None
-    if daily_edition is not None:
-        with SessionLocal() as db:
-            daily_kind = daily_store.reserve(db, payload.player_id, daily_edition, engine.run_id)
-            db.commit()
+    daily_kind = engine.support.data.get("daily_kind")
     return {"run_id": engine.run_id, "replayed": False, "daily_kind": daily_kind, "state": engine.get_state_payload()}
 
 
@@ -256,20 +236,29 @@ async def support_records(
         query = select(SupportRunRecord).where(SupportRunRecord.player_id == player_id)
         if mode_id:
             query = query.where(SupportRunRecord.mode_id == mode_id)
-        rows = db.scalars(query.order_by(SupportRunRecord.recorded_at.desc()).limit(limit)).all()
-    return [
-        {
+        rows = db.scalars(query.order_by(SupportRunRecord.recorded_at.desc(), SupportRunRecord.id.desc()).limit(limit)).all()
+        positions = records.positions(db, player_id, rows)
+        daily_ids = [row.id for row in rows if row.variant == "daily_challenge"]
+        attempts = {a.run_id: {"kind": a.kind, "points": a.points, "status": a.status, "date": a.edition_date,
+                               "extra_met": a.extra_met}
+                    for a in db.scalars(select(SupportDailyAttempt).where(SupportDailyAttempt.run_id.in_(daily_ids)))
+                    } if daily_ids else {}
+    history = []
+    for row in rows:
+        result = json.loads(row.result_json)
+        history.append({
             "run_id": row.id, "mode_id": row.mode_id, "variant": row.variant, "difficulty": row.difficulty,
             "rules_version": row.rules_version, "seed": row.seed, "outcome": row.outcome,
             "finished_tick": row.finished_tick, "closed": row.closed,
             "sla": float(row.sla) if row.sla is not None else None,
-            "csat": float(row.csat) if row.csat is not None else None, "score": row.score,
+            "csat": float(row.csat) if row.csat is not None else None,
+            "score": row.score if row.score is not None else records.score(result),
+            "position": positions.get(row.id), "daily": attempts.get(row.id),
             "mission_id": row.mission_id, "challenge_id": row.challenge_id,
             "recorded_at": row.recorded_at.isoformat() if row.recorded_at else None,
-            "result": json.loads(row.result_json),
-        }
-        for row in rows
-    ]
+            "result": result,
+        })
+    return history
 
 
 # ---------------------------------------------------------------- career (M11)
@@ -336,7 +325,8 @@ async def career_ack(run_id: RunId, body: CareerOwner) -> Dict[str, Any]:
 
 
 @router.get("/api/support/daily")
-async def daily_view(player_id: Annotated[PlayerId, Query()]) -> Dict[str, Any]:
+async def daily_view(request: Request, player_id: Annotated[PlayerId, Query()]) -> Dict[str, Any]:
     """M12: today's edition (UTC), whether the official attempt is still available and my results."""
+    _settle_pending(request)
     with SessionLocal() as db:
         return daily_store.view(db, player_id)

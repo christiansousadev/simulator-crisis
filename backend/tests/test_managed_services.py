@@ -17,8 +17,9 @@ from management_bot import company_strategy, play_month  # noqa: E402
 SEED = 707
 
 
-def new_run(difficulty="standard", seed=SEED) -> SupportRun:
-    return SupportRun.create("managed_services", run_id=uuid4().hex, difficulty=difficulty, seed=seed, player_id="qa")
+def new_run(difficulty="standard", seed=SEED, *, events=False) -> SupportRun:
+    return SupportRun.create("managed_services", run_id=uuid4().hex, difficulty=difficulty, seed=seed, player_id="qa",
+                             params_override={"events": True} if events else None)
 
 
 def cmd(run, action, command_id=None, **payload):
@@ -77,6 +78,35 @@ def test_the_clinic_signed_on_day_1_pays_its_fee_once_and_bills_from_day_2():
     assert [e["cents"] for e in ledger(run, key=f"revenue/{clinic['contract_id']}/")] == [40_000]
 
 
+def test_ending_and_opening_share_a_tick_but_do_not_repeat_expenses_or_anticipate_revenue():
+    run = new_run()
+    cmd(run, "sign_contract", client_id="clinic", offer_id="offer-clinic")
+    cmd(run, "hire_technician", level="N2")
+    projection = run.mode.projection(run)
+    assert projection["future_revenue"] == 40 * 27_500 + 39 * 40_000
+    assert projection["future_payroll"] == 40 * 70_000 + 39 * 15_000
+    to_summary(run, 1)
+    day1 = run.mode_state["shift_reports"][-1]
+    assert day1["spent"] == 70_000 + 80_000 + 90_000
+    assert day1["balance"] == run.mode_state["balance"]
+    assert day1["projection"] == run.mode.projection(run)
+    assert day1["projection"]["final_balance"] == projection["final_balance"]
+    to_summary(run, 2)
+    day2 = run.mode_state["shift_reports"][-1]
+    assert day2["spent"] == 85_000
+    assert day2["balance"] == day1["balance"] + day2["revenue"] - day2["spent"]
+
+
+def test_shift_five_opens_with_both_urgent_requests_even_when_the_bot_neglects_market():
+    run = new_run()
+    care = company_strategy()
+    play_month(run, care, until_shift=4)
+    company_strategy(skip_clients=("market",))(run)
+    urgent = [t for t in run.data["tickets"] if set(t["tags"]) & {"sales_stop", "reception_agenda"}]
+    assert {t["priority_effective"] for t in urgent} == {"P1", "P2"}
+    assert all(t["created_tick"] == 384 for t in urgent)
+
+
 def test_a_clinic_active_from_day_11_bills_ten_days_and_nothing_extra_at_the_month():
     run = new_run()
     to_summary(run, 10)
@@ -125,6 +155,99 @@ def test_a_service_credit_on_day_5_keeps_the_market_with_one_bad_day_counted():
     assert market["status"] == "at_risk"
 
 
+def _market_threat() -> SupportRun:
+    run = new_run(events=True)
+    assert run.public_view()["events_enabled"] and run.public_view()["mode_state"]["events"] == []
+    to_summary(run, 3, company_strategy(credit=False))
+    assert run.public_view()["mode_state"]["events"] == []
+    to_summary(run, 4, company_strategy(credit=False, skip_clients=("market",)))
+    assert run.tick == 384 and not run.finished
+    card, = run.public_view()["mode_state"]["events"]
+    assert card["status"] == "open" and card["code"] == "client_threatens_cancel"
+    assert card["event_id"] == "E-01" and card["client_id"] == "market" and card["contract_id"] == "C-02"
+    assert card["options"] == ["offer_credit", "prioritize"] and card["default_option"] == "prioritize"
+    assert card["credit_cents"] == 20_000 and card["target_shift"] == 5
+    run.advance()
+    assert run.tick == 384 and run.mode_state["deck"][0]["status"] == "open"
+    return restore(run)
+
+
+@pytest.mark.parametrize("via_card", [False, True])
+def test_contract_card_and_regular_credit_share_one_decision_and_one_charge(via_card):
+    run = _market_threat()
+    balance = run.mode_state["balance"]
+    action = "respond_event" if via_card else "offer_service_credit"
+    payload = {"event_id": "E-01", "option_id": "offer_credit"} if via_card else {"contract_id": "C-02"}
+    request = dict(command_id=str(uuid4()), run_id=run.run_id, expected_revision=run.revision, action=action, payload=payload)
+    receipt = run.command(**request)
+    run = restore(run)
+    assert run.command(**request) == receipt
+    assert [e["kind"] for e in receipt["events"]].count("event_resolved") == 1
+    assert run.mode_state["balance"] == balance - 20_000
+    assert [e["cents"] for e in ledger(run, "service_credit")] == [-20_000]
+    card, = run.mode_state["deck"]
+    assert card["choice"] == "offer_credit" and not card["auto"] and card["effect"]["credit_cents"] == 20_000
+    assert contract(run, "market")["streak"] == 0 and contract(run, "market")["status"] == "at_risk"
+    with pytest.raises(SupportError) as repeated:
+        cmd(run, "respond_event", event_id="E-01", option_id="prioritize")
+    assert repeated.value.code == "event_not_open"
+    with pytest.raises(SupportError) as credit:
+        cmd(run, "offer_service_credit", contract_id="C-02")
+    assert credit.value.code == "credit_already_used"
+    to_summary(run, 5, company_strategy(credit=False, skip_clients=("market",)))
+    assert contract(run, "market")["status"] == "at_risk" and contract(run, "market")["streak"] == 1
+    next_card = run.mode_state["deck"][-1]
+    assert next_card["event_id"] == "E-02" and next_card["options"] == ["prioritize"]
+
+
+@pytest.mark.parametrize("automatic", [True, False])
+def test_priority_callbacks_reach_only_the_first_new_ticket_and_do_not_prevent_a_real_cancellation(automatic):
+    run = _market_threat()
+    balance = run.mode_state["balance"]
+    if automatic:
+        with pytest.raises(SupportError):
+            cmd(run, "it_continue", shift_index=6)
+        assert run.mode_state["deck"][0]["status"] == "open"
+    else:
+        cmd(run, "respond_event", event_id="E-01", option_id="prioritize")
+        with pytest.raises(SupportError) as credit:
+            cmd(run, "offer_service_credit", contract_id="C-02")
+        assert credit.value.code == "event_not_open"
+    run = restore(run)
+    cmd(run, "it_continue", shift_index=5)
+    assert run.mode_state["balance"] == balance and not ledger(run, "service_credit")
+    card, = run.mode_state["deck"]
+    assert card["choice"] == "prioritize" and card["auto"] == automatic
+    first = run.ticket(card["effect"]["ticket_id"])
+    assert "sales_stop" in first["tags"] and first["first_response_tick"] == 384
+    assert first["updates"] == ["acknowledge"] and first["priority_effective"] == "P1"
+    assert first["status"] == "new" and first["confirmations"] == 0
+    assert all(t["first_response_tick"] is None for t in run.data["tickets"] if t["created_tick"] == 384 and t != first)
+    to_summary(run, 5, company_strategy(credit=False, skip_clients=("market",)))
+    assert contract(run, "market")["status"] == "cancelled"
+    assert len(ledger(run, key="revenue/C-02/5")) == 1 and len(run.mode_state["deck"]) == 1
+    assert all(t["first_response_tick"] is None for t in run.data["tickets"]
+               if "client:market" in t["tags"] and t["created_tick"] > 384)
+    assert sum(e["kind"] == "contract_cancelled" for e in run.data["events"]) == 1
+
+
+def test_failed_credit_keeps_the_card_open_and_the_automatic_choice_is_free():
+    run = _market_threat()
+    run.mode_state["balance"] = 19_999
+    before = run.to_dict()
+    with pytest.raises(SupportError) as failed:
+        cmd(run, "respond_event", event_id="E-01", option_id="offer_credit")
+    assert failed.value.code == "insufficient_funds" and run.to_dict() == before
+    cmd(run, "it_continue", shift_index=5)
+    assert run.mode_state["deck"][0]["choice"] == "prioritize" and run.mode_state["balance"] == 19_999
+
+
+def test_standard_campaign_never_opens_an_unrequested_threat_card():
+    run, market = _neglect_market(False)
+    assert market["status"] == "cancelled" and not run.public_view()["events_enabled"]
+    assert "deck" not in run.mode_state and run.public_view()["mode_state"]["events"] == []
+
+
 def test_the_shared_erp_failure_keeps_communications_and_work_per_contract():
     run = new_run()
     play_month(run, company_strategy(), until_shift=17)
@@ -145,6 +268,18 @@ def test_the_shared_erp_failure_keeps_communications_and_work_per_contract():
     with pytest.raises(SupportError) as busy:
         cmd(run, "assign_ticket", ticket_id=industry["ticket_id"], agent_id=tech["agent_id"])
     assert busy.value.code == "agent_unavailable"
+
+
+def test_one_shared_erp_investigation_recovers_both_clients_with_separate_confirmations():
+    run = new_run()
+    play_month(run, company_strategy(), until_shift=18)
+    linked = [t for t in run.data["tickets"] if "shared:erp_vendor" in t["tags"]]
+    assert len(linked) == 2 and all(t["status"] == "closed" and t["confirmations"] == 1 for t in linked)
+    assert linked[0]["incident_id"] == linked[1]["incident_id"]
+    investigation, = run.mode_state["investigations"]
+    assert investigation["status"] == "recovered" and len(investigation["runbook_attempts"]) == 1
+    assert {t["ticket_id"] for t in linked} == set(investigation["links"])
+    assert all(t["closed_tick"] == investigation["recovered_tick"] + 1 for t in linked)
 
 
 def test_profit_of_zero_loses_and_one_cent_wins_on_day_40():
@@ -214,3 +349,17 @@ def test_api_start_restore_and_catalog_in_brl_only():
         modes = client.get("/api/modes", params=owner).json()["modes"]
         entry = next(m for m in modes if m["mode_id"] == "managed_services")
         assert entry["difficulties"]["chaos"]["min_monthly"] == 7_850_000
+        assert "events" in entry["capabilities"]
+        engine = app.state.engine
+        response = client.post("/api/modes/start", json={**body, "request_id": str(uuid4()), "options": {"events": True},
+                                                         "replace_run_id": engine.run_id})
+        assert response.status_code == 200, response.text
+        training = response.json()["state"]["support"]
+        assert training["events_enabled"] and not training["mode_state"]["events"]
+        to_summary(engine.support, 1, company_strategy(credit=False, skip_clients=("market",)))
+        engine.current_tick = engine.support.tick
+        command = {"command_id": str(uuid4()), "run_id": engine.support.run_id, "expected_revision": engine.support.revision,
+                   "action": "respond_event", "payload": {"event_id": "E-01", "option_id": "offer_credit"}}
+        response = client.post("/api/support/commands", json=command)
+        response.raise_for_status()
+        assert response.json()["support"]["mode_state"]["events"][0]["effect"]["credit_cents"] == 20_000

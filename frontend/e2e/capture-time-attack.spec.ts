@@ -95,15 +95,23 @@ for (const lang of ["en", "pt-BR"] as const) {
     const late = await openPage(browser, lang, playerId, record);
     await enter(late.page);
     if (record) {
-      // the 10:50 wave arrives on screen at 2x (no recorded decision between 32 and 37), then 5x
+      // Let the browser finish both start and speed requests before arming the
+      // exact test stop. No decisions are scheduled between ticks 32 and 37.
       await late.page.waitForTimeout(1500);
-      await late.page.getByRole("button", { name: "2x", exact: true }).click();
-      await request.post(`${BACKEND_URL}/api/session/start?player_id=${encodeURIComponent(playerId)}`);
-      await expect.poll(async () => (await state(request)).support.tick, { timeout: 30_000 }).toBeGreaterThanOrEqual(35);
-      await late.page.getByRole("button", { name: "5x", exact: true }).click();
-      await request.post(`${BACKEND_URL}/api/session/pause`);
-      expect((await state(request)).support.tick).toBeLessThan(38);
-      await late.page.waitForTimeout(1500);
+      for (const [button, target] of [["2x", 35], ["5x", 38]] as const) {
+        const [change] = await Promise.all([
+          late.page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/session/speed")),
+          late.page.getByRole("button", { name: button, exact: true }).click(),
+        ]);
+        expect(change.ok()).toBeTruthy();
+        const advancing = await request.post(`${BACKEND_URL}/api/session/start?player_id=${encodeURIComponent(playerId)}&pause_at=${target}`);
+        expect(advancing.ok()).toBeTruthy();
+        await expect.poll(async () => {
+          const current = await state(request);
+          return [current.support.tick, current.is_running];
+        }, { timeout: 30_000, intervals: [100] }).toEqual([target, false]);
+        await late.page.waitForTimeout(700);
+      }
       await replayUntil(request, FIXTURE.decisions, 42, { playerId });
     }
     await expect(late.page.getByTestId("time-final")).toBeVisible();
@@ -114,8 +122,11 @@ for (const lang of ["en", "pt-BR"] as const) {
     // 11:40: everything closed early, the time bonus and the parts of the total
     await replayUntil(request, FIXTURE.decisions, 48, { playerId });
     await expect(late.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory", { timeout: 20_000 });
+    await expect(late.page.getByTestId("time-score")).toHaveAttribute("data-total", "840");
     await late.page.waitForTimeout(record ? 4000 : 1500);
+    await expect(late.page.getByTestId("support-result")).toBeVisible();
     await late.page.screenshot({ path: path.join(root, `score${suffix}.png`) });
+    await expect(late.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory");
     const handle = late.page.video();
     await late.context.close();
     if (handle && record) renameSync(await handle.path(), path.join(EVIDENCE, "countdown.webm"));

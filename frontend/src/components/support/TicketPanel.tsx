@@ -61,7 +61,7 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
   const disabled = sending || !connected || support.phase === "finished";
   const [category, setCategory] = useState<SupportCategory>(ticket.category_declared ?? "printing");
   const [priority, setPriority] = useState<SupportPriority>(ticket.priority_declared ?? ticket.impact ?? "P3");
-  const [targetTier, setTargetTier] = useState<SupportTier>(ticket.min_tier === "N1" ? "N2" : "N3");
+  const [requestedTier, setRequestedTier] = useState<SupportTier>("N2");
   const [reason, setReason] = useState<EscalationReason>("needs_tier");
 
   useEffect(() => {
@@ -71,6 +71,11 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
   }, [ticket.ticket_id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const holder = ticket.agent_id ? support.agents.find((a) => a.agent_id === ticket.agent_id) : undefined;
+  // Escalation depends on the roster, including agents currently busy or on call.
+  const higherTiers = (["N2", "N3"] as SupportTier[]).filter(
+    (tier) => RANK[tier] > RANK[holder?.tier ?? ticket.min_tier] && support.agents.some((a) => a.tier === tier)
+  );
+  const targetTier = higherTiers.includes(requestedTier) ? requestedTier : higherTiers[0];
   // field support: assigning reserves someone at base; the trip starts with "send with part"
   const field = ticket.destination !== undefined;
   const free = useMemo(() => support.agents.filter((a) => !a.busy_reason), [support.agents]);
@@ -257,13 +262,13 @@ function TicketBody({ ticket, support }: { ticket: SupportTicket; support: Suppo
         </Section>
       )}
 
-      {actions.has("escalate_ticket") && (
+      {actions.has("escalate_ticket") && targetTier && (
         <Section title={t.ticket.escalate} icon={<ArrowUpRight className="h-3.5 w-3.5" aria-hidden />} testId="ticket-escalate">
           <div className="flex flex-wrap items-end gap-2">
             <label className="flex flex-col gap-1 text-xs text-ink-300">
               {t.ticket.escalateTo}
-              <select className="rounded-md bg-ink-800 px-2 py-1.5 text-sm text-ink-50" value={targetTier} onChange={(e) => setTargetTier(e.target.value as SupportTier)} data-testid="escalate-tier">
-                {(["N2", "N3"] as SupportTier[]).filter((tier) => RANK[tier] > RANK[holder?.tier ?? ticket.min_tier]).map((tier) => <option key={tier} value={tier}>{t.tier[tier]}</option>)}
+              <select className="rounded-md bg-ink-800 px-2 py-1.5 text-sm text-ink-50" value={targetTier} onChange={(e) => setRequestedTier(e.target.value as SupportTier)} data-testid="escalate-tier">
+                {higherTiers.map((tier) => <option key={tier} value={tier}>{t.tier[tier]}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-xs text-ink-300">

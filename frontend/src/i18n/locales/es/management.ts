@@ -32,6 +32,8 @@ export const managementEs: ManagementStrings = {
   fund: (c) => `Invertir · ${brl(c)}`,
   funded: "invertido",
   avoided: (n) => `${n} caso${n === 1 ? "" : "s"} evitado${n === 1 ? "" : "s"}`,
+  payrollForecast: "Nómina y operaciones hasta el cierre",
+  sharedErp: "Fallo compartido en el ERP del proveedor",
   ledgerTitle: "Asientos",
   ledgerKind: { payroll: "Nómina", hire: "Contratación", training: "Formación", relief: "Sustituto", prevention: "Prevención",
     revenue: "Ingreso", acquisition: "Cuota de firma", service_credit: "Crédito de servicio" },

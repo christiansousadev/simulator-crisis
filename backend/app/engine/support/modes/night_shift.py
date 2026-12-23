@@ -1,6 +1,6 @@
 """M04 - Night shift (``night_shift``): 22:00-06:00 with a reduced team and a hand-off to the morning.
 
-Spec: implementacoes/modos/04-plantao-noturno.md
+Audit: audits/reports/implementacoes/M04/README.md
 
 The night reuses validated rules instead of copying them: the 00:00 wave is the M02 investigation
 (delegated to :class:`TechnicalInvestigationMode` over the same ``mode_state`` keys) and the 02:00
@@ -202,7 +202,7 @@ class NightShiftMode(SupportMode):
     def command_handler(self, action: str):
         if action in ("collect_evidence", "link_incident", "unlink_incident", "submit_hypothesis", "apply_runbook"):
             inner = self.inv.command_handler(action)
-            if action == "collect_evidence":
+            if action in ("collect_evidence", "link_incident"):
                 return lambda run, payload: (self._require_wave(run, payload), inner(run, payload))
             return inner
         if action == "dispatch_visit":
@@ -463,7 +463,7 @@ class NightShiftMode(SupportMode):
         actions: List[str] = []
         if self.is_field(ticket):
             actions.extend(self.field.extra_ticket_actions(run, ticket))
-        if ticket["status"] not in ("closed", "resolved", "waiting_external"):
+        if self.is_wave(ticket) and ticket["status"] not in ("closed", "resolved", "waiting_external"):
             actions.append("unlink_incident" if ticket.get("incident_id") else "link_incident")
         if self.is_wave(ticket) and ticket["status"] in ("assigned", "in_progress") and ticket["agent_id"] \
                 and TIER_RANK[run.agent(ticket["agent_id"])["tier"]] >= 2:

@@ -10,7 +10,9 @@ import { command, startMode, state } from "./supportHelpers";
 // CAPTURE_EVIDENCE=1 the trip / recall / resume video in audits/reports/implementacoes/M03/evidencias/.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M03/evidencias");
+const EVIDENCE = process.env.EVIDENCE_OUTPUT_DIR
+  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "M03")
+  : path.resolve(HERE, "../../audits/reports/implementacoes/M03/evidencias");
 const follow = (page: Page, id: string) => page.evaluate((a) => window.dispatchEvent(new CustomEvent("incidentzero:focus-actor", { detail: { id: a } })), id);
 const pause = (request: Parameters<typeof state>[0]) => request.post(`${BACKEND_URL}/api/session/pause`);
 const speed = (request: Parameters<typeof state>[0], m: number) => request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: m } });

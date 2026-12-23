@@ -1,5 +1,5 @@
-import { Briefcase, Building2, CalendarClock, GraduationCap, HandCoins, Play, Save, ShieldCheck, TrendingUp, UserPlus, Wallet } from "lucide-react";
-import { useRef } from "react";
+import { Briefcase, Building2, CalendarClock, GraduationCap, HandCoins, PhoneCall, PhoneOff, Play, Save, ShieldCheck, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
@@ -7,6 +7,7 @@ import type { ManagementModeState, SupportState, SupportTicket } from "../../typ
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { beginSupportShift } from "../../utils/supportLaunch";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import EventBanner from "./EventBanner";
 import { clockAt, delayLabel } from "./supportFormat";
 
 // M05 IT MANAGEMENT and M07 SUPPORT COMPANY: the team and its cost, the cash in BRL cents, the
@@ -20,6 +21,21 @@ export function managementState(support: SupportState | null | undefined): Manag
 }
 
 const isCompany = (support: SupportState) => support.mode_id === "managed_services";
+
+export function ClientFilter({ support, value, onChange }: {
+  support: SupportState; value: string; onChange: (client: string) => void;
+}) {
+  const t = useTranslation().support;
+  const contracts = managementState(support)?.contracts;
+  if (!contracts) return null;
+  return (
+    <select aria-label={t.management.portfolioTitle} className="max-w-44 rounded-md bg-ink-800 px-1.5 py-1 text-xs text-ink-50"
+      value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{t.management.portfolioTitle} · {t.hud.filterAll}</option>
+      {contracts.map((c) => <option key={c.client_id} value={c.client_id}>{t.management.client[c.client_id]}</option>)}
+    </select>
+  );
+}
 
 function Meter({ value, label, aria }: { value: number; label: string; aria: string }) {
   const tone = value >= 70 ? "bg-ok-400" : value >= 40 ? "bg-warn-400" : "bg-crit-400";
@@ -80,7 +96,7 @@ function TeamSection({ support, state }: { support: SupportState; state: Managem
             </span>
             {a.role === "staff" && (a.tier === "N1" || a.tier === "N2") && !a.promoted && !a.training_end && !a.absent && (
               <button type="button" className="iz-btn iz-btn-ghost !px-2 !py-0.5 text-[11px]" data-testid={`management-train-${a.agent_id}`}
-                disabled={!connected || !active || Boolean(a.busy_reason) || state.balance < state.prices.train}
+                disabled={!connected || !active || Boolean(a.busy_reason) || state.balance < state.prices.train || support.shift_tick > 84}
                 onClick={() => void sendSupportCommand("train_technician", { agent_id: a.agent_id })}>
                 <GraduationCap className="h-3 w-3" aria-hidden /> {m.train(state.prices.train)}
               </button>
@@ -92,7 +108,7 @@ function TeamSection({ support, state }: { support: SupportState; state: Managem
         <span className="text-[11px] text-ink-400">{m.hireTitle}</span>
         {(["N1", "N2", "N3"] as const).map((level) => (
           <button key={level} type="button" className="iz-btn iz-btn-secondary !px-2 !py-0.5 text-[11px]" data-testid={`management-hire-${level}`}
-            disabled={!connected || support.phase === "finished" || staffCount >= state.max_staff || state.balance < state.prices.hire[level]}
+            disabled={!connected || support.phase === "finished" || staffCount >= state.max_staff || state.balance < state.prices.hire[level] || state.shift >= state.month_shifts}
             onClick={() => void sendSupportCommand("hire_technician", { level })}>
             <UserPlus className="h-3 w-3" aria-hidden /> {m.hire(level, state.prices.hire[level])}
           </button>
@@ -122,17 +138,21 @@ function TeamSection({ support, state }: { support: SupportState; state: Managem
 function MoneySection({ support, state }: { support: SupportState; state: ManagementModeState }) {
   const m = useTranslation().support.management;
   const connected = useGameStore((s) => s.connected);
+  const [client, setClient] = useState("");
   return (
     <section className="iz-well flex flex-col gap-2 p-3" data-testid="management-money">
       <h3 className="iz-label flex items-center gap-1.5"><Wallet className="h-3.5 w-3.5" aria-hidden />{m.balance}</h3>
       <p className="text-lg font-black tabular-nums text-ink-50">{m.brl(state.balance)}</p>
+      <p className="text-[11px] tabular-nums text-ink-200">
+        {m.payrollForecast} · {m.brl(state.projection.future_payroll)} ({m.perDay(state.payroll)})
+      </p>
       <p className="text-[11px] text-ink-300" data-testid="management-projection">{m.projection(state.projection.final_balance, state.projection.remaining_shifts)}</p>
       {!isCompany(support) && (
         <div className="flex flex-wrap items-center gap-1.5" data-testid="management-prevention">
           <span className="text-[11px] text-ink-400">{m.preventionTitle}</span>
           {(["printer", "erp"] as const).map((cat) => (
             <button key={cat} type="button" className="iz-btn iz-btn-ghost !px-2 !py-0.5 text-[11px]"
-              disabled={!connected || Boolean(state.prevention[cat]) || state.balance < state.prices.prevention || support.phase === "finished"}
+              disabled={!connected || Boolean(state.prevention[cat]) || state.balance < state.prices.prevention || support.phase === "finished" || state.shift >= state.month_shifts}
               onClick={() => void sendSupportCommand("fund_prevention", { category: cat })}>
               {m.prevention[cat]} · {state.prevention[cat] ? m.funded : m.fund(state.prices.prevention)}
             </button>
@@ -140,9 +160,12 @@ function MoneySection({ support, state }: { support: SupportState; state: Manage
           {state.avoided > 0 && <span className="text-[11px] text-ok-200">{m.avoided(state.avoided)}</span>}
         </div>
       )}
-      <p className="iz-label mt-1">{m.ledgerTitle}</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-1">
+        <span className="iz-label">{m.ledgerTitle}</span>
+        <ClientFilter support={support} value={client} onChange={setClient} />
+      </div>
       <ul className="max-h-28 space-y-0.5 overflow-y-auto text-[11px] tabular-nums" data-testid="management-ledger">
-        {[...state.ledger].reverse().slice(0, 10).map((e) => (
+        {[...state.ledger].reverse().filter((e) => !client || e.client === client).map((e) => (
           <li key={e.key} className="flex justify-between gap-2">
             <span className="text-ink-300">{m.ledgerKind[e.kind] ?? e.kind}{e.client ? ` · ${m.client[e.client] ?? e.client}` : ""}</span>
             <span className={e.cents < 0 ? "text-crit-200" : "text-ok-200"}>{e.cents < 0 ? "−" : "+"}{m.brl(Math.abs(e.cents))}</span>
@@ -154,7 +177,17 @@ function MoneySection({ support, state }: { support: SupportState; state: Manage
 }
 
 function PortfolioSection({ support, state, compact = false }: { support: SupportState; state: ManagementModeState; compact?: boolean }) {
-  const m = useTranslation().support.management;
+  const tr = useTranslation();
+  const m = tr.support.management;
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [preview, setPreview] = useState<{ run: string; offer: string; day: number } | null>(null);
+  const offer = preview?.run === support.run_id && preview.day === state.shift && state.phase === "active"
+    ? state.offers?.find((o) => o.offer_id === preview.offer) : undefined;
+  const dismiss = () => setPreview(null);
+  // A priority callback and credit are mutually exclusive until this review ends.
+  const prioritized = state.phase === "summary"
+    ? state.events?.find((e) => e.choice === "prioritize" && e.target_shift === state.shift + 1)?.contract_id
+    : undefined;
   const connected = useGameStore((s) => s.connected);
   if (!isCompany(support) || !state.contracts) return null;
   return (
@@ -165,11 +198,12 @@ function PortfolioSection({ support, state, compact = false }: { support: Suppor
           <li key={c.contract_id} className="flex flex-wrap items-center justify-between gap-1.5" data-testid={`contract-${c.client_id}`} data-status={c.status}>
             <span className="font-semibold text-ink-50">{m.client[c.client_id] ?? c.client_id}</span>
             <span className={`text-[11px] font-bold ${c.status === "at_risk" ? "text-warn-200" : c.status === "cancelled" ? "text-crit-200" : "text-ink-300"}`}>
-              {m.contractStatus[c.status]} · {m.perDay(c.daily)}
+              {m.contractStatus[c.status]} · {c.status === "cancelled" ? `−${m.perMonth(c.monthly)}` : m.perDay(c.daily)}
               {c.status === "at_risk" && c.reason?.length ? ` · ${c.reason.map((r) => m.reasons[r] ?? r).join(", ")}` : ""}
             </span>
             {c.status === "at_risk" && (
-              c.credit_used ? <span className="text-[11px] text-ink-400">{m.creditUsed}</span> : (
+              c.contract_id === prioritized ? <span className="text-[11px] text-info-200">{tr.support.deck.resolved(tr.support.deck.option.prioritize)}</span>
+              : c.credit_used ? <span className="text-[11px] text-ink-400">{m.creditUsed}</span> : (
                 <button type="button" className="iz-btn iz-btn-secondary !px-2 !py-0.5 text-[11px]" data-testid={`credit-${c.client_id}`}
                   disabled={!connected || support.phase === "finished"}
                   onClick={() => void sendSupportCommand("offer_service_credit", { contract_id: c.contract_id })}>
@@ -187,17 +221,41 @@ function PortfolioSection({ support, state, compact = false }: { support: Suppor
             {state.offers.map((o) => (
               <li key={o.offer_id} className="iz-well flex flex-wrap items-center justify-between gap-1.5 p-2" data-testid={`offer-${o.client_id}`}>
                 <span className="font-semibold text-ink-50">{m.client[o.client_id] ?? o.client_id}</span>
-                <span className="text-[11px] text-ink-300">{m.users(o.users)} · {m.perMonth(o.monthly)} · {m.volume(o.volume)} · {m.slaTarget(o.sla)} · {m.starts(o.starts)}</span>
+                <span className="text-[11px] text-ink-300">{m.users(o.users)} · {m.perMonth(o.monthly)} · {m.perDay(o.daily)} · {m.volume(o.volume)} · {m.slaTarget(o.sla)} · {m.starts(o.starts)}</span>
                 {o.missing.length > 0 && <span className="w-full text-[11px] text-warn-200">{o.missing.map((x) => m.missing[x] ?? x).join(" · ")}</span>}
                 <button type="button" className="iz-btn iz-btn-primary !px-2 !py-0.5 text-[11px]" data-testid={`sign-${o.client_id}`}
                   disabled={!connected || o.missing.length > 0 || support.phase === "finished"}
-                  onClick={() => void sendSupportCommand("sign_contract", { client_id: o.client_id, offer_id: o.offer_id })}>
+                  onClick={() => setPreview({ run: support.run_id, offer: o.offer_id, day: state.shift })}>
                   {m.sign(o.fee)}
                 </button>
               </li>
             ))}
           </ul>
         </>
+      )}
+      {offer && (
+        <Modal open onClose={dismiss} layer="critical" size="sm" title={m.client[offer.client_id]} initialFocusRef={cancelRef}>
+          <ModalHeader title={m.client[offer.client_id]} />
+          <ModalBody className="space-y-3 px-5 py-4 text-sm text-ink-100">
+            <p className="font-bold text-info-200" data-testid="offer-terms">
+              {m.users(offer.users)} · {m.volume(offer.volume)} · {m.slaTarget(offer.sla)}
+            </p>
+            <div className="iz-well space-y-1 p-3">
+              <p className="text-lg font-bold text-ok-200">{m.perMonth(offer.monthly)}</p>
+              <p>{m.perDay(offer.daily)} · {m.starts(offer.starts)}</p>
+            </div>
+            <p>{m.balance} · {m.brl(state.balance)} → {m.brl(state.balance - offer.fee)}</p>
+          </ModalBody>
+          <ModalFooter>
+            <button ref={cancelRef} type="button" className="iz-btn iz-btn-ghost" data-testid="cancel-offer" onClick={dismiss}>{tr.flow.cancel}</button>
+            <button type="button" className="iz-btn iz-btn-primary" data-testid="confirm-offer"
+              disabled={!connected || offer.missing.length > 0 || support.phase === "finished"}
+              onClick={() => {
+                dismiss();
+                void sendSupportCommand("sign_contract", { client_id: offer.client_id, offer_id: offer.offer_id });
+              }}>{m.sign(offer.fee)}</button>
+          </ModalFooter>
+        </Modal>
       )}
     </section>
   );
@@ -235,32 +293,46 @@ export function ManagementSummary() {
     <Modal open={open} onClose={() => undefined} size="lg" labelledBy="management-summary-title" initialFocusRef={continueRef}>
       <ModalHeader id="management-summary-title" title={m.summaryTitle(state.shift)} icon={<CalendarClock className="h-5 w-5 text-brand-300" aria-hidden />} />
       <ModalBody className="space-y-3 px-5 py-4" data-testid="management-summary">
+        {isCompany(support) && <EventBanner inSummary />}
         {report && (
           <ul className="grid gap-1.5 text-sm sm:grid-cols-2">
-            <li className="iz-well p-2 font-bold text-ink-50">{m.brl(report.balance)}</li>
+            <li className="iz-well p-2 font-bold text-ink-50">{m.balance} · {m.brl(state.balance)}</li>
             <li className="iz-well p-2 text-ink-100">
               {m.moraleChange(report.morale_before, report.morale)}
               {report.changes.length > 0 && <span className="block text-[11px] text-ink-300">{report.changes.map((c) => m.changes[c.reason] ?? c.reason).join(" · ")}</span>}
             </li>
             {report.revenue !== undefined && <li className="iz-well p-2 text-ok-200">{m.revenue(report.revenue)}</li>}
-            <li className="iz-well p-2 text-ink-200">{m.projection(report.projection.final_balance, report.projection.remaining_shifts)}</li>
+            <li className="iz-well p-2 text-ink-200">{m.projection(state.projection.final_balance, state.projection.remaining_shifts)}</li>
           </ul>
         )}
         {report?.reviews && report.reviews.length > 0 && (
           <section>
             <h3 className="iz-label mb-1">{m.reviewTitle}</h3>
             <ul className="space-y-1 text-xs" data-testid="management-reviews">
-              {report.reviews.map((r) => (
-                <li key={r.contract_id} className={r.verdict === "bad" ? "text-crit-200" : r.verdict === "good" ? "text-ok-200" : "text-ink-300"}>
-                  {m.client[r.client_id] ?? r.client_id}: {m.verdict[r.verdict]}
-                  {r.sla !== null ? ` · SLA ${r.sla.toFixed(0)}%` : ""}{r.reasons.length ? ` · ${r.reasons.map((x) => m.reasons[x] ?? x).join(", ")}` : ""}
-                </li>
-              ))}
+              {report.reviews.map((r) => {
+                const contract = state.contracts?.find((c) => c.contract_id === r.contract_id);
+                const cancelled = contract?.status === "cancelled" && contract.ended_shift === report.shift;
+                const warning = contract?.status === "at_risk";
+                const Phone = cancelled ? PhoneOff : PhoneCall;
+                return (
+                  <li key={r.contract_id} data-testid={`review-contract-${r.client_id}`} data-status={contract?.status}
+                    className={warning ? "text-warn-200" : r.verdict === "bad" ? "text-crit-200" : r.verdict === "good" ? "text-ok-200" : "text-ink-300"}>
+                    {contract && (warning || cancelled) && (
+                      <strong className="mr-1 inline-flex items-center gap-1 align-middle">
+                        <Phone className="h-3.5 w-3.5" aria-hidden />
+                        {m.contractStatus[contract.status]}{cancelled && ` · −${m.perMonth(contract.monthly)}`} ·
+                      </strong>
+                    )}
+                    {m.client[r.client_id] ?? r.client_id} · {m.verdict[r.verdict]}
+                    {r.sla !== null ? ` · SLA ${r.sla.toFixed(0)}%` : ""}{r.reasons.length ? ` · ${r.reasons.map((x) => m.reasons[x] ?? x).join(", ")}` : ""}
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
         {report?.announce && <p className="rounded-md bg-warn-500/15 px-3 py-1.5 text-sm text-warn-100" role="status">{m.announce[report.announce]}</p>}
-        {state.next_shift_events.map((e) => <p key={e} className="text-xs text-info-100">{m.nextEvents[e] ?? e}</p>)}
+        {state.next_shift_events.filter((e) => e !== report?.announce).map((e) => <p key={e} className="text-xs text-info-100">{m.nextEvents[e] ?? e}</p>)}
         {isCompany(support) && (
           <section>
             <h3 className="iz-label mb-1">{m.planTitle}</h3>
@@ -343,6 +415,7 @@ export function ManagementTicketFacts({ ticket }: { ticket: SupportTicket }) {
   if (ticket.client_id) facts.push(m.ticketClient(m.client[ticket.client_id] ?? ticket.client_id));
   if (ticket.onboarding) facts.push(m.onboarding);
   if (ticket.erp_p1) facts.push(m.erpP1);
+  if (ticket.shared) facts.push(m.sharedErp);
   if (ticket.sector_move) facts.push(m.sectorMove);
   if (!facts.length) return null;
   return (

@@ -33,6 +33,8 @@ export interface ManagementStrings {
   funded: string;
   avoided: (n: number) => string;
   ledgerTitle: string;
+  payrollForecast: string;
+  sharedErp: string;
   ledgerKind: Record<string, string>;
   portfolioTitle: string;
   contractStatus: Record<string, string>;
@@ -109,6 +111,8 @@ export const managementEn: ManagementStrings = {
   fund: (c) => `Fund · ${brl(c)}`,
   funded: "funded",
   avoided: (n) => `${n} case${n === 1 ? "" : "s"} avoided`,
+  payrollForecast: "Payroll and operations through the end",
+  sharedErp: "Shared ERP outage at the provider",
   ledgerTitle: "Ledger",
   ledgerKind: { payroll: "Payroll", hire: "Hiring", training: "Training", relief: "Relief", prevention: "Prevention",
     revenue: "Revenue", acquisition: "Signing fee", service_credit: "Service credit" },

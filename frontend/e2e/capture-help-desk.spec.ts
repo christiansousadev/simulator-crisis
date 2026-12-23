@@ -26,6 +26,28 @@ async function untilTick(request: Parameters<typeof state>[0], tick: number) {
 
 for (const lang of ["en", "pt-BR"] as const) {
   const suffix = lang === "pt-BR" ? "-pt" : "";
+  test(`choose who receives a group notice (${lang})`, async ({ page, request }, testInfo) => {
+    test.setTimeout(60_000);
+    const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/help_desk") : testInfo.outputDir;
+    await resetSession(request, { pause: true });
+    await setupLang(page, lang);
+    await startMode(request, { difficulty: "standard", seed: 101, playerId: `gallery-${lang}` });
+    await page.goto("/");
+    await page.getByTestId("title-primary").click();
+    await page.getByTestId("support-begin").click();
+    await request.post(`${BACKEND_URL}/api/session/pause`);
+    await page.getByTestId("support-tab-investigations").click();
+    await page.getByTestId("open-group-T-001").click();
+    await page.getByTestId("group-T-002-INV-01").click();
+    await page.getByTestId("recipient-T-002").check();
+    await expect(page.getByTestId("recipient-T-001")).not.toBeChecked();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: path.join(root, `group-notice${suffix}.png`) });
+    await page.getByTestId("publish-INV-01").click();
+    await expect.poll(async () => (await state(request)).support.tickets[1].first_response_tick).not.toBeNull();
+    expect((await state(request)).support.tickets[0].first_response_tick).toBeNull();
+  });
+
   test(`capture help desk screens (${lang})`, async ({ page, request }, testInfo) => {
     test.setTimeout(360_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos") : testInfo.outputDir;

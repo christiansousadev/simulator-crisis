@@ -47,7 +47,7 @@ export default defineConfig({
   webServer: [
     {
       command: `${process.platform === "win32" ? "npm.cmd" : "npm"} run dev -- --host 127.0.0.1 --port ${FRONTEND_PORT} --strictPort`,
-      env: { VITE_API_URL: `http://127.0.0.1:${BACKEND_PORT}`, VITE_WS_URL: `ws://127.0.0.1:${BACKEND_PORT}/ws/telemetry` },
+      env: { IZ_BROWSER_TEST: "1", VITE_API_URL: `http://127.0.0.1:${BACKEND_PORT}`, VITE_WS_URL: `ws://127.0.0.1:${BACKEND_PORT}/ws/telemetry` },
       url: `http://127.0.0.1:${FRONTEND_PORT}`,
       reuseExistingServer: false,
       timeout: 30_000,
@@ -61,12 +61,14 @@ export default defineConfig({
         SUPPORT_FIXTURE_SEED: "1111",
         // M12: the daily challenge of 2026-01-04 (service sprint, seed 20260104) in every browser test
         DAILY_FIXED_DATE: "2026-01-04",
+        // The isolated test server replays both long campaigns and stages real, loadable saves.
+        E2E_OPERATION_SAVES: process.env.E2E_OPERATION_SAVES ?? "1",
         // only for long captures (M05/M07): CAPTURE_TICK_SECONDS=1.5 shortens the real support tick
         ...(process.env.CAPTURE_TICK_SECONDS ? { SUPPORT_TICK_SECONDS_OVERRIDE: process.env.CAPTURE_TICK_SECONDS } : {}),
       },
       url: `${BACKEND_URL}/api/health`,
       reuseExistingServer: false,
-      timeout: 30_000,
+      timeout: 90_000,
     },
   ],
 });

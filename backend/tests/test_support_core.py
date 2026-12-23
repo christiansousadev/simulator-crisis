@@ -13,7 +13,7 @@ from app.engine.support import metrics
 from app.engine.support.run import SupportError, SupportRun
 from app.main import app
 from app.models import SaveSlot
-from app.models.support_record import SupportRunRecord
+from app.models.support_record import SupportCommandReceipt, SupportRunRecord
 
 sys.path.insert(0, str(Path(__file__).parent))
 from support_bot import play_full, send  # noqa: E402
@@ -137,6 +137,12 @@ def test_corrupt_or_unknown_blocks_are_rejected():
         lambda d: d.update(version=99),
         lambda d: d.update(mode_id="nope"),
         lambda d: d["tickets"][0].update(case_id="nope"),
+        lambda d: d["tickets"][0].update(agent_id="A-unknown"),
+        lambda d: d["tickets"][0].update(status="expired"),
+        lambda d: d["scheduled"].append({"kind": "confirm", "tick": 1, "seq": 1, "ticket_id": "T-999"}),
+        lambda d: d.update(variant="other"),
+        lambda d: d["seq"].pop("task"),
+        lambda d: d["receipt_order"].append("lost"),
         lambda d: d["agents"][0].update(ticket_id="T-999"),
         lambda d: d.pop("tickets"),
     ):
@@ -153,6 +159,99 @@ def _work(run, agent_id, ticket_id, solution, category):
     cmd(run, "assign_ticket", ticket_id=ticket_id, agent_id=agent_id)
     cmd(run, "start_work", ticket_id=ticket_id)
     cmd(run, "apply_solution", ticket_id=ticket_id, solution_id=solution)
+
+
+def test_agent_productivity_counts_available_time_and_quality_only_after_confirmation():
+    run = new_run()
+    first = run.public_agent(run.agent("A-01"))
+    assert first["productivity_per_hour"] is None and first["quality_pct"] is None
+    cmd(run, "publish_update", ticket_id="T-001", template_id="acknowledge")
+    _work(run, "A-01", "T-001", "redirect_print_queue", "printing")
+    run.advance()
+    run.advance()
+    assert run.agent("A-01")["closed_count"] == 0
+    cmd(run, "schedule_break", agent_id="A-01")
+    run = SupportRun.from_dict(run.to_dict())
+    confirmation = next(item for item in run.data["scheduled"] if item["kind"] == "confirm")
+    run.advance()
+    run._confirm_resolution(confirmation)  # A duplicate callback cannot award a second closure.
+    while run.tick < 15:
+        run.advance()
+    credited = run.public_agent(run.agent("A-01"))
+    assert (credited["worked_ticks"], credited["service_ticks"]) == (2, 12)
+    assert (credited["closed_count"], credited["quality_count"]) == (1, 1)
+    assert credited["productivity_per_hour"] == 1 and credited["quality_pct"] == 100
+    idle = run.public_agent(run.agent("A-02"))
+    assert idle["service_ticks"] == 15 and idle["productivity_per_hour"] == 0 and idle["quality_pct"] is None
+
+
+def test_only_the_final_technician_is_credited_and_refusal_or_late_contact_excludes_quality():
+    run = new_run()
+    cmd(run, "publish_update", ticket_id="T-001", template_id="acknowledge")
+    _work(run, "A-01", "T-001", "replace_toner", "printing")
+    for _ in range(3):
+        run.advance()
+    assert run.ticket("T-001")["refusals"] == 1 and run.agent("A-01")["closed_count"] == 0
+    _work(run, "A-02", "T-001", "redirect_print_queue", "printing")
+    for _ in range(3):
+        run.advance()
+    final = run.public_agent(run.agent("A-02"))
+    assert final["closed_count"] == 1 and final["quality_pct"] == 0
+    assert run.agent("A-01")["closed_count"] == 0
+    cmd(run, "publish_update", ticket_id="T-002", template_id="acknowledge")
+    _work(run, "A-01", "T-002", "recover_terminal_session", "sales")
+    for _ in range(4):
+        run.advance()
+    assert run.agent("A-01")["closed_count"] == 1 and run.agent("A-01")["quality_count"] == 0
+
+
+def test_contact_hours_exclude_on_call_time_and_legacy_saves_start_at_the_resume_tick():
+    run = SupportRun.create("night_shift", run_id=uuid4().hex, difficulty="standard", seed=404, player_id="qa")
+    for _ in range(3):
+        run.advance()
+    specialist = next(a for a in run.data["agents"] if a["tier"] == "N3")
+    assert specialist["service_ticks"] == 0
+    cmd(run, "page_specialist", reason_id="investigation")
+    while run.tick < 19:
+        run.advance()
+    assert specialist["service_ticks"] == 12 and specialist["shift_state"] == "on_call"
+    old = run.to_dict()
+    for person in old["agents"]:
+        for key in ("service_ticks", "closed_count", "quality_count", "metrics_since_tick"):
+            person.pop(key)
+    restored = SupportRun.from_dict(old)
+    agent = restored.public_agent(restored.agent("A-01"))
+    assert agent["metrics_since_tick"] == 19 and agent["productivity_per_hour"] is None
+    restored.advance()
+    restored = SupportRun.from_dict(restored.to_dict())
+    assert restored.agent("A-01")["service_ticks"] == 1
+    assert restored.agent("A-01")["metrics_since_tick"] == 19
+    bad = restored.to_dict()
+    bad["agents"][0]["quality_count"] = 2
+    with pytest.raises(ValueError, match="Invalid agent counters"):
+        SupportRun.from_dict(bad)
+
+
+def test_survival_archive_and_team_change_keep_the_outgoing_agents_totals():
+    from survival_bot import strategy
+
+    run = SupportRun.create("survival", run_id=uuid4().hex, difficulty="standard", seed=1010, player_id="qa")
+    play = strategy()
+    while run.tick < 96 and not run.finished:
+        play(run)
+        run.advance()
+    assert run.mode_state["counters"]["archived_tickets"] > 0
+    outgoing = [a for a in run.data["agents"] if a.get("team") == "day"]
+    assert sum(a["closed_count"] for a in outgoing) > 0
+    counters = {a["agent_id"]: (a["closed_count"], a["quality_count"], a["service_ticks"]) for a in outgoing}
+    run = SupportRun.from_dict(run.to_dict())
+    run.advance()
+    assert run.tick == 96
+    cmd(run, "survival_continue", shift_index=2)
+    run.advance()
+    for aid, values in counters.items():
+        a = run.agent(aid)
+        assert (a["closed_count"], a["quality_count"], a["service_ticks"]) == values
 
 
 def test_tired_agents_take_one_more_tick_and_energy_is_per_worked_tick():
@@ -250,6 +349,7 @@ def test_api_start_commands_saves_and_classic_isolation():
         assert client.post("/api/modes/start", json=body).json()["run_id"] == support["run_id"]
         assert client.post("/api/modes/start", json={**body, "difficulty": "chaos"}).status_code == 409
         assert client.post("/api/modes/start", json=start_body(mode_id="nope")).status_code == 404
+        assert client.post("/api/modes/start", json=start_body(mode_id="academy_triage")).status_code == 422
         assert client.post("/api/modes/start", json={**start_body(), "variant": "career"}).status_code == 422
         # classic-only mutations are blocked while a support game owns the session
         assert client.post("/api/tutorial/incident").status_code == 409
@@ -311,6 +411,69 @@ def test_persistence_failure_rolls_back_queue_and_rng(monkeypatch):
                                    payload={"ticket_id": "T-001", "category_id": "printing", "priority": "P4"})
         monkeypatch.undo()
         assert json.dumps(engine.support.to_dict(), sort_keys=True) == before
+
+
+def test_evicted_receipts_survive_restart_and_slot_branches_never_reuse_revisions(monkeypatch):
+    from app.engine.simulator import SimulationEngine
+
+    # Exercise eviction with three decisions rather than requiring 401 calls to the API.
+    monkeypatch.setattr("app.engine.support.run.RECEIPT_LIMIT", 1)
+    with TestClient(app) as client:
+        owner = {"player_id": "receipt-profile"}
+        body = start_body(**owner, replace_run_id=app.state.engine.run_id)
+        run_id = client.post("/api/modes/start", json=body).json()["run_id"]
+
+        def decision(revision, priority):
+            return {"command_id": str(uuid4()), "run_id": run_id, "expected_revision": revision,
+                    "action": "triage_ticket",
+                    "payload": {"ticket_id": "T-001", "category_id": "printing", "priority": priority}}
+
+        def send_decision(payload):
+            return client.post("/api/support/commands", json=payload)
+
+        first = decision(1, "P4")
+        receipt = send_decision(first).json()["receipt"]
+        send_decision(decision(2, "P3")).raise_for_status()
+        engine = app.state.engine
+        assert first["command_id"] not in engine.support.data["receipts"]
+        engine._advance_support()
+        client.put("/api/saves/1", json={**owner, "name": "Before priority change"}).raise_for_status()
+        app.state.engine = SimulationEngine(session_id=engine.session_id)
+        assert send_decision(first).json()["receipt"] == receipt
+        reused = send_decision({**decision(3, "P1"), "command_id": first["command_id"]})
+        assert reused.status_code == 409 and reused.json()["detail"]["code"] == "command_conflict"
+        discarded = decision(3, "P2")
+        send_decision(discarded).raise_for_status()
+        revisions = []
+        for _ in range(2):
+            client.post("/api/session/reset", json=owner).raise_for_status()
+            client.post("/api/session/pause").raise_for_status()
+            restored = client.post("/api/saves/1/load", json=owner).json()["support"]
+            revisions.append(restored["revision"])
+        assert revisions[1] > revisions[0] > 4
+        assert send_decision(discarded).status_code == 409
+        assert send_decision(decision(revisions[0], "P1")).status_code == 409
+        assert send_decision(first).json()["receipt"] == receipt
+        assert app.state.engine.support.ticket("T-001")["priority_declared"] == "P3"
+        send_decision(decision(revisions[1], "P4")).raise_for_status()
+        with SessionLocal() as db:
+            rows = db.query(SupportCommandReceipt).filter_by(run_id=run_id).all()
+            assert len([row for row in rows if row.command_id]) == 4
+            assert all(row.player_id == owner["player_id"] for row in rows)
+
+
+def test_shared_runbook_effort_is_counted_once_across_the_linked_tickets():
+    from support_bot import play_investigation_tick
+
+    run = SupportRun.create("technical_investigation", run_id=uuid4().hex, difficulty="standard", seed=202, player_id="qa")
+    for _ in range(16):
+        play_investigation_tick(run)
+        run.advance()
+    shared = [t for t in run.data["tickets"] if t["incident_id"] == "INV-01"]
+    assert len(shared) == 4 and all(t["status"] == "closed" for t in shared)
+    # One tick to collect evidence and three shared ticks, split into four 0.75-tick shares.
+    assert sorted(t["work_ticks"] for t in shared) == [0.75, 0.75, 0.75, 1.75]
+    assert metrics.compute_metrics(shared, run.tick)["tma_minutes"]["value"] == 5
 
 
 def test_engine_restart_resumes_the_support_game_and_records_once():

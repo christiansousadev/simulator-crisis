@@ -273,6 +273,9 @@ export function SurvivalResult({ support }: { support: SupportState }) {
   const score = state.score;
   const reason = state.end_reason ?? "stopped";
   const collapse = state.collapse;
+  const previous = support.result.summary.previous_best as {
+    shifts_complete: number; total: number; reopenings: number;
+  } | null | undefined;
   const rows: [string, string, number][] = [
     ["shifts", t.scoreParts.shifts, 500 * score.shifts_complete],
     ["sla", t.scoreParts.inSla, 10 * score.closed_in_sla],
@@ -289,6 +292,11 @@ export function SurvivalResult({ support }: { support: SupportState }) {
           <p className="text-sm font-bold text-crit-200" data-testid="survival-collapse">{t.collapseQueue(collapse.open, collapse.limit)}</p>
         )}
         {collapse?.reason === "stability" && <p className="text-sm font-bold text-crit-200" data-testid="survival-collapse">{t.collapseStability}</p>}
+        {support.result.outcome === "defeat" && previous !== undefined && (
+          <p className="mt-1 border-t border-ink-700 pt-2 text-xs text-ink-200" data-testid="survival-previous-best">
+            {previous ? t.previousBest(previous.shifts_complete, previous.total, previous.reopenings) : t.firstLoss}
+          </p>
+        )}
       </div>
       <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 self-start text-sm tabular-nums">
         {rows.map(([id, label, value]) => (

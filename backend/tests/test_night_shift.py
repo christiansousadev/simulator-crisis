@@ -99,6 +99,15 @@ def test_same_seed_and_decisions_give_the_same_report():
 # ---------------------------------------------------------------- team: breaks and on-call
 
 
+def test_on_call_specialist_remains_an_escalation_option():
+    run = new_run()
+    assert agent(run, "N3")["shift_state"] == "on_call"
+    ticket = run.data["tickets"][0]
+    assert "escalate_ticket" in run.allowed_actions_for(ticket)
+    cmd(run, "escalate_ticket", ticket_id=ticket["ticket_id"], target_tier="N3", reason_id="needs_tier")
+    assert ticket["min_tier"] == "N3"
+
+
 def test_last_on_site_technician_cannot_go_on_break():
     run = new_run()
     n1, n2 = agent(run, "N1"), agent(run, "N2")
@@ -249,6 +258,26 @@ def test_handoff_is_refused_before_05h_and_validated_entry_by_entry():
     assert entry["attached"]["priority"] == "P4" and entry["attached"]["external_eta"] == 102
     assert entry["attached"]["remaining_ticks"] == vendor["resolution_due_tick"] - 90
     assert any(e["kind"] == "handoff_saved" for e in receipt["events"])
+
+
+def test_night_links_only_the_investigation_wave_and_preserves_the_vendor_handoff():
+    run = new_run()
+    play_until(run, 24)
+    incident = run.mode_state["investigations"][0]["incident_id"]
+    linked = next(t for t in run.data["tickets"] if run.mode.is_wave(t))
+    assert "link_incident" in run.allowed_actions_for(linked)
+    cmd(run, "link_incident", ticket_id=linked["ticket_id"], incident_id=incident)
+    assert linked["incident_id"] == incident
+    cmd(run, "unlink_incident", ticket_id=linked["ticket_id"])
+    play_until(run, 90)
+    vendor = next(t for t in run.data["tickets"] if run.mode.is_vendor(t))
+    assert "link_incident" not in run.allowed_actions_for(vendor)
+    with pytest.raises(SupportError) as refused:
+        cmd(run, "link_incident", ticket_id=vendor["ticket_id"], incident_id=incident)
+    assert refused.value.code == "not_in_investigation"
+    run.advance()
+    assert vendor["status"] == "waiting_external" and vendor["refusals"] == 0
+    assert run.mode.handoff_status(run)["missing"] == [vendor["ticket_id"]]
 
 
 def test_complete_report_at_89_becomes_incomplete_when_the_vendor_item_arrives():

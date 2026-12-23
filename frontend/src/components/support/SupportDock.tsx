@@ -1,16 +1,17 @@
 import { BarChart2, ChevronDown, ChevronUp, Coffee, Hourglass, Inbox, ListChecks, MapPin, Microscope, Moon, Package, ScrollText, LifeBuoy, Siren, Users, Briefcase, Network } from "lucide-react";
+import { DeskGroups } from "./DeskGroups";
 import { FieldDockPanel } from "./FieldPanels";
 import { NightDockPanel } from "./NightPanels";
 import { sortTickets, TimeDockPanel } from "./TimePanels";
 import { SurvivalDockPanel } from "./SurvivalPanels";
-import { ManagementDockPanel } from "./ManagementPanels";
+import { ClientFilter, ManagementDockPanel } from "./ManagementPanels";
 import { IspDockPanel } from "./IspPanels";
 import { InvestigationDockPanel } from "./InvestigationPanels";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { QueueFilter, QueueSort, SupportDockTab, useSupportStore } from "../../store/useSupportStore";
-import type { SupportState, SupportTicket } from "../../types/support";
+import type { SupportAgent, SupportState, SupportTicket } from "../../types/support";
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { focusSupportAgent } from "./supportScene";
 import { PRIORITY_SHAPE, PRIORITY_TONE, agentName, agentStatus, clockAt, deadlineState, formatRatio } from "./supportFormat";
@@ -22,7 +23,7 @@ const TABS: { id: SupportDockTab; icon: typeof Inbox; key: "queueTab" | "teamTab
   { id: "night", icon: Moon, key: "night", modes: ["night_shift"] },
   { id: "clock", icon: Hourglass, key: "clock", modes: ["time_attack"] },
   { id: "field", icon: Package, key: "field", modes: ["field_support", "academy_visit", "night_shift", "it_management"] },
-  { id: "investigations", icon: Microscope, key: "investigation", modes: ["technical_investigation", "academy_diagnosis", "night_shift", "it_management"] },
+  { id: "investigations", icon: Microscope, key: "investigation", modes: ["help_desk", "technical_investigation", "academy_diagnosis", "night_shift", "it_management", "managed_services"] },
   { id: "investigations", icon: Siren, key: "crisis", modes: ["crisis_room", "survival"] },
   { id: "operation", icon: LifeBuoy, key: "operation", modes: ["survival"] },
   { id: "management", icon: Briefcase, key: "management", modes: ["it_management", "managed_services"] },
@@ -102,7 +103,16 @@ function QueuePanel({ support }: { support: SupportState }) {
   const sort = useSupportStore((s) => s.sort);
   const setSort = useSupportStore((s) => s.setSort);
   const sortable = support.mode_id === "time_attack";
-  const tickets = useMemo(() => sortTickets(filterTickets(support, filter, agentId), sortable ? sort : "risk"), [support, filter, agentId, sort, sortable]);
+  const [client, setClient] = useState("");
+  const [priority, setPriority] = useState("");
+  const tickets = useMemo(() => {
+    const list = filterTickets(support, filter, agentId);
+    if (priority && support.mode_id === "help_desk") {
+      return list.filter((ticket) => (ticket.priority_declared ?? ticket.impact) === priority);
+    }
+    return sortTickets(client && support.mode_id === "managed_services" ? list.filter((tk) => tk.client_id === client) : list,
+      sortable ? sort : "risk");
+  }, [support, filter, agentId, sort, sortable, client, priority]);
   const seen = useRef<Set<string>>(new Set(support.tickets.map((tk) => tk.ticket_id)));
   const fresh = new Set(support.tickets.filter((tk) => !seen.current.has(tk.ticket_id)).map((tk) => tk.ticket_id));
   // a wave's cards come in one after another (M09), never all in the same frame
@@ -125,6 +135,17 @@ function QueuePanel({ support }: { support: SupportState }) {
             {f.label}
           </button>
         ))}
+        <ClientFilter support={support} value={client} onChange={setClient} />
+        {support.mode_id === "help_desk" && (
+          <label className="flex items-center gap-1 text-xs text-ink-300">
+            {t.ticket.priority}
+            <select className="rounded-md bg-ink-800 px-1.5 py-1 text-xs text-ink-50" value={priority}
+              data-testid="queue-priority" onChange={(event) => setPriority(event.target.value)}>
+              <option value="">{t.hud.filterAll}</option>
+              {Object.entries(t.priority).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+        )}
         {sortable && (
           <label className="flex items-center gap-1 text-xs text-ink-300">
             {t.time.sort}
@@ -148,6 +169,30 @@ function QueuePanel({ support }: { support: SupportState }) {
   );
 }
 
+// The server credits a closed ticket once, to its final assignee. Keep the sample
+// visible so a new hire or a restored save is not mistaken for a full shift.
+export function AgentPerformance({ agent }: { agent: SupportAgent }) {
+  const t = useTranslation().support;
+  const language = useGameStore((s) => s.language);
+  if (agent.service_ticks == null || agent.closed_count == null || agent.quality_count == null) return null;
+  const decimal = (value: number) => value.toLocaleString(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <div data-testid={`performance-${agent.agent_id}`} className="space-y-0.5 border-t border-ink-700 pt-1 text-xs tabular-nums text-ink-300">
+      <p className="flex flex-wrap justify-between gap-x-2">
+        {t.agent.perHour}
+        <strong className="text-ink-100">{agent.productivity_per_hour == null ? t.metrics.noSample : decimal(agent.productivity_per_hour)}</strong>
+      </p>
+      <p className="text-ink-400">{t.agent.service(agent.closed_count, 5 * agent.service_ticks)}</p>
+      <p className="flex flex-wrap justify-between gap-x-2">
+        {t.agent.keptSla}
+        <strong className="text-ink-100">{agent.quality_pct == null ? t.metrics.noSample :
+          `${decimal(agent.quality_pct)}% (${agent.quality_count}/${agent.closed_count})`}</strong>
+      </p>
+      {Boolean(agent.metrics_since_tick) && <p className="text-info-200">{t.agent.sampleSince(agent.metrics_since_tick!)}</p>}
+    </div>
+  );
+}
+
 function TeamPanel({ support }: { support: SupportState }) {
   const t = useTranslation().support;
   const selectedAgent = useSupportStore((s) => s.selectedAgentId);
@@ -164,7 +209,7 @@ function TeamPanel({ support }: { support: SupportState }) {
             <button type="button" className="flex items-center justify-between gap-2 text-left" aria-pressed={selected}
               onClick={() => {
                 selectAgent(selected ? null : a.agent_id);
-                if (!selected) setFilter("agent");
+                setFilter(selected ? "all" : "agent");
               }}>
               <span className="font-extrabold text-ink-50">{a.name}</span>
               <span className="iz-chip text-[11px]">{t.tier[a.tier]}</span>
@@ -181,6 +226,7 @@ function TeamPanel({ support }: { support: SupportState }) {
               </span>
               <span className="tabular-nums">{a.energy}</span>
             </span>
+            <AgentPerformance agent={a} />
             {a.tired && <span className="text-[11px] text-crit-200">{t.agent.tired}</span>}
             <span className="mt-auto flex flex-wrap gap-1.5">
               <button type="button" className="iz-btn iz-btn-secondary !px-2 !py-1 text-xs" disabled={finished || Boolean(a.busy_reason) || a.energy >= 100}
@@ -293,12 +339,12 @@ export default function SupportDock() {
       </div>
       {!collapsed && (
         <div id={`support-panel-${tab}`} role="tabpanel" aria-labelledby={`support-tab-${tab}`} className="h-56 min-h-0 pt-2 [@media(max-height:820px)]:h-44">
-          {tab === "queue" && <QueuePanel support={support} />}
+          {tab === "queue" && <QueuePanel key={support.run_id} support={support} />}
           {tab === "team" && <TeamPanel support={support} />}
           {tab === "indicators" && <div className="h-full overflow-y-auto px-2 pb-2"><IndicatorsGrid metrics={support.metrics} /></div>}
           {tab === "log" && <LogPanel support={support} />}
           {tab === "field" && <FieldDockPanel support={support} />}
-          {tab === "investigations" && <InvestigationDockPanel support={support} />}
+          {tab === "investigations" && (support.mode_id === "help_desk" ? <DeskGroups key={support.run_id} support={support} /> : <InvestigationDockPanel support={support} />)}
           {tab === "night" && <NightDockPanel support={support} />}
           {tab === "clock" && <TimeDockPanel support={support} />}
           {tab === "operation" && <SurvivalDockPanel support={support} />}

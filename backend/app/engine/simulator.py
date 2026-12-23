@@ -19,6 +19,7 @@ from app.engine import achievements, cosmetics, dilemmas, formulas, infrastructu
 from app.engine.event_generator import build_audit_entry, build_incident, cause_category_for_root_cause
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.scenarios.custom_scenario import CustomScenario
+from app.engine.support import receipt_store, records
 from app.engine.support.constants import SUPPORT_TICK_SECONDS
 from app.engine.support.run import SupportRun
 from app.models.achievement import Achievement
@@ -145,7 +146,7 @@ def _atomic_action(fn):
                     self._merge_snapshot(db, *self._build_snapshot_kwargs()[:-1])
                 return result
         except Exception:
-            if self._loop_task and fn.__name__ == "reset":
+            if self._loop_task and (fn.__name__ in ("reset", "start_support_mode") or self._loop_task.cancelling()):
                 self.pause()
                 backup["is_running"] = False
             vars(self).update(backup, **history)
@@ -243,7 +244,7 @@ class SimulationEngine:
         # staff on-call roster, empty until explicitly hired
         self.engineers: List[Dict[str, Any]] = []
 
-        # IT support game in progress (implementacoes/base/01). None = classic operation. The
+        # IT support game in progress (audit B01). None = classic operation. The
         # classic tick never runs while a support game owns the session, and vice versa.
         self.support: Optional[SupportRun] = None
         # last POST /api/modes/start request served: {"request_id", "hash", "run_id"}
@@ -422,6 +423,14 @@ class SimulationEngine:
             if support_block is not None:
                 try:
                     self.support = SupportRun.from_dict(support_block)
+                    if self.support.data["variant"] == "daily_challenge":
+                        # Older snapshots do not contain the kind. The durable reservation is
+                        # authoritative across restarts, including after the UTC date changes.
+                        from app.engine.support import daily_store
+
+                        attempt = daily_store.attempt(db, self.support.run_id)
+                        if attempt is not None:
+                            self.support.data["daily_kind"] = attempt["kind"]
                 except (ValueError, KeyError, TypeError, IndexError) as exc:
                     if restore_db is not None:
                         raise ValueError("Incompatible support block") from exc
@@ -1353,6 +1362,12 @@ class SimulationEngine:
     ):
         """Replace the in-memory run (classic reset or the base of a new support game)."""
         self.pause()
+        if self.support is not None and self.support.data["variant"] == "daily_challenge":
+            # Replacing a daily attempt consumes its original reservation. Settle in the same
+            # transaction as the replacement, before switching the player's profile.
+            if not self.support.finished:
+                self.support.finish(outcome="abandoned")
+            self._record_support_result()
         # The outgoing tick may be waiting in a snapshot worker. Capture its final
         # counters inside this reset transaction before replacing them in memory.
         self._persist_session_scalars(self._action_db)
@@ -2652,10 +2667,7 @@ class SimulationEngine:
         )
         return {"success": True, "cosmetic_id": cosmetic_id, "prestige_points": self.prestige_points}
 
-    # --- custom scenario sandbox --------------------------------------------
-
-    @_atomic_action
-    # --- support games (implementacoes/base/01) ------------------------------
+    # --- support games (audit B01) ------------------------------
 
     @_atomic_action
     def start_support_mode(
@@ -2673,6 +2685,14 @@ class SimulationEngine:
         )
         self._support_start = dict(start_request, run_id=self.run_id) if start_request else None
         self._persist_bootstrap()
+        if variant == "daily_challenge":
+            from app.engine.support import daily as daily_rules
+            from app.engine.support import daily_store
+
+            edition = daily_rules.edition_from_id(challenge_id or "")
+            if edition is None:
+                raise ValueError("Unknown daily edition")
+            self.support.data["daily_kind"] = daily_store.reserve(self._action_db, self.player_id, edition, self.run_id)
         self._log_audit_event(
             event_type="SUPPORT_RUN_STARTED",
             actor="SUPPORT_DESK",
@@ -2690,7 +2710,8 @@ class SimulationEngine:
             from app.engine.support.run import SupportError
 
             raise SupportError("run_not_active")
-        receipt = self.support.command(
+        receipt = receipt_store.execute(
+            self._action_db, self.support,
             command_id=command_id, run_id=run_id, expected_revision=expected_revision, action=action, payload=payload
         )
         if self.support.finished:
@@ -2719,7 +2740,14 @@ class SimulationEngine:
         support = self.support
         result = support.data["result"] or {}
         with self._write_unit() as db:
-            if db.get(SupportRunRecord, support.run_id) is not None:
+            stored = db.get(SupportRunRecord, support.run_id)
+            if support.data["mode_id"] == "survival" and result.get("outcome") == "defeat":
+                if stored is None:
+                    result["summary"]["previous_best"] = records.previous_survival_best(db, support.data)
+                elif stored.outcome == "defeat":
+                    # A restored checkpoint must keep its original comparison, even after later games.
+                    result["summary"]["previous_best"] = json.loads(stored.result_json)["summary"].get("previous_best")
+            if stored is not None:
                 return
             m = result.get("metrics", {})
             db.add(SupportRunRecord(
@@ -2737,7 +2765,7 @@ class SimulationEngine:
                 closed=m.get("closed", 0),
                 sla=(m.get("sla") or {}).get("value"),
                 csat=(m.get("csat") or {}).get("value"),
-                score=result.get("score"),
+                score=records.score(result),
                 result_json=json.dumps(result),
                 decisions_json=json.dumps(support.data["decisions"][-2000:]),
             ))
@@ -2777,6 +2805,9 @@ class SimulationEngine:
             )
             self._persist_session_scalars(db)
 
+    # --- custom scenario sandbox --------------------------------------------
+
+    @_atomic_action
     def load_custom_scenario(self, config: Dict[str, Any]):
         """ATTACH A DATA-DRIVEN CUSTOM SCENARIO BUILT FROM A PLAYER-SUPPLIED CONFIGURATION"""
         self.active_scenario = CustomScenario(self, config)

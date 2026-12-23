@@ -69,6 +69,8 @@ export const survivalEs: SurvivalStrings = {
   endReason: { retired: "Terminó tras un turno completo", queue: "La cola superó el límite", stability: "La estabilidad llegó a cero", stopped: "Interrumpida" },
   collapseQueue: (open, limit) => `${open} tickets abiertos, por encima del límite de ${limit}`,
   collapseStability: "La estabilidad operativa llegó a cero",
+  previousBest: (shifts, points, reopenings) => `Récord anterior en derrotas con esta semilla · ${shifts} turno${shifts === 1 ? " completo" : "s completos"} · ${points} pts · ${reopenings} reapertura${reopenings === 1 ? "" : "s"}`,
+  firstLoss: "Primera derrota con esta semilla, dificultad y versión de las reglas.",
   briefingTitle: "Una operación de 24 horas",
   briefing: (limit, tokens) => `Los equipos cambian a las 08:00, 16:00 y 00:00. Más de ${limit} tickets abiertos terminan la partida. Tienes ${tokens} ficha${tokens === 1 ? "" : "s"} de refuerzo.`,
   briefingRules: "Cada turno trae cuatro olas y una o dos caídas. Plazos incumplidos, comunicados tarde y relevos incompletos cuestan estabilidad; un turno limpio devuelve 5. Termina en cualquier balance para guardar el récord.",

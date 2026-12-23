@@ -69,6 +69,25 @@ def test_only_the_local_case_stops_on_another_station():
     assert answers["inv_session_shared"] == "error_follows_account"
 
 
+def test_later_wave_cannot_retest_against_previous_recovery_but_same_wave_is_eligible():
+    run = new_run()
+    while run.tick < 30:
+        play_investigation_tick(run)
+        run.advance()
+    assert run.mode_state["investigations"][0]["status"] == "recovered"
+    current = [t for t in run.data["tickets"] if "wave:1" in t["tags"]]
+    shared = next(t for t in current if run.mode.is_shared(t))
+    local = next(t for t in current if not run.mode.is_shared(t))
+    before = run.to_dict()
+    with pytest.raises(SupportError) as refused:
+        cmd(run, "link_incident", ticket_id=shared["ticket_id"], incident_id="INV-01")
+    assert refused.value.code == "not_in_investigation" and run.to_dict() == before
+    for ticket in (shared, local):
+        cmd(run, "link_incident", ticket_id=ticket["ticket_id"], incident_id="INV-02")
+    run.advance()
+    assert all(t["incident_id"] == "INV-02" and t["status"] == "new" for t in (shared, local))
+
+
 def test_duplicate_or_foreign_evidence_is_rejected_without_cost():
     run = new_run()
     ask_all(run)

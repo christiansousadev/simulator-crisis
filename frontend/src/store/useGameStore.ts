@@ -11,6 +11,7 @@ import { countDependents } from "../utils/incidentImpact";
 import { KpiId } from "../utils/kpiBands";
 import { KpiEvent, KpiEventInput, mergeKpiEvent } from "../utils/kpiEvents";
 import { consumeLocalSpend } from "../utils/localSpendClaims";
+import { isStaleSupport } from "../utils/supportRevision";
 
 // the most recent language the user asked for (guards async dictionary loads against out-of-order resolves)
 let languageRequest: Language | null = null;
@@ -419,6 +420,7 @@ export const useGameStore = create<GameStore>((set) => ({
   },
   setTelemetry: (telemetry) =>
     set((state) => {
+      if (isStaleSupport(state.telemetry.support, telemetry.support)) return state;
       // defend against a stale/older backend process (or a truncated frame) omitting a newer
       // field: fall back to the safe initial defaults instead of crashing on undefined.length
       telemetry = { ...INITIAL_TELEMETRY, ...telemetry };

@@ -185,6 +185,10 @@ export interface SupportStrings {
   historyKind: Record<string, (e: Record<string, unknown>) => string>;
   agent: {
     energy: string;
+    perHour: string;
+    keptSla: string;
+    sampleSince: (tick: number) => string;
+    service: (closed: number, minutes: number) => string;
     tired: string;
     free: string;
     busy: Record<string, string>;
@@ -235,6 +239,14 @@ export interface SupportStrings {
   history: {
     title: string;
     empty: string;
+    standalone: string;
+    review: string;
+    record: string;
+    seed: (n: number) => string;
+    rules: (version: string) => string;
+    position: (n: number) => string;
+    groups: string;
+    shifts: (n: number) => string;
     columns: { when: string; mode: string; difficulty: string; outcome: string; closed: string; sla: string; csat: string };
   };
   investigation: {
@@ -257,6 +269,9 @@ export interface SupportStrings {
     attempts: string;
     link: string;
     unlink: string;
+    openGroup: string;
+    contactGroup: string;
+    groupHelp: string;
     linkedTo: (id: string) => string;
     collect: string;
     source: Record<string, string>;
@@ -280,6 +295,10 @@ export interface SupportStrings {
     resolved: (option: string) => string;
     toggle: string;
     toggleHint: string;
+    modeHints: Record<string, string>;
+    beforeNextDay: string;
+    reserved: string;
+    unavailable: string;
     card: Record<string, { title: string; body: string }>;
     option: Record<string, string>;
   };
@@ -845,6 +864,8 @@ export const supportEn: SupportStrings = {
     hintTitle: "Hint",
   },
   historyKind: {
+    waiting_other_fault: () => "Waiting for the other network outage to clear",
+    handed_over: (e) => `Handed over to ${String(e.agent_name ?? e.agent_id)}`,
     inherited: (e) => `Inherited from the evening shift (${String(e.age_ticks ?? 0)} ticks old, already answered)`,
     waiting_external: () => "Waiting for the vendor",
     returned_to_queue: () => "Back to the queue when the specialist logged off",
@@ -873,11 +894,22 @@ export const supportEn: SupportStrings = {
     resolution_breached: () => "Confirmation deadline breached",
   },
   agent: {
+    perHour: "Closed/hour",
+    keptSla: "On time, no reopening",
+    sampleSince: (tick) => `Since tick ${tick}`,
+    service: (n, min) => `${n} closed in ${min} min on duty`,
     energy: "Energy",
     tired: "Tired: next task +5 min",
     free: "Available",
     busy: {
       inspect_segment: "Reading the network",
+      visit: "On a visit",
+      collect: "Gathering evidence",
+      hypothesis_review: "Reviewing the hypothesis",
+      runbook: "Running the recovery procedure",
+      backup_power: "Switching to backup power",
+      batch_watch: "Monitoring the closing batch",
+      onboarding: "Helping new hires",
       failover: "Running the failover",
       training: "In training",
       absent: "Away",
@@ -1284,6 +1316,14 @@ export const supportEn: SupportStrings = {
   history: {
     title: "Support match history",
     empty: "No finished support games yet.",
+    standalone: "Standalone",
+    review: "Review result",
+    record: "Personal best",
+    seed: (n) => `Seed ${n}`,
+    rules: (version) => `Rules ${version}`,
+    position: (n) => `Rank #${n}`,
+    groups: "Ranks compare wins under the same rules and difficulty. Crisis Room uses the same script. Against the Clock and Survival use the same seed. Survival losses rank separately.",
+    shifts: (n) => `Complete shifts · ${n}`,
     columns: { when: "When", mode: "Game", difficulty: "Difficulty", outcome: "Result", closed: "Closed", sla: "SLA", csat: "CSAT" },
   },
   investigation: {
@@ -1306,6 +1346,9 @@ export const supportEn: SupportStrings = {
     attempts: "Attempts",
     link: "Link to investigation",
     unlink: "Unlink",
+    openGroup: "Start investigation",
+    contactGroup: "Send to selected",
+    groupHelp: "Link related reports and select who should receive the update. Confirm each resolution separately.",
     linkedTo: (id) => `Linked to ${id}`,
     collect: "Read a source",
     source: { change_history: "Change history", metrics: "Metrics", logs: "Logs" },
@@ -1365,6 +1408,14 @@ export const supportEn: SupportStrings = {
     automatic: "Decided automatically",
     resolved: (o) => `Chosen: ${o}`,
     toggle: "Unexpected events",
+    modeHints: {
+      field_support: "Coordinate visits and parts for an office move or a replacement.",
+      isp_support: "Review a scheduled outage before sending a crew.",
+      managed_services: "Respond when a customer is at risk of leaving.",
+    },
+    beforeNextDay: "Decide before starting the next day",
+    reserved: "Reserved",
+    unavailable: "Unavailable",
     toggleHint: "Training with 1/2/3 events per shift drawn by the seed.",
     card: {
       monday_rush: { title: "Monday rush", body: "Phones ring at the opening: two tickets arrive early." },
@@ -1386,6 +1437,7 @@ export const supportEn: SupportStrings = {
       switch_backup: "Switch to backup (N2, 10 min)", onboarding: "Onboarding session (N1, 15 min)", postpone: "Postpone 1 hour",
       update_now: "Update now", explain_deadline: "Explain the deadline", divert_agent: "Divert someone now",
       watch_batch: "Watch the batch (N2, 10 min)", run_investigation: "Look into it now", single_route: "One route for both",
+      separate_visits: "Separate trips", schedule_visit: "Schedule the visit",
       reserve_part: "Reserve a part", offer_credit: "Offer the contract credit", prioritize: "Prioritize the account",
       regional_check: "Check the region",
     },

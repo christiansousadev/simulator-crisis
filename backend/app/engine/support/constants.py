@@ -1,4 +1,4 @@
-"""Shared constants of the IT support games (contracts B01 and B02 in implementacoes/base/).
+"""Shared constants of the IT support games (see audits B01 and B02).
 
 The classic SRE simulation keeps one virtual hour per tick. Support games use a finer clock:
 one tick is five virtual minutes and, at 1x, six real seconds.
