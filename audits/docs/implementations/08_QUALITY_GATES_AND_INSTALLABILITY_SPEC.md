@@ -8,6 +8,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Validação da expansão
+
+A suíte de navegador usa quatro grupos independentes na CI e um único worker por banco. Os testes de produção conferem a PWA compilada. O ensaio de hospedagem usa convites temporários e HTTPS local. A [auditoria Q01](../../reports/implementacoes/Q01/README.md) registra os resultados locais. O [guia de testes](../../../docs/TESTING.md) explica a preparação dos checkpoints de campanhas longas.
+
 ## Revisão de 18/12/2026 — Critérios de validação e instalação
 
 Use `backend/requirements-dev.txt` para os testes Python e `backend/requirements.txt` para a imagem de execução. Em `frontend/`, instale com `npm ci` e verifique `npm run lint`, `npx tsc --noEmit`, `npm run test:coverage`, `npm run build`, `npm run test:e2e` e `npm run test:production`. Consulte `.github/workflows/ci.yml` para os limites de cobertura, versões das ferramentas e verificação da imagem.

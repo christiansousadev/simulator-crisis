@@ -1,6 +1,6 @@
 # Relatório de validação · B01 · Motor, API e persistência
 
-[Auditorias da expansão](../README.md) · [Especificação B01](../../../../implementacoes/base/01-motor-e-persistencia.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [Progresso](../../../../implementacoes/PROGRESSO.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -52,8 +52,21 @@ Testes impedidos: implantação Docker e `check-hosted.mjs` com certificados tem
 
 ## Evidências visuais e documentação
 
-Entrega de base sem tela própria; as telas que a utilizam estão em [M01](../M01/README.md) e [B05](../B05/README.md). Documentos atualizados: [ARCHITECTURE.md](../../../../ARCHITECTURE.md) (seção de jogos de suporte), [CHANGELOG.md](../../../../CHANGELOG.md), [README.md](../../../../README.md), [README.pt-BR.md](../../../../README.pt-BR.md), [roteiro](../../../../implementacoes/roteiro.md) e [especificação B01](../../../../implementacoes/base/01-motor-e-persistencia.md).
+Entrega de base sem tela própria; as telas que a utilizam estão em [M01](../M01/README.md) e [B05](../B05/README.md). A [arquitetura](../../../../ARCHITECTURE.md) descreve o motor e o [histórico](../../../../CHANGELOG.md) registra as mudanças.
 
 ## Parecer
 
 **Validada localmente.** O contrato de motor, API, comandos, persistência, migração e isolamento funciona com testes de integração e navegador. Pendente para a liberação hospedada: repetir a homologação Docker por convite em ambiente descartável (Q01).
+
+## Revalidação do servidor · 22/12/2026
+
+A janela de 400 recibos no snapshot podia deixar de reconhecer um comando aceito após muitas decisões. Restaurar duas vezes o mesmo slot passando pelo modo clássico também permitia reutilizar uma revisão. A migração aditiva `d4e5f6a7b8c9` cria `support_command_receipts` e mantém as revisões reservadas fora dos slots, no banco do proprietário. Cada partida identifica o perfil, o comando e a revisão. Os recibos já descartados antes da atualização não podem ser recriados.
+
+| Verificação | Resultado observado |
+| --- | --- |
+| [`test_support_core.py`](../../../../backend/tests/test_support_core.py) com limite reduzido para um recibo | Depois da remoção do primeiro recibo da memória e reinício do motor, a API devolveu o recibo original. Reutilizar o ID com conteúdo diferente retornou 409. |
+| Restaurar o mesmo slot duas vezes após trocar para o modo clássico | A segunda revisão foi maior que a primeira e ambas maiores que 4. A decisão descartada e a ordem atrasada receberam 409. A prioridade restaurada permaneceu P3. |
+| [`test_migrations.py`](../../../../backend/tests/test_migrations.py) em SQLite descartável | O banco novo recebeu as tabelas. No banco em `c3d4e5f6a7b8` com reserva diária prévia, a atualização preservou `run_id=original` e criou a tabela de recibos vazia. |
+| Leitura de partidas salvas | O servidor valida perfil, partida, tick e dificuldade do slot e rejeita referências inválidas. O relógio do resumo usa a hora de início do modo. |
+
+Execução conjunta de B01, B02, M11 e M12 em Windows, Python 3.12.5, sobre a base `0e98af6` com alterações locais. O [comando direcionado](../../../../docs/TESTING.md#support-engine-career-and-daily-regression-checks) com `--basetemp` exclusivo aprovou **174 testes em 35,14 s**. O Ruff passou nos arquivos Python verificados desta revisão. A execução cobre o servidor e o cliente de testes do FastAPI. Acompanhe a validação integrada de Q01 no [índice das auditorias](../README.md).

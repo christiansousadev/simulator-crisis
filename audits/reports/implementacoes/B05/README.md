@@ -1,8 +1,8 @@
 # Relatório de validação · B05 · Abertura, seleção e navegação
 
-[Auditorias da expansão](../README.md) · [Especificação B05](../../../../implementacoes/base/05-menu-e-navegacao.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [M13](../M13/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M01](../M01/README.md) · [M13](../M13/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
-## Identificação e escopo
+## Identificação e escopo da primeira entrega · 21/12/2026
 
 | Campo | Registro |
 | --- | --- |
@@ -43,7 +43,7 @@
 
 Inspeção do espanhol (1366 × 768): catálogo, metas (“Cerrados 0/15”, “SLA Sin muestra / 85%”), painel do chamado (“Alcance desconocido — pregunta al solicitante”, plazos, triaje) e fila sem cortes nem chaves aparentes. Em 390 px a barra superior quebra em duas linhas mantendo pausa e velocidades acessíveis; o minimapa clássico ocupa parte da cena (comportamento já existente).
 
-## Parecer
+## Parecer da primeira entrega · 21/12/2026
 
 **Em validação.** O fluxo do catálogo ao resultado está entregue e testado para M01 e para o acesso ao clássico. Para concluir: carreira e desafio diário (M11/M12) e a Academia de suporte.
 
@@ -80,3 +80,48 @@ A sala tem cinco racks fixos e não tem modo de construção, por isso não há 
 | Resultado da lição de diagnóstico | [lesson-result.png](../../../../docs/screenshots/modos/academy/lesson-result.png) | [lesson-result-pt.png](../../../../docs/screenshots/modos/academy/lesson-result-pt.png) |
 
 **Parecer:** B05 **validada localmente**. Catálogo, carreira, desafio diário e Academia estão entregues; a ajuda e o glossário atuais foram preservados.
+
+## Histórico e recordes pessoais · 22/12/2026
+
+Na revisão do Codex sobre `0e98af6`, o catálogo escolhia o recorde pelo volume fechado e pelo SLA em todas as modalidades. Os modos com placar já guardavam os critérios de desempate em `result.summary.ranking_key`, mas o catálogo ignorava essa informação e lia o total em uma chave inexistente. O histórico anterior oferecia apenas uma tabela de indicadores.
+
+O [cálculo dos recordes](../../../../backend/app/engine/support/records.py) agora consulta o placar gravado pelo servidor. Novas partidas guardam o total de `summary.score.total` também na coluna `score`. Para registros antigos com a coluna nula, a leitura consulta o resumo original. Uma partida sem chave de desempate continua consultável e fica fora da classificação dos jogos com pontos.
+
+| Tela | Comportamento verificado |
+| --- | --- |
+| Catálogo | Mostra o recorde do grupo elegível jogado mais recentemente em cada dificuldade, na versão vigente. O cartão identifica a semente quando ela define o grupo. Em Sobrevivência também identifica vitória ou derrota. |
+| [Histórico](../../../../frontend/src/components/support/SupportOverlays.tsx) | Apresenta as últimas 30 partidas do perfil em ordem cronológica inversa. A posição se refere ao grupo inteiro, inclusive partidas anteriores a essa página. Abrir uma linha mostra objetivos, indicadores e orientações sem restaurar um slot. Em M10 os turnos completos substituem os indicadores parciais da última equipe. |
+| Desafio diário | Exibe data, tentativa oficial ou treino e pontos da edição. Ao expandir, o jogador vê separadamente o resultado do jogo base e a meta extra. Partidas diárias e abandonos ficam fora dos recordes dos jogos avulsos. |
+
+[M08](../M08/README.md), [M09](../M09/README.md) e [M10](../M10/README.md) detalham grupos e desempates. O cálculo se limita ao histórico pessoal. A posição indica quantas partidas têm resultado estritamente superior, mais um. Dois primeiros lugares empatados são seguidos pela terceira posição.
+
+### Testes específicos dos recordes
+
+- Em `backend/`, `.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider tests/test_support_records.py -q` aprovou [quatro testes](../../../../backend/tests/test_support_records.py) com dados descartáveis. A primeira execução dos três casos de classificação emitiu um aviso de permissão na gravação do cache de IDs. As execuções seguintes dispensaram esse cache. O primeiro teste de integração de M10 parou no balanço do primeiro turno. Após incluir a ação de continuar, o motor produziu duas derrotas e o teste conferiu a comparação salva no resultado.
+- Em `frontend/`, `node node_modules/vitest/vitest.mjs run --maxWorkers=1 src/components/support/SupportHistory.test.tsx` aprovou [sete casos](../../../../frontend/src/components/support/SupportHistory.test.tsx) em jsdom. A revisão cobriu consulta sem troca de sessão e a comparação com a melhor derrota anterior de M10 em EN, PT-BR e ES. Incluiu ainda uma vitória base com derrota na meta diária.
+- Ruff passou em quatro arquivos e ESLint em onze arquivos com `--max-warnings=0`. Esses onze testes de recordes são adicionais ao recorte de 61 da navegação abaixo. Os testes específicos não mediram latência em históricos muito longos.
+
+## Revalidação da navegação e da continuidade · 22/12/2026
+
+Revisão do Codex sobre a base `0e98af6` com alterações locais. A análise do fluxo de jogo identificou situações em que o jogador podia perder a variante da partida ou a seleção atual.
+
+| Fluxo | Correção | Cobertura desta revisão |
+| --- | --- | --- |
+| Abertura | A dica do desafio diário mostra a troca à meia-noite UTC nos três idiomas. O painel mantém as condições completas. | Revisão das chaves EN, PT-BR e ES |
+| Troca de modo | A seleção do clássico, a carreira e o desafio mantêm a pausa ao sair do catálogo. Uma nova partida diária só substitui outra após a confirmação do identificador informado pelo servidor. | `shortcutRouting.test.ts`, `DailyPanels.test.tsx` |
+| Retomada | O perfil com desafio diário em andamento retoma a mesma tentativa. A interface diferencia tentativa oficial e treino e bloqueia gravar ou carregar slots durante o desafio. | `DailyPanels.test.tsx` |
+| Reinício | Outra tentativa de carreira mantém a missão. Repetir o desafio envia a edição correspondente. A Central avulsa preserva a semente e a escolha de imprevistos. | `support.test.ts` |
+| Comandos | Uma decisão pendente não passa para a próxima partida. Uma resposta atrasada não substitui um jogo recém-aberto. Um quadro antigo da mesma partida não desfaz uma ação já reconhecida. Restaurar um slot com revisão superior pode recuar o relógio. | `supportCommands.test.ts` |
+| Fila | A Central permite filtrar a prioridade declarada ou conhecida. Desmarcar o agente recupera a fila geral. O escalonamento envia o nível superior realmente disponível no seletor. | Revisão de `SupportDock.tsx`, `TicketPanel.tsx` e do contrato do servidor |
+
+### Execução focada
+
+Windows, Node 24.24.0 e Vitest 5.1.2. A partir de `frontend/`, executar em PowerShell o mesmo recorte.
+
+```powershell
+node node_modules/vitest/vitest.mjs run --maxWorkers=1 src/hooks/shortcutRouting.test.ts src/utils/supportCommands.test.ts src/components/support/support.test.ts src/components/support/DailyPanels.test.tsx src/components/modals/ScenarioBuilderModal.test.tsx
+```
+
+Na primeira execução local, 61 testes passaram em cinco arquivos. Após essa execução, [M12](../M12/README.md) acrescentou cinco casos ao arquivo `DailyPanels.test.tsx`. ESLint aprovado em 22 arquivos selecionados com `--max-warnings=0`. As verificações de interação do desafio e da confirmação do clássico usam React Testing Library em jsdom. As contagens deste recorte estão incluídas nas execuções integrais que utilizam os mesmos arquivos e devem ser reportadas separadamente.
+
+As capturas, o percurso completo no navegador, a homologação hospedada e a avaliação de produção têm escopo próprio. Consultar a [galeria](../../../../docs/screenshots/README.md), o [índice de auditorias](../README.md) e os relatórios de [M12](../M12/README.md) e [M13](../M13/README.md).

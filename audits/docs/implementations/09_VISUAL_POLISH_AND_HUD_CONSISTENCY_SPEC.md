@@ -10,6 +10,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · HUD de suporte
+
+A barra usa o horário do turno. Na fila, o jogador pode combinar prioridade, técnico e estado. Alertas de imprevistos apresentam os destinatários, o prazo e as escolhas. Riscos de contrato ficam no balanço durante a pausa. Veja a [galeria atual](../../../docs/screenshots/README.md).
+
 ## Revisão de 12/12/2026 — Consistência dos indicadores e dos alertas
 
 `Topbar.tsx` consome saldo, SLA e orçamento de erro separadamente. Um congelamento pode aparecer enquanto o SLA ainda está acima do limite de sanção. Na revisão visual, compare os valores com a telemetria do mesmo tick e verifique os controles com texto longo em português e inglês.

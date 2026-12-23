@@ -1,6 +1,6 @@
 # Relatório de validação · M07 · Empresa de Suporte (`managed_services`)
 
-[Auditorias da expansão](../README.md) · [Especificação M07](../../../../implementacoes/modos/07-empresa-de-suporte.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M05](../M05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M05](../M05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 

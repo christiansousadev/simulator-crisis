@@ -1,6 +1,6 @@
 # Relatório de validação · M03 · Suporte Presencial (`field_support`)
 
-[Auditorias da expansão](../README.md) · [Especificação M03](../../../../implementacoes/modos/03-suporte-presencial.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [B03](../B03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M01](../M01/README.md) · [B03](../B03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -82,3 +82,32 @@ Vídeo: [trip-recall-resume.webm](evidencias/trip-recall-resume.webm) — viagem
 ## Parecer
 
 **Validada localmente.** Despacho, estoque, reposição, cancelamento, inspeção, reparo, teste, confirmação e retorno funcionam no servidor e aparecem no escritório com a pessoa certa, no destino real e com a maleta.
+
+## Revisão de 22/12/2026 · despacho e compatibilidade dos saves
+
+O atendimento remoto podia prender um chamado presencial em `in_progress` antes da saída. Uma escalada para N3 também podia torná-lo impossível de atribuir na equipe de N1 e N2. O [motor](../../../../backend/app/engine/support/run.py) passou a exigir `dispatch_visit` para destinos presenciais. A [ficha do chamado](../../../../frontend/src/components/support/TicketPanel.tsx) restringe o seletor de escalada aos níveis superiores da equipe.
+
+[`test_field_work_requires_dispatch_and_an_existing_tier_even_after_restoration`](../../../../backend/tests/test_field_support.py) verificou o chamado T-001. `start_work` retornou `visit_required` e a escalada para N3 retornou `option_unavailable`, preservando a atribuição. N2 foi aceito. O teste restaurou um atendimento antigo sem tarefa, despachou com cartucho e recuperou a visita em andamento. Outra restauração devolveu ao N2 um chamado anteriormente travado no nível ausente.
+
+Os testes específicos do servidor fazem parte da [execução conjunta de B04](../B04/README.md) com 90 aprovações. As capturas anteriores permanecem identificadas pela rodada original.
+
+## Imprevistos presenciais · 22/12/2026
+
+O [servidor de Suporte Presencial](../../../../backend/app/engine/support/modes/field_support.py) passou a aceitar `options.events=true` no avulso. O [teste da API](../../../../backend/tests/test_field_support.py) verificou o início sem revelar cartas futuras e o retorno 422 ao pedir a opção na aula de visita.
+
+| Cenário | Evidência em `test_field_support.py` |
+| --- | --- |
+| Dificuldades e agenda | Semente 303. A abertura manteve a fila planejada. Os níveis produziram 1, 2 e 3 cartas com 8, 12 e 16 chamados, respectivamente. As chegadas P2 coincidiram com as partidas sem cartas. |
+| Mudança, semente 306 em `standard` | O aviso no tick 4 preservou os IDs ocultos. No tick 6, `single_route` enviou A-01 à recepção e à estação. Após restaurar em 11, a segunda saída ocorreu em 12, as confirmações em 13 e 18. Ao fim, cada peça tinha uma unidade consumida e nenhuma reservada. |
+| Cancelamento | Chamadas de volta nos ticks 6 e 7 devolveram as duas peças nos ticks 6 e 8. Cancelar no início da segunda etapa em 12 preservou o primeiro reparo e devolveu o cabo no tick 14. Um destino ocupado recusou a rota e manteve disponível a opção de visitas separadas. |
+| Equipamento, semente 42 em `chaos` | O último cabo reservado ficou indisponível para T-002, acompanhou o chamado correto após restaurar e voltou uma única vez ao cancelar. Com estoque zerado, o agendamento aproveitou a entrega do tick 11, preservou um único pedido e permitiu concluir o reparo. |
+
+Casos incluídos na [seleção de 95 testes aprovados de B04](../B04/README.md). A auditoria da rodada trata de regras e persistência do servidor.
+
+## Cenas adicionais da revisão integrada · 22/12/2026
+
+| Português | English |
+| --- | --- |
+| [Duas visitas em uma rota](../../../../docs/screenshots/modos/field_support/office-move-pt.png) | [Two visits on one route](../../../../docs/screenshots/modos/field_support/office-move.png) |
+| [Reserva de peça](../../../../docs/screenshots/modos/field_support/equipment-end-of-life-pt.png) | [Reserving a part](../../../../docs/screenshots/modos/field_support/equipment-end-of-life.png) |
+| [Qualidade e produtividade após a rota](../../../../docs/screenshots/modos/field_support/route-team-pt.png) | [Team quality and productivity after the trip](../../../../docs/screenshots/modos/field_support/route-team.png) |

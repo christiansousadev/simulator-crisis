@@ -8,7 +8,7 @@ Arquivos de bibliotecas instaladas, ambientes, caches e saídas de compilação 
 
 ## Revisão após as implementações
 
-Os dois guias do jogo, a arquitetura, a política de segurança, o histórico de mudanças e os 23 documentos históricos em `audits/docs`, `audits/specs` e `audits/reports` receberam atualizações. O modelo do relatório preserva os campos usados pelo gerador. A imagem do servidor o inclui. A versão atual da galeria tem 32 capturas em 16 pares. [Abrir a galeria](../../docs/screenshots/README.md) · [Conferir os resultados](VALIDACAO.md).
+Os dois guias do jogo, a arquitetura, a política de segurança, o histórico de mudanças e os 23 documentos históricos em `audits/docs`, `audits/specs` e `audits/reports` receberam atualizações. O modelo do relatório preserva os campos usados pelo gerador. A imagem do servidor o inclui. Em 12/12, a galeria reunia 32 capturas em 16 pares. [Abrir a galeria](../../docs/screenshots/README.md) · [Conferir os resultados](VALIDACAO.md).
 
 A leitura cruzada e as observações visuais abaixo correspondem à versão inicial. Os caminhos de imagens apontam para a galeria regenerada. A versão histórica das imagens está no Git em `f66610a`.
 

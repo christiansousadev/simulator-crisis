@@ -2,13 +2,17 @@
 
 **Document ID:** IZ-ARCH-01  
 **Classification:** Internal Architectural Reference / Compliance Package Exhibit A  
-**System:** IncidentZero — SRE & IT Governance Crisis Simulator  
+**System:** IncidentZero — IT Support & Operations Simulator
 **Applies to:** `backend/app/` (FastAPI simulation service) and `frontend/src/` (React operations console)  
 **Status:** Implementado (Revisão Técnica Atualizada)  
-**Last Updated:** 18 December 2026 (hosted mode and fixed room)
+**Last Updated:** 22 December 2026 (support API and state broadcasts)
 **Verification note (Outubro 2026):** the REST/WebSocket surface (§ 4), the tick order (§ 3.1), the wire example (§ 3.3), the scenario and migration references (§ 2) and the security statements (§ 5) were re-derived by reading `backend/app/api/v1/*.py`, `backend/app/engine/simulator.py`, `backend/app/core/*.py` and `backend/alembic/versions/`. Frontend statements are limited to file locations and the data flow into the store; frontend runtime behaviour was not re-tested for this revision.
 
 ---
+
+## Revisão de 22/12/2026 · Sessão compartilhada
+
+Uma conta hospedada mantém sua própria simulação. No modo local há uma operação ativa. O servidor publica o jogo em `telemetry.support` e suspende o motor clássico durante a partida de suporte. Uma decisão aceita gera um recibo com o ID da operação, o ID do comando e a revisão. Ao carregar um slot, o servidor preserva os recibos e avança a revisão para impedir ações atrasadas. Consulte a [auditoria de persistência](../reports/implementacoes/B01/README.md).
 
 ## Revisão de 12/12/2026 — Sessão, perfil e salvamentos
 
@@ -29,7 +33,7 @@ The core simulation loop is server-authoritative: the backend advances the world
 
 Governance objectives realized by this architecture:
 
-- **Non-repudiation of operator actions.** Every Acknowledge, Investigation Start (first triage submission), Runbook Execution, Upgrade Purchase, Engineer Hire/Shift Rotation, Cosmetic Unlock and CAB Dilemma Choice is attributed to a named actor and written synchronously to `audit_logs`. (A full session reset is *not* an audited event; see § 5.4.)
+- **Non-repudiation of operator actions.** Every Acknowledge, Investigation Start (first triage submission), Runbook Execution, Upgrade Purchase, Engineer Hire/Shift Rotation, Cosmetic Unlock and CAB Dilemma Choice is attributed to a named actor and written synchronously to `audit_logs`. A reset that archives an existing ledger writes `SESSION_ARCHIVED_AND_PURGED` to the new ledger.
 - **Deterministic, inspectable financial causality.** Every balance change flows through the central mutator `_apply_financial_event`, tracing directly to named formulas and categories (`operational_expense`, `incident_surcharge`, `regulatory_fine`, `mitigation_cost`, `hiring_cost`, `upgrade_purchase`, `infrastructure_purchase`, `dilemma_outcome`).
 - **Regulatory-grade incident lifecycle tracking.** MTTA and MTTR are tracked in whole ticks from incident generation. Post-mortems, executive PDFs, and AI auditor interviews share a single factual dossier (`_build_incident_dossier()`) anchored to `incident_id`.
 
@@ -44,8 +48,8 @@ Governance objectives realized by this architecture:
 | Event Generator | `backend/app/engine/event_generator.py` | Builds structured incident models, log triage lines, root cause classifications, and audit entry payloads with generated identifiers. | Python 3.12, `uuid` |
 | Subsystem Engines | `backend/app/engine/{dilemmas,infrastructure,log_generator,staff,upgrades,achievements,cosmetics}.py` | Modular domain logic for CAB governance dilemmas, infrastructure node catalog, log generation, engineer roster, tech-tree catalog, achievements and cosmetics. | Python 3.12 |
 | Scripted Scenarios | `backend/app/engine/scenarios/*` | Six registered scenarios (`black_friday_rush`, `chaos_engineering_drill`, `ddos_global`, `deployment_rollback`, `ransomware_infiltration`, `third_party_outage`) plus the data-driven, unregistered `custom` scenario. Each scenario owns its clock hooks (`on_start`, `on_tick`), backend-computed objectives, victory evaluation and optional runbook veto (`mitigation_block_reason`). | Python 3.12 |
-| REST API Surface | `backend/app/api/v1/*.py`, `backend/app/api/router.py` | 15 REST routers + 1 WebSocket router (42 REST routes, see § 4) delegating to `app.state.engine`. Handlers validate inputs via Pydantic schemas, check bounds, and return structured payloads. | FastAPI, Pydantic |
-| State-Push Middleware | `backend/app/core/state_push.py` | Pure ASGI middleware: after any successful (`< 400`) `POST`/`DELETE` under `/api` except the auditor chat turn (`.../interview`), broadcasts the fresh state to WebSocket clients before the response headers are sent, also while the game is paused. Failed commands and zero connected clients broadcast nothing. | Starlette ASGI |
+| REST API Surface | `backend/app/api/v1/*.py`, `backend/app/api/router.py` | 16 REST routers with 49 operations and one WebSocket router (see section 4). Handlers validate inputs via Pydantic schemas, check bounds, and return structured payloads. | FastAPI, Pydantic |
+| State-Push Middleware | `backend/app/core/state_push.py` | After any successful (`< 400`) `POST` or `DELETE` under `/api/`, the middleware broadcasts the fresh state to WebSocket clients before the response headers are sent, also while the game is paused. Failed commands and zero connected clients broadcast nothing. | Starlette ASGI |
 | WebSocket Broadcaster | `backend/app/api/v1/ws.py` + `SimulationEngine.broadcast_state` / `flush_pending_broadcasts` | Sends `TICK_BROADCAST` telemetry after every tick, on initial connection, and after every pushed command. Out-of-band event frames queued in `_pending_broadcasts` (`DILEMMA_OFFERED`, `PRE_ALERT_WARNING`, `ACHIEVEMENT_UNLOCKED`) are flushed right after the state frame. | FastAPI `WebSocket`, `asyncio` |
 | Persistence & Migrations | `backend/app/core/database.py`, `backend/alembic/`, `backend/app/models/*.py` | SQLAlchemy 2.x ORM models and Alembic migrations (initial revision `8907816f55ab`; current merge head `fef99a15e754`, merging `a7d8e9f0b1c2` and `b7d4f8a2c1e6`) executed automatically on boot. | SQLAlchemy, Alembic, SQLite |
 | Dossier & Audit Engine | `backend/app/api/v1/audits.py` | Central `_build_incident_dossier()` builder serving post-mortem Markdown, the executive PDF (with content checksum) and the AI auditor's grounding context. | FastAPI, ReportLab, SHA-256 |
@@ -66,9 +70,9 @@ Governance objectives realized by this architecture:
 1. **Boot and Migration Sequence.** On application startup (`lifespan` in `backend/app/main.py`), Alembic migrations are invoked via `command.upgrade(alembic_cfg, "head")`. This verifies or migrates the SQLite schema through all migration revisions (`8907816f55ab` through the merge head `fef99a15e754`). Then `SimulationEngine(session_id="incidentzero-alpha")` is created and started. There is exactly one engine and one live session per backend process.
 2. **Snapshot Resume vs Bootstrap:**
    - The engine attempts `_try_restore_from_snapshot()` for the target session (`incidentzero-alpha`).
-   - A persisted run that already reached a terminal status (`victory`, `bankrupted`) or has `current_tick <= 0` is not resumed; the engine bootstraps a fresh session instead.
+   - The engine archives a terminal session (`victory` or `bankrupted`) on fresh bootstrap. A compatible, nonterminal snapshot can be restored at tick zero.
    - If an existing session snapshot is found and its `schema_version` matches `CURRENT_SCHEMA_VERSION`, the engine rehydrates session scalars, difficulty, scenario state, reputation, rolling 720-sample SLA window (`sla_window_json`), error budget history, active incidents (including triage state and logs), purchased tech upgrades, placed infrastructure nodes, engineers, the in-flight CAB dilemma, mitigation cooldowns, temporary hazard windows, and RNG state. Service health is re-derived from the still-open incidents rather than trusted from a possibly stale service row. A `SYSTEM_RESTORED` audit event is then logged.
-   - If the snapshot's `schema_version` is incompatible, the engine isolates and preserves the outdated data via `_quarantine_incompatible_snapshot()`. Specifically, `GameSession.id` and all session-scoped child rows (`Incident`, `AuditLog`, `Engineer`, `PurchasedUpgrade`, `DilemmaEvent`, `InfrastructureNode`) are re-keyed to a distinct quarantine identifier (`f"{self.session_id}-incompatible-{uuid[:8]}"`), while `Service` rows are dropped to avoid catalog primary-key collisions. A `SNAPSHOT_VERSION_MISMATCH` audit event (`actor="PLATFORM"`, `compliance_flag=False`) is logged (and travels with the quarantined rows). The original `session_id` is thereby freed, `_try_restore_from_snapshot()` returns `False`, and `_persist_bootstrap()` creates a fresh session with default services under the original `session_id`. The frontend connects to the requested `session_id` and receives clean bootstrap telemetry.
+   - At startup, an incompatible schema or a rejected support block triggers `SNAPSHOT_VERSION_MISMATCH` and quarantine. The engine preserves the old session under `{session_id[:10]}-incompatible-{token}` with a twelve-character hexadecimal token. It prefixes the old service IDs with `{token}-` and updates the corresponding incident and engineer references before reusing the original session ID and the five default service IDs. The archived relationships survive later resets. A manual load of an incompatible slot fails before replacing the active game.
    - If no prior session exists, `_persist_bootstrap()` initializes default services, budget, and starting state under the requested `session_id`.
 3. **Tick Advancement Loop:**
    - In `_run_loop()`, the engine waits `tick_rate_seconds` (1.0 s at 1x, 0.5 s at 2x, 0.2 s at 5x; `POST /api/session/speed` accepts any multiplier in `(0, 10]`, the UI offers 1x/2x/5x), increments `current_tick`, and calls `_update_simulation_tick()`. Pausing cancels the loop task.
@@ -139,7 +143,7 @@ Governance objectives realized by this architecture:
 │   POST /api/upgrades/{id}/purchase       ──► purchase_upgrade()              │
 │   POST /api/dilemmas/{id}/resolve        ──► resolve_dilemma()               │
 │   POST /api/staff/hire | /{id}/rotate-shift ► hire_engineer()/rotate_shift() │
-│   POST .../postmortem/{id}/interview     ──► AI auditor turn (no state push) │
+│   POST .../postmortem/{id}/interview     ──► AI auditor turn and state push  │
 │   GET  .../postmortem/{id}/export-pdf    ──► Executive PDF generation        │
 │  (each successful POST/DELETE ► PushStateAfterCommandMiddleware ► broadcast) │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -299,7 +303,7 @@ Notes on the contract:
 
 ## 4. REST and WebSocket Surface (Authoritative List)
 
-Derived from the route decorators in `backend/app/api/v1/*.py` (15 REST routers, 42 REST routes, plus the WebSocket route). All `POST`/`DELETE` routes except `.../interview` are followed by a state push (see § 2, State-Push Middleware).
+Derived from the route decorators in `backend/app/api/v1/*.py` (16 REST routers, 49 REST operations and one WebSocket route). Successful `POST` and `DELETE` requests under `/api/` trigger a state broadcast, including interview turns. The three hosted authentication operations are listed separately in section 5.
 
 | Method | Path | Handler | Description |
 |---|---|---|---|
@@ -315,34 +319,43 @@ Derived from the route decorators in `backend/app/api/v1/*.py` (15 REST routers,
 | `POST` | `/api/saves/{slot}/load` | `saves.load` | Restaura uma posição compatível após pausar a simulação. |
 | `GET` | `/api/services` | `services.list_services` | Returns the current services collection. |
 | `GET` | `/api/incidents` | `incidents.list_incidents` | Returns open incidents with the answer key stripped and `root_cause` redacted until triage is solved. |
-| `POST` | `/api/incidents/{id}/acknowledge` | `incidents.acknowledge_incident` | Acknowledges an `active` incident; logs `INCIDENT_ACKNOWLEDGED`. `404` if unknown or already acknowledged. |
-| `GET` | `/api/incidents/{id}/logs` | `incidents.get_incident_logs` | Returns the synthetic log stream for the triage terminal (`{"lines": [...]}`); `404` if the incident is not open. |
-| `POST` | `/api/incidents/{id}/triage` | `incidents.submit_triage` | Submits a root-cause log-line guess (`line_id`). Logs `INVESTIGATION_STARTED` on the first attempt; a wrong guess adds stress to the assigned engineer and erodes accuracy; a correct guess logs `ROOT_CAUSE_IDENTIFIED` and unlocks the root cause text and runbook bonuses. |
-| `POST` | `/api/incidents/{id}/status-update` | `incidents.post_status_update` | Publishes a public status-page stage (`investigating` / `identified` / `mitigating`) for an open incident. A truthful, forward-moving stage raises user happiness and answers pending stakeholder messages; a stage the incident record does not back costs reputation and is ledgered with `compliance_flag = False` (`STATUS_PAGE_UPDATED`). `400` for a repeated or earlier stage or an unknown/resolved incident, `422` for an unknown stage. |
-| `POST` | `/api/services/{id}/throttle` | `services.throttle_service` | Emergency traffic throttle: sheds ~50% of a failing service's requests (latency and error rate drop at once, the incident bleeds half as fast for 4 ticks) without resolving it. Costs \$600 and 1 TDI, per-service cooldown of 6 ticks (`TRAFFIC_THROTTLED`). `400` without an open incident, on cooldown or without funds. |
+| `POST` | `/api/incidents/{incident_id}/acknowledge` | `incidents.acknowledge_incident` | Acknowledges an `active` incident; logs `INCIDENT_ACKNOWLEDGED`. `404` if unknown or already acknowledged. |
+| `GET` | `/api/incidents/{incident_id}/logs` | `incidents.get_incident_logs` | Returns the synthetic log stream for the triage terminal (`{"lines": [...]}`); `404` if the incident is not open. |
+| `POST` | `/api/incidents/{incident_id}/triage` | `incidents.submit_triage` | Submits a root-cause log-line guess (`line_id`). Logs `INVESTIGATION_STARTED` on the first attempt; a wrong guess adds stress to the assigned engineer and erodes accuracy; a correct guess logs `ROOT_CAUSE_IDENTIFIED` and unlocks the root cause text and runbook bonuses. |
+| `POST` | `/api/incidents/{incident_id}/status-update` | `incidents.post_status_update` | Publishes a public status-page stage (`investigating` / `identified` / `mitigating`) for an open incident. A truthful, forward-moving stage raises user happiness and answers pending stakeholder messages; a stage the incident record does not back costs reputation and is ledgered with `compliance_flag = False` (`STATUS_PAGE_UPDATED`). `400` for a repeated or earlier stage or an unknown/resolved incident, `422` for an unknown stage. |
+| `POST` | `/api/services/{service_id}/throttle` | `services.throttle_service` | Emergency traffic throttle: sheds ~50% of a failing service's requests (latency and error rate drop at once, the incident bleeds half as fast for 4 ticks) without resolving it. Costs \$600 and 1 TDI, per-service cooldown of 6 ticks (`TRAFFIC_THROTTLED`). `400` without an open incident, on cooldown or without funds. |
 | `POST` | `/api/tutorial/incident` | `tutorial.spawn_tutorial_incident` | Guided tutorial: if no incident is open, raises a deterministic P2 incident on `srv-notify` (root cause `Memory leak in connection pooling thread`, a `deploy_regression`, so `rollback` fully resolves it) through the normal incident pipeline. Works while paused. Returns `{"success": true, "incident": <public incident>}` (answer key withheld); `409` if an incident is open, `srv-notify` is not healthy, or the run is terminal. |
 | `GET` | `/api/mitigations/catalog` | `mitigations.get_catalog` | Returns the mitigation action catalog and baseline parameters. |
 | `POST` | `/api/mitigations/execute` | `mitigations.execute_mitigation` | Executes a runbook (`action_id`, `service_id`) against a service. Applies cooldown, scenario veto, "open incident" check, feature-freeze rule, effectiveness matrix, partial recovery and costs; `400` with the engine's error text on refusal. |
 | `GET` | `/api/audits` | `audits.list_audits` | Returns the engine's in-memory audit ledger mirror (`engine.audit_logs`). |
-| `GET` | `/api/audits/postmortem/{id}` | `audits.generate_postmortem` | Builds the post-mortem Markdown report from the factual dossier and persists it to `audits/reports/{id}.md`; `404` if the incident is not in the ledger. |
-| `GET` | `/api/audits/postmortem/{id}/export-pdf` | `audits.export_postmortem_pdf` | Generates the executive PDF report with a content checksum (attachment `postmortem_{id}.pdf`). |
-| `POST` | `/api/audits/postmortem/{id}/interview` | `audits.conduct_interview` | One turn of the AI auditor interview. Falls back to the deterministic offline rules auditor (`app/engine/offline_auditor.py`, reply carries `source: "offline"`) when `LLM_API_KEY` is empty or the model API is unreachable; `429` above 10 calls/60 s per client IP; message length 1-2000 characters. Does not mutate engine state (no state push). The `429` carries a `Retry-After` header; the response also returns the verdict ceiling (`adjustment_cap`) and `applied`. |
-| `GET` | `/api/audits/postmortem/{id}/interview` | `audits.get_interview` | Read-only: the saved interview turns plus the latest verdict state (`verdict`, backend-clamped `regulatory_fine_adjustment`, `adjustment_cap`, `applied`). Does not need `LLM_API_KEY` and never calls the LLM; `404` for a malformed or unknown incident id or when no interview exists yet. |
-| `POST` | `/api/audits/postmortem/{id}/interview/apply-verdict` | `audits.apply_interview_verdict` | Applies the latest concluded verdict's backend-clamped fine/credit once (idempotent); `400` if the incident belongs to another session, no concluded verdict exists, or it was already applied. Success returns `{success, budget, verdict, applied_amount}` (positive fine, negative credit). |
-| `GET` | `/api/upgrades/catalog` | `upgrades.get_catalog` | Returns the tech tree upgrades catalog with costs and prerequisites. |
-| `POST` | `/api/upgrades/{id}/purchase` | `upgrades.purchase_upgrade` | Purchases a tech upgrade; applies the immediate effect and logs `UPGRADE_PURCHASED`; `400` on unknown id, duplicate, missing prerequisite or insufficient budget. |
+| `GET` | `/api/audits/postmortem/{incident_id}` | `audits.generate_postmortem` | Builds the post-mortem Markdown report from the factual dossier and persists it to `audits/reports/{id}.md`; `404` if the incident is not in the ledger. |
+| `GET` | `/api/audits/postmortem/{incident_id}/export-pdf` | `audits.export_postmortem_pdf` | Generates the executive PDF report with a content checksum (attachment `postmortem_{id}.pdf`). |
+| `POST` | `/api/audits/postmortem/{incident_id}/interview` | `audits.conduct_interview` | One turn of the AI auditor interview. Falls back to the deterministic offline rules auditor (`app/engine/offline_auditor.py`, reply carries `source: "offline"`) when `LLM_API_KEY` is empty or the model API is unreachable; `429` above 10 calls/60 s per client IP; message length 1-2000 characters. The interview turn appears in the live audit feed. The `429` carries a `Retry-After` header; the response also returns the verdict ceiling (`adjustment_cap`) and `applied`. |
+| `GET` | `/api/audits/postmortem/{incident_id}/interview` | `audits.get_interview` | Read-only: the saved interview turns plus the latest verdict state (`verdict`, backend-clamped `regulatory_fine_adjustment`, `adjustment_cap`, `applied`). Does not need `LLM_API_KEY` and never calls the LLM; `404` for a malformed or unknown incident id or when no interview exists yet. |
+| `POST` | `/api/audits/postmortem/{incident_id}/interview/apply-verdict` | `audits.apply_interview_verdict` | Applies the latest concluded verdict's backend-clamped fine/credit once (idempotent); `400` if the incident belongs to another session, no concluded verdict exists, or it was already applied. Success returns `{success, budget, verdict, applied_amount}` (positive fine, negative credit). |
+| `GET` | `/api/upgrades/catalog` | `upgrades.get_upgrade_catalog` | Returns the tech tree upgrades catalog with costs and prerequisites. |
+| `POST` | `/api/upgrades/{upgrade_id}/purchase` | `upgrades.purchase_upgrade` | Purchases a tech upgrade; applies the immediate effect and logs `UPGRADE_PURCHASED`; `400` on unknown id, duplicate, missing prerequisite or insufficient budget. |
 | `GET` | `/api/infrastructure/catalog` | `infrastructure.get_infrastructure_catalog` | Lists hardware types from older saves (`redis_cache`, `kafka_queue`, `db_read_replica`, `nginx_lb`). |
 | `POST` | `/api/staff/hire` | `staff.hire_engineer` | Hires an engineer (`core_competency` one of `auth`, `payments`, `gateway`, `db`; optional `assigned_service_id`) for a flat \$15,000; `400` on refusal. The roster is read from telemetry (`engineers`). |
-| `POST` | `/api/staff/{id}/rotate-shift` | `staff.rotate_shift` | Toggles an engineer between on-duty and resting (returning to duty requires stamina >= 40); `404` if unknown. |
-| `POST` | `/api/dilemmas/{id}/resolve` | `dilemmas.resolve_dilemma` | Submits the choice (`choice_id`) for the active CAB dilemma; applies budget/TDI/happiness/reputation deltas and any risk window; `400` if the dilemma is not the active one. Offers arrive as `DILEMMA_OFFERED` frames (there is no "get active dilemma" route). |
+| `POST` | `/api/staff/{engineer_id}/rotate-shift` | `staff.rotate_shift` | Toggles an engineer between on-duty and resting (returning to duty requires stamina >= 40); `404` if unknown. |
+| `POST` | `/api/dilemmas/{dilemma_id}/resolve` | `dilemmas.resolve_dilemma` | Submits the choice (`choice_id`) for the active CAB dilemma; applies budget/TDI/happiness/reputation deltas and any risk window; `400` if the dilemma is not the active one. Offers arrive as `DILEMMA_OFFERED` frames (there is no "get active dilemma" route). |
 | `GET` | `/api/scenarios/catalog` | `scenarios.get_scenario_catalog` | Lists the registered scenarios with duration, conditions, objectives, unlock requirement and (for a `player_id` query) unlock state and best run. |
 | `GET` | `/api/scenarios/active` | `scenarios.get_active_scenario` | Returns active scenario progress and backend-computed objectives, or `{"active": false}`. |
 | `POST` | `/api/scenarios/custom/load` | `scenarios.load_custom_scenario` | Valida o corpo e os parâmetros opcionais `player_id` e `difficulty`. Rejeita um piso de saldo incompatível antes de reiniciar. |
 | `GET` | `/api/achievements/catalog` | `achievements.get_achievement_catalog` | Returns the 12-achievement catalog (unlock state is in telemetry `achievements_unlocked`). |
 | `GET` | `/api/cosmetics/catalog` | `cosmetics.get_cosmetic_catalog` | Returns the prestige-cost cosmetic catalog. |
-| `POST` | `/api/cosmetics/{id}/unlock` | `cosmetics.unlock_cosmetic` | Spends prestige points to unlock a cosmetic; logs `COSMETIC_UNLOCKED`; `400` on unknown id, duplicate or insufficient prestige. |
+| `POST` | `/api/cosmetics/{cosmetic_id}/unlock` | `cosmetics.unlock_cosmetic` | Spends prestige points to unlock a cosmetic; logs `COSMETIC_UNLOCKED`; `400` on unknown id, duplicate or insufficient prestige. |
 | `GET` | `/api/career/records` | `career.list_career_records` | Hall-of-Fame runs (filters `player_id`, `scope`, `order_by`, `scenario_id`, `difficulty`; at most 50 rows). |
 | `GET` | `/api/career/summary` | `career.get_career_summary` | Consolidated career progression: totals, best runs per scenario, lifetime prestige, Operator Rank and recommended next challenge. |
+| `GET` | `/api/modes` | `support.list_modes` | List playable modes and, if a profile is supplied, its best results. |
+| `POST` | `/api/modes/start` | `support.start_mode` | Start a support game or lesson with a request ID and a replacement guard for the current run. |
+| `POST` | `/api/support/commands` | `support.support_command` | Apply an action to one run and revision or return the stored receipt of a repeated command. |
+| `GET` | `/api/support/records` | `support.support_records` | Read the player’s results with mode filters and the applicable ranking rules. |
+| `GET` | `/api/support/career` | `support.career` | Show career progress, available assignments and pending notices. |
+| `POST` | `/api/support/career/begin` | `support.career_begin` | Start the career once at intern rank and return its current state. |
+| `POST` | `/api/support/career/intro` | `support.career_intro` | Record that the player has viewed or skipped the current rank introduction. |
+| `POST` | `/api/support/career/receipts/{run_id}/ack` | `support.career_ack` | Acknowledge the career receipt for this run so it stays dismissed after reconnection. |
+| `GET` | `/api/support/daily` | `support.daily_view` | Return the UTC edition, official attempt availability and personal results. |
 | `WS` | `/ws/telemetry` | `ws.websocket_telemetry_endpoint` | Telemetry stream for the live HUD and scene. Sends the full state on connect, then `TICK_BROADCAST` and event frames. |
 
 ---

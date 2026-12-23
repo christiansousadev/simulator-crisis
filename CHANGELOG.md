@@ -6,6 +6,14 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Integrated support review, 2026-12-22
+
+- Preserve command receipts across long campaigns and reject stale branches after restoring a checkpoint. The database migration is `d4e5f6a7b8c9`. Receipts already discarded by older versions cannot be reconstructed.
+- Reserve the daily attempt once per owner. Keep its result available after practice runs and warn before replacing it. Personal records use each game's scoring and tie-breakers.
+- Added explicit recipients for group updates, team service and quality statistics, and optional training decisions for field visits, regional outages and at-risk clients. Signatures require confirmation and play out at reception. A call in the meeting room signals a contract at risk.
+- Corrected staff and contract forecasts, overnight handovers, verification of partial service recovery and the timer in long games. Fixed the server room at five equipped racks throughout.
+- Added reproducible browser checks for long campaigns, isolated hosted accounts and recovery of classic and support saves. See the [audit](audits/reports/implementacoes/Q01/README.md) and [bilingual gallery](docs/screenshots/README.md).
+
 ### Survival, operations games, the full career and the daily challenge, 2026-12-22
 
 - **Survival** (M10) is playable: a 24-hour operation with three teams changing at 08:00, 16:00 and 00:00, four growing waves of tickets per shift, one or two outages coordinated like the Crisis Room, a reserve N2 token, a compact night on-call and a hand-off checked against the incoming team. Between shifts a summary holds the clock (continue, save or retire). Stability falls with breaches, relapses and the queue; more open tickets than the limit or zero stability ends the run. The record counts complete shifts, tickets in SLA and crises restored on time.
@@ -48,11 +56,11 @@ version numbers since this project hasn't tagged releases yet.
 - The support team lives in the office: one actor per agent, seated call/headset, listening, relief and call-over poses, typing the fix and walking to the coffee machine on a break; the lighting follows the support clock.
 - English, Brazilian Portuguese and Spanish copy for the catalog, tickets, answers, fixes, events, errors and results.
 
-### Product identity and support game plans, 2026-12-21
+### Product identity, 2026-12-21
 
 - Updated the title screen, browser and sharing metadata, PWA, API and guides to **IncidentZero — IT Support & Operations Simulator**. Kept the short name, storage keys and saved games.
 - Refreshed the [English](docs/screenshots/title-screen.png) and [Portuguese](docs/screenshots/title-screen-pt.png) opening screenshots.
-- Added [implementation plans in Portuguese](implementacoes/README.md) for ten support games, career progression, daily challenges and classic compatibility. These features are planned. The playable modes remain unchanged.
+- The [identity audit](audits/reports/implementacoes/P00/README.md) records the title screen, PWA metadata and compatibility checks.
 
 ### Invite-only hosting, 2026-12-18
 

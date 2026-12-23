@@ -1,6 +1,6 @@
 # Relatório de validação · M09 · Contra o Relógio (`time_attack`)
 
-[Auditorias da expansão](../README.md) · [Especificação M09](../../../../implementacoes/modos/09-contra-o-relogio.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -11,7 +11,13 @@
 | Ambiente | Windows 11, Python 3.12.5, Node 22.15.0, Chromium do Playwright, 1600 × 1000 |
 | Alterações | Servidor: `backend/app/engine/support/modes/time_attack.py` (quatro ondas fixas, término antecipado, aviso dos 30 minutos, placar), registro em `modes/__init__.py`. Cliente: `components/support/TimePanels.tsx` (faixa de ondas, aba “Relógio”, estimativa, placar, briefing, dados do chamado), ordenação da fila em `SupportDock.tsx` e `useSupportStore.ts`, chips e cena no catálogo, textos EN/PT-BR/ES em `i18n/timeStrings.ts` e `locales/*/time.ts`. Correção transversal: o título das metas do briefing passou a usar o horário real do fim da partida (antes dizia 16:00 também no plantão e neste modo) |
 | Compatibilidade | Reaproveita catálogo de casos, níveis, tempos de trabalho, respostas, confirmação, prazos, indicadores, saves e histórico de M01/B01–B03. Nenhuma ação exclusiva: só os comandos comuns. Clássico e demais jogos sem mudança de regra |
-| Fora do escopo | Classificação entre jogadores (M12). A chave de desempate é publicada em `result.summary.ranking_key` para uso futuro |
+| Fora do escopo | Classificação entre jogadores. Os recordes são pessoais. |
+
+## Recordes pessoais · revisão de 22/12/2026
+
+O histórico compara vitórias na mesma dificuldade, versão, roteiro e semente. O servidor usa `result.summary.ranking_key` para ordenar por pontos, mais fechamentos no SLA, menos reaberturas e menor tick final. O cartão do catálogo mostra pontos e semente do grupo elegível mais recente no roteiro vigente `ta-1`.
+
+O [teste dos recordes](../../../../backend/tests/test_support_records.py) usa resultados controlados para conferir a leitura de registros anteriores. Em empate de 580 pontos, oito fechamentos no SLA e zero reaberturas, a conclusão em 42 vence a de 43. Um placar maior de outra semente, outra versão, outra dificuldade, outro perfil ou uma tentativa diária não altera essa ordem. O [relatório B05](../B05/README.md) registra a execução e a revisão do histórico nos três idiomas.
 
 ## Regras implementadas
 
@@ -88,7 +94,7 @@ A diferença entre estratégias aparece no placar e no tick final. Usar o N3 em 
 | `final-minutes`: 11h30, “Últimos 30 min”, duas pendências, estimativa de 670 | [final-minutes.png](../../../../docs/screenshots/modos/time_attack/final-minutes.png) | [final-minutes-pt.png](../../../../docs/screenshots/modos/time_attack/final-minutes-pt.png) |
 | `score`: tudo fechado às 11h40, 800 + 40 = 840, metas, indicadores e “Jogar de novo (mesmas condições)” | [score.png](../../../../docs/screenshots/modos/time_attack/score.png) | [score-pt.png](../../../../docs/screenshots/modos/time_attack/score-pt.png) |
 
-Vídeo: [countdown.webm](evidencias/countdown.webm). A partir das 10h40, a onda das 10h50 entra com os cartões em sequência em 2×, a velocidade muda para 5×, aparecem os últimos 30 minutos e a partida encerra antecipadamente com o placar. Espanhol verificado em 390 × 844 (“Últimos 30 min”, “Todas las olas llegaron”) e pelo teste de textos.
+A [gravação de 23,92 segundos](evidencias/countdown.webm) foi refeita em 22/12. A troca de velocidade passou a aguardar a resposta da API e os dois idiomas conferem o total de 840 pontos. A partir das 10h40, a onda das 10h50 entra com os cartões em sequência em 2×, a velocidade muda para 5×, aparecem os últimos 30 minutos e a partida encerra antecipadamente com o placar. Espanhol verificado em 390 × 844 (“Últimos 30 min”, “Todas las olas llegaron”) e pelo teste de textos.
 
 ## Observações
 

@@ -1,6 +1,6 @@
 # Relatório de validação · M11 · Carreira em TI (`career`)
 
-[Auditorias da expansão](../README.md) · [Especificação M11](../../../../implementacoes/modos/11-carreira.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [B05](../B05/README.md) · [M01](../M01/README.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [B05](../B05/README.md) · [M01](../M01/README.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 A carreira é uma trilha em duas entregas com um único relatório: a **carreira inicial** (Estagiário → Analista N3, 21/12/2026) e a **carreira completa** (até CTO, 22/12/2026), na seção final.
 
@@ -155,3 +155,9 @@ A captura usa a resposta real do servidor ao fim da trilha completa. Ela é grav
 ### Parecer
 
 Carreira completa **validada localmente**: os dez cargos são alcançáveis com os jogos reais, os requisitos são medidos no servidor e o CTO recebe uma retrospectiva lida dos próprios recibos. Seguem pendentes, como na entrega inicial, a aplicação visual das recompensas no personagem, Node 24, Docker e a homologação hospedada real.
+
+## Revalidação da progressão · 22/12/2026
+
+[`test_support_career.py`](../../../../backend/tests/test_support_career.py) confirma os dois percursos usados na documentação. O teste das regras puras simula onze vitórias de 100 XP e atinge o mínimo de 1.100 XP. O teste `test_complete_track_reaches_cto_with_the_real_games` joga onze partidas pela API, com dez vitórias em `intern` e uma em `chaos` na Investigação Técnica de Analista N3. O cálculo é 10 × 100 + 150 = **1.150 XP**. A retrospectiva registra nove promoções e onze vitórias. Repetir o marco de CTO não paga um segundo prêmio.
+
+Esses testes fazem parte da [execução conjunta de B01](../B01/README.md) de 174 testes do servidor. A captura da retrospectiva usa a resposta gravada da API conforme descrito acima.

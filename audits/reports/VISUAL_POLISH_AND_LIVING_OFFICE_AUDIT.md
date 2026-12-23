@@ -9,7 +9,7 @@ camera, interface, audio, performance and benchmarks.
 backend is unchanged; 158 backend tests pass). Visual traits never feed back into the simulation.
 **Evidence:** [`visual-polish-and-living-office/`](./visual-polish-and-living-office/) — `evidence/` (screenshots,
 frame sequences, videos), `bench/` (every benchmark run, logs, CPU profile), art before/after crops,
-`behaviour-timeline.txt`, `WORKLOG.md` (the working checklist).
+and `behaviour-timeline.txt`.
 **Previous audits** are kept unchanged.
 
 ## 1. State before this evolution

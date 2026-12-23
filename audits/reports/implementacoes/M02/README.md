@@ -1,6 +1,6 @@
 # Relatório de validação · M02 · Investigação Técnica (`technical_investigation`)
 
-[Auditorias da expansão](../README.md) · [Especificação M02](../../../../implementacoes/modos/02-investigacao-tecnica.md) · [B04](../B04/README.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [B04](../B04/README.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -88,3 +88,13 @@ Vídeo: [investigation-loop.webm](evidencias/investigation-loop.webm) — víncu
 ## Parecer
 
 **Validada localmente.** O jogador distingue o caso local da falha compartilhada, sustenta a hipótese com uma pista e uma leitura técnica, recupera o serviço e vê cada pessoa confirmar ou recusar individualmente, sem que o cliente conheça a resposta.
+
+## Revisão de 22/12/2026 · vínculo e reteste
+
+Com a semente 202 em `standard`, um relato novo do tick 30 podia usar a recuperação de `INV-01` e obter um reteste de uma onda anterior. [O servidor](../../../../backend/app/engine/support/modes/technical_investigation.py) agora exige a onda correspondente antes de criar o vínculo.
+
+[`test_later_wave_cannot_retest_against_previous_recovery_but_same_wave_is_eligible`](../../../../backend/tests/test_technical_investigation.py) demonstrou que `INV-01` recusa a nova queixa com `not_in_investigation` e preserva o estado. `INV-02` aceita o relato coletivo e o caso local semelhante. Ambos permanecem em `new` no tick seguinte, permitindo descobrir o falso positivo pelo atendimento.
+
+O trabalho compartilhado também passou a ser rateado entre os chamados vinculados ativos. A [verificação B02](../B02/README.md) registrou TMA de cinco minutos nos quatro chamados confirmados do primeiro procedimento.
+
+Os testes específicos do servidor fazem parte da [execução conjunta de B04](../B04/README.md) com 90 aprovações. As capturas anteriores permanecem identificadas pela rodada original.

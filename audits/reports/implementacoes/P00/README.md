@@ -1,6 +1,6 @@
-# P00 · Identidade do produto e especificações de suporte
+# P00 · Identidade do produto
 
-[Auditorias da expansão](../README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Plano de implementação](../../../../implementacoes/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md)
 
 **21 de dezembro de 2026** · Validação local da identidade e revisão documental. Base `f107090` da branch `feature/living-office-and-professional-polish`, com as alterações locais desta entrega. Ambiente Windows, PowerShell, Python 3.12.5, Node 24.24.0, npm 11.21.3 e Chromium do Playwright.
 
@@ -8,8 +8,7 @@
 
 - Aplicado o nome **IncidentZero — IT Support & Operations Simulator** aos guias, arquitetura, metadados de compartilhamento, título do navegador, PWA e identificação da API. A abertura e os créditos apresentam o subtítulo localizado. O nome curto continua IncidentZero. Em largura compacta, o subtítulo do cabeçalho cede espaço ao seletor de empresa.
 - Mantidos os nomes técnicos dos pacotes, serviços, repositório, diretórios de dados, chaves de armazenamento, sessão e empresas. As regras da partida e a disposição dos cinco racks permanecem iguais.
-- Criados 23 arquivos Markdown em `implementacoes/`. O [roteiro](../../../../implementacoes/roteiro.md) referencia cinco contratos, dez jogos propostos, carreira, desafios e compatibilidade do clássico. Completam o conjunto o índice, o [protocolo de qualidade](../../../../implementacoes/qualidade/validacao.md) e os dois modelos.
-- A revisão comparou as fichas e corrigiu, entre outros pontos, a ordem de despacho de visitas em M05 e o tempo de reparo sobreposto em M06. O P1 coletivo de M08 e M10 tem prazo próprio para acomodar a validação de estabilidade. Todos os valores novos ainda dependem de teste com o jogo implementado.
+- A revisão da identidade antecedeu a entrega dos jogos. O [índice de auditorias](../README.md) reúne as regras validadas e as evidências de cada modalidade.
 
 ## Testes realizados
 
@@ -34,8 +33,8 @@ O Playwright usou servidores descartáveis e portas separadas. O ambiente restri
 | --- | --- | --- |
 | Abertura com a nova identificação | [Tela inicial PT-BR](../../../../docs/screenshots/title-screen-pt.png) | [Title screen EN](../../../../docs/screenshots/title-screen.png) |
 
-As duas capturas de 1600 × 1000 foram abertas e inspecionadas. A identificação da linha de produto aparece no canto superior esquerdo e o seletor de empresa permanece acessível. As outras 32 imagens da [galeria](../../../../docs/screenshots/README.md) permanecem na revisão anterior. Não foram publicadas cenas simulando os novos jogos.
+As duas capturas de 1600 × 1000 foram abertas e inspecionadas. A identificação da linha de produto aparece no canto superior esquerdo e o seletor de empresa permanece acessível. Na época, a revisão abrangia apenas as duas imagens de abertura. A [galeria vigente](../../../../docs/screenshots/README.md) inclui as modalidades verificadas posteriormente.
 
 ## Limites e parecer
 
-Aprovada a etapa de identidade e especificação no escopo local acima. Não houve migração de saves, criação dos modos, alteração da sala ou publicação. O conjunto executado não inclui a suíte E2E integral, medição de cobertura, benchmarks, testes Docker ou nova homologação por convite. O [registro hospedado de 18 de dezembro](../../HOSTED_RELEASE_2026-12-18.md) corresponde à versão daquela data. Não estender seu parecer para esta revisão.
+Aprovada a etapa de identidade no escopo local acima. Não houve migração de saves, criação dos modos, alteração da sala ou publicação. O conjunto executado não inclui a suíte E2E integral, medição de cobertura, benchmarks, testes Docker ou nova homologação por convite. O [registro hospedado de 18 de dezembro](../../HOSTED_RELEASE_2026-12-18.md) corresponde à versão daquela data. Não estender seu parecer para esta revisão.

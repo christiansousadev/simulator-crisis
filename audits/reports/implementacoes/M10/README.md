@@ -1,6 +1,6 @@
 # Relatório de validação · M10 · Sobrevivência (`survival`)
 
-[Auditorias da expansão](../README.md) · [Especificação M10](../../../../implementacoes/modos/10-sobrevivencia.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M04](../M04/README.md) · [M08](../M08/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M04](../M04/README.md) · [M08](../M08/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 

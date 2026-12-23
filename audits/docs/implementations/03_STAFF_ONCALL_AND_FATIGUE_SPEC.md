@@ -8,6 +8,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Equipe de suporte
+
+Os jogos de suporte distinguem disponibilidade, execução de tarefas, pausa e ausência. O painel da equipe exibe fechamentos por hora de serviço e a fração dentro dos prazos sem reabertura. Em saves anteriores à medição, a amostra começa na retomada. A [auditoria da equipe](../../reports/implementacoes/B03/README.md) descreve as reações da equipe, a cobertura de plantão e o movimento reduzido.
+
 ## Revisão de 12/12/2026 — Escala, deslocamento e trabalho no rack
 
 Em `rosterPlan.ts`, o primeiro profissional elegível por ordem de contratação ocupa o rack. Outro profissional do mesmo serviço presta apoio de sua mesa quando há assento. Descanso e folga levam à copa. A posição desenhada muda ao longo da rota sem alterar a atribuição do serviço no servidor.

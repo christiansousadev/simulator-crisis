@@ -1,6 +1,6 @@
 # Relatório de validação · B03 · Equipe e animações
 
-[Auditorias da expansão](../README.md) · [Especificação B03](../../../../implementacoes/base/03-equipe-e-animacoes.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [Direção de arte](../../../../docs/art-direction/ART_DIRECTION.md) · [Comportamento](../../../../docs/art-direction/BEHAVIOUR_SYSTEM.md) · [Animação](../../../../docs/art-direction/ANIMATION_SYSTEM.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M01](../M01/README.md) · [Direção de arte](../../../../docs/art-direction/ART_DIRECTION.md) · [Comportamento](../../../../docs/art-direction/BEHAVIOUR_SYSTEM.md) · [Animação](../../../../docs/art-direction/ANIMATION_SYSTEM.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md)
 
 ## Identificação e escopo
 
@@ -79,3 +79,19 @@ Rodar novamente: `CAPTURE_EVIDENCE=1 npx playwright test capture-support-evidenc
 ## Parecer
 
 **Validada no escopo de M01.** Regras de equipe no servidor e atuação no escritório refletem o estado confirmado, com alternativa em movimento reduzido e sem bloquear decisões pela animação.
+
+## Revalidação local da cena e dos estados da equipe · 22/12/2026
+
+Revisão do Codex sobre a base `0e98af6` com alterações locais. O primeiro relatório corresponde à entrega de M01. As visitas, a passagem de plantão e as reuniões têm registros próprios em [M03](../M03/README.md), [M04](../M04/README.md), [M05](../M05/README.md) e [M08](../M08/README.md).
+
+A integração com [B04](../B04/README.md) conectou `supportEvents.ts`, `LightingDriver.tsx` e `ReceptionLobby.tsx` à projeção pública do servidor. O desenho dos racks, os caminhos, a posição dos móveis e os prazos da simulação foram preservados.
+
+| Condição reproduzível em `help_desk`, `standard`, `options.events=true` | Efeito esperado | Verificação local |
+| --- | --- | --- |
+| Semente 1, primeiro imprevisto no tick 6 | Iluminação de emergência durante a decisão e até o fim do bloqueio de energia ou do trabalho de contingência | O aviso prévio não aciona a luz. A tarefa de reserva e o limite exclusivo de `blocked_until` foram testados. |
+| Semente 9, primeiro imprevisto no tick 6 | Dois visitantes nas poltronas existentes durante a admissão. Após a decisão, ocupação determinada pelos chamados abertos | Teste de liberação individual. A segunda pessoa permanece no mesmo assento quando a primeira confirma. |
+| Semente 5, primeiro imprevisto no tick 6 | Volta das férias utiliza as mesmas poltronas | A carta inicial foi confirmada pelo gerador do servidor. A projeção é compartilhada com admissões. |
+
+As sementes foram conferidas com `SupportRun.create`. Os testes de projeção usam estados controlados no [arquivo de testes do suporte](../../../../frontend/src/components/support/support.test.ts). Também foi verificada a tradução EN, PT-BR e ES das tarefas de visita, coleta de evidências, revisão de hipótese, recuperação, energia de reserva, fechamento e integração de funcionários.
+
+O [recorte de validação B05](../B05/README.md) passou em 61 testes, incluindo os de B03. Este recorte verifica estados e transições por código. O material de movimento e as medições de FPS acima pertencem à rodada de 21/12. A [comparação da Q01](../Q01/README.md#desempenho-do-escritório) acrescentou cinco repetições por cenário em cada versão, com os outros navegadores de teste encerrados. A versão revisada registrou 47,4 FPS com 18 pessoas, 37,7 com 50 e 57,0 na Central em 5×. Com 50 pessoas houve adiamento de pelo menos uma pose em cada quadro e a mediana do heap subiu de 31,6 para 54,2 MB. A [captura atual da alternativa com movimento reduzido](../Q01/evidencias/reduced-motion-team.png) mostra os indicadores individuais de B02.

@@ -8,6 +8,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Dificuldade e continuidade
+
+As modalidades de suporte usam parâmetros próprios para estágio, padrão e caos. A carreira valida a missão no servidor e usa um recibo por tentativa. O desafio diário segue a data UTC e separa tentativa oficial de prática. Os recordes pessoais respeitam os critérios do jogo e as versões das regras. Veja [carreira](../../reports/implementacoes/M11/README.md) e [desafio diário](../../reports/implementacoes/M12/README.md).
+
 ## Revisão de 12/12/2026 — Progressão durante a partida e retomada
 
 As opções `intern`, `standard` e `chaos` definem o capital inicial e o multiplicador de risco. O modo livre começa com 65% do multiplicador escolhido e chega a 115% no tick 360. No nível padrão, o fator chega a 100% no tick 252. O cenário ativo fornece seu próprio fator. O risco efetivo também depende das condições de cada serviço.

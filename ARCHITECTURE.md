@@ -1,13 +1,12 @@
 # IncidentZero — IT Support & Operations Simulator · Architecture
 
-**Status:** Implementado — blueprint reconciled with the code (Revisão Técnica Atualizada)  
-**Last Updated:** December 12, 2026
-**Scope of this document:** a concise orientation map. The authoritative, line-by-line specifications live in [`audits/docs/`](./audits/docs/) (Documents 01-05), [`audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md`](./audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) and [`audits/docs/implementations/`](./audits/docs/implementations/). Where this file and those documents disagree, the documents (which are checked against the code) win. This revision was written by reading `backend/app/**` and `frontend/src/**`; it was not machine-verified.
+**Status** · Classic simulation and support games implemented. See the [integrated review](audits/reports/implementacoes/Q01/README.md) for validation scope.
+**Support contracts reviewed** · December 22, 2026
+The [audit index](audits/reports/implementacoes/README.md) links each support game to its rules, test results and limitations. The [classic design documents](audits/docs/) and [audit ledger dictionary](audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) record the original simulation.
 
 ## 1. BRANDING & IDENTITY
 
-- **Primary Project Name:** IncidentZero
-- **Alternative Candidates:** OutageOps, SLA Breaker: Crisis War Room, StatusPage Zero
+- **IncidentZero — IT Support & Operations Simulator** is the full product name. The PWA short name remains IncidentZero.
 - **Tagline:** "Silence the alarms. Defend the SLA. Survive the audit."
 - **Visual Motif:** Cyber-industrial mission control, SRE war room telemetry, glowing state nodes, crimson alert pulses, and audit trail ledgers.
 
@@ -56,32 +55,32 @@ simulator-crisis/
 │   ├── docs/                  # IZ-ARCH-01 .. IZ-SOP-05 + implementations/ (feature specs 01-10)
 │   ├── specs/                 # AUDIT_LEDGER_DATA_DICTIONARY.md
 │   ├── templates/             # post_mortem_template.md
-│   └── reports/               # generated post-mortems (created on demand); interviews/ is created on demand too
-├── docs/screenshots/
+│   └── reports/               # technical audits, game validation evidence and generated post-mortems
+├── docs/screenshots/          # public gallery, with support game scenes in modos/
 ├── backend/
 │   ├── pyproject.toml, requirements.txt, Dockerfile, alembic.ini
-│   ├── alembic/versions/      # 10 revisions, head f7a8b9c0d1e2
+│   ├── alembic/versions/      # 14 revisions, head d4e5f6a7b8c9
 │   ├── tests/                 # pytest: formulas, engine features, scenarios, API smoke, migrations
 │   └── app/
 │       ├── main.py            # FastAPI app, lifespan (migrate -> paused engine), CORS, state-push middleware
 │       ├── core/              # config.py, database.py, state_push.py, version.py
 │       ├── engine/            # simulator.py, formulas.py, event_generator.py, log_generator.py,
 │       │                      # dilemmas.py, infrastructure.py, staff.py, upgrades.py, achievements.py,
-│       │                      # cosmetics.py, scenarios/ (6 registered + custom)
+│       │                      # cosmetics.py, scenarios/ (6 registered + custom), support/ (shared rules and modes)
 │       ├── models/            # SQLAlchemy tables (see section 4)
 │       ├── schemas/           # Pydantic request/response models
 │       └── api/
-│           ├── router.py      # aggregates 15 REST routers + the WebSocket router
+│           ├── router.py      # aggregates 16 REST routers + the WebSocket router
 │           └── v1/            # sessions, services, incidents, mitigations, audits, upgrades, dilemmas, staff,
-│                              # scenarios, infrastructure, tutorial, achievements, cosmetics, career, ws
+│                              # scenarios, infrastructure, tutorial, achievements, cosmetics, career, saves, support, ws
 └── frontend/
     ├── index.html, package.json, vite.config.ts (PWA + manual chunks), tailwind.config.js, playwright.config.ts
     ├── e2e/                   # Playwright specs
     └── src/
         ├── main.tsx, App.tsx  # path branch: /live-ops spectator view, otherwise the game
-        ├── types/game.ts      # wire types mirroring the backend payloads
+        ├── types/             # game.ts and support.ts mirror the public state
         ├── services/api.ts    # typed fetch client + WS_URL
-        ├── store/             # useGameStore.ts (game + UI state), useFlowStore.ts (screen-flow presentation)
+        ├── store/             # useGameStore.ts, useFlowStore.ts and useSupportStore.ts
         ├── hooks/             # socket, audio, shortcuts, tutorial engine, catalogs, objectives, presence ...
         ├── i18n/              # en in main chunk; locales/{pt-BR,es} lazy chunks via loadLanguage.ts
         ├── utils/             # audioEngine/musicEngine/sound, modalStack, kpi bands, DEFCON, office clock ...
@@ -89,6 +88,7 @@ simulator-crisis/
             ├── layout/        # Topbar, BottomDock, CorporateNewsTicker, ScreenTransition
             ├── office/        # isometric SVG scene, camera, lighting, and fixed rooms
             │   └── characters/  # procedural articulated characters: rig, animator, appearance, clock
+            ├── support/       # support game UI, career, Academy and daily challenge
             ├── dock/          # incidents, directives (runbooks), compliance ticker, upgrades tree, roster, achievements, metrics
             ├── modals/        # title, scenario select/builder/briefing, incident detail, triage, post-mortem, CAB, debrief ...
             ├── common/        # meters, Modal, toasts, floating combat text, shared widgets
@@ -103,17 +103,21 @@ simulator-crisis/
 
 The exact constants and the full hazard chain are specified in [Document 02](./audits/docs/02_MATHEMATICAL_ENGINE_AND_SLA_SPECIFICATION.md) and [Document 04](./audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md); the summary below is for orientation.
 
-### 3.1 Game Loop & Time Scale
+### 3.1 Classic game loop and time scale
 - **Base Simulation Tick:** $1.0\text{ second (real-time)} = 1\text{ game hour}$ at 1x.
 - **Day / Month:** $24\text{ ticks} = 1\text{ game day}$; $720\text{ ticks} = 1\text{ audit month}$ (the rolling SLA window and the sandbox victory threshold).
 - **Speed Multipliers:** paused (loop cancelled), `1x` (1.0 s/tick), `2x` (0.5 s/tick), `5x` (0.2 s/tick); the API accepts any multiplier in $(0, 10]$.
 - **Tick order** (strict, in `SimulationEngine._update_simulation_tick`): SLA window and error budget, budget burn, happiness drift, incident MTTA/MTTR, quiet-period refactor, random failures, scenario hook, session status (early exit on a terminal tick), feature freeze, staff fatigue, pre-alerts, CAB dilemma, achievements.
 
-### 3.1.1 Support games on the same loop (implementacoes/base/01)
+### 3.1.1 Support games on the same loop
 - `SimulationEngine.support` holds a `SupportRun` (`backend/app/engine/support/run.py`) while an IT support game owns the session; `None` means classic. One loop per session: with support active `_run_loop` sleeps `tick_rate_seconds × 6` (**one support tick = 5 virtual minutes = 6 s at 1×, 3 s at 2×, 1.2 s at 5×**) and calls `_advance_support()`; the classic `_update_simulation_tick` (traffic, finances, failures, dilemmas) does not run, so the classic state stays frozen. `current_tick` mirrors the support tick so pause, speed and checkpoints keep their contract.
 - **Support tick order** (`SupportRun.advance`): account the previous interval (energy −1 per worked tick, +12 per break tick), complete due tasks by `(end_tick, task_id)`, deliver scheduled answers and confirmations by `(tick, seq)`, mode hook, scheduled arrivals, deadline violations, end evaluation. A 3-tick action started at 8 ends at 11; confirmations scheduled for the last tick count before the result.
-- **Decisions** go through `POST /api/support/commands` (`{command_id, run_id, expected_revision, action, payload}`), validated by closed pydantic payloads (`support/commands.py`) and applied inside `_atomic_action` (full rollback of state and RNG on any error). `revision` increases once per accepted decision and on slot restore; a repeated identical command returns its original receipt; stale revision or a reused id with different content → 409; domain refusals return `{"code", "params"}` for localization.
-- **Modes** are rule sets over the shared core (`support/modes/base.py`, registry in `support/modes/__init__.py`); `help_desk` (M01, with the optional B04 event deck in `support/events.py`), `field_support` (M03: visits as one server task per trip with computed phases, a parts shelf with restock orders and recall) and `technical_investigation` (M02: waves, frozen observations per wave and source, hypothesis and procedure over the B04 correlation helpers in `support/correlation.py`) are implemented. A support game may only recolour a rack in the projection (`_displayed_services`); the classic service state is never changed by it. Each run owns a seeded `random.Random` saved in the block, so seed + rules + difficulty + decisions reproduce the game.
+- **Decisions** use `POST /api/support/commands` with `command_id`, `run_id`, `expected_revision`, `action` and `payload`. The server validates each action and commits its receipt with the snapshot inside `_atomic_action`. A failure rolls back the gameplay state and random generator. Revisions advance on accepted decisions and checkpoint restores. Clock ticks keep the current revision.
+- The live snapshot caches 400 receipts. The [receipt store](backend/app/engine/support/receipt_store.py) retains each accepted API decision in the account database beyond that cache, scoped to profile and run. An identical retry on the retained timeline returns the original receipt. Conflicting IDs and discarded revisions return HTTP 409. Each checkpoint load reserves a higher revision than any earlier branch of that run, even after switching to classic and back. A restore retains the original ID for permanent result and XP settlement.
+- **Modes** share the [mode registry](backend/app/engine/support/modes/__init__.py). The ten games cover help desk, field visits, technical investigation, night shift, IT management, an internet provider, a managed service provider, crisis response, time attack and survival. The three Academy lessons reuse selected rules with fixed tasks and no career XP. The classic menu entry still uses its own scenario routes.
+- **Time and indicators** use the server's `shift_length`, `shift_tick` and clock origin. Management and managed services start each working day at 08:00. The support SLA considers both deadlines and counts an overdue open ticket once. A shared runbook or hypothesis review splits each tick of work among linked active tickets. [B02](audits/reports/implementacoes/B02/README.md) documents the formulas.
+- **Variants** use the selected base game with `variant=career` or `variant=daily_challenge`. [M11](audits/reports/implementacoes/M11/README.md) pays career XP once per original attempt. [M12](audits/reports/implementacoes/M12/README.md) derives the edition and seed from the UTC date, fixes the difficulty to `standard` and reserves the attempt in the transaction that starts the run. Each hosted account has one official attempt per edition, regardless of the selected company. Local profiles have separate attempts. Replacing the run settles any unfinished daily attempt as abandoned.
+- The public state includes `daily_kind` (official, practice or null) and `events_enabled`. Support can recolour a rack through `_displayed_services` while preserving all five classic service records. Each run persists its own seeded `random.Random`.
 - Classic-only mutation routers get `Depends(require_classic)` (409 `support_mode_active`). `POST /api/session/reset` always leaves support mode.
 
 ### 3.2 Core Variables
@@ -175,17 +179,19 @@ The product of all multipliers is clamped once, at the end, to $[0, 0.65]$.
 | `archived_audit_ledgers` | Checksummed summaries of ledgers purged by a session reset; not FK-linked to the session, so they survive the purge. |
 | `save_slots` | Checkpoints keyed by local player ID and slot number. Engine snapshots include the operation, staff, services, incidents, purchases, infrastructure, dilemmas and audit records. |
 | `achievements`, `unlocked_cosmetics`, `career_records` | Permanent career progression; **not** deleted by a session reset. |
-| `support_run_records` | One permanent row per finished support game (PK = `run_id`, idempotent): mode, variant, difficulty, rules version, seed, outcome, closed/SLA/CSAT, result and decision log. Outside the save slots. |
+| `support_run_records` | Permanent results keyed by `run_id`, with goals, metrics, summary and up to 2,000 recent decisions. |
+| `support_command_receipts` | Per-profile, per-run command receipts and checkpoint load markers, outside the slots. |
+| `support_daily_official`, `support_daily_attempts` | Official reservation by owner and edition, plus each private official or practice attempt. Hosted ownership is resolved in the account database. |
 | `support_career_profiles` | IT career of one profile (M11, PK = `player_id`): rank, XP, milestones, rewards, requirement progress and paid learning XP. Outside the save slots. |
 | `support_career_receipts` | One settlement per original career attempt (PK = `run_id`), written in the same transaction as the run's result; acknowledged once the screen shows it. |
-
-The live support game is persisted as `game_sessions.runtime_json["support"]` (`version = 1`, validated by `SupportRun.from_dict` before any restore; an unknown or broken block keeps the slot listed but non-loadable). Its absence means a classic session, so pre-expansion saves need no migration.
 | `mitigation_actions` | Declared by the initial migration but unused: the runbook catalog is served from `formulas.MITIGATION_CATALOG`. |
+
+The live support game is stored in `game_sessions.runtime_json["support"]` (version 1). Its absence identifies a classic session. The slot decoder checks ownership, run ID, tick, difficulty and support references. Damaged slots stay visible as incompatible. Daily attempts resume from the server snapshot and cannot use manual slots. The additive receipt migration preserves old saves and reservations. Receipts evicted before this upgrade cannot be reconstructed.
 
 Session-scoped rows are removed with their session by the ORM cascade on reset (SQLite's `foreign_keys` pragma is off). Routine per-tick burn and surcharges are not written to the ledger; discrete financial events are (see Document 01, § 5.4).
 
 ### 4.2 Wire Contracts
-- **REST** exposes 48 operations in 16 routers (support games: `GET /api/modes`, `POST /api/modes/start`, `POST /api/support/commands`, `GET /api/support/records`; IT career: `GET /api/support/career`, `POST /api/support/career/begin`, `/intro`, `/receipts/{run_id}/ack`). See `/docs` for the generated contract. `GET /api/saves` lists three possible checkpoints for a player. `PUT /api/saves/{slot}` stores the paused operation and `POST /api/saves/{slot}/load` restores it. The career belongs to the player and persists across loads.
+- **REST** exposes 49 operations through 16 game routers. The support API includes `GET /api/modes`, `POST /api/modes/start`, `POST /api/support/commands`, `GET /api/support/records` and `GET /api/support/daily`. The career routes include `GET /api/support/career` and the `begin`, `intro` and `receipts/{run_id}/ack` POST actions under that prefix. See `/docs` for the generated contract. `GET /api/saves` lists up to three checkpoints. `PUT /api/saves/{slot}` stores a paused operation and `POST /api/saves/{slot}/load` restores it without rewinding permanent career progress.
 - **WebSocket `/ws/telemetry`:** one `TICK_BROADCAST` frame per tick, on connect and after every successful state-changing command (`app/core/state_push.py`), plus event frames `DILEMMA_OFFERED`, `PRE_ALERT_WARNING`, `ACHIEVEMENT_UNLOCKED`. The `TICK_BROADCAST` shape is `SimulationEngine.get_state_payload()` (annotated example in Document 01, § 3.3; TypeScript mirror in `frontend/src/types/game.ts`). The triage answer key (`log_lines`, `root_cause_line_id`) is stripped and `root_cause` is withheld until triage is solved. Every frame also carries `game_mode` and `support` (null in classic); `support` is `SupportRun.public_view()` (TypeScript mirror in `frontend/src/types/support.ts`) and never includes the private case, the correct fix or future arrivals.
 - **Runbook, upgrade, achievement and cosmetic catalogs:** served from code (`GET /api/*/catalog`); the engine ships 4 runbooks, 6 upgrades, 4 infrastructure node types, 12 achievements and 3 cosmetics.
 - **Scenarios:** six registered (`black_friday_rush`, `chaos_engineering_drill`, `ddos_global`, `deployment_rollback`, `ransomware_infiltration`, `third_party_outage`) plus the player-configured `custom` scenario, plus the sandbox (no scenario).

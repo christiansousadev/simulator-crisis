@@ -1,12 +1,10 @@
 # IncidentZero · Galeria / Gallery
 
-[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação](../../audits/reports/HOSTED_RELEASE_2026-12-18.md)
+[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação integrada / Integrated checks](../../audits/reports/implementacoes/Q01/README.md)
 
-Chromium · 1600 × 1000 · [Abertura / Opening · 2026-12-21](../../audits/reports/implementacoes/P00/README.md) · Demais cenas / Other scenes · 2026-12-18
+Chromium · 1600 × 1000 · 22/12/2026 · [Auditorias por modo / Game audits](../../audits/reports/implementacoes/README.md)
 
-[Plano dos novos modos / Planned modes](../../implementacoes/README.md) · Inclua as cenas de cada jogo após a validação. Add each game's screenshots after validation.
-
-## Jogos de suporte / Support games · 2026-12-21
+## Jogos de suporte / Support games
 
 Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with seed 101 · [Auditoria M01](../../audits/reports/implementacoes/M01/README.md) · [Auditoria B05](../../audits/reports/implementacoes/B05/README.md)
 
@@ -16,14 +14,23 @@ Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with se
 | [Dificuldades da Central](modos/catalog/difficulty-pt.png) | [Help Desk difficulties](modos/catalog/difficulty.png) |
 | [Briefing antes de iniciar](modos/catalog/briefing-pt.png) | [Briefing before starting](modos/catalog/briefing.png) |
 | [Fila com dois impactos](modos/help_desk/queue-pt.png) | [Queue with two impacts](modos/help_desk/queue.png) |
+| [Destinatários da comunicação](modos/help_desk/group-notice-pt.png) | [Recipients of the group update](modos/help_desk/group-notice.png) |
+| [Chegada de novos funcionários](modos/help_desk/lobby-onboarding-pt.png) | [New hires in reception](modos/help_desk/lobby-onboarding.png) |
 | [Escalonamento de N1 para N2](modos/help_desk/escalation-pt.png) | [Escalation from N1 to N2](modos/help_desk/escalation.png) |
 | [Recusa e prazo original](modos/help_desk/reopened-pt.png) | [Refusal and original deadline](modos/help_desk/reopened.png) |
 | [Resultado do turno](modos/help_desk/shift-result-pt.png) | [Shift result](modos/help_desk/shift-result.png) |
 
+Suporte Presencial / Field Support · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md)
+
+| Português | English |
+| --- | --- |
 | [Despacho com peça](modos/field_support/dispatch-pt.png) | [Dispatch with a part](modos/field_support/dispatch.png) |
 | [Técnica a caminho](modos/field_support/route-pt.png) | [Technician on the way](modos/field_support/route.png) |
 | [Reparo no rack](modos/field_support/repair-pt.png) | [Repair at the rack](modos/field_support/repair.png) |
 | [Volta à base](modos/field_support/return-pt.png) | [Back to base](modos/field_support/return.png) |
+| [Duas visitas em uma rota](modos/field_support/office-move-pt.png) | [Two visits on one route](modos/field_support/office-move.png) |
+| [Reserva de peça](modos/field_support/equipment-end-of-life-pt.png) | [Reserving a part](modos/field_support/equipment-end-of-life.png) |
+| [Qualidade e produtividade após a rota](modos/field_support/route-team-pt.png) | [Team quality and productivity after the trip](modos/field_support/route-team.png) |
 
 | [Imprevisto para decidir](modos/help_desk/event-pt.png) | [Unexpected event to decide](modos/help_desk/event.png) |
 
@@ -53,6 +60,36 @@ Plantão Noturno com a semente 404 / Night Shift with seed 404 · [Auditoria M04
 | [P1 com o N3 remoto](modos/night_shift/on-call-pt.png) | [P1 with the remote N3](modos/night_shift/on-call.png) |
 | [Passagem para a manhã](modos/night_shift/handoff-pt.png) | [Hand-off to the morning](modos/night_shift/handoff.png) |
 | [06h00 com a equipe da manhã](modos/night_shift/dawn-pt.png) | [06:00 with the morning team](modos/night_shift/dawn.png) |
+
+Gestão de TI · IT Management · 505 · [Auditoria M05](../../audits/reports/implementacoes/M05/README.md)
+
+| Português | English |
+| --- | --- |
+| [Escala e previsão da folha](modos/it_management/shift-planning-pt.png) | [Shift plan and payroll forecast](modos/it_management/shift-planning.png) |
+| [Cobertura da ausência](modos/it_management/staff-shortage-pt.png) | [Covering a staff shortage](modos/it_management/staff-shortage.png) |
+| [Balanço de 20 dias](modos/it_management/monthly-review-pt.png) | [20-day financial review](modos/it_management/monthly-review.png) |
+
+Provedor de Internet · Internet Provider · 606 · [Auditoria M06](../../audits/reports/implementacoes/M06/README.md)
+
+| Português | English |
+| --- | --- |
+| [Queda na região Norte](modos/isp_support/north-outage-pt.png) | [Northern outage](modos/isp_support/north-outage.png) |
+| [Despacho da equipe](modos/isp_support/crew-dispatch-pt.png) | [Crew dispatch](modos/isp_support/crew-dispatch.png) |
+| [Falhas sobrepostas](modos/isp_support/overlapping-faults-pt.png) | [Overlapping faults](modos/isp_support/overlapping-faults.png) |
+| [Impacto por assinante](modos/isp_support/impact-review-pt.png) | [Subscriber impact](modos/isp_support/impact-review.png) |
+| [Leitura da região durante a queda](modos/isp_support/internet-down-pt.png) | [Regional check during an outage](modos/isp_support/internet-down.png) |
+
+Empresa de Suporte · Managed Services · 707 · [Auditoria M07](../../audits/reports/implementacoes/M07/README.md)
+
+| Português | English |
+| --- | --- |
+| [Carteira de clientes](modos/managed_services/client-portfolio-pt.png) | [Client portfolio](modos/managed_services/client-portfolio.png) |
+| [Termos da proposta da clínica](modos/managed_services/clinic-proposal-pt.png) | [Clinic proposal terms](modos/managed_services/clinic-proposal.png) |
+| [Assinatura na recepção](modos/managed_services/clinic-signing-pt.png) | [Signing at reception](modos/managed_services/clinic-signing.png) |
+| [Crédito ou prioridade no novo dia](modos/managed_services/client-threatens-cancel-pt.png) | [Credit or priority next day](modos/managed_services/client-threatens-cancel.png) |
+| [Contrato em risco e crédito](modos/managed_services/contract-at-risk-pt.png) | [At-risk contract and credit](modos/managed_services/contract-at-risk.png) |
+| [Cancelamento do supermercado](modos/managed_services/cancellation-pt.png) | [Supermarket cancellation](modos/managed_services/cancellation.png) |
+| [Resultado de dois meses](modos/managed_services/business-result-pt.png) | [Two-month result](modos/managed_services/business-result.png) |
 
 Contra o Relógio com a semente 909 / Against the Clock with seed 909 · [Auditoria M09](../../audits/reports/implementacoes/M09/README.md)
 
@@ -102,7 +139,7 @@ Academia de suporte e carreira completa / Support Academy and the full career ·
 | [Lição aprovada](modos/academy/lesson-result-pt.png) | [Lesson passed](modos/academy/lesson-result.png) |
 | [Retrospectiva do CTO](modos/career/cto-retrospective-pt.png) | [CTO retrospective](modos/career/cto-retrospective.png) |
 
-Regenerar / Refresh: `UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-help-desk capture-field-support capture-technical-investigation capture-career capture-night-shift capture-time-attack capture-crisis-room capture-survival capture-operations support-daily support-academy capture-career-cto` em / in `frontend/` · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md).
+[Instruções de captura / Capture instructions](../TESTING.md) · `capture-operations` usa saves de teste para os dias 20 e 40. The long campaigns use replayed test saves for days 20 and 40.
 
 ## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
 

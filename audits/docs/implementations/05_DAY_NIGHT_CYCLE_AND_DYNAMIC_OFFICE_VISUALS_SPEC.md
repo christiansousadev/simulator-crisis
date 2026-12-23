@@ -12,6 +12,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Tempo e sinais do escritório
+
+Durante uma partida de suporte, o relógio do servidor determina a luz do escritório. A barra indica o tempo restante do dia ou turno atual. O plantão atravessa a meia-noite. Uma queda elétrica da Central altera a iluminação e a chegada de funcionários ocupa a recepção. Consulte a [auditoria de eventos](../../reports/implementacoes/B04/README.md).
+
 ## Revisão de 12/12/2026 — Deslocamento e atividades da equipe
 
 A projeção e os obstáculos ficam em `officeGeometry.ts` e `isoMath.ts`. Em `useWorkerMotion.ts`, a mesma distância percorrida atualiza a posição na cena, os dois pés, o tronco e a sombra em cada quadro. O ciclo de caminhada mede 0,70 unidade de grade e o de corrida mede 0,92. A troca de direção mantém a silhueta visível.
@@ -42,7 +46,7 @@ Two inputs drive everything: the tick (1 tick = 1 game hour) and the DEFCON leve
 | `getDayPhase(hour)` | Six discrete labels (`dawn`, `morning`, `noon`, `afternoon`, `dusk`, `night`; night = 22:00–05:00). **No longer drives any lighting**; it is only used through `isNightHour` (`officeLifeUtils.ts`) to enlarge the desk-monitor glow in `EngineerDesk.tsx`. |
 | `getDaylight(hour)` | Continuous 0..1 sunlight. |
 | `getNightIntensity(hour)` | `1 - getDaylight(hour)`. |
-| `getTwilight(hour)` | Warm dawn/dusk term: `max(0, 1 - |2·daylight - 1|) ^ 1.5` (zero at full night and full day). |
+| `getTwilight(hour)` | Warm dawn and dusk term `max(0, 1 - abs(2·daylight - 1)) ^ 1.5` (zero at full night and full day). |
 
 ### 2.2 Continuous daylight curve
 

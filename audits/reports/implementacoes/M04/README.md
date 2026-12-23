@@ -1,6 +1,6 @@
 # Relatório de validação · M04 · Plantão Noturno (`night_shift`)
 
-[Auditorias da expansão](../README.md) · [Especificação M04](../../../../implementacoes/modos/04-plantao-noturno.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M02](../M02/README.md) · [M03](../M03/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -93,3 +93,14 @@ Vídeos: [midnight.webm](evidencias/midnight.webm) mostra a virada de data e a c
 ## Parecer
 
 **Validada localmente.** A noite reaproveita as regras validadas de investigação e de visita e acrescenta o sobreaviso remoto, a cobertura presencial, o aviso, o item do fornecedor e a passagem validada no servidor, visíveis no painel, na iluminação e na troca de equipe do escritório nas três línguas.
+
+## Revisão de 22/12/2026 · sobreaviso e passagem
+
+O [motor do plantão](../../../../backend/app/engine/support/modes/night_shift.py) passou a expor vínculo e desvínculo apenas na onda investigável. O N3 de sobreaviso permanece na escala de encaminhamento. A chamada ao especialista continua sujeita à espera e à cota.
+
+| Caso de [`test_night_shift.py`](../../../../backend/tests/test_night_shift.py) | Resultado observado |
+| --- | --- |
+| `test_on_call_specialist_remains_an_escalation_option` | No início do turno, o N3 estava em `on_call`. A escalada do chamado herdado foi aceita e o requisito passou a N3. |
+| `test_night_links_only_the_investigation_wave_and_preserves_the_vendor_handoff` | Vínculo e desvínculo funcionaram na onda do tick 24. O chamado do fornecedor no tick 90 recusou a mesma investigação com `not_in_investigation`. No tick 91, continuava em `waiting_external` com zero recusas do solicitante e permanecia obrigatório na passagem. |
+
+Os testes específicos do servidor fazem parte da [execução conjunta de B04](../B04/README.md) com 90 aprovações. As capturas anteriores permanecem identificadas pela rodada original.

@@ -8,6 +8,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Catálogo de suporte
+
+O catálogo reúne dez jogos de suporte, Academia, carreira, desafio diário e acesso ao clássico com seis missões, modo livre e cenários personalizados. Cada jogo usa a planta pronta com cinco racks. O [índice de auditorias](../../reports/implementacoes/README.md) reúne as regras e os resultados de cada modalidade.
+
 ## Revisão de 12/12/2026 — Modos e objetivos de cada operação
 
 Os seis cenários registrados em `backend/app/engine/scenarios/__init__.py` incluem Black Friday, exercício de caos, DDoS, reversão de implantação, ransomware e falha de fornecedor. O catálogo por perfil vem de `GET /api/scenarios/catalog`. O editor usa `POST /api/scenarios/custom/load` em um fluxo próprio.

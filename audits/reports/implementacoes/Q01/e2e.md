@@ -19,7 +19,7 @@ Os primeiros quatro lotes passaram em 88 casos. A repetição cobriu os nove que
 | [capture-night-shift.spec.ts](../../../../frontend/e2e/capture-night-shift.spec.ts) | 3 | 0 | 0 |
 | [capture-operations.spec.ts](../../../../frontend/e2e/capture-operations.spec.ts) | 6 | 0 | 0 |
 | [capture-screenshots.spec.ts](../../../../frontend/e2e/capture-screenshots.spec.ts) | 2 | 1 | 0 |
-| `capture-support-events.spec.ts` (local) | 8 | 0 | 0 |
+| [capture-support-events.spec.ts](../../../../frontend/e2e/capture-support-events.spec.ts) | 8 | 0 | 0 |
 | [capture-support-evidence.spec.ts](../../../../frontend/e2e/capture-support-evidence.spec.ts) | 1 | 0 | 1 |
 | [capture-survival.spec.ts](../../../../frontend/e2e/capture-survival.spec.ts) | 3 | 0 | 0 |
 | [capture-technical-investigation.spec.ts](../../../../frontend/e2e/capture-technical-investigation.spec.ts) | 7 | 0 | 1 |
@@ -62,3 +62,9 @@ $env:CAPTURE_EVIDENCE = '0'
 ```
 
 Na retomada, os lotes de capturas longas usaram `CAPTURE_TICK_SECONDS=0.5`. A última repetição de cinco casos usou `1.5`. Essa opção altera o intervalo entre ticks do servidor descartável. Os limites de SLA e as fórmulas do jogo permaneceram iguais. O ensaio de produção usou a velocidade normal.
+
+## Conferência independente da lista final
+
+O [registro de aprovações por título](evidencias/playwright.json) contém os 112 casos do inventário e os dois da PWA. O cruzamento usou nome de arquivo e título completo, incluindo idioma e resolução. A soma de cada arquivo foi comparada com a tabela acima. O registro indica o último lote com sucesso por caso. A ordem dos lotes no JSON identifica esta conferência adicional.
+
+Após o primeiro registro, houve outra execução da Central e das três aulas da Academia nos dois idiomas, uma gravação do placar de M09 e a repetição dos quatro testes opcionais do clássico. Os dois primeiros lotes usaram `CAPTURE_TICK_SECONDS=2` para separar o tempo de renderização dos prazos simulados. No clássico o teste aguarda as falhas programadas antes de desacelerar a simulação para as fotos. Os lotes opcionais gravaram em pastas temporárias separadas.

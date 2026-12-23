@@ -1,6 +1,6 @@
 # Relatório de validação · M08 · Sala de Crise (`crisis_room`)
 
-[Auditorias da expansão](../README.md) · [Especificação M08](../../../../implementacoes/modos/08-sala-de-crise.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M02](../M02/README.md) · [B04](../B04/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M02](../M02/README.md) · [B04](../B04/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -11,7 +11,13 @@
 | Ambiente | Windows 11, Python 3.12.5, Node 22.15.0, Chromium do Playwright, 1600 × 1000 |
 | Alterações | Servidor: `backend/app/engine/support/modes/crisis_room.py` (herda as regras de M02), quatro casos de crise e 12 setores em `cases.py`, cenários `gateway_dependency` e `notify_stalled` em `technical_investigation.py` (nunca sorteados por M02). Cliente: `components/support/CrisisPanels.tsx` (confiança, cartões com líder, informes, prazos e estabilidade, briefing, resultado com linha do tempo, anúncio acessível), integração em `InvestigationPanels.tsx`, aba “Crise” em `SupportDock.tsx`, medidor na barra superior, alerta do escritório por incidente em `office/supportRoster.ts`, reunião do líder em `office/behaviour/tasks.ts` e `officeLife.ts`, textos EN/PT-BR/ES em `i18n/crisisStrings.ts` e `locales/*/crisis.ts` |
 | Compatibilidade | Reaproveita evidências, vínculos, hipótese, procedimento do N3 e confirmação individual de B04/M02. A ordem dos informes vem de `STATUS_STAGES` de `war_room.py`, sem alterar o painel de crise clássico. O rack só é recolorido na exibição, com o vocabulário clássico (`down`, `degraded`) |
-| Fora do escopo | Classificação entre jogadores (M12). A chave de desempate fica em `result.summary.ranking_key` |
+| Fora do escopo | Classificação entre jogadores. Os recordes são pessoais. |
+
+## Recordes pessoais · revisão de 22/12/2026
+
+O histórico usa `result.summary.ranking_key` para comparar vitórias na mesma dificuldade, versão de regras e roteiro. A semente pode mudar os registros de contexto sem alterar o identificador do roteiro. Os critérios são mais pontos, mais fechamentos no SLA, menos minutos até restauração e menor tick final. O catálogo usa o roteiro vigente `cr-1`.
+
+No [teste de classificação](../../../../backend/tests/test_support_records.py), duas vitórias de 550 pontos, sete chamados no SLA e 120 minutos de restauração no mesmo tick final dividem a primeira posição. A vitória de 121 minutos fica em terceiro, mesmo quando os dois melhores resultados estão fora da página consultada. A derrota de 600 pontos fica sem posição. São dados de teste específicos para desempate. O [relatório B05](../B05/README.md) registra a execução e a revisão do histórico nos três idiomas.
 
 ## Regras implementadas
 

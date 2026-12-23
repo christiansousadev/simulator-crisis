@@ -5,10 +5,17 @@
 **Alignment claimed:** SOX-404 (Section 404 internal-control-over-financial-reporting principles, applied to simulated financial state), SOC 2 Type II (Trust Services Criteria: Processing Integrity, Availability), ISO/IEC 27001 (Annex A control themes: logging and monitoring, A.8.15)  
 **Scope limitation:** This document evaluates the completeness, immutability, and traceability of the *action ledger*. It does not assert compliance with multi-tenant authentication, encryption-at-rest, or RBAC — those boundaries are recorded explicitly in Document 01, § 5.3, and are out of scope by design.  
 **Status:** Implementado (Revisão Técnica Atualizada)  
-**Last Updated:** Outubro 2026  
-**Verification note (Outubro 2026):** the event table, actor taxonomy, reset behaviour and export surfaces below were re-checked against `backend/app/engine/simulator.py`, `backend/app/engine/scenarios/*`, `backend/app/api/v1/audits.py` and `backend/app/models/`. The authoritative field-level catalog of all 38 event types is `audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md`.  
+**Last updated** · 22 December 2026
+
+The October 2026 review documented 38 event types and nine actors. The [current ledger dictionary](../specs/AUDIT_LEDGER_DATA_DICTIONARY.md) covers 39 event types emitted today and two retained for historical hardware operations. The tenth actor, `SUPPORT_DESK`, records support games and career settlements.
 
 ---
+
+## Revisão de 22/12/2026 · Integridade de decisões de suporte
+
+Recibos persistentes evitam duplicação de cobrança. O servidor concede XP e reserva uma tentativa oficial por edição para cada perfil local ou conta hospedada. A API recusa gravações de uma tentativa diária em slots manuais e impede que um carregamento substitua uma tentativa em curso. A [homologação de recuperação](../reports/implementacoes/Q01/README.md) usa duas contas fictícias e armazenamento descartável.
+
+O [simulador](../../backend/app/engine/simulator.py) usa `SUPPORT_DESK` para registrar início, liquidação de carreira e encerramento em `audit_logs`. A conciliação usa `details_json.run_id`. Os recibos de comandos ficam em `support_command_receipts`, os resultados em `support_run_records`, os créditos de carreira em `support_career_receipts` e as tentativas diárias em `support_daily_attempts`. Ao restaurar um slot, essas tabelas preservam o histórico permanente da conta. A [política de B01](../reports/implementacoes/B01/README.md) explica a invalidação das decisões da linha de tempo descartada.
 
 ## Revisão de 12/12/2026 — Rastreabilidade de decisões e retomadas
 
@@ -22,9 +29,9 @@ Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_lo
 
 ### Control Objective 1 — Audit Trail Completeness
 
-**Control statement:** Every operator-initiated or system-initiated action that changes the state of a game session, a service, staff assignments, infrastructure topology, governance reputation, or an incident must append an immutable record to `audit_logs` at the moment the action is executed.
+**Control statement** · The engine appends a row to `audit_logs` for each event listed below. The table also identifies two legacy event types that can still appear in older saves. Support decisions have separate receipts identified by player, run and command.
 
-**Design of the control.** `SimulationEngine._log_audit_event` is the single choke point through which every audit record is created. Every code path mutating governable state calls it synchronously and commits the resulting row within thread-safe transaction locks (`_db_write_lock`):
+**Design of the control** · `SimulationEngine._log_audit_event` creates an in-memory entry and adds the corresponding `AuditLog` row to the current database transaction. A support start is committed with its initial state. When a run ends, `_record_support_result()` checks the permanent result by `run_id` before writing a new result. Any career settlement, daily result and terminal audit events share the transaction. Reaching the end again from an older slot cannot create another credit for that run.
 
 | Trigger | Call site | Event logged | Compliance Flag |
 |---|---|---|---|
@@ -37,10 +44,13 @@ Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_lo
 | CAB dilemma choice opens a temporary hazard window | `_apply_dilemma_choice()` | `ELEVATED_RISK_WINDOW_OPENED` | `False` |
 | Periodic CAB dilemma offered | `_evaluate_cab_dilemma()` | `DILEMMA_OFFERED` | `True` |
 | Operator purchases tech-tree upgrade | `purchase_upgrade()` | `UPGRADE_PURCHASED` | `True` |
-| Operator places infrastructure node | `place_infrastructure_node()` | `INFRASTRUCTURE_NODE_PLACED` | `True` |
-| Operator removes infrastructure node | `remove_infrastructure_node()` | `INFRASTRUCTURE_NODE_REMOVED` | `True` |
+| Legacy infrastructure placement | Historical saves only | `INFRASTRUCTURE_NODE_PLACED` | `True` |
+| Legacy infrastructure removal | Historical saves only | `INFRASTRUCTURE_NODE_REMOVED` | `True` |
 | Operator hires an engineer | `hire_engineer()` | `ENGINEER_HIRED` | `True` |
 | Operator rotates engineer shift | `rotate_shift()` | `SHIFT_ROTATED` | `True` |
+| Engineer reaches a new level | `_award_engineer_xp()` | `ENGINEER_LEVELED_UP` | `True` |
+| Operator throttles traffic | `throttle_service()` | `TRAFFIC_THROTTLED` | `True` |
+| Operator posts an incident update | `post_status_update()` | `STATUS_PAGE_UPDATED` | `truthful` |
 | Scripted chaos drill injects failure | `ChaosEngineeringDrillScenario.on_tick()` | `CHAOS_STRIKE` | `True` |
 | Ransomware initial entry point identified | `RansomwareInfiltrationScenario.on_start()` | `PATIENT_ZERO_IDENTIFIED` | `False` |
 | DDoS attack detected at scenario start | `DdosGlobalScenario.on_start()` | `DDOS_ATTACK_DETECTED` | `True` |
@@ -62,28 +72,33 @@ Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_lo
 | Budget reaches zero | `_evaluate_session_status()` | `BANKRUPTCY_LIQUIDATION` | `False` |
 | Session restored from snapshot | `_try_restore_from_snapshot()` | `SYSTEM_RESTORED` | `True` |
 | Incompatible snapshot schema quarantined | `_try_restore_from_snapshot()` | `SNAPSHOT_VERSION_MISMATCH` | `False` |
+| A replacement session has an outgoing ledger summary | `_persist_bootstrap()` | `SESSION_ARCHIVED_AND_PURGED` | `True` |
+| A support run opens in pause | `start_support_mode()` | `SUPPORT_RUN_STARTED` | `True` |
+| A completed career attempt produces a receipt | `_record_support_result()` | `SUPPORT_CAREER_SETTLED` | `receipt["promoted"]` |
+| A support run receives its first permanent result | `_record_support_result()` | `SUPPORT_RUN_FINISHED` | `outcome == "victory"` |
 
-**Operating effectiveness evidence.** `_log_audit_event` appends to `self.audit_logs` in memory and commits a persistent SQLAlchemy `AuditLog` row in SQLite. In-memory live views (`GET /api/audits` and `TICK_BROADCAST`) remain strictly in sync with the persistent ledger.
+**Evidence available during play** · `GET /api/audits` exposes the current in-memory list. After a restart, that list begins with up to 1,000 restored entries. `TICK_BROADCAST.recent_audits` contains only the last 15 entries. Use the persisted ledger when examining earlier events of the active session.
 
 **Explicit exclusion.** Routine per-tick state snapshots (`_persist_snapshot_data`), passive operational burn, and tick-by-tick incident surcharges do **not** generate individual audit events. Routine burn and per-tick surcharges are accounted for in the durable session cash balance (`GameSession.budget`) and per-incident accruals (`Incident.accrued_surcharge`); recording every tick would flood the ledger with non-decisional noise.
 
 ### Control Objective 2 — Segregation of Duties and Traceability
 
-**Actor taxonomy** (the authoritative set of 9 roles emitted across the codebase; no audit row is ever written under an `AI_GOVERNANCE_AUDITOR` or similar principal):
+**Actor taxonomy** · The ten actors below identify the source of an event. Interview events use `AUDIT_SYSTEM`. A support event identifies the simulation component and uses a separate run identifier for correlation.
 
 | Actor | Nature | Scope of Authority |
 |---|---|---|
-| `VP_OF_INFRA` | Human operator | Operational commands: incident acknowledgment, investigation triage, runbook execution, tech upgrades, infrastructure placement/removal, engineer hiring/shift rotation, cosmetic unlocks, and CAB dilemma choices. |
+| `VP_OF_INFRA` | Human operator | Incident acknowledgment, triage, runbooks, throttling, status updates, upgrades, hiring, shift rotation, cosmetic unlocks and CAB decisions. Older saves may include hardware placement or removal. |
 | `AUTOMATED_MONITOR` | System telemetry | Automated alert generation (`INCIDENT_RAISED`), chaos strikes (`CHAOS_STRIKE`), security detection (`PATIENT_ZERO_IDENTIFIED`) and the deployment scenario's `SECOND_REGRESSION_WAVE`. |
 | `AUDIT_SYSTEM` | System compliance | Automated policy enforcement: MTTA unattended violations, SLA breach emergency sanctions, feature freeze triggers, risk windows, scenario outcomes, monthly survival, achievements, and the AI auditor's interview turns and verdict enforcement. |
 | `BOARD_OF_DIRECTORS` | Corporate authority | Financial liquidation (`BANKRUPTCY_LIQUIDATION`), offering CAB dilemmas (`DILEMMA_OFFERED`), and auto-resolving expired dilemmas (`DILEMMA_RESOLVED` with `auto_resolved=true`). |
 | `PLATFORM_TEAM` | Background engineering | Proactive technical debt refactoring cycles (`PROACTIVE_REFACTOR_CYCLE`). |
-| `PLATFORM` | Core runtime platform | State restoration (`SYSTEM_RESTORED`) and incompatible snapshot quarantine (`SNAPSHOT_VERSION_MISMATCH`). |
+| `PLATFORM` | Core runtime platform | State restoration, snapshot quarantine, session archival and engineer level changes. |
 | `EXTERNAL_MONITOR` | Simulated vendor/status-page monitor | Third-party provider outage and recovery notices (`THIRD_PARTY_PROVIDER_OUTAGE`, `THIRD_PARTY_PROVIDER_RECOVERED`). |
 | `CI_PIPELINE` | Simulated CI/CD system | Bad-deployment detection at the start of the Deployment Rollback scenario (`DEPLOYMENT_REGRESSION_DETECTED`). |
 | `BORDER_FIREWALL` | Simulated perimeter defence | DDoS detection at the start of the DDoS Global scenario (`DDOS_ATTACK_DETECTED`). |
+| `SUPPORT_DESK` | Support simulation | `SUPPORT_RUN_STARTED` identifies the base mode, difficulty, variant and rules. `SUPPORT_CAREER_SETTLED` gives the XP awarded, rank after settlement, promotion flag and career rules. `SUPPORT_RUN_FINISHED` gives the outcome and final tick. Each payload includes `run_id`. |
 
-**Traceability chain:** Every `AuditLog` row stores `id`, `session_id`, `tick`, `timestamp` (UTC wall clock at insert), `actor`, `event_type`, `compliance_flag`, and a structured JSON payload (`details_json`); there is no free-text `description` column. `tick` serves as the simulation sequencing key, independent of wall-clock drift. One exception: `AI_AUDITOR_INTERVIEW_TURN` rows are written post hoc by the API layer with `tick = 0`, so their position in the ledger is given by `timestamp`, not `tick`.
+**Traceability chain** · Each `AuditLog` row stores `id`, `session_id`, `tick`, `timestamp` (UTC at insertion), `actor`, `event_type`, `compliance_flag` and the structured `details_json` payload. `tick` is the engine clock when the event is created, including interview turns. Several events can share one tick. The archive orders rows by timestamp and ID. Section 3.10 of the [data dictionary](../specs/AUDIT_LEDGER_DATA_DICTIONARY.md) illustrates the three support payloads.
 
 ### Control Objective 3 — Incident SLA Adherence & Non-Repudiation
 
@@ -92,7 +107,11 @@ Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_lo
 - Each unattended tick emits an `UNATTENDED_ALERT_VIOLATION` with `compliance_flag=False` and levies a \$4,500 fine. The tested MTTA is the *effective* MTTA (reduced by 2 with `apm_tracing` and by a further 1 with a specialist of quality $\ge 0.70$ on the service; see Document 02, § 0).
 - MTTA and MTTR advance in whole ticks. Acknowledging an incident freezes MTTA. Resolving an incident freezes MTTR and halts surcharge accumulation.
 
-**Compliance Flag Semantics:**
+**Compliance flag semantics**
+
+In support games, the start flag is always true. A settlement flag records promotion, so a valid attempt can award XP with a false flag. The finish flag records victory in the base game. Defeat and abandonment set it to false. A daily challenge can miss its extra goal despite a true finish flag. Use the edition's `challenge_won` field to evaluate that goal together with the base outcome.
+
+Classic events follow their own rules.
 - `compliance_flag=True`: Actions executed within compliance policy or positive system achievements.
 - `compliance_flag=False`: Policy violations and adverse events (unattended alerts, regulatory SLA breaches, feature freezes, elevated-risk windows, bankruptcy, `NON_COMPLIANT` AI auditor findings, incompatible snapshot schema mismatches, a ransomware patient zero, a vendor outage, CAB choices that add more than 5 TDI, and scenario conclusions whose outcome is not compliant).
 
@@ -100,24 +119,33 @@ Ao revisar uma partida retomada, separe os eventos da sessão ativa em `audit_lo
 
 ## 2. Ledger Tamper-Evident Design
 
-### 2.1 Append-Only Storage Analysis
-The application issues only `INSERT` statements (`db.add()`) against `audit_logs`. No endpoint or background task issues `UPDATE` or `DELETE` against audit rows.
-- **Session Reset:** `POST /api/session/reset` calls `_persist_bootstrap()`, which deletes the parent `GameSession` row; the ORM relationship cascade (`cascade="all, delete-orphan"` on `GameSession`; SQLite's `foreign_keys` pragma is off, so the database-level `ON DELETE CASCADE` hint is not what removes the rows) deletes that session's services, incidents, audit logs, purchased upgrades, dilemma events, engineers and infrastructure nodes. Before the cascade runs, `SimulationEngine._archive_session_ledger()` stores a summary of the outgoing ledger (event counts per type, final tick/status/budget, incident count and a SHA-256 checksum over the ordered rows) in the `archived_audit_ledgers` table, which has no foreign key to `game_sessions` and therefore survives the purge; the new session's ledger then opens with a `SESSION_ARCHIVED_AND_PURGED` event (`PLATFORM`) carrying the same summary. The individual purged rows are still not retained: the archive proves that a ledger existed and what it contained in aggregate, it does not let anyone replay it. A first boot with nothing to archive writes neither. Permanent career data (`achievements`, `unlocked_cosmetics`, `career_records`) is not part of the cascade, and post-mortem files already written under `audits/reports/` and `audits/interviews/` are not touched. A gravação de eventos é incremental durante a partida. Tanto o reinício quanto o carregamento de uma posição substituem os dados ativos. O resumo arquivado não permite reproduzir os eventos individualmente.
-- **Incompatible Snapshot Quarantine:** If a snapshot from an incompatible schema version is encountered during boot (`_try_restore_from_snapshot()` detecting `schema_version != CURRENT_SCHEMA_VERSION`):
-  1. The incompatible session and historical child records (`Incident`, `AuditLog`, `Engineer`, `PurchasedUpgrade`, `DilemmaEvent`, `InfrastructureNode`) have their primary/foreign keys re-keyed to a distinct quarantine identifier: `quarantine_id = f"{self.session_id}-incompatible-{uuid.uuid4().hex[:8]}"`.
-  2. Fixed catalog `Service` rows are deleted to prevent catalog primary-key collisions with the replacement session.
-  3. A `SNAPSHOT_VERSION_MISMATCH` audit event (`actor="PLATFORM"`, `compliance_flag=False`, detailing `found_version` and `expected_version`) is durably recorded and preserved with the quarantined session.
-  4. The original `session_id` is thereby completely freed in the database.
-  5. `_try_restore_from_snapshot()` returns `False`, causing `SimulationEngine.__init__` to invoke `_persist_bootstrap()`, which inserts a fresh `GameSession` row with default services and starting scalars under the original `session_id`.
-  6. The client/frontend connects to the original `session_id` and seamlessly receives the clean bootstrap state and telemetry, without crashing or encountering data corruption, while historical forensic data remains preserved in SQLite under `quarantine_id`.
+### 2.1 Session and archive lifecycle
 
-### 2.2 Audit Trail Export and Examination Surfaces
+During ordinary play the engine appends events. Reset, replacement, slot restoration and quarantine change which rows belong to the active session.
 
-Five endpoints expose the ledger or facts derived from it:
-1. **`GET /api/audits`:** JSON dump of the engine's in-memory ledger mirror (`engine.audit_logs`): every entry of the live run, and after a process restart the most recent 1,000 persisted rows plus everything since.
-2. **`GET /api/audits/postmortem/{incident_id}`:** Incident-scoped post-mortem Markdown report constructed from the shared factual dossier (`_build_incident_dossier()`), also saved to `audits/reports/{incident_id}.md`.
-3. **`GET /api/audits/postmortem/{incident_id}/export-pdf`:** Formatted executive PDF report with a 16-character content checksum (truncated SHA-256 of the report's own facts; an integrity aid, not a signature).
-4. **`POST /api/audits/postmortem/{incident_id}/interview`:** One turn of the AI auditor examination of the operator's handling of the incident (answered by the LLM when `LLM_API_KEY` is configured and by the deterministic offline rules auditor otherwise, rate-limited, logged as `AI_AUDITOR_INTERVIEW_TURN` with `source`).
-5. **`POST /api/audits/postmortem/{incident_id}/interview/apply-verdict`:** Applies the backend-clamped fine or credit of the latest concluded verdict once (`AI_AUDITOR_VERDICT_APPLIED`).
+**Reset and replacement** · `POST /api/session/reset` and `POST /api/modes/start` call `_persist_bootstrap()`. Before deleting the outgoing session, `_archive_session_ledger()` saves the event counts by type, final tick, status, budget, incident count and a SHA-256 checksum in `archived_audit_ledgers`. The summary survives the deletion. It cannot reconstruct the individual rows. An empty session at tick zero produces no summary.
 
-Surfaces 2, 3 and 4 are grounded in the identical dossier from `_build_incident_dossier()`, ensuring cross-channel consistency. The raw SQLite file is the only complete, queryable form of the persisted ledger.
+The ORM cascade removes the outgoing session's services, incidents, audit rows, upgrades, dilemma events, engineers and infrastructure nodes. If there is a summary, the new ledger opens with `SESSION_ARCHIVED_AND_PURGED`. Career records, support results, command receipts and daily reservations live outside this cascade. Existing post-mortem reports and interviews remain in their respective folders.
+
+**Slot restoration** · [The save handler](../../backend/app/api/v1/saves.py) archives the outgoing ledger when applicable, then replaces the active child records with the checkpoint's records inside the restore transaction. A successful restore adds `SYSTEM_RESTORED`. The checkpoint can therefore contain earlier events with the same IDs. Reconcile by event ID before combining a snapshot with another copy of those rows. A rejected slot leaves the active session intact.
+
+**Incompatible snapshot on startup** · [The simulator](../../backend/app/engine/simulator.py) handles an incompatible session schema and an invalid support block in `_try_restore_from_snapshot()`.
+
+1. The engine writes `SNAPSHOT_VERSION_MISMATCH` under `PLATFORM` with a false flag. The payload contains `found_version` and `expected_version`. For an invalid support block these are `"support"` and `"support-1"`.
+2. The engine derives `token = uuid.uuid4().hex[:12]` and `quarantine_id = f"{self.session_id[:10]}-incompatible-{token}"`. It moves each service into the quarantined session with the ID `f"{token}-{old_id}"` and updates the associated incident and engineer references.
+3. The session, incidents, audit rows, engineers, upgrades, dilemmas and infrastructure nodes move under the quarantine ID. The mismatch event remains with this history. The original session identifier is available for a fresh bootstrap.
+
+### 2.2 Audit trail export and examination
+
+The [audit router](../../backend/app/api/v1/audits.py) provides six operations.
+
+| Operation | Evidence or action |
+| --- | --- |
+| `GET /api/audits` | The engine's current in-memory ledger. The restore limit is described in section 1. |
+| `GET /api/audits/postmortem/{incident_id}` | Builds an incident report from the shared dossier and saves the Markdown in the account's reports folder. |
+| `GET /api/audits/postmortem/{incident_id}/export-pdf` | Exports an executive PDF with a 16-character checksum of its facts. |
+| `POST /api/audits/postmortem/{incident_id}/interview` | Conducts a rate-limited interview turn based on the same dossier, recording the response source and verdict in `AI_AUDITOR_INTERVIEW_TURN`. |
+| `GET /api/audits/postmortem/{incident_id}/interview` | Returns a stored transcript and the latest verdict state without calling the model. |
+| `POST /api/audits/postmortem/{incident_id}/interview/apply-verdict` | Applies the eligible fine or credit once and records `AI_AUDITOR_VERDICT_APPLIED`. |
+
+For support games, use [the support API](../../backend/app/api/v1/support.py) to review terminal results at `GET /api/support/records`, career receipts at `GET /api/support/career` and the daily outcome at `GET /api/support/daily`. These views require the active profile's `player_id` within the current account database. Support milestones have no incident ID and are excluded from the classic incident dossier.

@@ -1,11 +1,22 @@
 # Performance — measuring and tuning the office
 
+## December 22, 2026 comparison
+
+The [Q01 comparison](../audits/reports/implementacoes/Q01/README.md#desempenho-do-escritório)
+uses the same instrument and fixed low tier on both builds. The [current results](../audits/reports/implementacoes/Q01/evidencias/bench-current.md)
+show median averages of 47.4 FPS with 18 people, 37.7 with 50 and 57.0 at the Help Desk at 5×.
+At maximum staffing, the median per-character update rate was 3.6 Hz and the frame budget
+deferred at least one pose on every frame. Position interpolation continues between pose updates.
+The median heap reading rose from 31.6 MB to 54.2 MB for that scenario. Each sample ran in a new
+browser context, so the measurements do not establish whether memory accumulates over a long session.
+
 ## How to measure (reproducible)
 
 ```bash
 cd frontend
 npm run bench                                    # every scenario, 2 runs, real GPU, auto tier, 1600×1000
 npm run bench -- --scenarios staff-8,staff-max --runs 3
+npm run bench -- --scenarios staff-8,staff-max,support-desk-5x --runs 5 --warmup 8 --sample 8 --tier low
 npm run bench -- --tier low                      # force a tier (auto | low | medium | high | ultra)
 npm run bench -- --size 1920x1080
 npm run bench:software                           # SwiftShader: CPU rasterization, no GPU
@@ -15,8 +26,10 @@ npm run bench -- --url http://127.0.0.1:5173 --api http://127.0.0.1:8000   # aga
 
 `scripts/bench/run-bench.mjs` starts its own disposable backend (`backend/e2e_server.py`, temporary SQLite)
 and a production build in a temporary folder on random ports. Each run uses a fresh browser context,
-stages the company through the public API, opens the office, warms up (25 s by default, so the auto tier
-settles), then samples for 8 s. Output: JSON + Markdown in
+stages the company through the public API, opens the office and samples for 8 seconds after warming up.
+The default warm-up is 25 seconds to let the adaptive tier settle. The Q01 comparison fixes the tier
+and uses an 8-second warm-up. A support tick takes 6 seconds at normal speed and 1.2 seconds at 5×.
+For comparable results, specify both `--warmup` and `--tier`. The script writes JSON and Markdown to
 `audits/reports/visual-polish-and-living-office/bench/`.
 
 | Metric | Source |
@@ -33,6 +46,12 @@ cannot, capped at 40), `incidents` (chaos on every service), `upgrades` (everyth
 `day`, `night`, `rain` (lighting override), `zoom-strategic|operational|detailed`, `speed-1x|2x|5x`,
 and two diagnostic ones: `staff-8-frozen-characters` (character updates suspended) and
 `staff-8-static-scene` (characters, traffic and CSS loops paused).
+
+The `support-desk` and `support-desk-5x` scenarios stage the same two tickets on seed 101 at Chaos
+difficulty. The shift starts once the briefing opens. Each run checks the commands, speed and active
+shift at the end of the sample. Check the successful run count and `staged.endTick` before comparing
+results. The deferred frame count covers the sampling interval only. It counts frames in which at least
+one character update was deferred. A missing or reset counter yields `null`.
 
 ## Graphics tiers
 

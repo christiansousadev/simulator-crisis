@@ -1,8 +1,8 @@
 # Relatório de validação · B04 · Correlação de chamados e eventos de operação
 
-[Auditorias da expansão](../README.md) · [Especificação B04](../../../../implementacoes/base/04-correlacao-e-eventos.md) · [M02](../M02/README.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M02](../M02/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
-## Identificação e escopo
+## Identificação e escopo da rodada de 21/12/2026
 
 | Campo | Registro |
 | --- | --- |
@@ -25,7 +25,7 @@
 ### Baralho de imprevistos
 
 - Carta com `event_id`, código, aviso (2 ticks antes), início, prazo de decisão (3 ticks), opções, opção automática, efeito único e estado (`warned` → `open` → `resolved`). O servidor sorteia pela semente e persiste baralho e cursor em `mode_state["deck"]`; cartas ainda não avisadas ficam ocultas.
-- 1/2/3 cartas em `intern`/`standard`/`chaos`, horários candidatos 0, 24 e 48 (+6 para que a primeira decisão nunca coincida com a abertura). Lista fixa disponível para M12. Cartas que exigem sistemas ausentes (visitas, estoque, contratos, provedor) são descartadas antes do sorteio.
+- 1/2/3 cartas em `intern`/`standard`/`chaos`, horários candidatos 0, 24 e 48 (+6 para que a primeira decisão nunca coincida com a abertura). O gerador aceita uma lista fixa em testes. As edições atuais de M12 não usam cartas adicionais. Cartas que exigem sistemas ausentes (visitas, estoque, contratos, provedor) são descartadas antes do sorteio.
 - `respond_event {event_id, option_id}`; sem resposta até o prazo, aplica a opção automática e registra `auto: true`.
 - **Contagens fechadas preservadas:** as cartas convertem ou antecipam casos já previstos (não P1, mais próximos primeiro) em vez de somar chamados; sem casos previstos, a fila fica como estava.
 
@@ -79,12 +79,43 @@
 | --- | --- | --- |
 | `event` — Fechamento do mês aberto para decisão, prazo 08:45, sob a barra superior | [event.png](../../../../docs/screenshots/modos/help_desk/event.png) | [event-pt.png](../../../../docs/screenshots/modos/help_desk/event-pt.png) |
 
-## Pendências registradas
+## Pendências da rodada inicial e revisão de 22/12/2026
 
-- **Laboratório de causa compartilhada (lição da Academia):** depende da Academia de suporte prevista em B05/M11; o motor (`correlation.py`) já suporta a investigação sem onda. Fica para a entrega da Academia.
-- **`open_investigation {ticket_id}` na fila livre e contato em lote:** só fazem sentido em modos com fila livre correlacionável (M04/M05/M08). A sugestão já é calculada e exibida em M02; o comando será exposto quando um modo declarar a capacidade.
-- **Sinais físicos das cartas no escritório** (iluminação de emergência, recepção cheia): hoje a consequência aparece no banner, na fila, no registro e na equipe (técnico ausente, reservado). Efeitos de cena ficam para o passe visual de Q01.
+A primeira rodada registrou três pendências de integração. A revisão encontrou as seguintes implementações.
 
-## Parecer
+| Pendência de 21/12 | Evidência de 22/12 |
+| --- | --- |
+| Laboratório da Academia | [`academy.py`](../../../../backend/app/engine/support/modes/academy.py) inclui `academy_diagnosis`. [Os testes da Academia](../../../../backend/tests/test_academy.py) cobrem cinco relatos sobre banco de dados, a substituição do caso da folha por uma falha local na segunda rodada e a explicação `lesson_lookalike` quando a pessoa recusa a solução coletiva. |
+| Fila livre e contato em lote | [M01](../M01/README.md) integra `open_investigation`, `link_incident`, `unlink_incident` e `publish_group`. O teste de destinatários em [`test_help_desk.py`](../../../../backend/tests/test_help_desk.py) verificou contato seletivo sem fechamento e recusa integral de listas duplicadas ou com vínculo desfeito. |
+| Sinais físicos dos imprevistos | [`supportEvents.ts`](../../../../frontend/src/components/office/supportEvents.ts) alimenta `LightingDriver.tsx` e `ReceptionLobby.tsx`. A queda aciona luz de emergência enquanto a carta estiver aberta, durante o bloqueio ou na tarefa `backup_power`. A integração e o retorno de férias ocupam até dois assentos existentes. A saída acompanha o fechamento individual. A verificação desta linha foi feita por leitura de código e dos [testes do cliente](../../../../frontend/src/components/support/support.test.ts). |
 
-**Validada com pendências registradas.** Correlação e baralho funcionam no servidor, sobrevivem a salvar/restaurar, respeitam as contagens fechadas e aparecem na interface nos três idiomas.
+### Execução direcionada do servidor
+
+Windows, Python 3.12.5, base `0e98af6` com alterações locais. Reprodução a partir de `backend/` em ambiente virtual ativo com diretório temporário exclusivo para `--basetemp` nesta rodada.
+
+```sh
+python -B -m pytest -q -p no:cacheprovider --tb=short \
+  tests/test_events_deck.py tests/test_academy.py tests/test_help_desk.py \
+  tests/test_technical_investigation.py tests/test_field_support.py tests/test_night_shift.py
+```
+
+Resultado de **90 testes aprovados em 2,12 s**. Os relatórios M01 a M04 remetem a esta execução. Parte dos casos também integra a seleção de [B01](../B01/README.md), portanto as contagens se sobrepõem. Os [testes do baralho](../../../../backend/tests/test_events_deck.py) cobrem elegibilidade, decisão automática, bloqueio de energia, retorno de ausência, recuperação após salvar e duas confirmações individuais de integração.
+
+### Ampliação do baralho em 22/12/2026
+
+O [catálogo](../../../../backend/app/engine/support/events.py) passou a atender doze tipos de imprevisto em quatro modos avulsos. A Central continua com oito tipos, escolhas nos ticks 6, 30 e 54 conforme a dificuldade e repetição por `events_enabled`. A rodada acima precedeu a ativação das demais cartas.
+
+| Escopo | Resultado da revalidação |
+| --- | --- |
+| [M03](../M03/README.md) · mudança e equipamento | Em `standard`, a semente 306 abriu a rota com T-003 e T-004 no tick 6. O primeiro contato foi registrado para ambos. O mesmo técnico executou os reparos e os solicitantes confirmaram nos ticks 13 e 18. A semente 303 abriu o pedido de cabo de vídeo. Os testes verificaram reserva exclusiva, entrega, cancelamento em ambas as etapas e continuidade após salvar. |
+| [M06](../../../../backend/tests/test_isp_support.py) · queda de internet | A carta avisou em 10 e abriu em 12 com prazo em 15. A escolha em 12 produziu a leitura do Norte em 13. A agenda e os chamados coincidiram com a partida padrão. A carta reutilizou inspeções e aguardou um analista livre após a restauração. |
+| [M07](../../../../backend/tests/test_managed_services.py) · ameaça de cancelamento | Na revisão do tick 384, conceder crédito ao contrato C-02 pelo painel ou pela carta gerou um único débito de 20.000 centavos. Com 19.999 centavos, o pagamento foi recusado sem fechar a escolha. Prosseguir priorizou gratuitamente apenas o primeiro contato do turno seguinte. O teste que manteve o cliente sem atendimento produziu exatamente um cancelamento. |
+
+Duas seleções adicionais de testes do servidor passaram. A primeira cobriu `test_support_core.py`, `test_field_support.py`, `test_events_deck.py`, `test_academy.py` e `test_night_shift.py`, com **95 aprovações em 6,58 s**. A segunda cobriu os casos das cartas M06 e M07 nos arquivos ligados acima e a transferência de solução no plantão de M10, com **14 aprovações em 1,07 s**. Os resultados se sobrepõem a outras seleções e não representam a suíte integral. As capturas anteriores pertencem à primeira rodada. A validação integrada é registrada em Q01.
+
+## Cenas adicionais da revisão integrada · 22/12/2026
+
+| Português | English |
+| --- | --- |
+| [Destinatários da comunicação](../../../../docs/screenshots/modos/help_desk/group-notice-pt.png) | [Recipients of the group update](../../../../docs/screenshots/modos/help_desk/group-notice.png) |
+| [Chegada de novos funcionários](../../../../docs/screenshots/modos/help_desk/lobby-onboarding-pt.png) | [New hires in reception](../../../../docs/screenshots/modos/help_desk/lobby-onboarding.png) |

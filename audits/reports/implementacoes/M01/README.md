@@ -1,6 +1,6 @@
 # Relatório de validação · M01 · Central de Suporte (`help_desk`)
 
-[Auditorias da expansão](../README.md) · [Especificação M01](../../../../implementacoes/modos/01-central-de-suporte.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [B01](../B01/README.md) · [B02](../B02/README.md) · [B03](../B03/README.md) · [B05](../B05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [B01](../B01/README.md) · [B02](../B02/README.md) · [B03](../B03/README.md) · [B05](../B05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -75,3 +75,13 @@ Problema encontrado e corrigido durante a captura: às 09:35 do turno o escritó
 ## Parecer
 
 **Validada localmente.** Primeiro jogo de suporte completo, com vitória e derrota demonstradas por nível, persistência, recusa, escalonamento, resultado e repetição na mesma semente.
+
+## Revisão de 22/12/2026 · contato em grupo e imprevistos
+
+O [motor da Central](../../../../backend/app/engine/support/modes/help_desk.py) recebe `open_investigation`, `link_incident`, `unlink_incident` e `publish_group`. Este último exige de 1 a 18 destinatários distintos, todos vinculados ao mesmo grupo, e valida a lista antes de publicar `acknowledge` ou `investigating`.
+
+No [teste de envio seletivo](../../../../backend/tests/test_help_desk.py), T-002 recebeu contato no tick 0 e T-001 no tick 1. O segundo aviso a T-002 preservou sua primeira resposta em 0. Ambos permaneceram em `new`. Uma lista duplicada e outra com um destinatário removido foram recusadas sem mudança da projeção pública.
+
+Na revisão do cliente, [`SupportDock.tsx`](../../../../frontend/src/components/support/SupportDock.tsx) combina o filtro de prioridade com os filtros da fila. [`DeskGroups.tsx`](../../../../frontend/src/components/support/DeskGroups.tsx) apresenta os grupos e a seleção de destinatários. A repetição avulsa lê a semente e `events_enabled`. A iluminação de emergência e os visitantes da recepção derivam do estado de B04.
+
+Os testes específicos do servidor fazem parte da [execução conjunta de B04](../B04/README.md) com 90 aprovações. As capturas anteriores permanecem identificadas pela rodada original.

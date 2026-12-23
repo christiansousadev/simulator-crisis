@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Support modes roadmap (Portuguese)](./implementacoes/README.md) · [Progress log](./implementacoes/PROGRESSO.md) · The playable build includes all ten support and operations games — **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **IT Management**, **Internet Provider**, **Support Company**, **Crisis Room**, **Against the Clock** and **Survival** — the IT career from intern to CTO, the daily challenge, the Support Academy lessons, the six-mission campaign, sandbox and custom scenarios.
+> [Game audits](./audits/reports/implementacoes/README.md) · [Screenshot gallery](./docs/screenshots/README.md) · The playable build includes all ten support and operations games — **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **IT Management**, **Internet Provider**, **Support Company**, **Crisis Room**, **Against the Clock** and **Survival** — the IT career from intern to CTO, the daily challenge, the Support Academy lessons, the six-mission campaign, sandbox and custom scenarios.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -122,6 +122,10 @@ One shift in the operations centre of a fictitious provider: 600 subscribers in 
 
 One short mission a day from the title menu or the catalog: the server's UTC date picks the game (Help Desk, Technical Investigation, Field Support or Against the Clock), the seed and an extra goal; difficulty is always Standard. The first start is the official attempt; later games are practice. **My results** keeps your attempts, points and winning streak. Daily challenges never change the career.
 
+### Training with unexpected events
+
+Enable **Unexpected events** when choosing a difficulty for a standalone game. In the Help Desk, select who receives a group update. In Field Support, combine two visits or reserve a part. At the Internet Provider, request a reading for the affected region. At the Support Company, offer credit or prioritize the next contact before starting the next day. The team tab shows closures per hour on duty and how many were on time without a reopening.
+
 ### Support Academy
 
 Short practice lessons in the catalog's **Support Academy** group, one level each and no career XP: **Triage** (four tickets; the first triage must have the right category and real priority), **Diagnosis** (five complaints in other words — slow ERP, missing orders, payroll, empty reports, a stopped sales app — hide one database problem; in the second round one payroll complaint is a single person's permission) and **Visit** (two visits, each solved on its first trip). A lesson ends as soon as everything is closed.
@@ -134,7 +138,7 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 
 ## Screenshots
 
-[Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 18, 2026 validation](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+[Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 22, 2026 validation](./audits/reports/implementacoes/Q01/README.md)
 
 ### Help Desk
 
@@ -185,6 +189,10 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 | Planning the first day | The client portfolio |
 | --- | --- |
 | ![Management tab with the team, cash projection and ledger](./docs/screenshots/modos/it_management/shift-planning.png) | ![Portfolio with two clients and four opportunities](./docs/screenshots/modos/managed_services/client-portfolio.png) |
+
+| Review before signing | End of the month |
+| --- | --- |
+| ![Clinic acquisition fee and remaining cash](./docs/screenshots/modos/managed_services/clinic-proposal.png) | ![Team results after twenty working days](./docs/screenshots/modos/it_management/monthly-review.png) |
 
 ### Internet Provider and Daily challenge
 
@@ -429,17 +437,17 @@ Schema evolution is fully automated via Alembic:
 
 ## Testing & Quality Assurance
 
-All five [CI jobs for commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) passed. The [December 18, 2026 validation report](./audits/reports/HOSTED_RELEASE_2026-12-18.md) also covers the local recovery drill.
+The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [gallery](./docs/screenshots/README.md) shows 89 scenes in English and Brazilian Portuguese.
 
-| Check | Result |
+| Local check | Result |
 | --- | --- |
-| Backend | 161 tests passed with 84.47% coverage |
-| Frontend | 803 tests passed across 87 files |
-| Playwright | 32 game and UI cases, four visual evidence cases and two compiled PWA tests |
-| Hosting | Two concurrent accounts over HTTPS and WSS with separate games, reports and saves |
-| Recovery | Restored into a second Docker project, verified both databases and loaded a paused checkpoint |
+| Backend | 449 tests passed with 90.76% coverage. Ruff and dependency checks passed |
+| Frontend | 955 tests passed across 101 files. The isolated run measured 87.64% line coverage and 81.44% branch coverage. TypeScript, ESLint and production build passed |
+| Playwright | [112 browser cases](./audits/reports/implementacoes/Q01/e2e.md) passed in batches, including seven optional recordings. Two additional tests passed on the compiled PWA |
+| Hosting | Two invited accounts over HTTPS and WSS with separate games, career progress, reports and saves |
+| Recovery | Restored into a second Docker project, verified both databases and resumed the classic and Help Desk games paused |
 
-Validation ran on a local server. Public DNS, public TLS certificates and capacity under load still require verification on the target host.
+The five [CI jobs for commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) cover the [December 18 release](./audits/reports/HOSTED_RELEASE_2026-12-18.md). The December 22 review ran locally. Public DNS, TLS certificates and capacity under load still require validation on the target host.
 
 ### Running the tests
 
@@ -480,7 +488,7 @@ npm run bench -- --scenarios staff-8 --runs 1 --profile   # + CPU profile hot sp
 The script starts its own disposable backend and production preview on random ports and writes JSON + Markdown
 to `audits/reports/visual-polish-and-living-office/bench/`. See [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
-Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. Set `UPDATE_SCREENSHOTS=1` before `npm run test:e2e -- capture-screenshots` to refresh all 32 repository screenshots. Normal runs only write to Playwright output.
+Playwright uses disposable SQLite databases and reports on ports 25179 and 28031. `capture-screenshots` covers the classic root gallery. See the [capture guide](./docs/TESTING.md) for support games and invitation access before enabling `UPDATE_SCREENSHOTS=1`.
 
 ---
 
@@ -514,7 +522,7 @@ Playwright uses temporary SQLite storage and reports on ports 25179 and 28031. S
 
 ## Technical Documentation & Reference
 
-- [Deployment and recovery](./docs/HOSPEDAGEM.md) · [December 18, 2026 audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+- [Integrated review, December 22](./audits/reports/implementacoes/Q01/README.md) · [Deployment and recovery](./docs/HOSPEDAGEM.md) · [December 18, 2026 audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, mathematical models, and database schema.
 - [`docs/art-direction/`](./docs/art-direction/) — Art direction and world scale contract, graphics architecture ADR, character animation system, asset origins.
 - [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Second visual evolution: living office, organic animation, camera and HUD fixes, performance and benchmarks.
@@ -566,7 +574,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
-- **Support games.** All ten games, the career to CTO and the daily challenge are playable. The daily challenge keeps "my results" only: a shared ranking between hosted accounts needs an explicit opt-in that is not part of this build. See the [progress log](./implementacoes/PROGRESSO.md).
+- **Support games.** All ten games, the career to CTO and the daily challenge are playable. The daily challenge keeps "my results" only: a shared ranking between hosted accounts needs an explicit opt-in that is not part of this build. See the [daily challenge audit](./audits/reports/implementacoes/M12/README.md).
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Plano de implementação dos modos de suporte](./implementacoes/README.md) · [Registro de progresso](./implementacoes/PROGRESSO.md) · A versão jogável inclui os dez jogos de suporte e operações — **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Gestão de TI**, **Provedor de Internet**, **Empresa de Suporte**, **Sala de Crise**, **Contra o Relógio** e **Sobrevivência** —, a carreira em TI de estagiário a CTO, o desafio diário, as lições da Academia de suporte, a campanha de seis missões, o modo livre e os cenários personalizados.
+> [Auditorias dos jogos](./audits/reports/implementacoes/README.md) · [Galeria de capturas](./docs/screenshots/README.md) · A versão jogável inclui os dez jogos de suporte e operações — **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Gestão de TI**, **Provedor de Internet**, **Empresa de Suporte**, **Sala de Crise**, **Contra o Relógio** e **Sobrevivência** —, a carreira em TI de estagiário a CTO, o desafio diário, as lições da Academia de suporte, a campanha de seis missões, o modo livre e os cenários personalizados.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -122,6 +122,10 @@ Um turno no centro de operações de um provedor fictício: 600 assinantes em tr
 
 Uma missão curta por dia, pelo menu inicial ou pelo catálogo: a data UTC do servidor escolhe o jogo (Central, Investigação, Presencial ou Contra o Relógio), a semente e uma meta extra; a dificuldade é sempre Padrão. O primeiro início é a tentativa oficial; as demais partidas são treino. **Meus resultados** guarda tentativas, pontos e a sequência de vitórias. Desafios diários nunca alteram a carreira.
 
+### Treino com imprevistos
+
+Na seleção de dificuldade, ative **Imprevistos** para praticar decisões extras em partidas avulsas. Na Central, escolha os destinatários de uma atualização em grupo. No Suporte Presencial, reúna duas visitas em uma rota ou reserve a peça necessária. No Provedor, peça a leitura da região afetada. Na Empresa de Suporte, conceda crédito ou priorize o próximo contato antes de abrir o novo dia. A equipe mostra fechamentos por hora de serviço e quantos cumpriram os prazos sem reabertura.
+
 ### Academia de suporte
 
 Lições curtas de treino no grupo **Academia de suporte** do catálogo, com um único nível e sem XP de carreira: **Triagem** (quatro chamados; a primeira triagem precisa ter a categoria e a prioridade reais), **Diagnóstico** (cinco queixas com palavras diferentes — ERP lento, pedidos sumidos, folha, relatórios vazios, aplicativo comercial parado — escondem um problema no banco de dados; na segunda rodada uma queixa da folha é a permissão de uma única pessoa) e **Visita** (duas visitas, cada uma resolvida na primeira ida). A lição termina assim que tudo é fechado.
@@ -134,7 +138,7 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 
 ## Capturas de Tela
 
-[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 22/12/2026](./audits/reports/implementacoes/Q01/README.md)
 
 ### Central de Suporte
 
@@ -185,6 +189,10 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 | Planejamento do primeiro dia | A carteira de clientes |
 | --- | --- |
 | ![Aba Gestão com a equipe, projeção de caixa e lançamentos](./docs/screenshots/modos/it_management/shift-planning-pt.png) | ![Carteira com dois clientes e quatro oportunidades](./docs/screenshots/modos/managed_services/client-portfolio-pt.png) |
+
+| Proposta antes de assinar | Balanço do mês |
+| --- | --- |
+| ![Taxa de adesão da clínica e saldo após a assinatura](./docs/screenshots/modos/managed_services/clinic-proposal-pt.png) | ![Resultado da equipe ao final de vinte dias](./docs/screenshots/modos/it_management/monthly-review-pt.png) |
 
 ### Provedor de Internet e Desafio diário
 
@@ -429,17 +437,17 @@ A evolução do banco de dados é automatizada via Alembic:
 
 ## Testes e Controle de Qualidade
 
-Na [validação de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md), as cinco verificações da [CI do commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) passaram.
+A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [galeria](./docs/screenshots/README.md) reúne 89 cenas em português e inglês.
 
-| Verificação | Resultado |
+| Verificação local | Resultado |
 | --- | --- |
-| Backend | 161 testes aprovados e 84,47% de cobertura |
-| Frontend | 803 testes aprovados em 87 arquivos |
-| Playwright | 32 casos de jogo e interface, quatro de evidência visual e dois da PWA compilada |
-| Hospedagem | Duas contas simultâneas em HTTPS e WSS com partidas, relatórios e salvamentos isolados |
-| Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos verificada e partida retomada em pausa |
+| Backend | 449 testes aprovados, 90,76% de cobertura, Ruff e dependências verificados |
+| Frontend | 955 testes aprovados em 101 arquivos. A execução isolada mediu 87,64% de cobertura de linhas e 81,44% de ramos. TypeScript, ESLint e build aprovados |
+| Playwright | [112 casos de navegador](./audits/reports/implementacoes/Q01/e2e.md) aprovados em lotes, incluindo sete gravações opcionais. Mais dois testes passaram na PWA compilada |
+| Hospedagem | Duas contas por convite em HTTPS e WSS com partidas, carreiras, relatórios e salvamentos isolados |
+| Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos e retomada em pausa do clássico e da Central |
 
-A homologação usou um servidor local. A publicação em domínio público e os testes de capacidade em escala ficam para o ambiente de destino.
+As cinco verificações de [CI do commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) pertencem à [versão de 18/12](./audits/reports/HOSTED_RELEASE_2026-12-18.md). A revisão de 22/12 foi local. Domínio público, certificado e capacidade sob carga dependem do ambiente de destino.
 
 ### Repetir os testes
 
@@ -480,7 +488,7 @@ npm run bench -- --scenarios staff-8 --runs 1 --profile   # + pontos quentes do 
 O script sobe seu próprio backend descartável e um preview de produção em portas aleatórias e grava JSON + Markdown em
 `audits/reports/visual-polish-and-living-office/bench/`. Veja [`docs/PERFORMANCE.md`](./docs/PERFORMANCE.md).
 
-A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 28031. Defina `UPDATE_SCREENSHOTS=1` antes de executar `npm run test:e2e -- capture-screenshots` para publicar as 32 capturas no repositório. A execução normal grava apenas nos resultados do Playwright.
+As portas de teste padrão são 25179 e 28031. A suíte usa SQLite e relatórios temporários. `capture-screenshots` gera as cenas clássicas da raiz. Para os jogos de suporte e o acesso por convite, consulte o [guia de captura](./docs/TESTING.md) antes de usar `UPDATE_SCREENSHOTS=1`.
 
 ---
 
@@ -514,7 +522,7 @@ A suíte usa SQLite e relatórios temporários. As portas padrão são 25179 e 2
 
 ## Documentação Técnica de Referência
 
-- [Hospedagem e recuperação](./docs/HOSPEDAGEM.md) · [Auditoria de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+- [Revisão integrada de 22/12](./audits/reports/implementacoes/Q01/README.md) · [Hospedagem e recuperação](./docs/HOSPEDAGEM.md) · [Auditoria de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) — Arquitetura de sistemas, fórmulas matemáticas e modelos de dados.
 - [`docs/art-direction/`](./docs/art-direction/) — Direção de arte e contrato de escala, ADR da arquitetura gráfica, sistema de animação dos personagens, origem dos assets.
 - [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Segunda evolução visual: escritório vivo, animação orgânica, correções de câmera e HUD, desempenho e benchmarks.
@@ -566,7 +574,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
-- **Jogos de suporte.** Os dez jogos, a carreira até CTO e o desafio diário estão jogáveis. O desafio diário mostra apenas "meus resultados": uma classificação compartilhada entre contas hospedadas exige adesão expressa e não faz parte desta versão. Veja o [registro de progresso](./implementacoes/PROGRESSO.md).
+- **Jogos de suporte.** Os dez jogos, a carreira até CTO e o desafio diário estão jogáveis. O desafio diário mostra apenas "meus resultados": uma classificação compartilhada entre contas hospedadas exige adesão expressa e não faz parte desta versão. Veja a [auditoria do desafio diário](./audits/reports/implementacoes/M12/README.md).
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---

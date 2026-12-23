@@ -12,6 +12,10 @@ This is the reference for the interaction and motion layer that the UX overhaul 
 
 ---
 
+## Revisão de 22/12/2026 · Reações a decisões de suporte
+
+Na Empresa de Suporte, confirmar uma proposta inicia a visita e a assinatura na recepção. O risco e o cancelamento acionam a ligação na sala de reunião. Os estados continuam legíveis com movimento reduzido. Na Central, os novos funcionários aparecem na recepção durante o imprevisto. Consulte as [evidências de M07](../../reports/implementacoes/M07/README.md).
+
 ## Revisão de 12/12/2026 — Câmera, movimento e verificação temporal
 
 `cameraController.ts` trata arrasto e pinça por eventos de ponteiro. O escritório aceita teclado e roda do mouse. Em `useWorkerMotion.ts`, o deslocamento e a articulação das pernas compartilham a mesma distância interpolada. A camada CSS `officeLife.css` controla respiração, gestos e efeitos secundários.

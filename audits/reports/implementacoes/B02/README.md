@@ -1,6 +1,6 @@
 # Relatório de validação · B02 · Chamados, SLA e indicadores
 
-[Auditorias da expansão](../README.md) · [Especificação B02](../../../../implementacoes/base/02-chamados-e-indicadores.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [M01](../M01/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -64,3 +64,30 @@ Quatro casos abertos no tick 0, avaliados no tick 14: A P1 respondido em 1 e fec
 ## Parecer
 
 **Validada.** Estados, prazos e indicadores são calculados no servidor e exibidos com o mesmo numerador e amostra. Estados de espera externa, vínculo a investigação e passagem de turno entram com B04, M02, M04 e M06, que reutilizam este modelo.
+
+## Revalidação do servidor · 22/12/2026
+
+O motor passou a dividir cada intervalo de procedimento e de revisão coletiva de hipótese entre os chamados vinculados ativos. As parcelas são somadas sem truncamento para calcular o TMA.
+
+| Cenário | Resultado observado |
+| --- | --- |
+| M02, `standard`, semente 202, tick 16 | Em [`test_support_core.py`](../../../../backend/tests/test_support_core.py), quatro chamados fechados da investigação `INV-01` receberam 0,75, 0,75, 0,75 e 1,75 ticks. Os três ticks coletivos e um de evidência individual resultaram em 4 × 5 ÷ 4 = **5 minutos de TMA**. |
+| [M02](../../../../backend/tests/test_technical_investigation.py), mesma semente, tick 30 | A investigação já recuperada da primeira onda recusou o relato da segunda com `not_in_investigation`, sem alterar o estado. A segunda investigação aceitou tanto o relato compartilhado quanto o falso positivo da própria onda. |
+| [M04](../../../../backend/tests/test_night_shift.py), semente 404 | O vínculo da onda da meia-noite funcionou. O chamado de fornecedor do tick 90 continuou em `waiting_external` no tick 91, com zero recusas e pendente no repasse. |
+| [M03](../../../../backend/tests/test_field_support.py), equipe N1 e N2 | Um chamado presencial exige despacho. `start_work` retornou `visit_required`. A escalada a N3 foi recusada, a N2 aceita. A retomada recuperou chamados antigos em atendimento sem visita ou em N3 ausente, preservando a visita ativa. |
+| M04, N3 de sobreaviso | O especialista permanece disponível como nível de escalada mesmo antes de ser acionado. |
+
+Casos incluídos na [execução conjunta de B01](../B01/README.md) de 174 testes do servidor. A verificação isolada de M03 e M04 aprovou 38 testes em 1,86 s, já contabilizados nesse total.
+
+## Produtividade e qualidade individuais · 22/12/2026
+
+O [motor](../../../../backend/app/engine/support/run.py) conta os intervalos de presença em serviço e registra o responsável pela solução antes de liberar a pessoa. Uma confirmação positiva credita o fechamento uma única vez. Em `support.agents`, `productivity_per_hour` divide os fechamentos pelas horas em serviço e `quality_pct` calcula a porcentagem de fechamentos dentro do prazo sem reabertura. Cada indicador fica sem amostra quando seu denominador é zero.
+
+| Caso de [`test_support_core.py`](../../../../backend/tests/test_support_core.py) | Medição |
+| --- | --- |
+| Atendimento correto, pausa e confirmação repetida | Em 15 ticks, A-01 trabalhou em uma tarefa por 2 e descansou por 3. Os 12 ticks em serviço resultaram em 1 fechamento por hora e 100% de qualidade. A-02 permaneceu disponível pelos 15 ticks, com produtividade 0 e qualidade sem amostra. |
+| Recusa e troca de técnico | A solução incorreta de A-01 rendeu zero fechamento. A-02 recebeu o único crédito pela solução aceita, com 0% de qualidade devido à reabertura. Outro fechamento com contato tardio também ficou fora do numerador de qualidade. |
+| Sobreaviso e retomada | O N3 de M04 acumulou apenas os 12 ticks de cobertura. Em uma cópia sem contadores, a retomada em 19 apresentou produtividade sem amostra. Após mais um tick, A-01 tinha um intervalo observado e `metrics_since_tick=19`, preservados ao salvar e restaurar. |
+| Troca de equipe em M10 | O arquivamento no tick 96 e a passagem para a equipe seguinte preservaram os totais de quem saiu. A tela de resumo manteve o relógio parado. |
+
+Esses quatro testes integram a [seleção de 95 casos do servidor](../B04/README.md). Os testes adicionais incluíram a transferência de uma solução em M10 entre técnicos com retomada em outro turno. O Ruff aprovou os arquivos Python verificados desta alteração.

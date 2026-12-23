@@ -104,8 +104,9 @@ optional contextual glide to a new P1 when the player has not touched the camera
 * `window.__IZ_CAMERA__()` exposes a read-only snapshot (level, indicator, following, idle ms, last input).
 * Overlays over the scene live in `office/hud/SceneHud.tsx`: a three-column grid with reserved regions
   (left: camera toolbar → inspector → hint; centre: emergency banner, follow / cinematic chips; right:
-  build palette → objectives → alerts → minimap). Overlays flow inside their region instead of being
-  absolutely positioned against each other. `e2e/hud-overlap.spec.ts` asserts no intersections.
+  objectives → alerts → minimap). Overlays flow inside their own region. The server room has five
+  fixed racks. `e2e/hud-overlap.spec.ts` checks overlay intersections and verifies that pressing
+  B leaves the room unchanged.
 
 ## 6. Performance model
 

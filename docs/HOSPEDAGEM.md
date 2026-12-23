@@ -65,6 +65,12 @@ PY
 
 Entre com contas de teste, confira os slots e carregue um deles em pausa. Confirme que os relatórios pertencem às contas corretas. Para retornar à versão anterior, mantenha o volume atual intacto e use a revisão e o backup correspondentes em outra instalação. Nunca execute `down -v` na instalação que contém os saves.
 
+## Homologação da expansão
+
+O `compose.hosted.yml` define `ENVIRONMENT=production`. A edição diária usa a data UTC do servidor. O ambiente hospedado ignora a data, as sementes e os intervalos de teste. Os convites da homologação pertencem a contas descartáveis.
+
+O roteiro `frontend/scripts/check-hosted.mjs` abre dois navegadores, avalia os dez jogos da expansão, repete um comando e verifica a separação por conta de slots, sessões, tentativa diária e carreira. O primeiro slot recebe a missão clássica e o segundo guarda a Central. Após copiar os dados para um projeto vazio, execute `node scripts/check-hosted.mjs --restored` em `frontend/` com os mesmos convites de teste e a CA do projeto restaurado. O segundo ensaio verifica o bloqueio de restauração durante a tentativa oficial, abandona a tentativa de teste, carrega os dois slots pausados e confere o progresso das carreiras. Consulte o [relatório Q01](../audits/reports/implementacoes/Q01/README.md) para os resultados e o escopo da execução.
+
 ## Limites da versão
 
 Um worker Uvicorn e um único servidor mantêm as sessões em memória. Não há cadastro aberto, recuperação de chave por e-mail, alta disponibilidade ou replicação entre servidores. O teste de CI usa duas contas descartáveis e executa `frontend/scripts/check-hosted.mjs` contra o endereço local. Esse script reinicia as partidas de teste. Nunca o execute com dados reais.

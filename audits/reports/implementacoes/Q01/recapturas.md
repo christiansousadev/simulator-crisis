@@ -1,6 +1,6 @@
 # Q01 · Recaptura das operações e de Sobrevivência
 
-[Revisão integrada](README.md) · [Auditorias](../README.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [Protocolo](../../../../implementacoes/qualidade/validacao.md) · [Progresso](../../../../implementacoes/PROGRESSO.md) · [Galeria](../../../../docs/screenshots/README.md) · [PT-BR](../../../../README.pt-BR.md) · [English](../../../../README.md)
+[Revisão integrada](README.md) · [Auditorias](../README.md) · [Galeria](../../../../docs/screenshots/README.md) · [PT-BR](../../../../README.pt-BR.md) · [English](../../../../README.md)
 
 ## Escopo da revisão de 22/12/2026
 

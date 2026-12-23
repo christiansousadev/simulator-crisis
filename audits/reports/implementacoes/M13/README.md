@@ -1,6 +1,6 @@
 # Relatório de validação · M13 · Clássico e Livre (`classic`)
 
-[Auditorias da expansão](../README.md) · [Especificação M13](../../../../implementacoes/modos/13-classico-e-livre.md) · [Roteiro](../../../../implementacoes/roteiro.md) · [B01](../B01/README.md) · [B05](../B05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
+[Auditorias da expansão](../README.md) · [Revisão integrada](../Q01/README.md) · [B01](../B01/README.md) · [B05](../B05/README.md) · [Guia PT-BR](../../../../README.pt-BR.md) · [Guide EN](../../../../README.md) · [Galeria](../../../../docs/screenshots/README.md)
 
 ## Identificação e escopo
 
@@ -52,3 +52,13 @@ A troca clássico → suporte → clássico em vídeo foi substituída por teste
 ## Parecer
 
 **Validada localmente.** O clássico continua íntegro e acessível pelo novo catálogo, com saves antigos e novos coexistindo.
+
+## Revalidação de troca de partida · 22/12/2026
+
+Revisão do Codex sobre a base `0e98af6` com alterações locais. A análise encontrou um caminho de substituição sem confirmação na entrada do clássico e no teste de um cenário personalizado. Ambos agora usam [a mesma confirmação](../../../../frontend/src/components/modals/useConfirmReplacement.tsx) antes de iniciar outra partida. É possível percorrer os capítulos e editar a configuração sem alterar o jogo em curso. Cancelar preserva a partida. Se a telemetria recebida pelo cliente indicar outra partida ativa durante a escolha, a interface pede nova confirmação. Esta conferência depende do último estado conhecido pelo cliente.
+
+- O seletor de cenários participa da pausa compartilhada. No carregamento de um slot, a revisão pode aumentar mesmo com retorno a um tick anterior.
+- A fila de comandos do suporte descarta respostas e decisões pendentes de uma partida substituída pelo clássico. Os testes cobrem também a substituição por outro modo de suporte.
+- Ao reproduzir `frontend/e2e/capture-classic.spec.ts`, confirmar a troca de Black Friday para o turno livre em `classic-replace-confirm`. Uma sessão inicial sem progresso continua diretamente para o briefing.
+
+Os [61 testes focados de B05](../B05/README.md) passaram, incluindo o cancelamento da substituição, a retenção de pausa, as respostas concorrentes e as verificações do editor de cenários. A rodada de 21/12 acima identifica os testes e as imagens originais do clássico. Esta revalidação focada não incluiu a repetição dos testes de hospedagem nem uma nova gravação de vídeo.
