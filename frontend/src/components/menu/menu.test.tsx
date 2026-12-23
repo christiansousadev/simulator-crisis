@@ -5,7 +5,7 @@ import { useGameStore } from "../../store/useGameStore";
 import { useSceneCover } from "../../store/useSceneCover";
 import type { Engineer } from "../../types/game";
 import { coverCast, officeStaff } from "../office/coverCast";
-import { coverClipPx, runCoverCamera } from "../office/coverShots";
+import { coverClipPx, offscreenHz, runCoverCamera, stillHz } from "../office/coverShots";
 import CableNav, { CableOption } from "./CableNav";
 import { Choice, Fader, Rocker } from "./Controls";
 import LockoutTag from "./LockoutTag";
@@ -182,8 +182,11 @@ describe("people hidden by the title's wall", () => {
     expect(coverClipPx(1600)).toBe(0);
     const leave = runCoverCamera(controller as unknown as Parameters<typeof runCoverCamera>[0], () => false);
     expect(coverClipPx(1600)).toBeCloseTo(280);
+    // nobody is being directed: still people on the light tiers and hidden ones slow down, high tiers do not
+    expect([stillHz(12, false), stillHz(20, false), stillHz(24, false), offscreenHz()]).toEqual([6, 10, 24, 2]);
     leave();
     expect(coverClipPx(1600)).toBe(0);
+    expect([stillHz(12, false), stillHz(20, false), stillHz(24, true), offscreenHz()]).toEqual([12, 20, 12, 5]);
     // the player's own framing comes back
     expect(controller.flyTo).toHaveBeenCalledWith({ x: 0, y: 0, scale: 1 }, expect.anything());
   });

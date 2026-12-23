@@ -5,7 +5,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
 import { getCameraSnapshot } from "./cameraBus";
 import { pxPerUnit, worldToViewportPx } from "./cameraMath";
-import { coverClipPx } from "./coverShots";
+import { coverClipPx, offscreenHz, stillHz } from "./coverShots";
 import { registerActor, requestFocusActor } from "./characters/actorRegistry";
 import { subscribeFrame } from "./characters/animationClock";
 import { CharacterAnimator, HEADING_YAW, type Activity, type AnimInputs, type Gesture } from "./characters/animator";
@@ -299,7 +299,7 @@ function OfficeWorker({
       // at most half of it); walkers and runners keep the full rate so their gait stays fluid
       const still = anim.gait === "still" && anim.speed < 0.05;
       const moving = far ? budget.farHz : budget.nearHz;
-      const rate = !onScreen ? 5 : still ? Math.min(moving, far ? Math.max(6, budget.idleHz / 2) : budget.idleHz) : moving;
+      const rate = !onScreen ? offscreenHz() : still ? Math.min(moving, stillHz(budget.idleHz, far)) : moving;
       handle.setRate(rate);
       handle.setPriority(still ? 0 : 1);
     }, TIER_BUDGETS[useGraphicsStore.getState().tier].nearHz, (now) => {

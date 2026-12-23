@@ -45,6 +45,19 @@ export function lookAtCover(shot: CoverShot): void {
 }
 
 // attaches the cover camera while the title is up; the returned function gives the camera back
+/**
+ * How often someone standing or sitting still updates. The title frames the office closer than play
+ * does, which would double the work for people nobody is directing: on the lighter tiers they keep the
+ * pace of small figures there. Walkers are never slowed.
+ */
+export function stillHz(idleHz: number, far: boolean): number {
+  return far || (covering && idleHz <= 20) ? Math.max(6, idleHz / 2) : idleHz;
+}
+
+export function offscreenHz(): number {
+  return covering ? 2 : 5;
+}
+
 export function runCoverCamera(controller: CameraController, reduced: () => boolean): () => void {
   const before = controller.getTarget();
   const fly = (shot: CoverShot, snap = false) => {
