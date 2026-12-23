@@ -34,6 +34,15 @@ interface ModalProps {
   closeOnBackdrop?: boolean;
   // non-modal side drawer: no backdrop, the rest of the screen stays clickable, Tab may leave it
   docked?: boolean;
+  // a full-screen place instead of a window: no panel, no backdrop, the children lay out the screen
+  stage?: boolean;
+  // what the window is made of: the standard panel, or a sheet of shift paperwork hung on a clip,
+  // a lockout tag, or a board screwed to the wall
+  material?: "panel" | "paper" | "tag" | "board";
+  testId?: string;
+  dataRank?: string;
+  dataReduced?: boolean;
+  dataOutcome?: string;
   // element to focus when the dialog opens; defaults to the first focusable control
   initialFocusRef?: RefObject<HTMLElement>;
   children: ReactNode;
@@ -57,10 +66,16 @@ export default function Modal({
   panelClass = "",
   closeOnBackdrop = true,
   docked = false,
+  stage = false,
+  material = "panel",
+  testId,
+  dataRank,
+  dataReduced,
+  dataOutcome,
   initialFocusRef,
   children,
 }: ModalProps) {
-  const { mounted, closing } = usePresenceFlag(open, 160);
+  const { mounted, closing } = usePresenceFlag(open, stage ? 200 : 160);
   const panelRef = useRef<HTMLDivElement>(null);
   const reactId = useId();
   const returnFocusTo = useRef<HTMLElement | null>(null);
@@ -83,7 +98,10 @@ export default function Modal({
       // A dialog can receive keyboard focus before its opening frame runs.
       // Keep the user's current selection if they already navigated within it.
       if (!panel || panel.contains(document.activeElement)) return;
-      const target = initialFocusRef?.current ?? panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
+      const target = initialFocusRef?.current
+        // a full-screen place opens on its first choice, not on the way out
+        ?? (stage ? panel.querySelector<HTMLElement>("[data-preselected], [data-menu-item]:not([disabled])") : null)
+        ?? panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
       target.focus({ preventScroll: true });
     });
     return () => {
@@ -91,7 +109,7 @@ export default function Modal({
       const el = returnFocusTo.current;
       if (el && document.contains(el)) el.focus({ preventScroll: true });
     };
-  }, [open, initialFocusRef]);
+  }, [open, initialFocusRef, stage]);
 
   if (!mounted) return null;
 
@@ -126,23 +144,29 @@ export default function Modal({
       className={
         docked
           ? `pointer-events-none fixed inset-y-0 right-0 ${LAYER_Z[layer]} flex w-full max-w-xl items-stretch justify-end p-3 pb-[calc(var(--dock-height,0px)+0.75rem)] pt-20`
+          : stage ? `m-stage-scrim fixed inset-0 ${LAYER_Z[layer]}`
           : `fixed inset-0 ${LAYER_Z[layer]} flex items-center justify-center p-4 ${backdropClass} ${
               closing ? "animate-backdrop-out pointer-events-none" : "animate-backdrop-in"
             }`
       }
+      data-closing={stage && closing ? "true" : undefined}
       onMouseDown={(e) => {
-        if (!docked && closeOnBackdrop && onClose && e.target === e.currentTarget) onClose();
+        if (!docked && !stage && closeOnBackdrop && onClose && e.target === e.currentTarget) onClose();
       }}
       onKeyDown={onKeyDown}
     >
       <div
         ref={panelRef}
         role={role}
+        data-testid={testId}
+        data-rank={dataRank}
+        data-reduced={dataReduced}
+        data-outcome={dataOutcome}
         aria-modal={docked ? undefined : "true"}
         aria-label={labelledBy ? undefined : title}
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={`${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} iz-dialog flex flex-col outline-none overflow-hidden ${
+        className={stage ? `m-stage ${panelClass}` : `${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} ${material === "paper" ? "m-paper m-clip m-window" : material === "tag" ? "" : material === "board" ? "m-directory" : "iz-dialog"} flex flex-col outline-none ${material === "paper" ? "" : "overflow-hidden"} ${
           closing ? "animate-modal-out" : "animate-modal-in"
         } ${panelClass}`}
       >

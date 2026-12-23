@@ -9,6 +9,7 @@ import { GraphicsTier, TIER_BUDGETS, useGraphicsStore } from "../../../store/use
 export type FrameCallback = (dtSec: number, nowMs: number) => void;
 /** called on the frames where a throttled client's full update is skipped (cheap root slide) */
 export type InterpCallback = (nowMs: number) => void;
+export type ClockScope = "office" | "menu";
 
 interface Client {
   cb: FrameCallback;
@@ -25,6 +26,8 @@ interface Client {
   count: number;
   // budget priority: 1 = moving (walkers, runners), 0 = still (see MOVING_BONUS_MS)
   priority: number;
+  // menu scenes keep running while an opaque menu covers the office
+  scope: ClockScope;
 }
 
 // a frame may land this much before the due time and still count (vsync jitter): without it a
@@ -48,6 +51,8 @@ export function setUpdateBudget(n: number | null): void {
 let raf = 0;
 let lastFrame = 0;
 let paused = false;
+// an opaque full-screen menu hides the office: its clients wait, menu scenes go on
+let officeCovered = false;
 
 // ---- frame statistics ------------------------------------------------------------------------
 const SAMPLE_SIZE = 240;
@@ -211,6 +216,7 @@ export function tickClock(now: number): void {
   const budget = updateBudget ?? TIER_BUDGETS[useGraphicsStore.getState().tier].updatesPerFrame;
   due.length = 0;
   for (const client of clients) {
+    if (officeCovered && client.scope === "office") continue;
     if (client.intervalMs > 0 && now < client.next - DUE_TOLERANCE_MS) client.interp?.(now);
     else due.push(client);
   }
@@ -262,6 +268,19 @@ export function setClockSuspended(value: boolean): void {
   }
 }
 
+// people who sat out a covered stretch owe nothing for it when they come back
+export function setOfficeCovered(value: boolean): void {
+  if (officeCovered === value) return;
+  officeCovered = value;
+  if (value) return;
+  const now = typeof performance !== "undefined" ? performance.now() : 0;
+  for (const c of clients) {
+    if (c.scope !== "office") continue;
+    c.last = now;
+    c.next = now;
+  }
+}
+
 function frame(now: number) {
   raf = 0;
   if (paused || suspended || clients.size === 0) return;
@@ -301,11 +320,11 @@ export interface ClockHandle {
 }
 
 // register a per-frame callback. `hz` 0 = every frame. `interp` runs on the skipped frames.
-export function subscribeFrame(cb: FrameCallback, hz = 0, interp?: InterpCallback): ClockHandle {
+export function subscribeFrame(cb: FrameCallback, hz = 0, interp?: InterpCallback, scope: ClockScope = "office"): ClockHandle {
   const now = typeof performance !== "undefined" ? performance.now() : 0;
   const interval = hz > 0 ? 1000 / hz : 0;
   // stagger so throttled clients don't all land on the same frame
-  const client: Client = { cb, interp, intervalMs: interval, last: now, next: now + Math.random() * interval, count: 0, priority: 0 };
+  const client: Client = { cb, interp, intervalMs: interval, last: now, next: now + Math.random() * interval, count: 0, priority: 0, scope };
   if (clients.size === 0) clockStartedAt = now;
   clients.add(client);
   schedule();
@@ -345,6 +364,7 @@ export function __clockClientCount(): number {
 
 // test hook: forget all clients and timing state
 export function __resetClockForTests(): void {
+  officeCovered = false;
   clients.clear();
   lastFrame = 0;
   rateWindowStart = 0;

@@ -20,8 +20,8 @@ export default defineConfig({
         name: "IncidentZero — IT Support & Operations Simulator",
         short_name: "IncidentZero",
         description: "Lead an IT support team, investigate service outages and keep operations running in a real-time isometric office.",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        theme_color: "#17403d",
+        background_color: "#17403d",
         display: "standalone",
         start_url: "/",
         icons: [
@@ -35,7 +35,7 @@ export default defineConfig({
         // precache the built app shell only; every /api and /ws request must always hit the
         // live simulation backend, never a cached response, so no runtime caching is registered
         navigateFallbackDenylist: [/^\/(play|auth|api|ws)\//],
-        globPatterns: ["**/*.{js,css,html,svg}"],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
       },
     }),
   ],

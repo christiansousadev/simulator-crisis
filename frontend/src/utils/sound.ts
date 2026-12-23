@@ -120,6 +120,14 @@ export function playUiHoverSound() {
   seq(open("ui", PRIORITY.ambient, { kind: "hover", maxPerKind: 2 }), [{ freq: 1180, type: "sine", start: 0, duration: 0.03, gain: 0.012 }], detuneRatio(25));
 }
 
+// A PATCH CABLE CLICKING INTO ITS PORT: MOVING THE SELECTION IN A MENU (AT MOST ONE PER 60 MS)
+export function playPlugSound() {
+  if (!allowRate("ui-plug", HOVER_MIN_GAP_MS)) return;
+  const v = open("ui", PRIORITY.ambient, { kind: "hover", maxPerKind: 2 });
+  seq(v, [{ freq: [880, 940, 830][roundRobin("ui-plug", 3)], type: "triangle", start: 0.012, duration: 0.022, gain: 0.014 }], detuneRatio(20));
+  clickNoise(v, 0.016, 3200, 0.01);
+}
+
 // CONFIRMING TWO-NOTE RISE FOR A PRIMARY ACTION (START GAME, CONFIRM CHOICE)
 export function playUiConfirmSound() {
   seq(
