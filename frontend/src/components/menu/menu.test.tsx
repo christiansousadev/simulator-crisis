@@ -5,6 +5,7 @@ import { useGameStore } from "../../store/useGameStore";
 import { useSceneCover } from "../../store/useSceneCover";
 import type { Engineer } from "../../types/game";
 import { coverCast, officeStaff } from "../office/coverCast";
+import { coverClipPx, runCoverCamera } from "../office/coverShots";
 import CableNav, { CableOption } from "./CableNav";
 import { Choice, Fader, Rocker } from "./Controls";
 import LockoutTag from "./LockoutTag";
@@ -161,5 +162,18 @@ describe("menuStrings", () => {
       expect(Object.keys(MENU_STRINGS[lang]).sort()).toEqual(keys);
       for (const value of Object.values(MENU_STRINGS[lang])) if (typeof value === "string") expect(value.trim()).not.toBe("");
     }
+  });
+});
+
+describe("people hidden by the title's wall", () => {
+  it("only trims the view while the title is up, on wide windows", () => {
+    const controller = { getTarget: () => ({ x: 0, y: 0, scale: 1 }), getLevels: () => ({ strategic: 1, operational: 1, detailed: 1 }), flyToWorld: vi.fn(), flyTo: vi.fn() };
+    expect(coverClipPx(1600)).toBe(0);
+    const leave = runCoverCamera(controller as unknown as Parameters<typeof runCoverCamera>[0], () => false);
+    expect(coverClipPx(1600)).toBeCloseTo(280);
+    leave();
+    expect(coverClipPx(1600)).toBe(0);
+    // the player's own framing comes back
+    expect(controller.flyTo).toHaveBeenCalledWith({ x: 0, y: 0, scale: 1 }, expect.anything());
   });
 });

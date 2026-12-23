@@ -16,7 +16,9 @@ textures or icon packs are bundled for the game world.
 | Audio: engine, music, UI / alert / gameplay sounds | `frontend/src/utils/audioEngine.ts`, `musicEngine.ts`, `sound.ts` | Procedural Web Audio synthesis, original, MIT. No sample files |
 | Audio: office foley (footsteps, typing, mouse, doors, chairs, coffee machine, equipment beeps, chatter murmur) | `frontend/src/utils/foley.ts`, `sfx.ts` | Procedural Web Audio synthesis (filtered noise + oscillators), original, MIT. No sample files |
 | Audio: ambience beds (room tone, server ventilation, rain, distant city traffic, horns, drips) | `frontend/src/utils/ambientEngine.ts` | Procedural Web Audio synthesis, original, MIT. No sample files. See `docs/AUDIO.md` |
-| PWA icons | `frontend/public/` | Project-authored |
+| Menu scenes, trophies, sign and paperwork | `frontend/src/components/menu/` | Authored in code. They reuse the office's furniture and character rig |
+| Typefaces: Gabarito, Inter, Rajdhani | `frontend/src/assets/fonts/` | Third-party, SIL Open Font License 1.1. Licence texts beside the files; served locally, available offline |
+| PWA icons | `frontend/public/` | Project-authored. `shield-alert.svg` is the source: the split-flap zero of the reception sign |
 
 Rules for new assets:
 

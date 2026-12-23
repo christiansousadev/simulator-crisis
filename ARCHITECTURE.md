@@ -85,6 +85,8 @@ simulator-crisis/
         ├── i18n/              # en in main chunk; locales/{pt-BR,es} lazy chunks via loadLanguage.ts
         ├── utils/             # audioEngine/musicEngine/sound, modalStack, kpi bands, DEFCON, office clock ...
         └── components/
+            ├── menu/          # the menus' shared kit: wall, cable navigation, keys, Stage, controls, trophies
+            │   └── scenes/      # one isometric set per game, lesson, career, daily and result
             ├── layout/        # Topbar, BottomDock, CorporateNewsTicker, ScreenTransition
             ├── office/        # isometric SVG scene, camera, lighting, and fixed rooms
             │   └── characters/  # procedural articulated characters: rig, animator, appearance, clock
@@ -234,6 +236,7 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 - **Audio:** a single lazily created Web Audio graph (`utils/audioEngine.ts`) feeds procedural effects (`utils/sound.ts`) and layered music (`utils/musicEngine.ts`); no audio files. Hooks (`useGameAudio`, `useBackgroundMusic`) translate game state (incidents, DEFCON, pause, terminal status) into sound.
 - **Camera and lighting:** `components/office/cameraController.ts` (spring-damped pan/zoom, published through `cameraBus` so the minimap never causes React renders) and `lighting.ts` + `lightingBus.ts` (tick-hour and DEFCON targets eased by a rAF driver and written as CSS custom properties).
 - **Modals:** `components/common/Modal.tsx` registers each open dialog in `utils/modalStack.ts` (Escape ownership, shortcut suppression); non-critical dialogs are code-split in `components/flow/lazyModals.ts` and warmed while the title screen is idle, while the timed CAB dialog stays eager.
+- **Menus:** full-screen screens are built with `components/menu/Stage.tsx` (a `Modal` underneath, so focus and Escape follow the same rules) and share one style sheet, `menu.css`. `useSceneCover` counts the opaque screens over the office: while there is one, the office stops painting and its people leave the shared clock, which has separate `office` and `menu` scopes. On the title, `coverShots.ts` moves the camera and `coverCast.ts` lends decorative staff to an empty company at render time. Neither writes to telemetry, saves or the API. The visual rules are in [`MENU_ART_DIRECTION.md`](./docs/art-direction/MENU_ART_DIRECTION.md).
 - **Further detail:** the interaction, motion and feedback layer (screen-flow transitions, KPI events, presence animations, reduced-motion handling) is specified in [`audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md`](./audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md).
 
 ---

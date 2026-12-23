@@ -17,9 +17,9 @@ import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 // per profile or account), practice afterwards, and "my results". Nothing here computes points or
 // dates: the panel shows what GET /api/support/daily returned.
 
-function timeAt(iso: string, utc: boolean): string {
+function timeAt(iso: string, utc: boolean, language: string): string {
   const d = new Date(iso);
-  return utc ? d.toISOString().slice(11, 16) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return utc ? d.toISOString().slice(11, 16) : d.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" });
 }
 
 export function useDailyView(open: boolean) {
@@ -132,7 +132,7 @@ export function DailyModal() {
                   ? `${support?.daily_kind === "practice" ? d.practice : d.official}: ${d.status.running}`
                   : view.official_available ? d.officialAvailable : d.officialUsed}</strong></p>
                 <p className="mt-1" data-testid="daily-streak">{d.streak(view.streak)}</p>
-                <p className="mt-1 text-[#a9c4bb]">{d.changesAt(timeAt(view.next_change, true), timeAt(view.next_change, false))}</p>
+                <p className="mt-1 text-[#a9c4bb]">{d.changesAt(timeAt(view.next_change, true, language), timeAt(view.next_change, false, language))}</p>
                 <p className="mt-1 text-[#a9c4bb]">{d.seed(edition.seed)}. {t.difficulty.standard.name}.</p>
               </section>
               <section className="m-side">

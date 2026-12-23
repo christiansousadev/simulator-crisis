@@ -93,7 +93,13 @@ test("catalog, briefing, the 08:50 wave restored from a save and the queue sorte
   await page.getByTestId(`ticket-${p1.ticket_id}`).click();
   const sort = page.getByTestId("queue-sort");
   await sort.focus();
-  for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowDown");
+  // one step at a time: each key has to reach the list before the next one is sent
+  const options = await sort.locator("option").evaluateAll((items) => items.map((o) => (o as HTMLOptionElement).value));
+  const from = options.indexOf(await sort.inputValue());
+  for (let i = 1; i <= 3; i += 1) {
+    await page.keyboard.press("ArrowDown");
+    await expect(sort).toHaveValue(options[from + i]);
+  }
   await expect(sort).toHaveValue("priority");
   await expect(page.getByTestId(`ticket-${p1.ticket_id}`)).toHaveAttribute("data-selected", "true");
 });

@@ -36,7 +36,7 @@ sfx ---------------------------------------------------+
 | `master` | Master | everything (the mute sets it to 0) | 100 % |
 | `music` | Music | `musicEngine` (the bus runs at 0.5 x the slider) | 50 % |
 | `ambience` | Ambience | room tone, server hum, rain, city, chatter, cars, horns, drips | 60 % |
-| `ui` | Interface | clicks, hovers, confirm / back, panels, countdown, acknowledge | 80 % |
+| `ui` | Interface | clicks, hovers, the menu cable plugging in, confirm / back, panels, countdown, acknowledge | 80 % |
 | `alerts` | Alerts | incident alerts P1 to P4, P1 siren loop, low-runway heartbeat, restored chime, dilemma chime | 100 % |
 | `sfx` | Effects | purchases, upgrades, unlocks, victory / defeat, stamps, gavel, runbook typing, office foley | 90 % |
 

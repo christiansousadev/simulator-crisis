@@ -2,7 +2,7 @@
 
 Every suite runs on disposable data. Nothing here touches a player's database or `dist/`.
 
-Use Python 3.12 and Node 24.15+ (24.x). Run Playwright suites sequentially so each Vite process releases its project lock.
+Use Python 3.12 and Node 24.15+ (24.x). Run Playwright suites sequentially so each Vite process releases its project lock. To run two at once, use two git worktrees, each with its own `node_modules` folder and ports, and check that at least 4 GB of memory is free.
 
 ## Suites and commands
 
@@ -115,4 +115,5 @@ python -B -m pytest -q -p no:cacheprovider --tb=short \
 | Fixed server room | `e2e/hud-overlap.spec.ts` checks the five services and rack positions. It verifies that the build control is absent and pressing B leaves the layout unchanged. |
 | Production patrol spec reading a selector that no longer existed | `production/shell.spec.ts` on the stable contract |
 | Sofa cushion sinking for someone resting in the café | `office/ambientLife.test.tsx` |
+| Menus: choice by keyboard and mouse, one step back, sheets and tags, all sixteen scenes, decoration kept out of telemetry | `menu/menu.test.tsx`, `utils/supportLaunch.test.ts`, `e2e/help-desk.spec.ts`, `e2e/smoke.spec.ts` |
 | Living office: shared seats, people stuck, lonely talkers, staff counts | `office/behaviour/lifeSim.test.ts` (10 simulated minutes, calm and crisis, 4 / 8 / 12 engineers) |

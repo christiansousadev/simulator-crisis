@@ -27,6 +27,14 @@ export const COVER_SHOTS: Record<CoverShot, Framing> = {
 const OMEGA_SHOT = 2.4;
 const OMEGA_LEAVE = 4.2;
 
+// the title slides the scene 17.5 % to the right and hangs the wall over the left third (game.css):
+// this much of the view, on each side, cannot be seen
+const COVER_SHIFT = 0.175;
+let covering = false;
+export function coverClipPx(viewWidth: number): number {
+  return covering && typeof window !== "undefined" && window.innerWidth > 820 ? viewWidth * COVER_SHIFT : 0;
+}
+
 let current: CoverShot = "shift";
 const listeners = new Set<(shot: CoverShot) => void>();
 
@@ -44,10 +52,12 @@ export function runCoverCamera(controller: CameraController, reduced: () => bool
     controller.flyToWorld(f.world, controller.getLevels()[f.level] * f.zoom, { auto: true, snap, omega: OMEGA_SHOT });
   };
   current = "shift";
+  covering = true;
   fly("shift", true);
   const listener = (shot: CoverShot) => { if (!reduced()) fly(shot); };
   listeners.add(listener);
   return () => {
+    covering = false;
     listeners.delete(listener);
     controller.flyTo(before, { auto: true, omega: OMEGA_LEAVE });
   };

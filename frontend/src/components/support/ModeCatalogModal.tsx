@@ -59,8 +59,8 @@ export default function ModeCatalogModal() {
   const touched = useRef<string | null>(null);
 
   const load = useCallback(() => {
+    // a list already read stays on the wall while the records are refreshed
     setError(false);
-    setCatalog(null);
     api
       .getModes()
       .then((c) => setCatalog(c.modes))

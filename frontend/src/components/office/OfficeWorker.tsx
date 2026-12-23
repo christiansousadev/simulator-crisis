@@ -5,6 +5,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
 import { getCameraSnapshot } from "./cameraBus";
 import { pxPerUnit, worldToViewportPx } from "./cameraMath";
+import { coverClipPx } from "./coverShots";
 import { registerActor, requestFocusActor } from "./characters/actorRegistry";
 import { subscribeFrame } from "./characters/animationClock";
 import { CharacterAnimator, HEADING_YAW, type Activity, type AnimInputs, type Gesture } from "./characters/animator";
@@ -288,7 +289,9 @@ function OfficeWorker({
       const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
       const px = worldToViewportPx(snap.camera, project(anim.x, anim.y, anim.zU / 56), snap.view, CAMERA_ORIGIN);
       const margin = 120;
-      const onScreen = px.x > -margin && px.y > -margin && px.x < snap.view.width + margin && px.y < snap.view.height + margin;
+      // on the title, whoever stands behind the wall or past the shifted edge is off screen too
+      const clip = coverClipPx(snap.view.width);
+      const onScreen = px.x > clip - margin && px.y > -margin && px.x < snap.view.width - clip + margin && px.y < snap.view.height + margin;
       const size = anim.dims.height * pxPerUnit(snap.camera, snap.view);
       const far = onScreen && size < 36;
       slideRoot = far;

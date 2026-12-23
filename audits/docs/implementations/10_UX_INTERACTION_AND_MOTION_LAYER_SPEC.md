@@ -223,7 +223,7 @@ Mouse wheel zooms toward the cursor, left/right-drag pans past a 4 px threshold 
 
 ### 8.3 Menus and focus
 
-`flow/menuNav.ts` gives Arrow/Home/End navigation over `[data-menu-item]` buttons (title screen, pause menu). The base layer in `index.css` gives every `button`, `input`, `select` and `a` a `:focus-visible` ring (`#38bdf8`, amber in high-contrast). The log terminal list and the dock expose `aria-keyshortcuts`.
+`flow/menuNav.ts` gives Arrow/Home/End navigation over `[data-menu-item]` buttons; `menu/CableNav.tsx` builds every menu list on it (title, catalog, campaign, pause, settings, results). A mouse in motion moves the cable too, except where moving changes a choice. The base layer in `index.css` gives every `button`, `input`, `select` and `a` a `:focus-visible` ring; menu keys, plates and options replace it with their own visible mark. The log terminal list and the dock expose `aria-keyshortcuts`.
 
 ---
 
@@ -297,11 +297,11 @@ Rendering and lighting: IZ-IMPL-05. Interaction pieces:
 - **CABDilemmaModal:** timed decision that cannot be dismissed with Escape; a draining deadline bar (stepped by tick, smoothed imperatively with `scaleX`), outcome preview and result view. The server owns the deadline and auto-resolves; the bar is presentation. Tests: `utils/cabDeadline.test.ts`, `components/modals/gameplayModals.test.tsx`.
 - **PostMortemModal:** rendered with `utils/markdown.tsx`, a small renderer with **no `dangerouslySetInnerHTML`**: the source is parsed to a tree and every leaf is a React text node, so markup in the report is shown as inert text; links are limited to http, https and mailto. Test: `utils/markdown.test.tsx`.
 - **IncidentReplayModal:** event timeline from `utils/replayEvents.ts` and a clipboard JSON export.
-- **TitleScreen:** staged entrance (90 ms steps), arrow-key navigation, "Continue" vs "Start operation" depending on saved progress, server status (`connecting` becomes `offline` only after 4 s) and version line, mute chip, hover/confirm sounds, warms lazy chunks while idle.
-- **PauseMenuModal:** resume, restart (inline confirm as `alertdialog`), change mission, audio/display prefs, cheat sheet, exit to title; holds the simulation.
-- **SettingsModal:** master and music volume, mute toggles, language, high contrast, colour-blind-safe palette and the **Motion** setting (`system` / `on` / `off`).
+- **TitleScreen:** the reception wall beside the live office: arrow-key navigation, "Continue" vs "Start operation" depending on saved progress, the run in progress as a clipped sheet, server status (`connecting` becomes `offline` only after 4 s) and version, company plate, mute key; warms lazy chunks while idle. The camera and the decorative staff never reach telemetry.
+- **PauseMenuModal:** resume, saved games, restart (lockout tag, `alertdialog`), another game, career, settings, runbook guide, exit to title; the frozen shift stays in sight; holds the simulation.
+- **SettingsModal:** a console with audio, graphics, camera, accessibility, language and shortcuts; the list on the wall jumps to each bank. Real `range`, `checkbox` and `radiogroup` controls underneath.
 - **PostMatchDebriefModal:** staged reveal planned by `planDebrief` (pure, never more than `MAX_DEBRIEF_MS` = 3000 ms; all at once when reduced). Test: `utils/debriefTimeline.test.ts`.
-- **CreditsModal:** CSS-driven roll that pauses on hover/focus; plain list under reduced motion. **ScenarioBuilderModal:** range sliders.
+- **CreditsModal:** a plain list beside its scene. **ScenarioBuilderModal:** the same console, with range sliders.
 
 ---
 

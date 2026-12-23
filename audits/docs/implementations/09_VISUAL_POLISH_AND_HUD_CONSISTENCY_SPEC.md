@@ -88,7 +88,7 @@ One icon set (`lucide-react`). The rack "mitigation in progress" overlay in `Ser
 
 ## 8. Heading Font
 
-`Rajdhani` (`font-heading`) is applied to the topbar identity, the title screen, dock tab labels, every `ModalHeader` title and the incident-detail section headings. `VictoryScreen` / `LiquidationScreen` were excluded (unmounted, §2).
+`Rajdhani` (`font-heading`) is applied to the topbar identity, dock tab labels, every `ModalHeader` title and the incident-detail section headings. Since December 2026 the menus use `Gabarito`; see [`MENU_ART_DIRECTION.md`](../../../docs/art-direction/MENU_ART_DIRECTION.md). `VictoryScreen` / `LiquidationScreen` were excluded (unmounted, §2).
 
 ---
 

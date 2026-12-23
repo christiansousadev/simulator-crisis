@@ -359,7 +359,7 @@ button.m-plate:is(:hover, :focus-visible) { filter: brightness(1.07); }
 /* ---- a full-screen place (catalog, briefing, career...): the wall stays, the view changes -------- */
 .m-stage { position: fixed; inset: 0; display: flex; overflow: hidden; background: #0d1b1b; color: var(--m-paper); font-family: var(--m-face); outline: none; }
 .m-stage-scrim[data-closing="true"] { animation: m-fade-out 0.2s ease-in forwards; pointer-events: none; }
-.m-stage-scrim { animation: m-fade-in 0.24s ease-out backwards; }
+.m-stage-scrim { animation: m-fade-in 0.16s ease-out backwards; }
 @keyframes m-fade-in { from { opacity: 0; } }
 @keyframes m-fade-out { to { opacity: 0; } }
 .m-view { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; overflow: hidden; }
@@ -823,3 +823,4 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
   .m-list .m-group { margin: 0.5rem 0 0.05rem; font-size: 0.875rem; }
 }
 .m-list section:has(> .sr-only) { margin-top: 0.85rem; }
+.m-report-body > :first-child:is(.iz-card, .iz-well), .m-report-body > :first-child > :first-child:is(.iz-card, .iz-well) { border-top: 0; }
