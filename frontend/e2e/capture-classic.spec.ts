@@ -75,7 +75,7 @@ for (const lang of ["en", "pt-BR"] as const) {
 
     // sandbox-office: free play on standard after the first tick, five racks, SLA and US$
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /Change mission|Trocar missão/ }).click();
+    await page.getByRole("button", { name: /Play something else|Jogar outra coisa/ }).click();
     await page.getByTestId("mode-classic").click();
     await page.getByTestId("chapter-sandbox").click();
     await page.getByTestId("difficulty-standard").click();

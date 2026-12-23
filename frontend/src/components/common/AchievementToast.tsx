@@ -32,7 +32,7 @@ export default function AchievementToast() {
   if (!mounted || !data) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-28 z-toast flex justify-center px-4">
+    <div className="achievement-toast pointer-events-none fixed inset-x-0 top-28 z-toast flex justify-center px-4">
       <button
         type="button"
         role="status"

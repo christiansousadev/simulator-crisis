@@ -824,3 +824,5 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
 }
 .m-list section:has(> .sr-only) { margin-top: 0.85rem; }
 .m-report-body > :first-child:is(.iz-card, .iz-well), .m-report-body > :first-child > :first-child:is(.iz-card, .iz-well) { border-top: 0; }
+/* over a full-screen place the news of an achievement stands in the far corner, clear of every key */
+body:has(.m-stage) .achievement-toast { top: 1rem; justify-content: flex-end; }
