@@ -1,5 +1,5 @@
 import { Clapperboard, UserRoundSearch, X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { cameraStrings } from "../../i18n/cameraStrings";
 import { interiorStrings } from "../../i18n/interiorStrings";
@@ -402,8 +402,9 @@ export default function IsometricOffice() {
   const [cameraState, setCameraState] = useState<CameraState>({ level: "operational", following: false, cinematic: false, canGoBack: false });
   const [followName, setFollowName] = useState<string | null>(null);
 
-  // camera controller: owns the camera state, the wheel / drag / keyboard input and the rAF glide
-  useEffect(() => {
+  // camera controller: owns the camera state, the wheel / drag / keyboard input and the rAF glide.
+  // It frames the office before the first paint, so no frame ever shows the unframed building.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const sceneHost = sceneHostRef.current;
     const rig = rigRef.current;
@@ -488,7 +489,7 @@ export default function IsometricOffice() {
 
   // the title screen frames the company itself, then hands the player's own framing back
   const titleVisible = useGameStore((s) => s.titleScreenVisible);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const controller = controllerRef.current;
     if (!controller || !titleVisible) return;
     return runCoverCamera(controller, isReducedMotionNow);
