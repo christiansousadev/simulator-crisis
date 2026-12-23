@@ -133,6 +133,7 @@ export function DailyModal() {
                   : view.official_available ? d.officialAvailable : d.officialUsed}</strong></p>
                 <p className="mt-1" data-testid="daily-streak">{d.streak(view.streak)}</p>
                 <p className="mt-1 text-[#a9c4bb]">{d.changesAt(timeAt(view.next_change, true), timeAt(view.next_change, false))}</p>
+                <p className="mt-1 text-[#a9c4bb]">{d.seed(edition.seed)}. {t.difficulty.standard.name}.</p>
               </section>
               <section className="m-side">
                 <h3>{d.myResults}</h3>

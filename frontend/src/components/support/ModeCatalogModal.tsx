@@ -194,7 +194,7 @@ export default function ModeCatalogModal() {
         <CableNav label={s.catalog.title} className="m-list" onCurrent={preview}>
           {grouped.map(([group, entries]) => (
             <section key={group} aria-labelledby={`catalog-group-${group}`}>
-              <h3 id={`catalog-group-${group}`} className="m-group">{s.groups[group]}</h3>
+              <h3 id={`catalog-group-${group}`} className={entries.length === 1 && s.modes[entries[0].mode_id]?.title === s.groups[group] ? "sr-only" : "m-group"}>{s.groups[group]}</h3>
               {entries.map((entry) => (
                 <CableOption
                   key={entry.mode_id}
@@ -300,7 +300,8 @@ export default function ModeCatalogModal() {
   return (
     <Stage
       open={open}
-      onClose={close}
+      // Escape walks back one step at a time, like the key at the top of the wall
+      onClose={back}
       labelledBy="mode-catalog-title"
       initialFocusRef={firstRef}
       testId="mode-catalog"

@@ -816,3 +816,10 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
   .m-list .m-opt { min-height: 2.75rem; }
   .m-campaign .m-go { position: sticky; bottom: 0.8rem; }
 }
+/* a short window: the whole list of games stays in sight without scrolling */
+@media (max-height: 820px) and (min-width: 821px) and (pointer: fine) {
+  .m-list .m-opt { min-height: clamp(1.56rem, 3.72vh, 2rem); }
+  .m-list .m-port { width: 28px; height: 22px; }
+  .m-list .m-group { margin: 0.5rem 0 0.05rem; font-size: 0.875rem; }
+}
+.m-list section:has(> .sr-only) { margin-top: 0.85rem; }

@@ -42,6 +42,14 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await expect(page.getByTestId("mode-difficulty-intern")).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("mode-difficulty-standard")).toHaveAttribute("aria-pressed", "true");
+  // Escape walks back one step at a time instead of closing the whole catalog
+  await page.getByTestId("catalog-next").click();
+  await expect(page.getByTestId("mode-briefing")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("mode-difficulty-standard")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("mode-help_desk")).toBeFocused();
+  await page.keyboard.press("Enter");
   await page.getByTestId("catalog-next").click();
   await expect(page.getByTestId("mode-briefing")).toContainText("≥ 11");
   await page.getByTestId("catalog-start").click();
