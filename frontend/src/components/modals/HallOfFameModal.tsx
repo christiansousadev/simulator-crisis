@@ -38,6 +38,8 @@ export const DEFAULT_COSMETICS: CosmeticCatalogEntry[] = [
 // THE TROPHY SHELF. Every finished classic game stands on it as an object: a cup for a victory (its
 // metal is the level), a scorched server for a lost mission, a packed box for a bankruptcy. Choosing
 // one opens its record on the ledge. The second tab is the decor shop.
+const SHELF_PLACES = 10;
+
 export default function HallOfFameModal() {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);
@@ -328,6 +330,8 @@ export default function HallOfFameModal() {
                   </button>
                 </li>
               ))}
+              {/* the cabinet has room for more: bare boards, nothing to read or reach */}
+              {Array.from({ length: Math.max(0, SHELF_PLACES - records.length) }, (_, i) => <li key={`free-${i}`} className="m-vacant" role="presentation" aria-hidden="true" />)}
             </ol>
           )}
           {!loading && !failed && records.length > 0 && !active && <p className="m-bank-note">{m.shelfHint}</p>}

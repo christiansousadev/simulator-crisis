@@ -184,7 +184,7 @@
   color: #cfe0d6;
 }
 /* the cable, the lit port and the underline are the focus mark: no ring around the whole line */
-button.m-opt:focus-visible { outline: none; }
+button.m-opt:focus-visible { outline: none !important; }
 .m-opt-text { min-width: 0; transition: transform 0.16s var(--m-out), color 0.12s; }
 .m-opt[data-current="true"] .m-opt-text { color: #fff; transform: translateX(6px); }
 .m-opt[data-current="true"][data-primary="true"] .m-opt-text { color: var(--m-sun); }
@@ -750,10 +750,13 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
 .m-filters .m-pick button[aria-pressed="true"], .m-filters .m-pick button[aria-checked="true"] { color: #1d1a08; }
 .m-filters .m-field { width: auto; background: #20150e; }
 .m-shelves { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); margin: clamp(1rem, 3vh, 2rem) 0 1rem; }
-.m-shelves li { display: flex; }
+.m-shelves { overflow-x: clip; }
+.m-shelves li { position: relative; display: flex; }
+.m-vacant { min-height: 14.4rem; }
+.m-vacant:last-child::before { right: -100vw !important; }
 /* the board every object stands on is drawn by the item itself, so any number of columns joins up */
 .m-shelves button { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0 0.5rem 0.9rem; font-family: var(--m-face); text-align: center; color: #f1e6d3; border-radius: 0; }
-.m-shelves button::before { content: ""; position: absolute; left: 0; right: 0; top: 8.4rem; height: 15px; background: linear-gradient(180deg, #b98153 0 5px, #7c4f2f 5px); box-shadow: 0 9px 10px rgb(18 10 5 / 0.5); }
+.m-shelves button::before, .m-vacant::before { content: ""; position: absolute; left: 0; right: 0; top: 8.4rem; height: 15px; background: linear-gradient(180deg, #b98153 0 5px, #7c4f2f 5px); box-shadow: 0 9px 10px rgb(18 10 5 / 0.5); }
 .m-trophy { position: relative; width: 8.6rem; height: 8.75rem; transition: transform 0.16s var(--m-out); transform-origin: 50% 100%; }
 .m-shelves button:is(:hover, :focus-visible, [aria-expanded="true"]) .m-trophy { transform: translateY(-5px) scale(1.06); }
 .m-shelves button:not(:disabled):active { transform: none; }
@@ -816,8 +819,8 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
   .m-list .m-opt { min-height: 2.75rem; }
   .m-campaign .m-go { position: sticky; bottom: 0.8rem; }
 }
-/* a short window: the whole list of games stays in sight without scrolling */
-@media (max-height: 820px) and (min-width: 821px) and (pointer: fine) {
+/* up to a 900 px laptop: the whole list of games stays in sight without scrolling */
+@media (max-height: 960px) and (min-width: 821px) and (pointer: fine) {
   .m-list .m-opt { min-height: clamp(1.56rem, 3.72vh, 2rem); }
   .m-list .m-port { width: 28px; height: 22px; }
   .m-list .m-group { margin: 0.5rem 0 0.05rem; font-size: 0.875rem; }
@@ -826,3 +829,8 @@ html[data-reduce-motion="true"] .m-console { scroll-behavior: auto; }
 .m-report-body > :first-child:is(.iz-card, .iz-well), .m-report-body > :first-child > :first-child:is(.iz-card, .iz-well) { border-top: 0; }
 /* over a full-screen place the news of an achievement stands in the far corner, clear of every key */
 body:has(.m-stage) .achievement-toast { top: 1rem; justify-content: flex-end; }
+@media (max-width: 820px) { .m-vacant { display: none !important; } }
+/* on a 1440p or larger screen the front menus grow with the wall (no HUD is on screen then) */
+@media (min-width: 2200px) and (min-height: 1200px) {
+  html:has(.m-title) { font-size: 130%; }
+}
