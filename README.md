@@ -442,8 +442,8 @@ The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/RE
 | Local check | Result |
 | --- | --- |
 | Backend | 449 tests passed on December 23. Ruff and dependency checks passed. Coverage was 90.76% on December 22, and the backend has not changed since |
-| Frontend | 991 tests passed across 103 files on December 23, with 88.36% line coverage and 82.02% branch coverage. TypeScript, ESLint and production build passed |
-| Playwright | [112 browser cases](./audits/reports/implementacoes/Q01/e2e.md) passed in batches, including seven optional recordings. Two additional tests passed on the compiled PWA |
+| Frontend | 991 tests passed across 103 files on December 23, with 88.43% line coverage and 82.07% branch coverage. TypeScript, ESLint and production build passed |
+| Playwright | On December 23, 56 of 58 browser tests passed in the complete run. The other two passed after [corrections to the tests](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#7-checks). The gallery recordings and two tests on the compiled PWA passed. The [December 22 record](./audits/reports/implementacoes/Q01/e2e.md) lists 112 cases |
 | Hosting | Two invited accounts over HTTPS and WSS with separate games, career progress, reports and saves |
 | Recovery | Restored into a second Docker project, verified both databases and resumed the classic and Help Desk games paused |
 

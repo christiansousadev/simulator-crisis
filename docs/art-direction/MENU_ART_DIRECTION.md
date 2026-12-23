@@ -30,7 +30,7 @@ object first.
 | Painted wall with a lit end cap | `m-wall` | navigation and identity of the screen |
 | Key | `m-key` | an action. Yellow = go, coral = destructive, plain = the rest |
 | Enamel plate | `m-plate` | a name: company, day of the shift |
-| Clipped sheet | `m-paper m-clip` | shift paperwork: briefing, run in progress, report |
+| Clipped sheet | `m-paper m-clip` | shift paperwork: briefing, run in progress, report, day summary, proposal, academy, glossary |
 | Lockout tag | `m-lock` | the only shape of a destructive confirmation; the safe answer has the focus |
 | Drive bay | `m-bay` | saved games |
 | Building directory | `m-directory` | local companies |

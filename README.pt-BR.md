@@ -442,8 +442,8 @@ A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.
 | Verificação local | Resultado |
 | --- | --- |
 | Backend | 449 testes aprovados em 23/12, Ruff e dependências verificados. A cobertura foi de 90,76% em 22/12, e o backend não mudou desde então |
-| Frontend | 991 testes aprovados em 103 arquivos em 23/12, com 88,36% de cobertura de linhas e 82,02% de ramos. TypeScript, ESLint e build aprovados |
-| Playwright | [112 casos de navegador](./audits/reports/implementacoes/Q01/e2e.md) aprovados em lotes, incluindo sete gravações opcionais. Mais dois testes passaram na PWA compilada |
+| Frontend | 991 testes aprovados em 103 arquivos em 23/12, com 88,43% de cobertura de linhas e 82,07% de ramos. TypeScript, ESLint e build aprovados |
+| Playwright | Em 23/12, 56 de 58 testes de navegador passaram na execução completa. Os outros dois passaram depois de [correções nos testes](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#7-checks). As gravações da galeria e dois testes na PWA compilada passaram. O [registro de 22/12](./audits/reports/implementacoes/Q01/e2e.md) lista 112 casos |
 | Hospedagem | Duas contas por convite em HTTPS e WSS com partidas, carreiras, relatórios e salvamentos isolados |
 | Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos e retomada em pausa do clássico e da Central |
 

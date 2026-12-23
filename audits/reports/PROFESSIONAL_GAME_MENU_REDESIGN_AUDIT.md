@@ -105,7 +105,31 @@ although the server accepts signatures there. It now opens the proposal and has 
 
 ## 7. Checks
 
-@@CHECKS@@
+All run on December 23, 2026, on one Windows laptop with disposable databases and accounts.
+
+| Check | Result |
+| --- | --- |
+| Ruff, pip check | clean |
+| Pytest | 449 passed. Coverage not measured in this round |
+| TypeScript, ESLint | clean, zero warnings |
+| Vitest | 991 passed in 103 files. Lines 88.43%, branches 82.07%, statements 86.76%, functions 80.89% (baseline: 955 tests, 87.64% lines, 81.44% branches) |
+| Production build and compiled PWA | 2 passed |
+| Browser suite without recordings | 58 tests: 56 passed and 2 failed in the complete run. Both passed after the corrections below |
+| Gallery recordings | all selected cases passed in Portuguese and English. Two optional evidence videos were skipped |
+| Hosted stack (Docker, HTTPS, WSS) | two invited accounts, ten games, saves, daily and career isolation passed. The stack was removed afterwards |
+| Relative links in the touched documents | none broken |
+
+Failures and what was done:
+
+- **Rack menu test.** It clicked while the scene was still sliding back from the title, so the click landed
+  beside the rack. The shared helper now waits for the scene to settle. 3 of 3 repeats passed, and so did
+  every other suite that uses the helper.
+- **Zoom indicator test.** It loads the office twice and takes 24 to 34 s, against a 30 s limit. The baseline
+  also exceeds it on this machine. The limit is now 60 s and the checks are the same. 5 of 5 passed.
+- **Queue sorted by keyboard.** It failed one time in five on both versions. The test sent keys before the
+  ticket panel had taken its focus. It now waits for the panel. 5 of 5 passed.
+
+The complete browser suite was not repeated in one go after these corrections.
 
 ## 8. Performance
 
@@ -137,4 +161,12 @@ the variation between runs.
 
 ## 10. Limitations
 
-@@LIMITS@@
+- The title does about 45% more script work per second than before. It held 59.5 FPS on the test laptop,
+  but a weaker machine has less room.
+- The catalog uses about 5 MB more memory.
+- One laptop with an integrated GPU was measured, with other software open. No phone or second browser
+  engine was tested.
+- Until the server answers, the title shows the office without racks and team desks.
+- In-game tools (incident details, log terminal, ticket panel, change board, replay) took the new colours but
+  keep their layout.
+- Public DNS, public certificates and load were not tested.
