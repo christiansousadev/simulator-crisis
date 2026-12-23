@@ -100,6 +100,8 @@ for (const lang of ["pt-BR", "es"] as Lang[]) {
 }
 
 test("the zoom indicator follows every framing, including under reduced motion", async ({ page, request }) => {
+  // two full loads of the office and eighteen camera changes: about 24 s on an idle laptop
+  test.setTimeout(60_000);
   await resetSession(request, { difficulty: "intern", pause: true });
   await withCleanLocalStorage(page, "en");
   for (const reduced of ["reduce", "no-preference"] as const) {

@@ -119,7 +119,16 @@ test("the rack radial menu offers a quick acknowledge and an emergency throttle"
   const incident = await request.post(`${BACKEND_URL}/api/tutorial/incident`);
   expect(incident.ok()).toBeTruthy();
   await enterOffice(page);
-  await page.locator('[data-rack-service-id="srv-notify"]').first().click({ force: true });
+  // the camera glides back from the title framing: a forced click must wait until the rack stands still
+  const rack = page.locator('[data-rack-service-id="srv-notify"]').first();
+  let last = "";
+  await expect.poll(async () => {
+    const box = JSON.stringify(await rack.boundingBox());
+    const still = box === last;
+    last = box;
+    return still;
+  }, { intervals: [250] }).toBe(true);
+  await rack.click({ force: true });
   const ack = page.getByRole("button", { name: "ACK NOW" });
   await expect(ack).toBeVisible();
   await expect(page.getByRole("button", { name: "THROTTLE" })).toBeVisible();
