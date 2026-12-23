@@ -1,4 +1,3 @@
-import { GraduationCap } from "lucide-react";
 import { useRef } from "react";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -23,20 +22,16 @@ export default function TutorialOffer({ open }: { open: boolean }) {
   };
 
   return (
-    <Modal open={open} onClose={skip} labelledBy="tutorial-offer-title" layer="tutorial" size="sm" initialFocusRef={startRef}>
-      <ModalHeader
-        id="tutorial-offer-title"
-        title={t.onboarding.offerTitle}
-        icon={<GraduationCap className="w-5 h-5 text-info-300" />}
-      />
+    <Modal open={open} onClose={skip} labelledBy="tutorial-offer-title" layer="tutorial" size="sm" material="paper" initialFocusRef={startRef}>
+      <ModalHeader id="tutorial-offer-title" title={t.onboarding.offerTitle} />
       <ModalBody className="px-5 py-4">
-        <p className="text-sm leading-relaxed text-ink-300">{t.onboarding.offerBody}</p>
+        <p className="text-base leading-relaxed text-ink-100">{t.onboarding.offerBody}</p>
       </ModalBody>
       <ModalFooter>
         <button
           type="button"
           onClick={skip}
-          className="px-3 py-1.5 rounded-md text-xs font-bold text-ink-300 border border-ink-600 hover:bg-ink-800 transition-colors duration-fast"
+          className="iz-btn iz-btn-ghost"
         >
           {t.onboarding.offerSkip}
         </button>
@@ -44,7 +39,7 @@ export default function TutorialOffer({ open }: { open: boolean }) {
           ref={startRef}
           type="button"
           onClick={start}
-          className="iz-btn iz-btn-primary px-4 py-1.5 text-xs"
+          className="iz-btn iz-btn-primary"
         >
           {t.onboarding.offerStart}
         </button>

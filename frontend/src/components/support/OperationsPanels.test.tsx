@@ -180,6 +180,15 @@ describe("IT management and contract decisions", () => {
     expect(commands.sendSupportCommand).toHaveBeenCalledExactlyOnceWith("sign_contract", { client_id: "clinic", offer_id: "offer-clinic" });
   });
 
+  it("signs from the day summary, where the server still accepts signatures", () => {
+    publish(run("managed_services", { ...company, phase: "summary" }));
+    render(<ManagementSummary />);
+    click("sign-clinic");
+    expect(byId("offer-terms")).toHaveTextContent("80 users");
+    click("confirm-offer");
+    expect(commands.sendSupportCommand).toHaveBeenCalledExactlyOnceWith("sign_contract", { client_id: "clinic", offer_id: "offer-clinic" });
+  });
+
   it("keeps the newest entries first and filters out other clients and shared payroll", () => {
     const ledger = [
       { key: "p", kind: "payroll", tick: 96, cents: -70000, balance: 1330000 },

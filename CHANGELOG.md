@@ -12,6 +12,8 @@ version numbers since this project hasn't tagged releases yet.
 - The catalog keeps its fourteen entries and draws an isometric scene for the one you are looking at. Difficulty shows the real differences side by side, and the briefing hands over a clipboard before the doors open on a paused game.
 - Career, daily challenge, Academy, hall of fame, decoration shop, history, saves, pause, settings, companies, credits, sign-in, confirmations and results share the same parts. Settings moved from tabs to one page with a side index. Destructive choices use a lockout tag with separate keys.
 - Escape and Back go up one step at a time. "Saved games" is on the title. The pause entry "Change mission" is now "Play something else".
+- Day and shift summaries, contract proposals, the SRE academy, the glossary and the tutorial offer are printed on the same shift paperwork.
+- Fixed: "Sign" in the Support Company day summary did nothing, although the server accepts signatures there. It now opens the proposal.
 - Achievement news moves to the corner while a menu covers the screen, so it no longer hides the Save key.
 - The camera frames the office before the first paint. When a start would replace a game, the door waits for that question to be answered.
 - New app icon and share image. No server, rule, balance, save or career change. See the [redesign audit](audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) and [menu art direction](docs/art-direction/MENU_ART_DIRECTION.md).

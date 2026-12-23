@@ -1,4 +1,4 @@
-import { Activity, BellRing, CalendarClock, Flag, LifeBuoy, LogOut, Play, Save, ShieldCheck, Trophy, UserPlus, Users } from "lucide-react";
+import { Activity, BellRing, Flag, LifeBuoy, LogOut, Play, Save, ShieldCheck, Trophy, UserPlus, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -218,9 +218,8 @@ export function SurvivalSummary() {
     if (await sendSupportCommand("survival_continue", { shift_index: next })) await beginSupportShift();
   };
   return (
-    <Modal open={open} onClose={() => undefined} size="lg" labelledBy="survival-summary-title" initialFocusRef={continueRef}>
-      <ModalHeader id="survival-summary-title" title={summary ? t.summaryTitle(summary.shift, t.kind[summary.kind]) : t.shift(state.shift)}
-        icon={<CalendarClock className="h-5 w-5 text-brand-300" aria-hidden />} />
+    <Modal open={open} onClose={() => undefined} size="lg" material="paper" labelledBy="survival-summary-title" initialFocusRef={continueRef}>
+      <ModalHeader id="survival-summary-title" title={summary ? t.summaryTitle(summary.shift, t.kind[summary.kind]) : t.shift(state.shift)} />
       <ModalBody className="space-y-3 px-5 py-4" data-testid="survival-summary">
         {summary && (
           <ul className="grid gap-1.5 text-sm sm:grid-cols-2">

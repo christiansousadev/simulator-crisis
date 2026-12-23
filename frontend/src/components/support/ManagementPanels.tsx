@@ -1,4 +1,4 @@
-import { Briefcase, Building2, CalendarClock, GraduationCap, HandCoins, PhoneCall, PhoneOff, Play, Save, ShieldCheck, TrendingUp, UserPlus, Wallet } from "lucide-react";
+import { Briefcase, Building2, GraduationCap, HandCoins, PhoneCall, PhoneOff, Play, Save, ShieldCheck, TrendingUp, UserPlus, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -180,8 +180,9 @@ function PortfolioSection({ support, state, compact = false }: { support: Suppor
   const tr = useTranslation();
   const m = tr.support.management;
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const [preview, setPreview] = useState<{ run: string; offer: string; day: number } | null>(null);
-  const offer = preview?.run === support.run_id && preview.day === state.shift && state.phase === "active"
+  const [preview, setPreview] = useState<{ run: string; offer: string; day: number; phase: string } | null>(null);
+  // the server takes signatures during the day and in its summary; an offer opened in one closes with it
+  const offer = preview?.run === support.run_id && preview.day === state.shift && preview.phase === state.phase
     ? state.offers?.find((o) => o.offer_id === preview.offer) : undefined;
   const dismiss = () => setPreview(null);
   // A priority callback and credit are mutually exclusive until this review ends.
@@ -225,7 +226,7 @@ function PortfolioSection({ support, state, compact = false }: { support: Suppor
                 {o.missing.length > 0 && <span className="w-full text-[11px] text-warn-200">{o.missing.map((x) => m.missing[x] ?? x).join(" · ")}</span>}
                 <button type="button" className="iz-btn iz-btn-primary !px-2 !py-0.5 text-[11px]" data-testid={`sign-${o.client_id}`}
                   disabled={!connected || o.missing.length > 0 || support.phase === "finished"}
-                  onClick={() => setPreview({ run: support.run_id, offer: o.offer_id, day: state.shift })}>
+                  onClick={() => setPreview({ run: support.run_id, offer: o.offer_id, day: state.shift, phase: state.phase })}>
                   {m.sign(o.fee)}
                 </button>
               </li>
@@ -234,7 +235,7 @@ function PortfolioSection({ support, state, compact = false }: { support: Suppor
         </>
       )}
       {offer && (
-        <Modal open onClose={dismiss} layer="critical" size="sm" title={m.client[offer.client_id]} initialFocusRef={cancelRef}>
+        <Modal open onClose={dismiss} layer="critical" size="sm" material="paper" title={m.client[offer.client_id]} initialFocusRef={cancelRef}>
           <ModalHeader title={m.client[offer.client_id]} />
           <ModalBody className="space-y-3 px-5 py-4 text-sm text-ink-100">
             <p className="font-bold text-info-200" data-testid="offer-terms">
@@ -290,8 +291,8 @@ export function ManagementSummary() {
     if (await sendSupportCommand("it_continue", { shift_index: next })) await beginSupportShift();
   };
   return (
-    <Modal open={open} onClose={() => undefined} size="lg" labelledBy="management-summary-title" initialFocusRef={continueRef}>
-      <ModalHeader id="management-summary-title" title={m.summaryTitle(state.shift)} icon={<CalendarClock className="h-5 w-5 text-brand-300" aria-hidden />} />
+    <Modal open={open} onClose={() => undefined} size="lg" material="paper" labelledBy="management-summary-title" initialFocusRef={continueRef}>
+      <ModalHeader id="management-summary-title" title={m.summaryTitle(state.shift)} />
       <ModalBody className="space-y-3 px-5 py-4" data-testid="management-summary">
         {isCompany(support) && <EventBanner inSummary />}
         {report && (
