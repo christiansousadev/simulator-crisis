@@ -71,12 +71,15 @@ screen in Portuguese and English.
 
 ## 5. Motion
 
-[transition.jpg](./professional-menu-redesign/transition.jpg) shows frames of the title opening, the
-replace question, the closing door and the first office frame.
+[transition.jpg](./professional-menu-redesign/transition.jpg) shows six moments: the first
+frame of the title, the cable plugged in, the run in progress, the briefing, the replace question and
+the new game after the door opened.
 
 - Hover 120–160 ms, press 80 ms, cable 180–240 ms, screens 260–360 ms, door up to 540 ms. Only
   `transform` and `opacity` move, on the shared animation clock.
-- The door waits for the server, never for a timer.
+- The door waits for the server and for the office to mount, never for a timer. With other tests running
+  on the machine, the office was in view 1.7 to 2.5 s after "Start paused", against 2.0 to 3.1 s before
+  (three runs each). Mounting the office is one task of about 650 ms, up from about 450 ms. The door hides it.
 - With reduced motion, the title and the catalog had no running animation and no scene transform changed
   during a 1.5-second sample.
 
@@ -94,6 +97,9 @@ replace question, the closing door and the first office frame.
 5. **Leftovers.** Day and shift summaries, contract proposals, the SRE academy, the glossary and the
    tutorial offer still used boxes inside boxes.
 
+6. **Final measurement.** The title cost twice the baseline's script and dropped frames, because the closer
+   camera doubled the update rate of people at rest. They now slow down on the light tiers.
+
 A defect older than this work came up in round 5: "Sign" in the Support Company day summary did nothing,
 although the server accepts signatures there. It now opens the proposal and has a test.
 
@@ -103,20 +109,21 @@ although the server accepts signatures there. It now opens the proposal and has 
 
 ## 8. Performance
 
-Five runs per side on the same machine, low tier, production builds. Details and limits in
+Ten alternating runs per side on the same machine, low tier, production builds. Medians. Details and limits in
 [PERFORMANCE.md](../../docs/PERFORMANCE.md#december-23-2026-the-redesigned-menus).
 
 | Measure | Before | After |
 | --- | --- | --- |
-| Title FPS / p99 | 58.5 / 33.3 ms | 59.5 / 16.8 ms |
-| Title ready | 1273 ms | 915 ms |
-| Title script time per second | 94.3 ms | 157.1 ms |
-| Catalog opens | 392 ms | 353.5 ms |
-| Catalog FPS / p99 | 58.5 / 33.3 ms | 60 / 16.8 ms |
-| Catalog script time per second | 81.6 ms | 49.4 ms |
-| Catalog heap | 20.6 MB | 24.9 MB |
+| Title FPS / p99 | 59.9 / 16.8 ms | 59.5 / 16.8 ms |
+| Title ready | 1154 ms | 916 ms |
+| Title script time per second | 90.2 ms | 131.4 ms |
+| Catalog opens | 367 ms | 336 ms |
+| Catalog FPS / p99 | 58.4 / 33.4 ms | 60 / 16.8 ms |
+| Catalog script time per second | 81.9 ms | 51.3 ms |
+| Catalog heap | 23.4 MB | 28.9 MB |
 
-The title does more work than before. These runs predate the last round of fixes (camera framing, day team, paper dialogs).
+The title does more work than before at the same frame rate. Office scenarios showed no difference beyond
+the variation between runs.
 
 ## 9. Accessibility
 
