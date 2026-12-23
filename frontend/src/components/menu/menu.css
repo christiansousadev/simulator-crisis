@@ -622,6 +622,7 @@ html[data-high-contrast="true"] :is(.m-opt, .m-back, .m-skirt, .m-sign-sub) { co
 
 /* ---- controls: selector, rocker, fader ------------------------------------------------------------ */
 .m-pick button[aria-checked="true"] { color: #1d1a08; background: var(--m-sun); box-shadow: inset 0 -3px 0 var(--m-sun-deep), 1px 2px 2px rgb(3 14 14 / 0.5); }
+.m-rocker i { pointer-events: none; }
 .m-rocker { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; min-height: 2.9rem; font-size: 1.0625rem; font-weight: 500; line-height: 1.25; color: #dcebe2; cursor: pointer; }
 .m-rocker:hover { color: #fff; }
 .m-rocker input { position: absolute; right: 0; width: 3.5rem; height: 2rem; opacity: 0; cursor: pointer; }

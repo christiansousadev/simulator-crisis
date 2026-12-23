@@ -46,8 +46,17 @@ export function replayOptions(run: SupportState, label: string): SupportLaunch {
   };
 }
 
+// the server's own rule for "a game is in progress" (it will ask before replacing one)
+function mayAskToReplace(): boolean {
+  const t = useGameStore.getState().telemetry;
+  if (t.support) return t.support.phase !== "finished";
+  return t.tick > 0 && t.status !== "bankrupted" && t.status !== "victory";
+}
+
 export async function launchSupportMode(opts: SupportLaunch): Promise<LaunchOutcome> {
-  useFlowStore.getState().setDeploying(opts.label);
+  // the door only closes on a start the player already agreed to: with a game in progress and no
+  // confirmation yet, the answer is a question, and the wall must not slam shut just to ask it
+  if (opts.replaceRunId || !mayAskToReplace()) useFlowStore.getState().setDeploying(opts.label);
   playUiConfirmSound();
   try {
     const response = await api.startMode({
