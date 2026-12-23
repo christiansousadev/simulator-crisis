@@ -147,6 +147,17 @@ describe("the cover never touches the game", () => {
     expect(officeStaff({ titleScreenVisible: true, telemetry: { ...empty, engineers: own } })).toBe(own);
   });
 
+  it("keeps the desk team away until the server has sent the services their desks belong to", () => {
+    const waiting = { ...telemetry(), engineers: [], support: null, services: [] };
+    const early = coverCast({ titleScreenVisible: true, telemetry: waiting });
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((e) => e.assigned_service_id === null)).toBe(true);
+    // the same list every time: it is read inside store selectors
+    expect(coverCast({ titleScreenVisible: true, telemetry: waiting })).toBe(early);
+    const services = [{ id: "srv-auth" }] as ReturnType<typeof telemetry>["services"];
+    expect(coverCast({ titleScreenVisible: true, telemetry: { ...waiting, services } }).some((e) => e.assigned_service_id)).toBe(true);
+  });
+
   it("leaves telemetry untouched while a scene plays", () => {
     const before = telemetry();
     render(<ModeScene modeId="help_desk" />);
