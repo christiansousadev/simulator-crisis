@@ -1,4 +1,3 @@
-import { CalendarCheck, CalendarDays, Flame, Play, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -7,7 +6,11 @@ import { useSupportStore } from "../../store/useSupportStore";
 import type { DailyAttempt, DailyView, SupportState } from "../../types/support";
 import { getOrCreatePlayerId } from "../../utils/playerId";
 import { launchSupportMode } from "../../utils/supportLaunch";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import { playUiConfirmSound } from "../../utils/sound";
+import Key from "../menu/Key";
+import LockoutTag from "../menu/LockoutTag";
+import Stage from "../menu/Stage";
+import ModeScene from "../menu/scenes/ModeScene";
 import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 
 // M12 DAILY CHALLENGE: today's edition decided by the server's UTC date, the official attempt (one
@@ -41,12 +44,11 @@ function AttemptRow({ attempt, best = false }: { attempt: DailyAttempt; best?: b
   const t = useTranslation().support;
   const d = t.daily;
   return (
-    <li className="iz-well grid grid-cols-[auto_1fr_auto] items-center gap-2 p-2 text-xs" data-testid={best ? "daily-record" : `daily-attempt-${attempt.kind}`}>
-      <span className="font-num font-bold text-ink-50">{attempt.date}</span>
-      <span className="text-ink-200">
-        {t.modes[attempt.mode_id]?.title ?? attempt.mode_id} · {attempt.kind === "official" ? d.officialLabel : d.practiceLabel} · {d.status[attempt.status] ?? attempt.status}
-      </span>
-      <span className={`font-bold tabular-nums ${attempt.challenge_won ? "text-ok-200" : "text-ink-300"}`}>{d.points(attempt.points)}</span>
+    <li data-testid={best ? "daily-record" : `daily-attempt-${attempt.kind}`}>
+      <span className={attempt.challenge_won ? "won" : attempt.status === "running" ? "" : "lost"}>{d.status[attempt.status] ?? attempt.status}</span>
+      <span>{t.modes[attempt.mode_id]?.title ?? attempt.mode_id}</span>
+      <span className="end">{d.points(attempt.points)}</span>
+      <small className="basis-full">{attempt.date}, {attempt.kind === "official" ? d.officialLabel : d.practiceLabel}</small>
     </li>
   );
 }
@@ -100,69 +102,86 @@ export function DailyModal() {
       setConflict({ runId: outcome.runId, label: title, tick: outcome.tick });
     }
   };
+  // the sheet arrives with the server's answer: the keyboard lands on its button then
+  const loaded = Boolean(view);
+  useEffect(() => { if (open && loaded) startRef.current?.focus({ preventScroll: true }); }, [open, loaded]);
+  const day = edition ? new Date(`${edition.date}T00:00:00Z`) : null;
+  const language = useGameStore.getState().language;
   return (
-    <Modal open={open} onClose={close} size="lg" labelledBy="daily-title" initialFocusRef={startRef}>
-      <ModalHeader id="daily-title" title={d.title} icon={<CalendarDays className="h-5 w-5 text-brand-300" aria-hidden />} onClose={close} />
-      <ModalBody className="space-y-3 px-5 py-4" data-testid="daily-panel">
-        {failed && <p className="text-sm text-crit-200" role="alert">{d.noServer}</p>}
-        {!failed && !view && <p role="status" className="text-sm text-ink-300">{t.catalog.loading}</p>}
-        {edition && view && (
-          <>
-            <section className="iz-well flex flex-col gap-1.5 p-3" data-testid="daily-edition" data-challenge={edition.challenge_id}>
-              <p className="iz-label">{d.edition(edition.date)}</p>
-              <h3 className="iz-title text-lg">{d.mission[edition.code] ?? edition.code}</h3>
-              <p className="text-sm text-ink-100">{d.game(t.modes[edition.mode_id]?.title ?? edition.mode_id)}</p>
-              <p className="text-sm font-semibold text-brand-100" data-testid="daily-extra">{d.extra[edition.code]}</p>
-              <p className="text-xs text-ink-300">{d.difficulty} · {d.seed(edition.seed)} · {d.changesAt(timeAt(view.next_change, true), timeAt(view.next_change, false))}</p>
-              <p className="text-xs text-ink-400">{d.conditions}</p>
-            </section>
-            <section className="flex flex-wrap items-center gap-2" data-testid="daily-availability" data-official={view.official_available}>
-              <span className={`iz-chip ${view.official_available ? "text-ok-200" : "text-ink-200"}`}>
-                <CalendarCheck className="mr-1 inline h-3 w-3" aria-hidden />{resuming
-                  ? `${support?.daily_kind === "practice" ? d.practice : d.official} · ${d.status.running}`
-                  : view.official_available ? d.officialAvailable : d.officialUsed}
-              </span>
-              <span className="iz-chip text-warn-100" data-testid="daily-streak"><Flame className="mr-1 inline h-3 w-3" aria-hidden />{d.streak(view.streak)}</span>
-            </section>
-            {view.official_available && <p className="text-xs text-warn-200">{d.consumeWarning}</p>}
-            <section>
-              <h3 className="iz-label mb-1.5">{d.myResults}</h3>
-              {recent.length === 0 ? <p className="text-xs text-ink-400">{d.noResults}</p> : (
-                <ul className="space-y-1" data-testid="daily-history">{recent.map((a) => <AttemptRow key={a.run_id} attempt={a} />)}</ul>
-              )}
-            </section>
-            {view.best.length > 0 && <section>
-              <h3 className="iz-label mb-1.5">{d.bestTitle}</h3>
-              <ul className="space-y-1" data-testid="daily-best">
-                {view.best.map((a) => <AttemptRow key={a.run_id} attempt={a} best />)}
-              </ul>
-            </section>}
-            <p className="text-[11px] text-ink-400">{d.noXp}</p>
-          </>
-        )}
-        {message && <p className="text-sm text-crit-200" role="alert">{message}</p>}
-      </ModalBody>
-      <ModalFooter>
-        {conflict && !resuming ? (
-          <div role="alertdialog" aria-labelledby="daily-replace-title" className="space-y-2 text-sm">
-            <h3 id="daily-replace-title" className="font-bold text-warn-200">{t.catalog.replaceTitle}</h3>
-            <p>{t.catalog.replaceBody(conflict.label, conflict.tick)}</p>
-            <OfficialAttemptWarning runId={conflict.runId} />
-            <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" autoFocus className="iz-btn iz-btn-secondary" disabled={busy} onClick={() => setConflict(null)}>{tr.flow.cancel}</button>
-              <button type="button" className="iz-btn iz-btn-danger" data-testid="daily-replace-confirm" disabled={busy} onClick={() => void start(conflict.runId)}>
-                {t.catalog.replaceConfirm}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button ref={startRef} type="button" className="iz-btn iz-btn-primary" data-testid="daily-start" disabled={!edition || busy}
-            onClick={() => void start()}>
-            <Play className="h-4 w-4" aria-hidden /> {resuming ? tr.titleScreen.continue : view?.official_available ? d.startOfficial : d.startPractice}
-          </button>
-        )}
-      </ModalFooter>
-    </Modal>
+    <Stage
+      open={open}
+      onClose={close}
+      labelledBy="daily-title"
+      initialFocusRef={startRef}
+      testId="daily-panel"
+      className="m-daily"
+      back={{ label: tr.common.close, onClick: close }}
+      heading={<h2 id="daily-title" className="m-stage-title">{d.title}</h2>}
+      wall={
+        <>
+          {failed && <p className="m-note" role="alert">{d.noServer}</p>}
+          {!failed && !view && <p role="status" className="m-note">{t.catalog.loading}</p>}
+          {edition && view && day && (
+            <>
+              <div className="m-calendar" aria-label={d.edition(edition.date)} role="img">
+                <b>{day.toLocaleDateString(language, { month: "long", timeZone: "UTC" })}</b>
+                <strong>{day.getUTCDate()}</strong>
+              </div>
+              <section className="m-side" data-testid="daily-availability" data-official={view.official_available}>
+                <p><strong>{resuming
+                  ? `${support?.daily_kind === "practice" ? d.practice : d.official}: ${d.status.running}`
+                  : view.official_available ? d.officialAvailable : d.officialUsed}</strong></p>
+                <p className="mt-1" data-testid="daily-streak">{d.streak(view.streak)}</p>
+                <p className="mt-1 text-[#a9c4bb]">{d.changesAt(timeAt(view.next_change, true), timeAt(view.next_change, false))}</p>
+              </section>
+              <section className="m-side">
+                <h3>{d.myResults}</h3>
+                {recent.length === 0 ? <p>{d.noResults}</p> : (
+                  <ul className="m-ledger" data-testid="daily-history">{recent.map((a) => <AttemptRow key={a.run_id} attempt={a} />)}</ul>
+                )}
+              </section>
+              {view.best.length > 0 && <section className="m-side">
+                <h3>{d.bestTitle}</h3>
+                <ul className="m-ledger" data-testid="daily-best">{view.best.map((a) => <AttemptRow key={a.run_id} attempt={a} best />)}</ul>
+              </section>}
+            </>
+          )}
+        </>
+      }
+      view={
+        <>
+          <ModeScene modeId="daily" shift={72} day={day ? String(day.getUTCDate()) : undefined} />
+          {conflict && !resuming && (
+            <LockoutTag
+              titleId="daily-replace-title"
+              title={t.catalog.replaceTitle}
+              body={t.catalog.replaceBody(conflict.label, conflict.tick)}
+              keep={{ label: tr.flow.cancel, onClick: () => setConflict(null) }}
+              go={{ label: t.catalog.replaceConfirm, onClick: () => void start(conflict.runId), testId: "daily-replace-confirm", disabled: busy }}
+            >
+              <OfficialAttemptWarning runId={conflict.runId} />
+            </LockoutTag>
+          )}
+        </>
+      }
+      sheet={edition && view ? (
+        <article className="m-paper m-clip m-order" data-testid="daily-edition" data-challenge={edition.challenge_id}>
+          <h3>{d.game(t.modes[edition.mode_id]?.title ?? edition.mode_id)}</h3>
+          <p className="m-order-lead">{d.mission[edition.code] ?? edition.code}</p>
+          <ul className="m-checks !grid-cols-1 mt-3">
+            <li>{d.baseWon}</li>
+            <li data-testid="daily-extra">{d.extra[edition.code]}</li>
+          </ul>
+          <p className="mt-4 text-[var(--m-ink-soft)]">{d.conditions}</p>
+          <p className="mt-2 text-[var(--m-ink-soft)]">{d.noXp}</p>
+          {view.official_available && !resuming && <p className="mt-3 font-semibold text-[#8a4a08]">{d.consumeWarning}</p>}
+          {message && <p className="m-order-error" role="alert">{message}</p>}
+          <Key ref={startRef} tone="go" size="lg" className="w-full" data-testid="daily-start" disabled={!edition || busy} onClick={() => { playUiConfirmSound(); void start(); }}>
+            {resuming ? tr.titleScreen.continue : view.official_available ? d.startOfficial : d.startPractice}
+          </Key>
+        </article>
+      ) : undefined}
+    />
   );
 }
 
@@ -184,18 +203,18 @@ export function DailyResultCard({ support }: { support: SupportState }) {
   }, [support.variant, support.run_id, finished]);
   if (support.variant !== "daily_challenge" || !attempt) return null;
   return (
-    <section className="iz-card daily-result grid gap-3 p-4 md:grid-cols-2" data-testid="daily-result" data-points={attempt.points}
+    <section className="grid gap-3 md:grid-cols-[auto_1fr] md:gap-8" data-testid="daily-result" data-points={attempt.points}
       data-kind={attempt.kind} data-won={attempt.challenge_won}>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="iz-label flex items-center gap-1.5"><Trophy className="h-3.5 w-3.5 text-brand-300" aria-hidden />{d.resultTitle} · {attempt.kind === "official" ? d.officialLabel : d.practiceLabel}</h3>
-        <p className="font-num text-4xl font-black tabular-nums text-brand-100">{d.points(attempt.points)}</p>
-        <p className={`text-sm font-bold ${attempt.challenge_won ? "text-ok-200" : "text-crit-200"}`}>{attempt.challenge_won ? d.challengeWon : d.challengeLost}</p>
+      <div>
+        <h3 className="iz-label">{d.resultTitle}, {attempt.kind === "official" ? d.officialLabel : d.practiceLabel}</h3>
+        <p className="text-5xl font-extrabold tabular-nums tracking-tight text-ink-50">{d.points(attempt.points)}</p>
+        <p className={`font-bold ${attempt.challenge_won ? "text-ok-200" : "text-crit-200"}`}>{attempt.challenge_won ? d.challengeWon : d.challengeLost}</p>
       </div>
-      <ul className="space-y-1 text-sm">
+      <ul className="self-end text-base">
         <li className={attempt.base_outcome === "victory" ? "text-ok-200" : "text-crit-200"}>{attempt.base_outcome === "victory" ? d.baseWon : d.baseLost}</li>
         <li className={attempt.extra_met ? "text-ok-200" : "text-crit-200"} data-testid="daily-extra-result">{attempt.extra_met ? d.extraMet : d.extraMissed}</li>
-        <li className="text-xs text-ink-300">{d.breakdown(attempt.closed_in_sla, attempt.closed_late, attempt.reopenings)}</li>
-        <li className="text-[11px] text-ink-400">{d.noXp}</li>
+        <li className="text-sm text-ink-300">{d.breakdown(attempt.closed_in_sla, attempt.closed_late, attempt.reopenings)}</li>
+        <li className="text-sm text-ink-300">{d.noXp}</li>
       </ul>
     </section>
   );

@@ -1,4 +1,3 @@
-import { Award, ClipboardList, Flag, History, Home, Play, RotateCcw, XCircle } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -7,7 +6,13 @@ import { useSupportStore } from "../../store/useSupportStore";
 import type { SupportRecord, SupportResult, SupportState } from "../../types/support";
 import { sendSupportCommand } from "../../utils/supportCommands";
 import { beginSupportShift, launchSupportMode, replayOptions } from "../../utils/supportLaunch";
+import { playUiConfirmSound } from "../../utils/sound";
 import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import CableNav, { CableOption } from "../menu/CableNav";
+import Key from "../menu/Key";
+import LockoutTag from "../menu/LockoutTag";
+import ModeScene from "../menu/scenes/ModeScene";
+import Stage from "../menu/Stage";
 import { CareerReceiptCard, useCareerReceiptSync } from "./CareerReceipt";
 import { HandoffReport, NightBriefing } from "./NightPanels";
 import { TimeBriefing, TimeScoreCard } from "./TimePanels";
@@ -31,20 +36,20 @@ export function SupportBriefing() {
   if (!support) return null;
   const copy = t.modes[support.mode_id];
   return (
-    <Modal open={open} onClose={() => void beginSupportShift()} size="lg" labelledBy="support-briefing-title" initialFocusRef={beginRef}>
-      <ModalHeader id="support-briefing-title" title={`${copy?.title ?? support.mode_id} · ${t.difficulty[support.difficulty].name}`}
-        icon={<ClipboardList className="h-5 w-5 text-brand-300" aria-hidden />} />
-      <ModalBody className="space-y-4 px-5 py-4" data-testid="support-briefing">
-        <p className="iz-label">{t.briefing.kicker} · {formatClock(support.clock_minute)}
-          {support.daily_kind && ` · ${support.daily_kind === "official" ? t.daily.official : t.daily.practice}`}
+    <Modal open={open} onClose={() => void beginSupportShift()} size="lg" labelledBy="support-briefing-title" initialFocusRef={beginRef} material="paper" backdropClass="m-beside">
+      <ModalHeader id="support-briefing-title" title={copy?.title ?? support.mode_id} />
+      <ModalBody className="space-y-4 px-6 pb-5" data-testid="support-briefing">
+        <p className="text-ink-300">
+          {t.briefing.kicker}, {formatClock(support.clock_minute)}. {t.difficulty[support.difficulty].name}
+          {support.daily_kind && `, ${(support.daily_kind === "official" ? t.daily.official : t.daily.practice).toLowerCase()}`}.
         </p>
-        <p className="text-sm text-ink-100">{copy?.decision}</p>
+        <p className="text-xl font-bold leading-snug text-ink-50">{copy?.decision}</p>
         <section>
-          <h3 className="iz-label mb-2">{t.briefing.goalsTitle(clockAt(support, support.end_tick))}</h3>
-          <ul className="flex flex-wrap gap-1.5">
-            {support.objectives.map((o) => <li key={o.id} className="iz-chip">{goalText(o, t)}</li>)}
+          <h3 className="iz-label">{t.briefing.goalsTitle(clockAt(support, support.end_tick))}</h3>
+          <ul className="m-checks">
+            {support.objectives.map((o) => <li key={o.id}>{goalText(o, t)}</li>)}
           </ul>
-          <p className="mt-2 text-xs text-ink-300">{t.difficultyFacts.staff(staffSummary(support.agents.map((a) => a.tier)))}</p>
+          <p className="mt-2 text-ink-300">{t.difficultyFacts.staff(staffSummary(support.agents.map((a) => a.tier)))}</p>
         </section>
         <NightBriefing support={support} />
         <TimeBriefing support={support} />
@@ -52,18 +57,16 @@ export function SupportBriefing() {
         <SurvivalBriefing support={support} />
         <ManagementBriefing support={support} />
         <IspBriefing support={support} />
-        <section>
-          <h3 className="iz-label mb-2">{t.briefing.howTo}</h3>
-          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-ink-200">
+        <details className="m-howto">
+          <summary>{t.briefing.howTo}</summary>
+          <ol className="list-decimal space-y-1.5 pl-5 pt-2">
             {t.briefing.steps.map((step) => <li key={step}>{step}</li>)}
           </ol>
-        </section>
-        <p className="text-xs text-ink-400">{t.briefing.tips}</p>
+        </details>
       </ModalBody>
-      <ModalFooter>
-        <button ref={beginRef} type="button" className="iz-btn iz-btn-primary" data-testid="support-begin" onClick={() => void beginSupportShift()}>
-          <Play className="h-4 w-4" aria-hidden /> {t.briefing.begin}
-        </button>
+      <ModalFooter className="flex-wrap !px-6">
+        <p className="mr-auto max-w-[24rem] text-sm text-ink-300">{t.briefing.tips}</p>
+        <Key ref={beginRef} tone="go" size="lg" data-testid="support-begin" onClick={() => { playUiConfirmSound(); void beginSupportShift(); }}>{t.briefing.begin}</Key>
       </ModalFooter>
     </Modal>
   );
@@ -91,11 +94,11 @@ function ResultSummary({ result, modeId }: { result: SupportResult; modeId: stri
     <>
       <section>
         <h3 className="iz-label mb-2">{t.result.objectives}</h3>
-        <ul className="grid gap-1.5 sm:grid-cols-2" data-testid="result-objectives">
+        <ul className="m-tally" data-testid="result-objectives">
           {result.objectives.map((o) => (
-            <li key={o.id} className={`iz-well flex items-center justify-between gap-2 p-2 text-sm ${o.met ? "text-ok-200" : "text-crit-200"}`}>
+            <li key={o.id} data-met={o.met}>
               <span>{objectiveText(o, t)}</span>
-              <span className="text-xs font-bold uppercase">{o.met ? t.result.met : t.result.missed}</span>
+              <small>{o.met ? t.result.met : t.result.missed}</small>
             </li>
           ))}
         </ul>
@@ -113,7 +116,7 @@ function ResultSummary({ result, modeId }: { result: SupportResult; modeId: stri
               const details = (i.tickets ?? []).map((item) => i.id === "delay_reason" ? delayLabel(item, t) : item).join(", ");
               return (
                 <li key={`${i.id}:${i.incident ?? ""}:${details}`}>
-                  {i.incident && <strong className="text-info-200">{i.incident} · </strong>}
+                  {i.incident && <strong className="text-info-200">{i.incident}: </strong>}
                   {t.result.insight[i.id]?.(i.count, details) ?? i.id}
                 </li>
               );
@@ -179,40 +182,46 @@ export function SupportResultModal() {
     setBusy(false);
   };
   return (
-    <Modal open={open} onClose={() => dismiss(support.run_id)} size="xl" labelledBy="support-result-title" panelClass="max-h-[92vh]">
-      <ModalHeader
-        id="support-result-title"
-        title={support.mode_id.startsWith("academy_") && outcome !== "abandoned"
-          ? (outcome === "victory" ? t.result.lessonPassed : t.result.lessonFailed)
-          : outcome === "victory" ? t.result.victory : outcome === "abandoned" ? t.result.abandoned : t.result.defeat}
-        icon={outcome === "victory" ? <Award className="h-5 w-5 text-ok-300" aria-hidden /> : <XCircle className="h-5 w-5 text-crit-300" aria-hidden />}
-        onClose={() => dismiss(support.run_id)}
-        closeLabel={tr.common.close}
-      >
-        <span className="iz-chip">{t.result.subtitle(t.modes[support.mode_id]?.title ?? support.mode_id, t.difficulty[support.difficulty].name)}</span>
-      </ModalHeader>
-      <ModalBody className="px-5 py-4" data-testid="support-result" data-outcome={outcome}>
-        {receipt && <div className="mb-4"><CareerReceiptCard receipt={receipt} /></div>}
-        <ResultBody support={support} />
-      </ModalBody>
-      <ModalFooter className="flex-wrap">
-        {retryError && <p role="alert" className="basis-full text-sm text-crit-200">{retryError}</p>}
-        <button type="button" className="iz-btn iz-btn-ghost" onClick={() => { dismiss(support.run_id); showTitleScreen(); }} data-testid="result-menu">
-          <Home className="h-4 w-4" aria-hidden /> {t.result.backToMenu}
-        </button>
-        {career && (
-          <button type="button" className="iz-btn iz-btn-secondary" onClick={() => { dismiss(support.run_id); openCareer(); }} data-testid="result-career">
-            {tr.career.receipt.openCareer}
-          </button>
-        )}
-        <button type="button" className="iz-btn iz-btn-secondary" onClick={openHistory} data-testid="result-history">
-          <History className="h-4 w-4" aria-hidden /> {t.result.history}
-        </button>
-        <button type="button" className="iz-btn iz-btn-primary" disabled={busy} onClick={() => void again()} title={t.result.playAgainHint} data-testid="result-again">
-          <RotateCcw className="h-4 w-4" aria-hidden /> {support.variant === "daily_challenge" ? t.daily.startPractice : t.result.playAgain}
-        </button>
-      </ModalFooter>
-    </Modal>
+    <Stage
+      open={open}
+      onClose={() => dismiss(support.run_id)}
+      labelledBy="support-result-title"
+      testId="support-result"
+      dataOutcome={outcome}
+      className="m-result"
+      back={{ label: tr.common.close, onClick: () => dismiss(support.run_id) }}
+      heading={
+        <>
+          <h2 id="support-result-title" className="m-verdict" data-tone={outcome === "victory" ? "won" : outcome === "abandoned" ? "flat" : "lost"}>
+            {support.mode_id.startsWith("academy_") && outcome !== "abandoned"
+              ? (outcome === "victory" ? t.result.lessonPassed : t.result.lessonFailed)
+              : outcome === "victory" ? t.result.victory : outcome === "abandoned" ? t.result.abandoned : t.result.defeat}
+          </h2>
+          <p className="m-subtitle">{t.modes[support.mode_id]?.title ?? support.mode_id}, {t.difficulty[support.difficulty].name}</p>
+        </>
+      }
+      wall={
+        <>
+          {retryError && <p role="alert" className="m-note !text-[#ffb29c]">{retryError}</p>}
+          <CableNav label={t.result.subtitle(t.modes[support.mode_id]?.title ?? support.mode_id, t.difficulty[support.difficulty].name)} className="mt-[clamp(0.5rem,3vh,2rem)]">
+            <CableOption primary preselected itemKey="again" disabled={busy} title={t.result.playAgainHint} testId="result-again"
+              label={support.variant === "daily_challenge" ? t.daily.startPractice : t.result.playAgain} onClick={() => void again()} />
+            {career && <CableOption itemKey="career" testId="result-career" label={tr.career.receipt.openCareer} onClick={() => { dismiss(support.run_id); openCareer(); }} />}
+            <CableOption itemKey="history" testId="result-history" label={t.result.history} onClick={openHistory} />
+            <CableOption itemKey="menu" testId="result-menu" label={t.result.backToMenu} onClick={() => { dismiss(support.run_id); showTitleScreen(); }} />
+          </CableNav>
+        </>
+      }
+      view={<ModeScene modeId="result" view={[-250, -140, 500, 418]} shift={138} outcome={outcome} />}
+      sheet={
+        <article className="m-paper m-clip m-report">
+          <div className="m-report-body">
+            {receipt && <div className="mb-5"><CareerReceiptCard receipt={receipt} /></div>}
+            <ResultBody support={support} />
+          </div>
+        </article>
+      }
+    />
   );
 }
 
@@ -289,8 +298,8 @@ export function SupportHistoryModal() {
     return () => { active = false; };
   }, [open]);
   return (
-    <Modal open={open} onClose={close} size="xl" labelledBy="support-history-title" layer="system">
-      <ModalHeader id="support-history-title" title={t.history.title} icon={<History className="h-5 w-5 text-info-300" aria-hidden />} onClose={close} closeLabel={tr.common.close} />
+    <Modal open={open} onClose={close} size="xl" labelledBy="support-history-title" layer="system" material="paper">
+      <ModalHeader id="support-history-title" title={t.history.title} onClose={close} closeLabel={tr.common.close} />
       <ModalBody className="px-5 py-4" data-testid="support-history">
         {failed && <p role="alert" className="text-sm text-crit-200">{t.errors.network}</p>}
         {!rows && !failed && <p role="status" className="text-sm text-ink-300">{t.catalog.loading}</p>}
@@ -314,22 +323,22 @@ export function SupportAbandonDialog() {
   const setOpen = useSupportStore((s) => s.setAbandonOpen);
   const cancelRef = useRef<HTMLButtonElement>(null);
   return (
-    <Modal open={open} onClose={() => setOpen(false)} role="alertdialog" size="sm" labelledBy="support-abandon-title" layer="system" initialFocusRef={cancelRef}>
-      <ModalHeader id="support-abandon-title" title={t.pause.abandon} icon={<Flag className="h-5 w-5 text-crit-300" aria-hidden />} />
-      <ModalBody className="px-5 py-4 text-sm text-ink-200">
-        {t.pause.abandonBody}
-        <OfficialAttemptWarning />
-      </ModalBody>
-      <ModalFooter>
-        <button ref={cancelRef} type="button" className="iz-btn iz-btn-secondary" onClick={() => setOpen(false)}>{tr.flow.cancel}</button>
-        <button type="button" className="iz-btn iz-btn-danger" data-testid="abandon-confirm" onClick={async () => {
+    <Modal open={open} onClose={() => setOpen(false)} role="alertdialog" size="md" labelledBy="support-abandon-title" layer="system" initialFocusRef={cancelRef} material="tag">
+      <LockoutTag
+        bare
+        titleId="support-abandon-title"
+        title={t.pause.abandon}
+        body={t.pause.abandonBody}
+        keepRef={cancelRef}
+        keep={{ label: tr.flow.cancel, onClick: () => setOpen(false) }}
+        go={{ label: t.pause.abandonConfirm, testId: "abandon-confirm", onClick: () => {
           setOpen(false);
           useGameStore.getState().closePauseMenu();
-          await sendSupportCommand("abandon_run", { confirm: true });
-        }}>
-          {t.pause.abandonConfirm}
-        </button>
-      </ModalFooter>
+          void sendSupportCommand("abandon_run", { confirm: true });
+        } }}
+      >
+        <OfficialAttemptWarning />
+      </LockoutTag>
     </Modal>
   );
 }

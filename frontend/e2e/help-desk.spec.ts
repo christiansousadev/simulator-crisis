@@ -36,9 +36,11 @@ test("catalog by keyboard opens the help desk paused on its briefing", async ({ 
   await page.keyboard.press("ArrowUp");
   await expect(page.getByTestId("mode-help_desk")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByTestId("mode-difficulty-intern")).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  // the level in force has the focus and the arrows change it, like any single choice
+  await expect(page.getByTestId("mode-difficulty-standard")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("mode-difficulty-intern")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("mode-difficulty-standard")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("catalog-next").click();
   await expect(page.getByTestId("mode-briefing")).toContainText("≥ 11");

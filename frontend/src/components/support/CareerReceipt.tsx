@@ -1,4 +1,3 @@
-import { Award, BadgeCheck, CheckCircle2, Circle, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useReducedMotion";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -7,7 +6,11 @@ import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
 import type { CareerReceipt } from "../../types/support";
 import { officeLife } from "../office/behaviour/officeLife";
-import Modal, { ModalBody, ModalFooter } from "../common/Modal";
+import CableNav, { CableOption } from "../menu/CableNav";
+import { SceneCanvas } from "../menu/scenes/kit";
+import { BadgePhoto } from "../menu/scenes/sets";
+import Stage from "../menu/Stage";
+import ModeScene from "../menu/scenes/ModeScene";
 
 // WHAT ONE CAREER ATTEMPT CHANGED (M11): XP before/after, each mission condition with its measured
 // value, the promotion or the reason it did not happen. Everything comes from the server receipt.
@@ -16,37 +19,34 @@ export function CareerReceiptCard({ receipt }: { receipt: CareerReceipt }) {
   const c = tr.career;
   const rank = (id: string) => c.ranks[id]?.title ?? id;
   return (
-    <section className="iz-card border border-brand-400/30 p-4" data-testid="career-receipt" data-promoted={receipt.promoted || undefined}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="iz-label flex items-center gap-1.5"><BadgeCheck className="h-4 w-4 text-brand-300" aria-hidden />{c.receipt.title}</h3>
-        <span className="flex items-center gap-2 text-sm font-bold tabular-nums">
-          <span className="text-ok-300" data-testid="career-receipt-xp">{c.receipt.xpGained(receipt.xp_awarded)}</span>
+    <section data-testid="career-receipt" data-promoted={receipt.promoted || undefined}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h3 className="iz-label !mt-0">{c.receipt.title}</h3>
+        <span className="flex items-baseline gap-3 tabular-nums">
+          <b className="text-xl text-ok-300" data-testid="career-receipt-xp">{c.receipt.xpGained(receipt.xp_awarded)}</b>
           <span className="text-ink-300">{c.receipt.xpTotal(receipt.xp_before, receipt.xp_after)}</span>
         </span>
       </div>
-      <p className={`mt-2 text-base font-extrabold ${receipt.promoted ? "text-brand-200" : "text-ink-100"}`} data-testid="career-receipt-rank">
+      <p className="mt-1 text-xl font-bold leading-tight text-ink-50" data-testid="career-receipt-rank">
         {receipt.promoted ? c.receipt.promoted(rank(receipt.rank_after)) : c.receipt.stays(rank(receipt.rank_after))}
       </p>
       {receipt.conditions.length > 0 && (
-        <ul className="mt-2 grid gap-1 text-sm" data-testid="career-receipt-conditions">
+        <ul className="m-tally mt-2" data-testid="career-receipt-conditions">
           {receipt.conditions.map((cond) => {
             const label = cond.measure ? c.measure[cond.measure] ?? cond.measure : c.outcome.victory;
             const text = cond.measure
               ? c.receipt.condition(label, cond.value, cond.minimum)
               : `${c.requirement[cond.requirement_id]?.(cond.minimum) ?? cond.requirement_id}`;
             return (
-              <li key={cond.requirement_id} className="flex items-center gap-2">
-                {cond.met ? <CheckCircle2 className="h-4 w-4 shrink-0 text-ok-300" aria-hidden /> : <Circle className="h-4 w-4 shrink-0 text-crit-300" aria-hidden />}
-                <span className="text-ink-100">{text}</span>
-                <span className={`ml-auto text-xs font-bold uppercase ${cond.met ? "text-ok-300" : "text-crit-300"}`}>
-                  {cond.met ? c.receipt.conditionMet : c.receipt.conditionMissed}
-                </span>
+              <li key={cond.requirement_id} data-met={cond.met}>
+                <span>{text}</span>
+                <small>{cond.met ? c.receipt.conditionMet : c.receipt.conditionMissed}</small>
               </li>
             );
           })}
         </ul>
       )}
-      {receipt.reason && <p className="mt-2 text-sm text-ink-300" data-testid="career-receipt-reason">{c.receipt.reason[receipt.reason]}</p>}
+      {receipt.reason && <p className="mt-2 text-ink-300" data-testid="career-receipt-reason">{c.receipt.reason[receipt.reason]}</p>}
     </section>
   );
 }
@@ -124,36 +124,44 @@ export function CareerPromotionOverlay() {
     if (thenCareer) openCareer();
   };
   return (
-    <Modal open={open} onClose={() => close(false)} size="md" labelledBy="career-promotion-title" layer="system" initialFocusRef={continueRef}>
-      <ModalBody className="px-6 py-6 text-center" data-testid="career-promotion" data-reduced={reduced || undefined}>
-        <p className="sr-only" role="status" aria-live="assertive">{c.promotion.announce(rank)}</p>
-        <div className={`career-handover mx-auto ${reduced ? "career-handover-static" : ""}`} aria-hidden>
-          <span className="career-person career-person-lead" />
-          <span className="career-badge"><Award className="h-7 w-7" /></span>
-          <span className="career-person career-person-you" />
-          {!reduced && <Sparkles className="career-sparkle h-5 w-5" />}
-        </div>
-        <h2 id="career-promotion-title" className="iz-title mt-4 text-2xl">{c.promotion.title}</h2>
-        <p className="mt-1 text-lg font-extrabold text-brand-200" data-testid="career-promotion-rank">{rank}</p>
-        <p className="mt-2 text-sm text-ink-300">{c.promotion.handover}</p>
-        {!reduced && <p className="mt-1 text-xs text-ink-400">{reaction}</p>}
-        {receipt.rewards.length > 0 && (
-          <div className="mt-4">
-            <h3 className="iz-label mb-1.5">{c.promotion.newRewards}</h3>
-            <ul className="flex flex-wrap justify-center gap-1.5">
-              {receipt.rewards.map((r) => <li key={r} className="iz-chip">{c.rewards[r] ?? r}</li>)}
-            </ul>
+    <Stage
+      open={open}
+      onClose={() => close(false)}
+      labelledBy="career-promotion-title"
+      layer="system"
+      initialFocusRef={continueRef}
+      testId="career-promotion"
+      dataReduced={reduced || undefined}
+      className="m-promotion"
+      back={{ label: c.promotion.continue, onClick: () => close(false) }}
+      heading={<h2 id="career-promotion-title" className="m-verdict">{c.promotion.title}</h2>}
+      wall={
+        <>
+          <p className="sr-only" role="status" aria-live="assertive">{c.promotion.announce(rank)}</p>
+          <p className="m-subtitle !mt-0">{c.promotion.handover}</p>
+          <div className="m-side">
+            {receipt.rewards.length > 0 && <>
+              <h3>{c.promotion.newRewards}</h3>
+              <ul>{receipt.rewards.map((r) => <li key={r}><strong>{c.rewards[r] ?? r}</strong></li>)}</ul>
+            </>}
+            {!reduced && <p className="mt-4">{reaction}</p>}
           </div>
-        )}
-      </ModalBody>
-      <ModalFooter className="justify-center">
-        <button type="button" className="iz-btn iz-btn-secondary" onClick={() => close(true)} data-testid="career-promotion-open">
-          {c.receipt.openCareer}
-        </button>
-        <button ref={continueRef} type="button" className="iz-btn iz-btn-primary" onClick={() => close(false)} data-testid="career-promotion-continue">
-          {c.promotion.continue}
-        </button>
-      </ModalFooter>
-    </Modal>
+          <CableNav label={c.promotion.title} className="mt-6">
+            <CableOption primary preselected innerRef={continueRef} itemKey="continue" label={c.promotion.continue} onClick={() => close(false)} testId="career-promotion-continue" />
+            <CableOption itemKey="career" label={c.receipt.openCareer} onClick={() => close(true)} testId="career-promotion-open" />
+          </CableNav>
+        </>
+      }
+      view={<ModeScene modeId="promotion" />}
+      sheet={
+        <div className="m-handover">
+          <div className="m-paper m-badge">
+            <span className="m-badge-slot" aria-hidden="true" />
+            <div className="m-badge-photo" aria-hidden="true"><SceneCanvas view={[-32, -62, 64, 28]}><BadgePhoto /></SceneCanvas></div>
+            <p className="m-badge-rank" data-testid="career-promotion-rank">{rank}</p>
+          </div>
+        </div>
+      }
+    />
   );
 }

@@ -1,21 +1,26 @@
-import { CalendarDays, ArrowLeft, Briefcase, Gamepad2, GraduationCap, Headset, Play, Shield, Timer, AlertTriangle } from "lucide-react";
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { menuStrings } from "../../i18n/menuStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useFlowStore } from "../../store/useFlowStore";
 import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
 import type { ModeCatalogEntry, SupportDifficulty } from "../../types/support";
-import { playUiHoverSound } from "../../utils/sound";
+import { playPlugSound, playUiConfirmSound } from "../../utils/sound";
 import { newCommandId } from "../../utils/supportCommands";
 import { launchSupportMode } from "../../utils/supportLaunch";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
-import ModeScene from "./ModeScene";
+import CableNav, { CableOption } from "../menu/CableNav";
+import Key from "../menu/Key";
+import LockoutTag from "../menu/LockoutTag";
+import Stage from "../menu/Stage";
+import ModeScene from "../menu/scenes/ModeScene";
+import { compareLevels, DIFFICULTIES, winConditions } from "./modeFacts";
 import { OfficialAttemptWarning } from "./OfficialAttemptWarning";
 import { staffSummary } from "./supportFormat";
 
 const GROUP_ORDER: ModeCatalogEntry["group"][] = ["support", "operations", "crisis", "academy", "progression", "classic"];
-const DIFFICULTIES: SupportDifficulty[] = ["intern", "standard", "chaos"];
+// the pointer has to rest on a game before its scene is built: sweeping across the list stays instant
+const PREVIEW_DWELL_MS = 110;
 type Step = "mode" | "difficulty" | "briefing";
 
 interface Conflict {
@@ -24,11 +29,15 @@ interface Conflict {
   tick: number;
 }
 
-// B05 "NEW GAME": only games the server lists are shown. Mode -> difficulty -> briefing -> start
-// paused. The classic entry hands over to the existing chapter selector (M13).
+const shortTitle = (title: string) => title.split(" · ").pop() ?? title;
+
+// "NEW GAME": only games the server lists are shown. Mode -> difficulty -> briefing -> start paused,
+// all in the same place: the list hangs on the wall and the scene beside it is the game itself.
+// The classic entry hands over to the existing chapter selector (M13).
 export default function ModeCatalogModal() {
   const t = useTranslation();
   const s = t.support;
+  const m = menuStrings(useGameStore((st) => st.language));
   const open = useSupportStore((st) => st.catalogOpen);
   const close = useSupportStore((st) => st.closeCatalog);
   const openCareer = useSupportStore((st) => st.openCareer);
@@ -38,6 +47,7 @@ export default function ModeCatalogModal() {
   const [error, setError] = useState(false);
   const [step, setStep] = useState<Step>("mode");
   const [modeId, setModeId] = useState<string | null>(null);
+  const [shown, setShown] = useState("help_desk");
   const [difficulty, setDifficulty] = useState<SupportDifficulty>(useFlowStore.getState().difficulty);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
@@ -45,6 +55,8 @@ export default function ModeCatalogModal() {
   const [events, setEvents] = useState(false);
   const requestId = useRef<string>(newCommandId());
   const firstRef = useRef<HTMLButtonElement>(null);
+  const dwell = useRef<ReturnType<typeof setTimeout>>();
+  const touched = useRef<string | null>(null);
 
   const load = useCallback(() => {
     setError(false);
@@ -58,35 +70,54 @@ export default function ModeCatalogModal() {
   useEffect(() => {
     if (!open) return;
     setStep("mode");
+    setModeId(null);
     setConflict(null);
     setLaunchError(null);
     requestId.current = newCommandId();
     load();
+    return () => clearTimeout(dwell.current);
   }, [open, load]);
 
-  // keyboard users land on the first card of each step (the list arrives after the dialog opens)
+  // keyboard users land on the current entry of each step (the list arrives after the dialog opens)
   useEffect(() => {
-    if (open && catalog) firstRef.current?.focus({ preventScroll: true });
+    if (open && catalog) firstRef.current?.focus({ preventScroll: step !== "mode" });
   }, [open, catalog, step]);
 
-  const mode = useMemo(() => catalog?.find((m) => m.mode_id === modeId) ?? null, [catalog, modeId]);
+  const mode = useMemo(() => catalog?.find((e) => e.mode_id === modeId) ?? null, [catalog, modeId]);
   const grouped = useMemo(() => {
     const by = new Map<string, ModeCatalogEntry[]>();
-    for (const entry of catalog ?? []) {
-      by.set(entry.group, [...(by.get(entry.group) ?? []), entry]);
-    }
+    for (const entry of catalog ?? []) by.set(entry.group, [...(by.get(entry.group) ?? []), entry]);
+    // the career and the daily challenge are reachable from here too; they are the same progress
+    if (catalog && !by.has("progression")) by.set("progression", []);
     return GROUP_ORDER.filter((g) => by.has(g)).map((g) => [g, by.get(g)!] as const);
   }, [catalog]);
+  const firstMode = grouped[0]?.[1][0]?.mode_id;
 
-  const chooseMode = (entry: ModeCatalogEntry) => {
-    if (entry.mode_id === "classic") {
+  const preview = (id: string) => {
+    clearTimeout(dwell.current);
+    dwell.current = setTimeout(() => setShown(id), PREVIEW_DWELL_MS);
+  };
+
+  const enter = (id: string) => {
+    clearTimeout(dwell.current);
+    if (id === "career" || id === "daily" || id === "classic") {
       close();
-      openScenarioSelect();
+      (id === "career" ? openCareer : id === "daily" ? openDaily : openScenarioSelect)();
       return;
     }
+    const entry = catalog?.find((e) => e.mode_id === id);
+    if (!entry) return;
     setEvents(false);
-    setModeId(entry.mode_id);
+    setShown(id);
+    setModeId(id);
+    if (!entry.difficulties[difficulty]) setDifficulty(DIFFICULTIES.find((d) => entry.difficulties[d]) ?? "intern");
     setStep("difficulty");
+  };
+  // on a touch screen there is no hover: the first tap shows the game, the second one opens it
+  const pick = (id: string) => {
+    if (touched.current === id && shown !== id) { touched.current = null; clearTimeout(dwell.current); setShown(id); return; }
+    touched.current = null;
+    enter(id);
   };
 
   const start = async (replaceRunId?: string) => {
@@ -97,7 +128,7 @@ export default function ModeCatalogModal() {
     const outcome = await launchSupportMode({
       modeId: mode.mode_id,
       difficulty,
-      label: s.catalog.starting,
+      label: s.modes[mode.mode_id]?.title ?? s.catalog.starting,
       replaceRunId: replaceRunId ?? null,
       requestId: requestId.current,
       events: events && mode.capabilities.includes("events"),
@@ -113,269 +144,195 @@ export default function ModeCatalogModal() {
     }
   };
 
-  // arrow keys move between the cards of the current step
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const back = () => (step === "briefing" ? setStep("difficulty") : step === "difficulty" ? setStep("mode") : close());
+
+  const choose = (d: SupportDifficulty) => {
+    if (d === difficulty) return;
+    playPlugSound();
+    setDifficulty(d);
+  };
+  const levelKeys = (e: KeyboardEvent<HTMLDivElement>) => {
+    const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!delta) return;
     const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-catalog-item]"));
     const index = items.indexOf(document.activeElement as HTMLButtonElement);
     if (index < 0) return;
     e.preventDefault();
-    const delta = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1;
-    items[(index + delta + items.length) % items.length]?.focus();
-    playUiHoverSound();
+    const next = items[(index + delta + items.length) % items.length];
+    next.focus();
+    choose(next.dataset.level as SupportDifficulty);
   };
 
-  const stepIndex = step === "mode" ? 1 : step === "difficulty" ? 2 : 3;
+  const levels = mode ? DIFFICULTIES.filter((d) => mode.difficulties[d]) : [];
   const facts = mode ? mode.difficulties[difficulty] : undefined;
   const copy = mode ? s.modes[mode.mode_id] : undefined;
+  const table = mode ? compareLevels(mode, levels, s) : null;
+  const shownEntry = catalog?.find((e) => e.mode_id === shown);
+  const shownCopy = shown === "career" ? { title: t.career.menu, tagline: m.careerLine, decision: "" }
+    : shown === "daily" ? { title: s.daily.open, tagline: m.dailyLine, decision: "" } : s.modes[shown];
+  const minutes = (entry?: ModeCatalogEntry | null) => (entry?.real_seconds_1x ? s.catalog.duration(Math.round(entry.real_seconds_1x / 60)) : null);
+  const bestOf = (entry: ModeCatalogEntry, d: SupportDifficulty) => {
+    const best = entry.best?.[d];
+    if (!best) return null;
+    if (best.score == null) return s.catalog.best(best.outcome, best.closed);
+    return [s.time.points(best.score), entry.mode_id === "survival" ? (best.outcome === "victory" ? s.result.victory : s.result.defeat) : null,
+      entry.mode_id !== "crisis_room" ? s.history.seed(best.seed) : null].filter(Boolean).join(", ");
+  };
+  const bestShown = shownEntry ? [...DIFFICULTIES].reverse().map((d) => [d, bestOf(shownEntry, d)] as const).find(([, v]) => v) : undefined;
+  const stepIndex = step === "mode" ? 1 : step === "difficulty" ? 2 : 3;
+
+  const wall = step === "mode" ? (
+    <>
+      {!catalog && !error && <p role="status" className="m-note">{s.catalog.loading}</p>}
+      {error && (
+        <div role="alert" className="m-note">
+          <p>{s.catalog.unavailable}</p>
+          <Key onClick={load} className="mt-3">{s.catalog.retry}</Key>
+        </div>
+      )}
+      {catalog && (
+        <CableNav label={s.catalog.title} className="m-list" onCurrent={preview}>
+          {grouped.map(([group, entries]) => (
+            <section key={group} aria-labelledby={`catalog-group-${group}`}>
+              <h3 id={`catalog-group-${group}`} className="m-group">{s.groups[group]}</h3>
+              {entries.map((entry) => (
+                <CableOption
+                  key={entry.mode_id}
+                  itemKey={entry.mode_id}
+                  innerRef={entry.mode_id === (modeId ?? firstMode) ? firstRef : undefined}
+                  preselected={entry.mode_id === (modeId ?? firstMode)}
+                  data-catalog-item
+                  testId={`mode-${entry.mode_id}`}
+                  label={shortTitle(s.modes[entry.mode_id]?.title ?? entry.mode_id)}
+                  onPointerDown={(e) => { touched.current = e.pointerType === "touch" ? entry.mode_id : null; }}
+                  onClick={() => pick(entry.mode_id)}
+                />
+              ))}
+              {group === "progression" && (["career", "daily"] as const).map((id) => (
+                <CableOption key={id} itemKey={id} testId={`catalog-${id}`}
+                  label={id === "career" ? t.career.menu : s.daily.open}
+                  onPointerDown={(e) => { touched.current = e.pointerType === "touch" ? id : null; }}
+                  onClick={() => pick(id)} />
+              ))}
+            </section>
+          ))}
+        </CableNav>
+      )}
+    </>
+  ) : copy && mode && (
+    <div className="m-brief">
+      <p>{copy.description}</p>
+      {step === "difficulty" ? (
+        <dl>
+          <div><dt>{s.catalog.decisionLabel}</dt><dd>{copy.decision}</dd></div>
+          {table && table.shared > 0 && <div><dd className="!font-medium">{m.sameForAll}</dd></div>}
+          {bestOf(mode, difficulty) && <div><dt>{m.record}</dt><dd>{bestOf(mode, difficulty)}</dd></div>}
+        </dl>
+      ) : (
+        <dl>
+          <div><dt>{s.catalog.chooseDifficulty}</dt><dd>{s.difficulty[difficulty].name}</dd></div>
+          {facts?.staff && <div><dt>{m.team}</dt><dd>{staffSummary(facts.staff)}</dd></div>}
+          {mode.duration_ticks && <div><dt>{m.length}</dt><dd>{m.shiftHours(mode.duration_ticks)}<br />{minutes(mode)}</dd></div>}
+        </dl>
+      )}
+    </div>
+  );
+
+  const board = step === "mode" ? shownCopy && catalog && (
+    <div className="m-ledge">
+      <div className="min-w-0 flex-1">
+        <h3 className="m-ledge-title">{shownCopy.title}</h3>
+        <p className="m-ledge-text">{shownCopy.tagline}</p>
+      </div>
+      <div className="m-ledge-side">
+        {minutes(shownEntry) && <span>{minutes(shownEntry)}</span>}
+        {bestShown && <span>{m.record}: {s.difficulty[bestShown[0]].name}, {bestShown[1]}</span>}
+        <Key tone="go" size="lg" tabIndex={-1} onClick={() => { playUiConfirmSound(); enter(shown); }}>{shown === "career" || shown === "daily" || shown === "classic" ? m.open : s.catalog.next}</Key>
+      </div>
+    </div>
+  ) : step === "difficulty" && mode && table && (
+    <div className="m-levels" role="group" aria-label={s.catalog.chooseDifficulty} onKeyDown={levelKeys} data-count={levels.length}
+      style={{ "--at": Math.max(0, levels.indexOf(difficulty)), "--n": levels.length, "--rows": table.rows.length } as React.CSSProperties}>
+      <span className="m-levels-mark" aria-hidden="true" />
+      {levels.map((d, i) => (
+        <button
+          key={d}
+          ref={d === difficulty ? firstRef : undefined}
+          type="button"
+          data-catalog-item
+          data-level={d}
+          data-testid={`mode-difficulty-${d}`}
+          aria-pressed={difficulty === d}
+          onClick={() => choose(d)}
+          onDoubleClick={() => setStep("briefing")}
+          className="m-level"
+        >
+          <strong>{s.difficulty[d].name}</strong>
+          <span className="m-level-blurb">{s.difficulty[d].blurb}</span>
+          {table.rows.map((key) => <span key={key} className="m-level-fact" data-empty={!table.text(i, key) || undefined}>{table.text(i, key) || "—"}</span>)}
+        </button>
+      ))}
+      <Key tone="go" size="lg" data-testid="catalog-next" className="m-levels-go" onClick={() => { playUiConfirmSound(); setStep("briefing"); }}>{s.catalog.next}</Key>
+    </div>
+  );
+
+  const sheet = step === "briefing" && mode && copy && (
+    <article className="m-paper m-clip m-order" data-testid="mode-briefing">
+      <h3>{s.catalog.decisionLabel}</h3>
+      <p className="m-order-lead">{copy.decision}</p>
+      <h3>{s.catalog.objectivesLabel}</h3>
+      <ul className="m-checks">{winConditions(mode, difficulty, s).map((w) => <li key={w}>{w}</li>)}</ul>
+      <h3 className="m-order-risk">{s.catalog.defeatLabel}</h3>
+      <p>{copy.defeat}</p>
+      {mode.capabilities.includes("events") && (
+        <label className="m-order-extra">
+          <input type="checkbox" checked={events} onChange={(e) => setEvents(e.target.checked)} data-testid="catalog-events" />
+          <span><b>{s.deck.toggle}</b><small>{s.deck.modeHints[mode.mode_id] ?? s.deck.toggleHint}</small></span>
+        </label>
+      )}
+      {launchError && <p role="alert" className="m-order-error">{launchError}</p>}
+      <Key ref={firstRef} tone="go" size="lg" data-testid="catalog-start" className="w-full" disabled={busy || Boolean(conflict)} onClick={() => { playUiConfirmSound(); void start(); }}>
+        {busy ? s.catalog.starting : s.catalog.start}
+      </Key>
+    </article>
+  );
 
   return (
-    <Modal open={open} onClose={close} size="xl" labelledBy="mode-catalog-title" initialFocusRef={firstRef} panelClass="max-h-[92vh]">
-      <ModalHeader
-        id="mode-catalog-title"
-        title={s.catalog.title}
-        icon={<Gamepad2 className="h-5 w-5 text-brand-300" aria-hidden />}
-        onClose={close}
-        closeLabel={t.common.close}
-      >
-        <span className="iz-chip hidden sm:inline-flex" data-testid="catalog-step">{s.catalog.stepOf(stepIndex, 3)}</span>
-      </ModalHeader>
-      <ModalBody className="px-5 py-4" data-testid="mode-catalog">
-        <div onKeyDown={onKeyDown}>
-          {step === "mode" && (
-            <>
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm text-ink-300">{s.catalog.subtitle}</p>
-                {/* M11: the career is reachable from here too; it is the same progress */}
-                <span className="flex flex-wrap gap-2">
-                  <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-daily" onClick={() => { close(); openDaily(); }}>
-                    <CalendarDays className="h-4 w-4" aria-hidden /> {s.daily.open}
-                  </button>
-                  <button type="button" className="iz-btn iz-btn-secondary" data-testid="catalog-career" onClick={() => { close(); openCareer(); }}>
-                    <GraduationCap className="h-4 w-4" aria-hidden /> {t.career.menu}
-                  </button>
-                </span>
-              </div>
-              {!catalog && !error && <p role="status" className="text-sm text-ink-300">{s.catalog.loading}</p>}
-              {error && (
-                <div role="alert" className="iz-card flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-crit-200">
-                  {s.catalog.unavailable}
-                  <button type="button" className="iz-btn iz-btn-secondary" onClick={load}>{s.catalog.retry}</button>
-                </div>
-              )}
-              {grouped.map(([group, entries], gi) => (
-                <section key={group} className="mb-5" aria-labelledby={`catalog-group-${group}`}>
-                  <h3 id={`catalog-group-${group}`} className="iz-label mb-2">{s.groups[group]}</h3>
-                  <div className="grid gap-3 md:grid-cols-2">
-                    {entries.map((entry, ei) => {
-                      const c = s.modes[entry.mode_id];
-                      const minutes = entry.real_seconds_1x ? Math.round(entry.real_seconds_1x / 60) : null;
-                      return (
-                        <button
-                          key={entry.mode_id}
-                          ref={gi === 0 && ei === 0 ? firstRef : undefined}
-                          type="button"
-                          data-catalog-item
-                          data-testid={`mode-${entry.mode_id}`}
-                          onMouseEnter={playUiHoverSound}
-                          onClick={() => chooseMode(entry)}
-                          className="iz-card iz-card-interactive flex flex-col gap-2 p-4 text-left"
-                        >
-                          <span className="flex items-center gap-2 text-base font-extrabold text-ink-50">
-                            {entry.mode_id === "classic" ? <Shield className="h-4 w-4 text-info-300" aria-hidden /> : <Headset className="h-4 w-4 text-brand-300" aria-hidden />}
-                            {c?.title ?? entry.mode_id}
-                          </span>
-                          <span className="text-sm text-ink-300">{c?.tagline}</span>
-                          <span className="text-xs font-semibold text-brand-200">{c?.decision}</span>
-                          {minutes !== null && (
-                            <span className="flex items-center gap-1 text-xs text-ink-400">
-                              <Timer className="h-3 w-3" aria-hidden />
-                              {s.catalog.duration(minutes)}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))}
-            </>
-          )}
-
-          {step === "difficulty" && mode && copy && (
-            <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr]">
-              <div className="flex flex-col gap-3">
-                <h3 className="iz-title text-lg">{copy.title}</h3>
-                <p className="text-sm text-ink-200">{copy.description}</p>
-                <ModeScene modeId={mode.mode_id} caption={copy.scene} />
-              </div>
-              <fieldset className="flex flex-col gap-2">
-                <legend className="iz-label mb-2">{s.catalog.chooseDifficulty}</legend>
-                {DIFFICULTIES.filter((d) => mode.difficulties[d]).map((d, i) => {
-                  const f = mode.difficulties[d]!;
-                  const best = mode.best?.[d];
-                  return (
-                    <button
-                      key={d}
-                      ref={i === 0 ? firstRef : undefined}
-                      type="button"
-                      data-catalog-item
-                      data-testid={`mode-difficulty-${d}`}
-                      aria-pressed={difficulty === d}
-                      onClick={() => setDifficulty(d)}
-                      onDoubleClick={() => setStep("briefing")}
-                      className={`iz-card iz-card-interactive p-3 text-left ${difficulty === d ? "ring-2 ring-brand-400" : ""}`}
-                    >
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="font-extrabold text-ink-50">{s.difficulty[d].name}</span>
-                        <span className="text-right text-xs text-ink-400">
-                          {!best ? s.catalog.noRecord : best.score == null ? s.catalog.best(best.outcome, best.closed) : (
-                            <>
-                              {s.history.record} · {s.time.points(best.score)}
-                              {mode.mode_id === "survival" && ` · ${best.outcome === "victory" ? s.result.victory : s.result.defeat}`}
-                              {mode.mode_id !== "crisis_room" && <span className="block">{s.history.seed(best.seed)}</span>}
-                            </>
-                          )}
-                        </span>
-                      </span>
-                      <span className="mt-1 block text-xs text-ink-300">{s.difficulty[d].blurb}</span>
-                      <span className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-semibold text-ink-200">
-                        {f.tickets !== undefined && <span className="iz-chip">{s.difficultyFacts.tickets(f.tickets)}</span>}
-                        {f.staff && <span className="iz-chip">{s.difficultyFacts.staff(staffSummary(f.staff))}</span>}
-                        {f.min_closed !== undefined && <span className="iz-chip">{s.difficultyFacts.minClosed(f.min_closed)}</span>}
-                        {f.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(f.min_sla)}</span>}
-                        {f.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(f.min_csat)}</span>}
-                        {f.stock_per_part !== undefined && <span className="iz-chip">{s.difficultyFacts.stock(f.stock_per_part)}</span>}
-                        {f.restock_ticks !== undefined && <span className="iz-chip">{s.difficultyFacts.restock(f.restock_ticks * 5)}</span>}
-                        {Array.isArray(f.waves) && <span className="iz-chip">{s.difficultyFacts.waves(f.waves.length)}</span>}
-                        {typeof f.energy === "number" && <span className="iz-chip">{s.difficultyFacts.energy(f.energy)}</span>}
-                        {typeof f.n3_wait === "number" && <span className="iz-chip">{s.difficultyFacts.n3Wait(f.n3_wait * 5)}</span>}
-                        {typeof f.pages === "number" && <span className="iz-chip">{s.difficultyFacts.pages(f.pages)}</span>}
-                        {Array.isArray(f.extras) && <span className="iz-chip">{s.difficultyFacts.extras(f.extras.length)}</span>}
-                        {typeof f.per_wave === "number" && <span className="iz-chip">{s.difficultyFacts.perWave(f.per_wave)}</span>}
-                        {Array.isArray(f.incidents) && <span className="iz-chip">{s.difficultyFacts.incidentsCount(f.incidents.length)}</span>}
-                        {typeof f.leads === "number" && <span className="iz-chip">{s.difficultyFacts.leads(f.leads)}</span>}
-                        {typeof f.first_update_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.firstUpdate(f.first_update_ticks * 5)}</span>}
-                        {typeof f.restore_ticks === "number" && <span className="iz-chip">{s.difficultyFacts.restoreWithin(f.restore_ticks * 5)}</span>}
-                        {typeof f.confidence === "number" && <span className="iz-chip">{s.difficultyFacts.startConfidence(f.confidence)}</span>}
-                        {typeof f.initial_wave === "number" && <span className="iz-chip">{s.difficultyFacts.initialWave(f.initial_wave)}</span>}
-                        {typeof f.wave_cap === "number" && <span className="iz-chip">{s.difficultyFacts.waveCap(f.wave_cap)}</span>}
-                        {typeof f.tokens === "number" && <span className="iz-chip">{s.difficultyFacts.tokensStart(f.tokens)}</span>}
-                        {typeof f.queue_limit === "number" && <span className="iz-chip">{s.difficultyFacts.queueLimit(f.queue_limit)}</span>}
-                        {typeof f.second_crisis_shift === "number" && <span className="iz-chip">{s.difficultyFacts.secondCrisis(f.second_crisis_shift)}</span>}
-                        {typeof f.budget === "number" && <span className="iz-chip">{s.difficultyFacts.budget(f.budget)}</span>}
-                        {typeof f.cash === "number" && <span className="iz-chip">{s.difficultyFacts.cash(f.cash)}</span>}
-                        {typeof f.min_morale === "number" && <span className="iz-chip">{s.difficultyFacts.minMorale(f.min_morale)}</span>}
-                        {typeof f.min_reserve === "number" && <span className="iz-chip">{s.difficultyFacts.minReserve(f.min_reserve)}</span>}
-                        {typeof f.min_clients === "number" && <span className="iz-chip">{s.difficultyFacts.minClients(f.min_clients)}</span>}
-                        {typeof f.min_monthly === "number" && <span className="iz-chip">{s.difficultyFacts.minMonthly(f.min_monthly)}</span>}
-                        {typeof f.reputation === "number" && <span className="iz-chip">{s.difficultyFacts.startReputation(f.reputation)}</span>}
-                        {typeof f.individual === "number" && <span className="iz-chip">{s.difficultyFacts.individual(f.individual)}</span>}
-                        {Array.isArray(f.events) && <span className="iz-chip">{s.difficultyFacts.eventsCount(f.events.length)}</span>}
-                        {typeof f.max_impact === "number" && <span className="iz-chip">{s.difficultyFacts.maxImpact(f.max_impact)}</span>}
-                        {typeof f.estimate === "string" && <span className="iz-chip">{s.difficultyFacts.estimateAt(f.estimate)}</span>}
-                        {f.hints && <span className="iz-chip">{s.difficultyFacts.hints}</span>}
-                        {f.hide_ambiguous_impact === true && <span className="iz-chip">{s.difficultyFacts.hiddenReach}</span>}
-                      </span>
-                    </button>
-                  );
-                })}
-              </fieldset>
-            </div>
-          )}
-
-          {step === "briefing" && mode && copy && (
-            <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]" data-testid="mode-briefing">
-              <div className="flex flex-col gap-3">
-                <h3 className="iz-title text-lg">{copy.title} · {s.difficulty[difficulty].name}</h3>
-                <p className="text-sm text-ink-200">{copy.description}</p>
-                <dl className="grid gap-2 text-sm">
-                  <div className="iz-well p-3"><dt className="iz-label">{s.catalog.decisionLabel}</dt><dd className="mt-1 text-ink-50">{copy.decision}</dd></div>
-                  <div className="iz-well p-3">
-                    <dt className="iz-label">{s.catalog.objectivesLabel}</dt>
-                    <dd className="mt-1 flex flex-wrap gap-1.5">
-                      {facts?.min_closed !== undefined && <span className="iz-chip">{s.difficultyFacts.minClosed(facts.min_closed)}</span>}
-                      {facts?.min_sla !== undefined && <span className="iz-chip">{s.difficultyFacts.minSla(facts.min_sla)}</span>}
-                      {facts?.min_csat !== undefined && <span className="iz-chip">{s.difficultyFacts.minCsat(facts.min_csat)}</span>}
-                      {(mode.mode_id === "help_desk" || mode.mode_id === "time_attack") && <span className="iz-chip">{s.difficultyFacts.noOpenP1}</span>}
-                      {mode.mode_id === "survival" && (
-                        <>
-                          <span className="iz-chip">{s.survival.retire}</span>
-                          <span className="iz-chip">{s.objectives.stability("> 0", "100")}</span>
-                        </>
-                      )}
-                      {mode.mode_id === "crisis_room" && (
-                        <>
-                          <span className="iz-chip">{s.objectives.all_closed("0", "0")}</span>
-                          <span className="iz-chip">{s.crisis.stage.investigating} → {s.crisis.stage.identified} → {s.crisis.stage.mitigating}</span>
-                          <span className="iz-chip">{s.objectives.confidence("≥ 50", "100")}</span>
-                        </>
-                      )}
-                      {mode.mode_id === "field_support" && <span className="iz-chip">{s.difficultyFacts.noOpenP2}</span>}
-                      {mode.mode_id === "technical_investigation" && <span className="iz-chip">{s.objectives.local_cases_closed("0", "0")}</span>}
-                      {mode.mode_id === "night_shift" && (
-                        <>
-                          <span className="iz-chip">{s.difficultyFacts.criticalOnTime}</span>
-                          <span className="iz-chip">{s.difficultyFacts.maxPending(facts?.max_pending as number ?? 2)}</span>
-                          <span className="iz-chip">{s.difficultyFacts.handoffRequired}</span>
-                        </>
-                      )}
-                    </dd>
-                  </div>
-                  <div className="iz-well p-3"><dt className="iz-label flex items-center gap-1"><AlertTriangle className="h-3 w-3" aria-hidden />{s.catalog.defeatLabel}</dt><dd className="mt-1 text-ink-100">{copy.defeat}</dd></div>
-                  {mode.capabilities.includes("events") && (
-                    <label className="iz-well flex items-start gap-2 p-3 text-sm text-ink-100">
-                      <input type="checkbox" checked={events} onChange={(e) => setEvents(e.target.checked)} data-testid="catalog-events" className="mt-1" />
-                      <span><span className="font-semibold">{s.deck.toggle}</span><span className="block text-xs text-ink-400">{s.deck.modeHints[mode.mode_id] ?? s.deck.toggleHint}</span></span>
-                    </label>
-                  )}
-                  {mode.duration_ticks && mode.real_seconds_1x && (
-                    <div className="iz-well p-3 text-ink-200">
-                      <Timer className="mr-1 inline h-3 w-3" aria-hidden />
-                      {s.catalog.duration(Math.round(mode.real_seconds_1x / 60))} · {s.catalog.shiftLength(mode.duration_ticks)}
-                    </div>
-                  )}
-                </dl>
-              </div>
-              <ModeScene modeId={mode.mode_id} caption={copy.scene} />
-            </div>
-          )}
-
+    <Stage
+      open={open}
+      onClose={close}
+      labelledBy="mode-catalog-title"
+      initialFocusRef={firstRef}
+      testId="mode-catalog"
+      className={`m-step-${step}`}
+      back={{ label: step === "mode" ? t.common.close : s.catalog.back, onClick: back }}
+      heading={
+        <>
+          <h2 id="mode-catalog-title" className="m-stage-title">{copy && step !== "mode" ? copy.title : s.catalog.title}</h2>
+          <span className="sr-only" data-testid="catalog-step">{s.catalog.stepOf(stepIndex, 3)}</span>
+        </>
+      }
+      wall={wall}
+      view={
+        <>
+          <ModeScene key={shown} modeId={shown} level={step === "mode" ? undefined : difficulty} shift={step === "briefing" ? 72 : 0} label={shownCopy && "scene" in shownCopy ? shownCopy.scene : shownCopy?.title} />
+          <span key={`lights-${shown}`} className="m-lights" aria-hidden="true" />
           {conflict && (
-            <div role="alertdialog" aria-labelledby="replace-title" className="iz-card mt-4 border border-warn-400/40 p-4" data-testid="replace-confirm">
-              <h3 id="replace-title" className="font-extrabold text-warn-200">{s.catalog.replaceTitle}</h3>
-              <p className="mt-1 text-sm text-ink-200">{s.catalog.replaceBody(conflict.label, conflict.tick)}</p>
+            <LockoutTag
+              titleId="replace-title"
+              testId="replace-confirm"
+              title={s.catalog.replaceTitle}
+              body={s.catalog.replaceBody(conflict.label, conflict.tick)}
+              keep={{ label: s.catalog.keepPlaying, onClick: () => setConflict(null) }}
+              go={{ label: s.catalog.replaceConfirm, onClick: () => void start(conflict.runId), testId: "replace-confirm-btn", disabled: busy }}
+            >
               <OfficialAttemptWarning runId={conflict.runId} />
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="iz-btn iz-btn-secondary" onClick={() => setConflict(null)}>{s.catalog.keepPlaying}</button>
-                <button type="button" data-testid="replace-confirm-btn" className="iz-btn iz-btn-danger" disabled={busy} onClick={() => void start(conflict.runId)}>
-                  {s.catalog.replaceConfirm}
-                </button>
-              </div>
-            </div>
+            </LockoutTag>
           )}
-          {launchError && <p role="alert" className="mt-3 text-sm text-crit-200">{launchError}</p>}
-        </div>
-      </ModalBody>
-      <ModalFooter className="justify-between">
-        <button
-          type="button"
-          className="iz-btn iz-btn-ghost"
-          onClick={() => (step === "briefing" ? setStep("difficulty") : step === "difficulty" ? setStep("mode") : close())}
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden /> {step === "mode" ? t.common.close : s.catalog.back}
-        </button>
-        {step === "difficulty" && (
-          <button type="button" data-testid="catalog-next" className="iz-btn iz-btn-primary" onClick={() => setStep("briefing")}>
-            <Briefcase className="h-4 w-4" aria-hidden /> {s.catalog.next}
-          </button>
-        )}
-        {step === "briefing" && (
-          <button type="button" data-testid="catalog-start" className="iz-btn iz-btn-primary" disabled={busy || Boolean(conflict)} onClick={() => void start()}>
-            <Play className="h-4 w-4" aria-hidden /> {busy ? s.catalog.starting : s.catalog.start}
-          </button>
-        )}
-      </ModalFooter>
-    </Modal>
+        </>
+      }
+      sheet={sheet || undefined}
+      board={board || undefined}
+    />
   );
 }
