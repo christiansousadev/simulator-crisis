@@ -40,7 +40,7 @@ try {
 ```
 
 `capture-career` selects both the early career and CTO specs. To refresh the gallery after inspection, set
-`UPDATE_SCREENSHOTS=1` for that run. The classic gallery root uses `capture-screenshots` separately.
+`UPDATE_SCREENSHOTS=1` for that run. The classic gallery root uses `capture-screenshots` separately. `capture-menus` fills `docs/screenshots/menus/`.
 Only the disposable hosted check generates the two sign-in images. Keep invite values out of the captures.
 
 The test server prepares three normal save slots per language for each long campaign. It replays every

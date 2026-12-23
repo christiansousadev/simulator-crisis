@@ -2,7 +2,22 @@
 
 [Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação integrada / Integrated checks](../../audits/reports/implementacoes/Q01/README.md)
 
-Chromium · 1600 × 1000 · 22/12/2026 · [Auditorias por modo / Game audits](../../audits/reports/implementacoes/README.md)
+Chromium · 1600 × 1000 · 23/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) · [Auditorias por modo / Game audits](../../audits/reports/implementacoes/README.md)
+
+## Menus / Menus
+
+| Português | English |
+| --- | --- |
+| [Menu inicial](title-screen-pt.png) | [Title](title-screen.png) |
+| [Menu inicial com uma partida em andamento](menus/title-running-pt.png) | [Title with a game in progress](menus/title-running.png) |
+| [Pausa](menus/pause-pt.png) | [Pause](menus/pause.png) |
+| [Configurações](menus/settings-pt.png) | [Settings](menus/settings.png) |
+| [Hall da fama](menus/hall-of-fame-pt.png) | [Hall of fame](menus/hall-of-fame.png) |
+| [Empresas locais](menus/companies-pt.png) | [Local companies](menus/companies.png) |
+| [Confirmação antes de substituir a partida](menus/replace-game-pt.png) | [Confirmation before replacing a game](menus/replace-game.png) |
+| [Créditos](menus/credits-pt.png) | [Credits](menus/credits.png) |
+
+O registro no hall da fama vem de uma partida personalizada de 24 horas jogada no servidor de teste. The hall of fame record comes from a 24-hour custom game played on the test server.
 
 ## Jogos de suporte / Support games
 
@@ -156,7 +171,6 @@ Academia de suporte e carreira completa / Support Academy and the full career ·
 | Português | English |
 | --- | --- |
 | [Acesso por convite](access-pt.png) | [Invitation sign-in](access.png) |
-| [Abertura e empresas](title-screen-pt.png) | [Opening and local companies](title-screen.png) |
 | [Campanha e dificuldade](campaign-pt.png) | [Campaign and difficulty](campaign.png) |
 | [Escritório, equipe e progresso](office-hud-pt.png) | [Office, staffing and progress](office-hud.png) |
 | [Mapa de serviços](service-map-pt.png) | [Service map](service-map.png) |
@@ -183,11 +197,11 @@ Execute em `frontend/` com o ambiente do backend e o Chromium do Playwright inst
 
 ```powershell
 $env:UPDATE_SCREENSHOTS = "1"
-try { npm.cmd run test:e2e -- capture-screenshots } finally { Remove-Item Env:UPDATE_SCREENSHOTS }
+try { npm.cmd run test:e2e -- capture-screenshots capture-menus } finally { Remove-Item Env:UPDATE_SCREENSHOTS }
 ```
 
 ```bash
-UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-screenshots
+UPDATE_SCREENSHOTS=1 npm run test:e2e -- capture-screenshots capture-menus
 ```
 
 As duas imagens de acesso usam `UPDATE_SCREENSHOTS=1` com `frontend/scripts/check-hosted.mjs` na homologação isolada. Veja [o procedimento da CI](../../.github/workflows/ci.yml).

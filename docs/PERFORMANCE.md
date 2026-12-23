@@ -10,6 +10,42 @@ deferred at least one pose on every frame. Position interpolation continues betw
 The median heap reading rose from 31.6 MB to 54.2 MB for that scenario. Each sample ran in a new
 browser context, so the measurements do not establish whether memory accumulates over a long session.
 
+## December 23, 2026: the redesigned menus
+
+Same machine, 1600×1000, fixed low tier, production builds, five runs per side, before and after the
+menu redesign. Values are medians. [Raw results](../audits/reports/professional-menu-redesign/bench/).
+
+| Measure | Before | After |
+| --- | --- | --- |
+| Title: average FPS | 58.5 | 59.5 |
+| Title: frame time p95 / p99 | 16.8 / 33.3 ms | 16.8 / 16.8 ms |
+| Title ready | 1273 ms | 915 ms |
+| Title: script / style time per second | 94.3 / 67.4 ms | 157.1 / 100.5 ms |
+| Title: scene SVG nodes | 9,079 | 10,573 |
+| Title: React commits per second | 5.5 | 7.5 |
+| Title: JS heap | 22.4 MB | 22.3 MB |
+| Catalog opens (first click, includes starting the audio) | 392 ms | 353.5 ms |
+| Catalog: average FPS, p99 | 58.5, 33.3 ms | 60, 16.8 ms |
+| Catalog: running animations | 16 | 4 |
+| Catalog: script / style time per second | 81.6 / 58.2 ms | 49.4 / 35.1 ms |
+| Catalog: scene SVG nodes | 9,150 | 11,903 |
+| Catalog: React commits per second | 2.7 | 3.7 |
+| Catalog: JS heap | 20.6 MB | 24.9 MB |
+
+The title now does about 60% more script work and 50% more style work per second. The likely reason is
+that an empty company used to show an empty office and now shows a day team at work. The frame rate did
+not drop here, but a slower machine has less room.
+
+The catalog holds more drawing and memory and still does less work, because the office behind a
+full-screen menu stops. `useSceneCover` pauses its characters and CSS loops, only the visible catalog
+scene is mounted, and that scene is lit after the office has gone dark.
+
+Office scenarios in the same session (low tier, medians of three runs, before → after): `staff-8`
+24.3 → 25.4 FPS, `staff-max` 20.9 → 22.5, `support-desk-5x` 37.2 → 32.6. Alternating the two builds,
+two runs at a time, gave 35.8 and 31.6 before and 32.6 and 34.7 after for `support-desk-5x`, so that
+difference is within the variation between runs. Both builds are far below the December 22 figures.
+Other software was running during this session, so compare these numbers only with each other.
+
 ## How to measure (reproducible)
 
 ```bash

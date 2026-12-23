@@ -6,6 +6,16 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Menus redesigned as one place, 2026-12-23
+
+- Every menu now belongs to the company's reception: a green wall, a steel edge and a yellow patch cable that plugs into the chosen option. The office itself is the backdrop of the title, on its own decorative clock. It never advances a tick, opens an incident or touches a save. An empty company borrows a day team while the title is up; those people never enter the game state.
+- The catalog keeps its fourteen entries and draws an isometric scene for the one you are looking at. Difficulty shows the real differences side by side, and the briefing hands over a clipboard before the doors open on a paused game.
+- Career, daily challenge, Academy, hall of fame, decoration shop, history, saves, pause, settings, companies, credits, sign-in, confirmations and results share the same parts. Settings moved from tabs to one page with a side index. Destructive choices use a lockout tag with separate keys.
+- Escape and Back go up one step at a time. "Saved games" is on the title. The pause entry "Change mission" is now "Play something else".
+- Achievement news moves to the corner while a menu covers the screen, so it no longer hides the Save key.
+- The camera frames the office before the first paint. When a start would replace a game, the door waits for that question to be answered.
+- New app icon and share image. No server, rule, balance, save or career change. See the [redesign audit](audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) and [menu art direction](docs/art-direction/MENU_ART_DIRECTION.md).
+
 ### Integrated support review, 2026-12-22
 
 - Preserve command receipts across long campaigns and reject stale branches after restoring a checkpoint. The database migration is `d4e5f6a7b8c9`. Receipts already discarded by older versions cannot be reconstructed.
