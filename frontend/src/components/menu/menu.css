@@ -854,5 +854,5 @@ body:has(.m-stage) .achievement-toast { top: 1rem; justify-content: flex-end; }
 .m-terms > div:first-child { border-top: 0; }
 .m-terms dt { font-size: 1.05rem; font-weight: 700; color: var(--m-ink); }
 .m-terms dd { margin-top: 0.1rem; max-width: 68ch; font-size: 0.95rem; line-height: 1.45; color: #34484a; }
-.m-memo { padding: 0.8rem 1rem; background: #ffe9a8; box-shadow: 2px 3px 6px rgb(26 43 42 / 0.28); }
+.m-sticky { padding: 0.8rem 1rem; background: #ffe9a8; box-shadow: 2px 3px 6px rgb(26 43 42 / 0.28); }
 @media (max-width: 480px) { .m-window .iz-dialog-footer { flex-wrap: wrap; } .m-window .iz-dialog-footer .iz-btn { flex: 1 1 auto; } }

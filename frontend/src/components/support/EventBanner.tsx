@@ -25,7 +25,7 @@ export default function EventBanner({ inSummary = false }: { inSummary?: boolean
     <div className={inSummary ? "space-y-2" : "pointer-events-none absolute left-1/2 top-20 z-30 flex max-h-[48vh] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 flex-col gap-2 overflow-y-auto"} data-testid="event-banner">
       {events.map((e) => (
         <section key={e.event_id} data-event={e.code} data-status={e.status} role={e.status === "open" ? "alertdialog" : "status"} aria-label={t.deck.title}
-          className={inSummary ? "m-memo" : `pointer-events-auto rounded-xl border px-4 py-3 shadow-lg backdrop-blur ${e.status === "open" ? "border-warn-400/60 bg-ink-900/95" : "border-ink-600/60 bg-ink-900/85"}`}>
+          className={inSummary ? "m-sticky" : `pointer-events-auto rounded-xl border px-4 py-3 shadow-lg backdrop-blur ${e.status === "open" ? "border-warn-400/60 bg-ink-900/95" : "border-ink-600/60 bg-ink-900/85"}`}>
           <p className="flex items-center gap-2 text-sm font-extrabold text-ink-50">
             {e.status === "open" ? <Zap className="h-4 w-4 text-warn-300" aria-hidden /> : <CalendarClock className="h-4 w-4 text-info-300" aria-hidden />}
             {t.deck.title} · {t.deck.card[e.code]?.title ?? e.code}
