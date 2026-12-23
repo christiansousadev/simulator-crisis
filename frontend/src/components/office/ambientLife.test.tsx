@@ -79,7 +79,8 @@ const rack = () => (
 // stores are reset BEFORE each test, never after: resetting them while the previous test's tree is
 // still mounted would re-render it outside act
 beforeEach(() => {
-  useGameStore.setState({ reducedMotionPref: "off", runAnimations: [], triageIncidentId: null });
+  // a shift in progress: the borrowed day team only exists while the title is up
+  useGameStore.setState({ titleScreenVisible: false, reducedMotionPref: "off", runAnimations: [], triageIncidentId: null });
   useRosterStage.setState({ walkers: [], serverRoomOccupied: false });
   setWorld();
 });

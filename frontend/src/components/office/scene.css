@@ -212,8 +212,9 @@
   /* Leave gameplay registration stable for pointer and keyboard rack focus. */
   isolation: isolate;
 }
-.title-stage .scene-stage {
-  animation: office-drift 38s ease-in-out infinite;
+/* an opaque menu is in front: nothing here is painted (visibility keeps the shared svg defs usable) */
+.office-covered {
+  visibility: hidden;
 }
 .title-stage .scene-controls {
   display: none;

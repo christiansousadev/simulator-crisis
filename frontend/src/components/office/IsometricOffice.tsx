@@ -61,6 +61,9 @@ import "./scene.css";
 import { cameraForInspector, VIEWBOX } from "./cameraMath";
 import { CameraController, type CameraState, type CinematicShot } from "./cameraController";
 import type { ZoomLevel } from "./cameraMath";
+import { runCoverCamera } from "./coverShots";
+import { setOfficeCovered } from "./characters/animationClock";
+import { useSceneCover } from "../../store/useSceneCover";
 import { project } from "./isoMath";
 import { clearOfficeHover, handleOfficeHover, handleOfficeLeave } from "./officeHover";
 import {
@@ -450,7 +453,17 @@ export default function IsometricOffice() {
     if (!container) return;
     let hidden = document.hidden;
     let offscreen = false;
-    const sync = () => container.classList.toggle("office-paused", hidden || offscreen);
+    let covered = useSceneCover.getState().covers > 0;
+    const sync = () => {
+      container.classList.toggle("office-paused", hidden || offscreen || covered);
+      container.classList.toggle("office-covered", covered);
+      setOfficeCovered(covered);
+    };
+    const uncover = useSceneCover.subscribe((s) => {
+      if (covered === s.covers > 0) return;
+      covered = s.covers > 0;
+      sync();
+    });
     const onVisibility = () => {
       hidden = document.hidden;
       sync();
@@ -467,9 +480,19 @@ export default function IsometricOffice() {
     sync();
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      uncover();
+      setOfficeCovered(false);
       observer?.disconnect();
     };
   }, []);
+
+  // the title screen frames the company itself, then hands the player's own framing back
+  const titleVisible = useGameStore((s) => s.titleScreenVisible);
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller || !titleVisible) return;
+    return runCoverCamera(controller, isReducedMotionNow);
+  }, [titleVisible]);
 
   // ---- camera commands ----
 

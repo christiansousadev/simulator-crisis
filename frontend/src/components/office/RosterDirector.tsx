@@ -5,6 +5,7 @@ import { workedServiceIds } from "./rosterPlan";
 import { isRedAlertLevel, selectDefconLevel } from "../../utils/defcon";
 import { setRosterUrgency } from "./rosterStage";
 import { FRESH_HIRE_TICKS, officeLife, readWorld } from "./behaviour/officeLife";
+import { officeStaff } from "./coverCast";
 import { supportEngineerInputs } from "./supportRoster";
 
 export { FRESH_HIRE_TICKS };
@@ -16,7 +17,7 @@ export { FRESH_HIRE_TICKS };
 // motion places everyone straight at their post and stops the wandering.
 export default function RosterDirector() {
   const rosterKey = useGameStore((s) =>
-    s.telemetry.engineers.map((e) => `${e.id}:${e.assigned_service_id ?? "-"}:${e.on_call_status}:${e.hired_at_tick}`).join("|")
+    officeStaff(s).map((e) => `${e.id}:${e.assigned_service_id ?? "-"}:${e.on_call_status}:${e.hired_at_tick}`).join("|")
   );
   const workedKey = useGameStore((s) => workedServiceIds(s.telemetry.active_incidents).join(","));
   // support games: who holds what, who is on a break, and every confirmed change of work

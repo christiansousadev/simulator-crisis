@@ -12,6 +12,7 @@ import { appearanceFor } from "./rosterPlan";
 import type { WalkerView } from "./rosterStage";
 import type { IdleGesture } from "./workerRig";
 import { NODE } from "./waypointGraph";
+import { officeStaff } from "./coverCast";
 import { supportEngineerView } from "./supportRoster";
 import { RACK_ORDER, rackOrigin } from "./officeGeometry";
 
@@ -34,7 +35,7 @@ interface PathfindingEmployeeProps {
 function PathfindingEmployee({ view, onSelect }: PathfindingEmployeeProps) {
   const t = useTranslation();
   const supportAgent = useGameStore((s) => s.telemetry.support?.agents.find((a) => a.agent_id === view.id));
-  const engineer = useGameStore((s) => s.telemetry.engineers.find((e) => e.id === view.id) ?? supportEngineerView(s.telemetry.support, view.id));
+  const engineer = useGameStore((s) => officeStaff(s).find((e) => e.id === view.id) ?? supportEngineerView(s.telemetry.support, view.id));
   const behaviour = useBehaviourStage((s) => s.entries[view.id]);
   const serviceId = engineer?.assigned_service_id ?? null;
   const serviceStatus = useGameStore((s) =>

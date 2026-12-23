@@ -12,6 +12,7 @@ import { RosterChoreographer, rosterChoreographer } from "../rosterStage";
 import { LifeSim, TICK_MS, rackPoint } from "./lifeSim";
 import { officeReservations } from "./reservations";
 import type { BehaviourEntry, EngineerInput, NocStageName, WorldInput } from "./types";
+import { coverCast } from "../coverCast";
 import { supportCrisis, supportCrisisService, supportEngineerInputs } from "../supportRoster";
 
 // a hire this young (in ticks) walks in through reception; anyone older was already on the books
@@ -41,7 +42,7 @@ export function nocStageOf(upgrades: readonly string[]): NocStageName {
   return "construction";
 }
 
-type StoreView = { telemetry: TelemetryState };
+type StoreView = { telemetry: TelemetryState; titleScreenVisible?: boolean };
 
 // THE WORLD AS THE BEHAVIOUR SYSTEM SEES IT: everything comes from telemetry, nothing is written back
 export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: ReadonlySet<WalkerBand> }): WorldInput {
@@ -61,13 +62,15 @@ export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: Re
       ambientCap: TIER_BUDGETS[useGraphicsStore.getState().tier].ambientPeople,
     };
   }
+  const cover = coverCast(state);
+  const staff = cover.length ? [...cover] : t.engineers;
   const worked = new Set(workedServiceIds(t.active_incidents));
-  const plan = new Map(planTargets(t.engineers, worked).map((p) => [p.id, p]));
+  const plan = new Map(planTargets(staff, worked).map((p) => [p.id, p]));
   const alarmed = new Set<string>();
   for (const svc of t.services) if (svc.status !== "healthy") alarmed.add(svc.id);
   for (const inc of t.active_incidents) alarmed.add(inc.service_id);
   const engineers: EngineerInput[] = [];
-  for (const e of t.engineers) {
+  for (const e of staff) {
     const p = plan.get(e.id);
     if (!p) continue;
     engineers.push({
@@ -86,7 +89,7 @@ export function readWorld(state: StoreView, opts: { reduced: boolean; bands?: Re
   return {
     engineers,
     crisis: { p1: count("P1_CRITICAL"), p2: count("P2_HIGH"), p3: count("P3_MEDIUM"), redAlert: isRedAlertLevel(selectDefconLevel(state)) },
-    headcount: t.engineers.length,
+    headcount: staff.length,
     upgrades: t.purchased_upgrades,
     nocStage: nocStageOf(t.purchased_upgrades),
     reduced: opts.reduced,

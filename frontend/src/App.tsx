@@ -162,12 +162,10 @@ export default function App() {
       {supportMode ? <SupportTopbar /> : <Topbar />}
       {!supportMode && <CorporateNewsTicker />}
       </>}
-      {/* wrapper for the title's slow camera drift: a transform on this div never touches the
-          office's own pan/zoom camera inside it */}
+      {/* under the title the office is scenery: the stage is offset to the free side of the reception
+          wall, and slides back to centre as the wall leaves (game.css .title-stage) */}
       <div className={`flex-1 min-h-0 flex flex-col overflow-hidden ${titleScreenVisible ? "title-stage" : ""}`} aria-hidden={titleScreenVisible || undefined}>
-        <div className={`flex-1 min-h-0 flex flex-col ${title.mounted ? (title.closing ? "flow-title-drift-out" : "flow-title-drift") : ""}`}>
-          {!titleScreenVisible && stageView === "graph" && !supportMode ? <ServiceMapView /> : <IsometricOffice />}
-        </div>
+        {!titleScreenVisible && stageView === "graph" && !supportMode ? <ServiceMapView /> : <IsometricOffice />}
       </div>
       {!titleScreenVisible && (supportMode ? <SupportDock /> : <BottomDock />)}
       {!titleScreenVisible && supportMode && (
@@ -196,7 +194,8 @@ export default function App() {
       <AchievementToast />
       {alwaysMountedModals}
 
-      {(status === "bankrupted" || status === "victory") && (
+      {/* the report of a finished game belongs to the office, never on top of the title */}
+      {!titleScreenVisible && (status === "bankrupted" || status === "victory") && (
         <LazyModalHost open>
           <PostMatchDebriefModal />
         </LazyModalHost>

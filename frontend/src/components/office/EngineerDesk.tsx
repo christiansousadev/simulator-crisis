@@ -7,6 +7,7 @@ import { sceneHour } from "../../utils/officeClock";
 import { DeskLamp, FABRIC, GroundShadow, INK, METAL, PcTower, StickyNote, tint, useRichInterior } from "./OfficeProps";
 import IsoBox, { IsoCylinder, Slab, facePoints, quadPoints } from "./IsoBox";
 import { deskScreenColor, isLampHour, isNightHour } from "./officeLifeUtils";
+import { officeStaff } from "./coverCast";
 import { useDeskLife } from "./deskLife";
 import PixelBurst from "./PixelBurst";
 import WorldChip from "./WorldChip";
@@ -542,7 +543,7 @@ function EngineerDesk({ service, x, y, selected, onSelect, onHover, onLeave }: E
   const t = useTranslation();
   const dismissRunAnimation = useGameStore((s) => s.dismissRunAnimation);
   const ergonomic = useGameStore((s) => s.telemetry.purchased_upgrades.includes("ergonomic_chairs"));
-  const assigned = useGameStore((s) => s.telemetry.engineers.some((e) => e.assigned_service_id === service.id));
+  const assigned = useGameStore((s) => officeStaff(s).some((e) => e.assigned_service_id === service.id));
   const night = useGameStore((s) => isNightHour(sceneHour(s.telemetry)));
   const lampOn = useGameStore((s) => isLampHour(sceneHour(s.telemetry)));
   const ackAnim = useGameStore((s) => s.runAnimations.find((a) => a.serviceId === service.id && a.kind === "acknowledge"));
@@ -654,7 +655,7 @@ export default memo(EngineerDesk);
 // (its engineer away), EngineerDesk already drew the whole chair and this draws only the pedestal.
 export const DeskChairBack = memo(function DeskChairBack({ serviceId, x, y }: { serviceId: string; x: number; y: number }) {
   const ergonomic = useGameStore((s) => s.telemetry.purchased_upgrades.includes("ergonomic_chairs"));
-  const assigned = useGameStore((s) => s.telemetry.engineers.some((e) => e.assigned_service_id === serviceId));
+  const assigned = useGameStore((s) => officeStaff(s).some((e) => e.assigned_service_id === serviceId));
   const seated = useRosterStage((s) => s.walkers.some((w) => w.seated && w.nodeId === seatNodeId(serviceId)));
   const seed = deskSeed(serviceId);
   const finish: DeskFinish = Math.round(y) % 2 === 0 ? "oak" : "laminate";
