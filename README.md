@@ -138,7 +138,7 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 
 ## Screenshots
 
-[Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 22, 2026 validation](./audits/reports/implementacoes/Q01/README.md)
+[Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 22, 2026 validation](./audits/reports/implementacoes/Q01/README.md) · [Menu redesign](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
 ### Help Desk
 
@@ -214,9 +214,9 @@ Start as an intern and climb by winning real missions: the Help Desk, the Help D
 
 ### Getting started
 
-| Sign in with an invitation key | Choose a local company |
+| Sign in with an invitation key | The title screen |
 | --- | --- |
-| ![Sign in with an invitation key](./docs/screenshots/access.png) | ![Choose a local company](./docs/screenshots/title-screen.png) |
+| ![Sign in with an invitation key](./docs/screenshots/access.png) | ![Title screen with the menu beside the office](./docs/screenshots/title-screen.png) |
 | **Choose a mission and difficulty** | **Save or resume a game** |
 | ![Choose a mission and difficulty](./docs/screenshots/campaign.png) | ![Save or resume a game](./docs/screenshots/saved-games.png) |
 
@@ -437,12 +437,12 @@ Schema evolution is fully automated via Alembic:
 
 ## Testing & Quality Assurance
 
-The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [gallery](./docs/screenshots/README.md) shows 89 scenes in English and Brazilian Portuguese.
+The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) of December 23 repeated the local suites on the new menus. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
 
 | Local check | Result |
 | --- | --- |
-| Backend | 449 tests passed with 90.76% coverage. Ruff and dependency checks passed |
-| Frontend | 955 tests passed across 101 files. The isolated run measured 87.64% line coverage and 81.44% branch coverage. TypeScript, ESLint and production build passed |
+| Backend | 449 tests passed on December 23. Ruff and dependency checks passed. Coverage was 90.76% on December 22, and the backend has not changed since |
+| Frontend | 991 tests passed across 103 files on December 23, with 88.36% line coverage and 82.02% branch coverage. TypeScript, ESLint and production build passed |
 | Playwright | [112 browser cases](./audits/reports/implementacoes/Q01/e2e.md) passed in batches, including seven optional recordings. Two additional tests passed on the compiled PWA |
 | Hosting | Two invited accounts over HTTPS and WSS with separate games, career progress, reports and saves |
 | Recovery | Restored into a second Docker project, verified both databases and resumed the classic and Help Desk games paused |

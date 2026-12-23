@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 import { BACKEND_URL } from "../playwright.config";
 
 // resets the live backend session to a known, deterministic state via its own REST API -- the
@@ -58,4 +58,6 @@ export async function enterOffice(page: Page): Promise<void> {
   await page.getByTestId("title-primary").click();
   await page.getByTestId("title-screen").waitFor({ state: "detached" });
   await page.locator('[data-tour="office-canvas"]').waitFor({ state: "visible" });
+  // the set slides back from behind the title wall: a click before it settles lands beside its target
+  await expect.poll(() => page.locator(".scene-stage").evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(none|0px)$/);
 }

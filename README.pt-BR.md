@@ -138,7 +138,7 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 
 ## Capturas de Tela
 
-[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 22/12/2026](./audits/reports/implementacoes/Q01/README.md)
+[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) · [Redesenho dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
 ### Central de Suporte
 
@@ -214,9 +214,9 @@ Comece como estagiário e suba de cargo vencendo missões reais: a Central, a Ce
 
 ### Entrada e partidas
 
-| Entrar com a chave de convite | Escolher uma empresa local |
+| Entrar com a chave de convite | O menu inicial |
 | --- | --- |
-| ![Entrar com a chave de convite](./docs/screenshots/access-pt.png) | ![Escolher uma empresa local](./docs/screenshots/title-screen-pt.png) |
+| ![Entrar com a chave de convite](./docs/screenshots/access-pt.png) | ![Menu inicial ao lado do escritório](./docs/screenshots/title-screen-pt.png) |
 | **Escolher a missão e a dificuldade** | **Salvar ou retomar a partida** |
 | ![Escolher a missão e a dificuldade](./docs/screenshots/campaign-pt.png) | ![Salvar ou retomar a partida](./docs/screenshots/saved-games-pt.png) |
 
@@ -437,12 +437,12 @@ A evolução do banco de dados é automatizada via Alembic:
 
 ## Testes e Controle de Qualidade
 
-A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [galeria](./docs/screenshots/README.md) reúne 89 cenas em português e inglês.
+A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md), de 23/12, repetiu as suítes locais com o novo visual. A [galeria](./docs/screenshots/README.md) reúne 96 cenas em português e inglês.
 
 | Verificação local | Resultado |
 | --- | --- |
-| Backend | 449 testes aprovados, 90,76% de cobertura, Ruff e dependências verificados |
-| Frontend | 955 testes aprovados em 101 arquivos. A execução isolada mediu 87,64% de cobertura de linhas e 81,44% de ramos. TypeScript, ESLint e build aprovados |
+| Backend | 449 testes aprovados em 23/12, Ruff e dependências verificados. A cobertura foi de 90,76% em 22/12, e o backend não mudou desde então |
+| Frontend | 991 testes aprovados em 103 arquivos em 23/12, com 88,36% de cobertura de linhas e 82,02% de ramos. TypeScript, ESLint e build aprovados |
 | Playwright | [112 casos de navegador](./audits/reports/implementacoes/Q01/e2e.md) aprovados em lotes, incluindo sete gravações opcionais. Mais dois testes passaram na PWA compilada |
 | Hospedagem | Duas contas por convite em HTTPS e WSS com partidas, carreiras, relatórios e salvamentos isolados |
 | Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos e retomada em pausa do clássico e da Central |

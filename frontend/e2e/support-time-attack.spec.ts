@@ -91,6 +91,8 @@ test("catalog, briefing, the 08:50 wave restored from a save and the queue sorte
   await page.getByTestId("support-tab-queue").click();
   const p1 = after.tickets.find((t: any) => t.report_id === "stores_down");
   await page.getByTestId(`ticket-${p1.ticket_id}`).click();
+  // the ticket panel takes the focus one frame after it opens: move on only once it has it
+  await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')))).toBe(true);
   const sort = page.getByTestId("queue-sort");
   await sort.focus();
   // one step at a time: each key has to reach the list before the next one is sent
