@@ -45,7 +45,7 @@ describe("ScenarioBuilderModal starting conditions", () => {
     fireEvent.change(screen.getByLabelText("Starting Tech Debt (TDI)"), { target: { value: "60" } });
     // the clipboard write resolves asynchronously and flips the "copied" state: flush it inside act
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /Copy Challenge Code/ }));
+      fireEvent.click(screen.getByRole("button", { name: /Copy this mission's code/ }));
     });
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(decodeChallengeCode(writeText.mock.calls[0][0])).toMatchObject({ starting_budget: 250_000, starting_tech_debt: 60 });

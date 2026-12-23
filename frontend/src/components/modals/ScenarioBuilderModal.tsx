@@ -1,5 +1,6 @@
-import { Clipboard, ClipboardCheck, Plus, Trash2 } from "lucide-react";
-import { ReactNode, useId, useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { menuStrings } from "../../i18n/menuStrings";
 import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -17,57 +18,14 @@ import {
   validateConfig,
 } from "../../utils/scenarioConfig";
 import { playErrorSound, playSuccessSound, playUiConfirmSound } from "../../utils/sound";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import { Bank, Fader, Rocker } from "../menu/Controls";
+import Key from "../menu/Key";
+import ModeScene from "../menu/scenes/ModeScene";
+import Stage from "../menu/Stage";
 
-interface SliderFieldProps {
-  label: string;
-  value: number;
-  display: string;
-  min: number;
-  max: number;
-  step: number;
-  onChange: (value: number) => void;
-  error?: string;
-  hint?: string;
-}
+type FaderProps = Parameters<typeof Fader>[0];
 
-// LABELLED RANGE SLIDER WITH ITS LIVE VALUE AND AN INLINE VALIDATION MESSAGE
-function SliderField({ label, value, display, min, max, step, onChange, error, hint }: SliderFieldProps) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="text-xs text-ink-300">
-          {label}
-        </label>
-        <output htmlFor={id} className="font-num text-sm font-bold text-info-300">
-          {display}
-        </output>
-      </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={Math.min(max, Math.max(min, value))}
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${id}-err` : undefined}
-        onChange={(e) => onChange(Number.parseFloat(e.target.value))}
-        className="w-full accent-info-500"
-      />
-      {error ? (
-        <p id={`${id}-err`} role="alert" className="text-[11px] text-crit-400">
-          {error}
-        </p>
-      ) : (
-        hint && <p className="text-[11px] text-ink-400">{hint}</p>
-      )}
-    </div>
-  );
-}
-
-interface OptionalSliderProps extends Omit<SliderFieldProps, "value" | "display"> {
+interface OptionalSliderProps extends Omit<FaderProps, "value" | "display"> {
   // undefined = "use the difficulty default"; a number = the player's own value
   value: number | undefined;
   display: (value: number) => string;
@@ -77,33 +35,16 @@ interface OptionalSliderProps extends Omit<SliderFieldProps, "value" | "display"
   onToggle: (value: number | undefined) => void;
 }
 
-// A SLIDER THAT CAN BE SWITCHED OFF IN FAVOUR OF THE DIFFICULTY DEFAULT
-function OptionalSliderField({ value, display, defaultText, seed, toggleLabel, onToggle, ...slider }: OptionalSliderProps) {
-  const toggleId = useId();
+// A FADER THAT CAN BE SWITCHED OFF IN FAVOUR OF THE DIFFICULTY DEFAULT
+function OptionalFader({ value, display, defaultText, seed, toggleLabel, onToggle, ...fader }: OptionalSliderProps) {
   const useDefault = value === undefined;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        {/* with a custom value the slider below carries the label itself */}
-        <span className="text-xs text-ink-300">{useDefault ? slider.label : ""}</span>
-        <label htmlFor={toggleId} className="flex items-center gap-1.5 text-[11px] text-ink-400 cursor-pointer">
-          <input
-            id={toggleId}
-            type="checkbox"
-            checked={useDefault}
-            onChange={(e) => onToggle(e.target.checked ? undefined : seed)}
-            className="accent-info-500"
-          />
-          {toggleLabel}
-        </label>
-      </div>
-      {useDefault ? <p className="font-num text-sm text-ink-400">{defaultText}</p> : <SliderField {...slider} value={value} display={display(value)} />}
+    <div>
+      {useDefault && <p className="m-bank-name">{fader.label}: <strong className="text-white">{defaultText}</strong></p>}
+      {!useDefault && <Fader {...fader} value={value} display={display(value)} />}
+      <Rocker label={toggleLabel} checked={useDefault} onChange={(on) => onToggle(on ? undefined : seed)} />
     </div>
   );
-}
-
-function Field({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-3.5">{children}</div>;
 }
 
 // CUSTOM CHAOS SANDBOX BUILDER: DURATION, HAZARD, BUDGET FLOOR AND SCHEDULED CHAOS INJECTIONS
@@ -113,7 +54,9 @@ export default function ScenarioBuilderModal() {
   const { guard, confirmation } = useConfirmReplacement();
   const close = useGameStore((s) => s.closeScenarioBuilder);
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
-  const polish = screenPolishStrings(useGameStore((s) => s.language));
+  const language = useGameStore((s) => s.language);
+  const polish = screenPolishStrings(language);
+  const m = menuStrings(language);
   const statusId = useId();
   const [config, setConfig] = useState<CustomScenarioConfig>(DEFAULT_CUSTOM_CONFIG);
   const [importCode, setImportCode] = useState("");
@@ -178,12 +121,36 @@ export default function ScenarioBuilderModal() {
   };
 
   return (
-    <Modal open={open} onClose={close} title={t.scenarioBuilder.title} size="lg" layer="system">
-      <ModalHeader title={t.scenarioBuilder.title} onClose={close} closeLabel={t.common.close} />
-
-      <ModalBody className="p-5 flex flex-col gap-3.5 text-sm">
-        <Field>
-          <SliderField
+    <Stage
+      open={open}
+      onClose={close}
+      labelledBy="builder-title"
+      layer="system"
+      className="m-builder"
+      back={{ label: t.common.close, onClick: close }}
+      heading={<h2 id="builder-title" className="m-stage-title">{t.scenarioBuilder.title}</h2>}
+      wall={
+        <div className="m-brief">
+          <dl>
+            <div><dt>{t.scenarioBuilder.durationTicks}</dt><dd>{t.flow.durationLabel(config.duration_ticks, Math.max(1, Math.ceil(config.duration_ticks / 24)))}</dd></div>
+            <div><dt>{t.scenarioBuilder.hazardMultiplier}</dt><dd>{config.hazard_multiplier.toFixed(1)}×</dd></div>
+            <div><dt>{t.scenarioBuilder.chaosInjections}</dt><dd>{config.chaos_injections.length || t.flow.noInjections}</dd></div>
+          </dl>
+          <p id={statusId} role="status" className="m-note mt-6" data-tone={errors.length > 0 ? "bad" : "ok"}>
+            {errors.length > 0 ? t.flow.fixErrors(errors.length) : t.flow.configValid}
+          </p>
+          <Key tone="go" size="lg" className="mt-3" onClick={() => guard(() => void handleTest())}
+            disabled={errors.length > 0 || busy}
+            aria-describedby={errors.length > 0 ? statusId : undefined}
+            aria-busy={busy || undefined}
+            title={errors.length > 0 ? polish.fixErrorsFirst(errors.length) : undefined}>{t.scenarioBuilder.testScenario}</Key>
+        </div>
+      }
+      view={<ModeScene modeId="classic" shift={-96} />}
+      sheet={<>
+        <div className="m-console">
+        <Bank title={m.rules}>
+          <Fader
             label={t.scenarioBuilder.durationTicks}
             value={config.duration_ticks}
             display={t.flow.durationLabel(config.duration_ticks, Math.max(1, Math.ceil(config.duration_ticks / 24)))}
@@ -191,9 +158,7 @@ export default function ScenarioBuilderModal() {
             onChange={(v) => setConfig((c) => ({ ...c, duration_ticks: v }))}
             error={has("duration") ? t.flow.errDuration : undefined}
           />
-        </Field>
-        <Field>
-          <SliderField
+          <Fader
             label={t.scenarioBuilder.hazardMultiplier}
             value={config.hazard_multiplier}
             display={`${config.hazard_multiplier.toFixed(1)}x`}
@@ -202,9 +167,7 @@ export default function ScenarioBuilderModal() {
             error={has("hazard") ? t.flow.errHazard : undefined}
             hint={t.flow.hintHazard}
           />
-        </Field>
-        <Field>
-          <SliderField
+          <Fader
             label={t.scenarioBuilder.budgetFloor}
             value={config.budget_floor}
             display={`$${config.budget_floor.toLocaleString()}`}
@@ -213,9 +176,9 @@ export default function ScenarioBuilderModal() {
             error={has("budgetFloor") ? t.flow.errBudgetFloor : undefined}
             hint={t.flow.hintBudgetFloor}
           />
-        </Field>
-        <Field>
-          <OptionalSliderField
+        </Bank>
+        <Bank title={m.levelDefault}>
+          <OptionalFader
             label={t.uiGaps.builder.startingBudget}
             value={config.starting_budget}
             display={(v) => `$${v.toLocaleString()}`}
@@ -235,9 +198,7 @@ export default function ScenarioBuilderModal() {
                   : undefined
             }
           />
-        </Field>
-        <Field>
-          <OptionalSliderField
+          <OptionalFader
             label={t.uiGaps.builder.startingTechDebt}
             value={config.starting_tech_debt}
             display={(v) => String(v)}
@@ -250,129 +211,40 @@ export default function ScenarioBuilderModal() {
             error={has("startingTechDebt") ? t.uiGaps.builder.errTechDebt : undefined}
             hint={t.uiGaps.builder.hintTechDebt}
           />
-        </Field>
 
-        <Field>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-ink-300">
-              {t.scenarioBuilder.chaosInjections}{" "}
-              <span className="font-num text-ink-400">
-                ({config.chaos_injections.length}/{CONFIG_LIMITS.maxInjections})
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={addInjection}
-              disabled={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections}
-              title={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections ? polish.maxInjections(CONFIG_LIMITS.maxInjections) : undefined}
-              className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-bold text-info-300 hover:bg-info-950/40 hover:text-info-200 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              {t.scenarioBuilder.addInjection}
-            </button>
-          </div>
-          {config.chaos_injections.length === 0 && <p className="text-[11px] text-ink-400">{t.flow.noInjections}</p>}
-          <ul className="flex flex-col gap-2">
-            {config.chaos_injections.map((inj, i) => {
-              const tickBad = has("injectionTick", i);
-              return (
-                <li key={i} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-num text-ink-400 w-16 shrink-0">
-                      {t.flow.atTick(inj.at_tick)}
-                    </span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={Math.max(1, config.duration_ticks - 1)}
-                      step={1}
-                      value={Math.min(inj.at_tick, Math.max(1, config.duration_ticks - 1))}
-                      aria-label={`${t.flow.injectionTime} ${i + 1}`}
-                      aria-invalid={tickBad}
-                      onChange={(e) => updateInjection(i, { at_tick: Number.parseInt(e.target.value, 10) })}
-                      className="flex-1 min-w-0 accent-info-500"
-                    />
-                    <select
-                      value={inj.service_id}
-                      aria-label={`${t.flow.injectionTarget} ${i + 1}`}
-                      onChange={(e) => updateInjection(i, { service_id: e.target.value })}
-                      className="bg-ink-800 border border-ink-700 rounded-md px-2 py-1 text-white text-xs"
-                    >
-                      {SERVICE_IDS.map((id) => (
-                        <option key={id} value={id}>
-                          {serviceName(id)}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => removeInjection(i)}
-                      aria-label={`${t.flow.removeInjection} ${i + 1}`}
-                      className="p-1 text-crit-400 hover:text-crit-300"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                  {tickBad && (
-                    <p role="alert" className="text-[11px] text-crit-400 pl-[4.5rem]">
-                      {t.flow.errInjectionTick(config.duration_ticks)}
-                    </p>
-                  )}
-                </li>
-              );
-            })}
+        </Bank>
+
+        <Bank title={t.scenarioBuilder.chaosInjections} aside={`${config.chaos_injections.length}/${CONFIG_LIMITS.maxInjections}`}>
+          {config.chaos_injections.length === 0 && <p className="m-bank-note">{t.flow.noInjections}</p>}
+          <ul className="grid gap-2">
+            {config.chaos_injections.map((inj, i) => (
+              <li key={i} className="m-injection">
+                <Fader label={`${t.flow.injectionTime} ${i + 1}`} display={t.flow.atTick(inj.at_tick)} value={inj.at_tick} min={0} max={Math.max(1, config.duration_ticks - 1)} step={1}
+                  onChange={(v) => updateInjection(i, { at_tick: Math.round(v) })}
+                  error={has("injectionTick", i) ? t.flow.errInjectionTick(config.duration_ticks) : undefined} />
+                <select className="m-field" value={inj.service_id} aria-label={`${t.flow.injectionTarget} ${i + 1}`} onChange={(e) => updateInjection(i, { service_id: e.target.value })}>
+                  {SERVICE_IDS.map((id) => <option key={id} value={id}>{serviceName(id)}</option>)}
+                </select>
+                <button type="button" className="m-switch" onClick={() => removeInjection(i)} aria-label={`${t.flow.removeInjection} ${i + 1}`}><Trash2 size={17} aria-hidden="true" /></button>
+              </li>
+            ))}
           </ul>
-        </Field>
+          <Key size="sm" className="mt-3" onClick={addInjection} disabled={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections}
+            title={config.chaos_injections.length >= CONFIG_LIMITS.maxInjections ? polish.maxInjections(CONFIG_LIMITS.maxInjections) : undefined}>{t.scenarioBuilder.addInjection}</Key>
+        </Bank>
 
-        <Field>
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={handleExport}
-              className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-ink-600 text-ink-300 text-xs font-bold hover:bg-ink-800"
-            >
-              {copied ? <ClipboardCheck className="w-3.5 h-3.5 text-ok-400" aria-hidden="true" /> : <Clipboard className="w-3.5 h-3.5" aria-hidden="true" />}
-              {copied ? t.flow.copied : t.scenarioBuilder.exportCode}
-            </button>
-            <div className="flex items-center gap-2">
-              <input
-                value={importCode}
-                onChange={(e) => setImportCode(e.target.value)}
-                aria-label={t.scenarioBuilder.importCode}
-                placeholder={t.scenarioBuilder.importPlaceholder}
-                className="flex-1 min-w-0 bg-ink-800 border border-ink-700 rounded-md px-2 py-1.5 text-white text-xs"
-              />
-              <button
-                type="button"
-                onClick={handleImport}
-                disabled={importCode.trim() === ""}
-                title={importCode.trim() === "" ? polish.pasteCodeFirst : undefined}
-                className="iz-btn iz-btn-secondary !px-3 !py-1.5"
-              >
-                {t.scenarioBuilder.importCode}
-              </button>
-            </div>
+        <Bank title={m.shareCode}>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Key size="sm" onClick={handleExport}>{copied ? t.flow.copied : t.scenarioBuilder.exportCode}</Key>
           </div>
-        </Field>
-      </ModalBody>
-
-      <ModalFooter className="justify-between">
-        <span id={statusId} role="status" className={`text-[11px] font-semibold ${errors.length > 0 ? "text-crit-300" : "text-ok-300"}`}>
-          {errors.length > 0 ? t.flow.fixErrors(errors.length) : t.flow.configValid}
-        </span>
-        <button
-          type="button"
-          onClick={() => guard(() => void handleTest())}
-          disabled={errors.length > 0 || busy}
-          aria-describedby={errors.length > 0 ? statusId : undefined}
-          aria-busy={busy || undefined}
-          title={errors.length > 0 ? polish.fixErrorsFirst(errors.length) : undefined}
-          className="iz-btn iz-btn-primary px-5 py-2 text-sm"
-        >
-          {t.scenarioBuilder.testScenario}
-        </button>
-      </ModalFooter>
-      {confirmation}
-    </Modal>
+          <div className="mt-3 flex gap-2">
+            <input className="m-field" value={importCode} onChange={(e) => setImportCode(e.target.value)} aria-label={t.scenarioBuilder.importCode} placeholder={t.scenarioBuilder.importPlaceholder} />
+            <Key onClick={handleImport} disabled={importCode.trim() === ""} title={importCode.trim() === "" ? polish.pasteCodeFirst : undefined}>{t.scenarioBuilder.importCode}</Key>
+          </div>
+        </Bank>
+        </div>
+        {confirmation}
+      </>}
+    />
   );
 }

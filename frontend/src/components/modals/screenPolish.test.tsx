@@ -31,6 +31,7 @@ vi.mock("../../utils/sound", () => ({
   playClickSound: vi.fn(),
   playErrorSound: vi.fn(),
   playUiHoverSound: vi.fn(),
+  playPlugSound: vi.fn(),
 }));
 
 const slot = (n: number): SaveSlot => ({

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
+import Modal from "../common/Modal";
+import LockoutTag from "../menu/LockoutTag";
 import { OfficialAttemptWarning } from "../support/OfficialAttemptWarning";
 
 // Classic reset and custom launch have no support-mode conflict response.
@@ -25,21 +26,24 @@ export function useConfirmReplacement() {
   };
 
   const confirmation = pending && (
-    <Modal open role="alertdialog" layer="critical" initialFocusRef={cancelRef}
-      title={t.support.catalog.replaceTitle} onClose={close} size="sm">
-      <ModalHeader title={t.support.catalog.replaceTitle} />
-      <ModalBody className="px-5 py-4 text-sm text-ink-100">
-        {t.support.catalog.replaceBody(pending.label, pending.tick)}
-        <OfficialAttemptWarning runId={pending.id} />
-      </ModalBody>
-      <ModalFooter>
-        <button ref={cancelRef} type="button" className="iz-btn iz-btn-secondary" onClick={close}>{t.flow.cancel}</button>
-        <button type="button" className="iz-btn iz-btn-danger" data-testid="classic-replace-confirm" onClick={() => {
-          close();
-          if (pending.id !== useGameStore.getState().telemetry.run_id) guard(pending.start);
-          else pending.start();
-        }}>{t.support.catalog.replaceConfirm}</button>
-      </ModalFooter>
+    <Modal open role="alertdialog" layer="critical" initialFocusRef={cancelRef} labelledBy="replace-run-title" onClose={close} size="md" material="tag">
+      <LockoutTag
+        bare
+        titleId="replace-run-title"
+        title={t.support.catalog.replaceTitle}
+        body={<>{t.support.catalog.replaceBody(pending.label, pending.tick)}<OfficialAttemptWarning runId={pending.id} /></>}
+        keepRef={cancelRef}
+        keep={{ label: t.flow.cancel, onClick: close }}
+        go={{
+          label: t.support.catalog.replaceConfirm,
+          testId: "classic-replace-confirm",
+          onClick: () => {
+            close();
+            if (pending.id !== useGameStore.getState().telemetry.run_id) guard(pending.start);
+            else pending.start();
+          },
+        }}
+      />
     </Modal>
   );
   return { guard, confirmation };

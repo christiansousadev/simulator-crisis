@@ -1,39 +1,18 @@
-import { Accessibility, Keyboard, Languages, Monitor, Sparkles, Video } from "lucide-react";
-import { LucideIcon } from "lucide-react";
-import { Quality, useDisplay } from "../../store/useDisplay";
-import { GRAPHICS_QUALITY_OPTIONS, GraphicsQualityPref, useGraphicsStore } from "../../store/useGraphicsStore";
-import { IconTile } from "../common/ui";
-import { ReactNode } from "react";
-import { useTranslation } from "../../i18n/useTranslation";
-import { ReducedMotionPref, useGameStore } from "../../store/useGameStore";
-import LanguageSwitcher from "../common/LanguageSwitcher";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
-import { playUiHoverSound } from "../../utils/sound";
-import AudioSettingsSection from "./AudioSettingsSection";
+import { audioStrings } from "../../i18n/audioStrings";
 import { cameraStrings } from "../../i18n/cameraStrings";
+import { type Language, SUPPORTED_LANGUAGES } from "../../i18n/language";
+import { useTranslation } from "../../i18n/useTranslation";
 import { useCameraPrefsStore } from "../../store/useCameraPrefsStore";
+import { Quality, useDisplay } from "../../store/useDisplay";
+import { ReducedMotionPref, useGameStore } from "../../store/useGameStore";
+import { GRAPHICS_QUALITY_OPTIONS, GraphicsQualityPref, useGraphicsStore } from "../../store/useGraphicsStore";
+import CableNav, { CableOption } from "../menu/CableNav";
+import { Bank, Choice, Rocker } from "../menu/Controls";
+import ModeScene from "../menu/scenes/ModeScene";
+import Stage from "../menu/Stage";
+import AudioSettingsSection from "./AudioSettingsSection";
 
-function Section({ title, icon, children }: { title: string; icon: LucideIcon; children: ReactNode }) {
-  return (
-    <section className="iz-card p-4">
-      <h3 className="iz-label mb-3 flex items-center gap-2 !text-ink-200">
-        <IconTile icon={icon} size="sm" tone="info" />
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-// a real checkbox (keeps its role and label for assistive tech and tests), drawn as a switch
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (next: boolean) => void }) {
-  return (
-    <label className="flex items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-[13px] font-medium text-ink-200 cursor-pointer hover:text-ink-50">
-      {label}
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="iz-switch" />
-    </label>
-  );
-}
+const LANGUAGE_NAMES: Record<Language, string> = { en: "English", "pt-BR": "Português", es: "Español" };
 
 // the presentation tier picked for useGraphicsStore also drives the legacy display budget
 // (data-quality on <html>): Economy maps to "eco", Auto stays automatic, the rest are "full"
@@ -43,7 +22,8 @@ function displayQualityFor(pref: GraphicsQualityPref): Quality {
 
 const MOTION_OPTIONS: ReducedMotionPref[] = ["system", "on", "off"];
 
-// SETTINGS: AUDIO (MUTE + SIX BUS SLIDERS, AudioSettingsSection), GRAPHICS, ACCESSIBILITY (INCLUDING MOTION), LANGUAGE, SHORTCUTS
+// SETTINGS: a console in front of a working room. The cable on the wall jumps to a bank of controls;
+// every change applies at once and shows in the room behind (motion, contrast, quality).
 export default function SettingsModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.settingsOpen);
@@ -55,6 +35,7 @@ export default function SettingsModal() {
   const reducedMotionPref = useGameStore((s) => s.reducedMotionPref);
   const setReducedMotionPref = useGameStore((s) => s.setReducedMotionPref);
   const language = useGameStore((s) => s.language);
+  const setLanguage = useGameStore((s) => s.setLanguage);
   const display = useDisplay();
   const cam = cameraStrings(useGameStore((s) => s.language));
   const autoFocusP1 = useCameraPrefsStore((s) => s.autoFocusP1);
@@ -83,106 +64,91 @@ export default function SettingsModal() {
     ["? · H", t.flow.shortcutHelp],
   ];
 
+  const banks = [
+    ["audio", audioStrings(language).section],
+    ["graphics", visual[0]],
+    ["camera", cam.cameraSection],
+    ["access", t.settings.accessibilitySection],
+    ["language", t.settings.languageSection],
+    ["keys", t.flow.shortcutsSection],
+  ] as const;
+  const goTo = (key: string) => {
+    const bank = document.getElementById(`settings-${key}`);
+    bank?.scrollIntoView?.({ block: "start" });
+  };
+
   return (
-    <Modal open={open} onClose={closeSettings} title={t.settings.title} size="md" layer="system">
-      <ModalHeader title={t.settings.title} onClose={closeSettings} closeLabel={t.settings.close} />
+    <Stage
+      open={open}
+      onClose={closeSettings}
+      labelledBy="settings-title"
+      layer="system"
+      className="m-settings"
+      back={{ label: t.settings.close, onClick: closeSettings }}
+      heading={<h2 id="settings-title" className="m-stage-title">{t.settings.title}</h2>}
+      wall={
+        <CableNav label={t.settings.title} hover={false} className="mt-[clamp(0.3rem,2vh,1.4rem)]">
+          {banks.map(([key, name]) => <CableOption key={key} itemKey={key} label={name} onClick={() => goTo(key)} />)}
+        </CableNav>
+      }
+      view={<ModeScene modeId="help_desk" shift={-96} />}
+      sheet={
+        <div className="m-console">
+          <AudioSettingsSection id="settings-audio" />
 
-      <ModalBody className="p-4 flex flex-col gap-3">
-        <AudioSettingsSection />
-
-        <Section title={visual[0]} icon={Monitor}>
-          <p id="graphics-quality-label" className="mb-1.5 px-1 text-[13px] font-semibold text-ink-100">{t.flow.graphicsQuality}</p>
-          <div role="radiogroup" aria-labelledby="graphics-quality-label" className="iz-segment mb-1.5">
-            {GRAPHICS_QUALITY_OPTIONS.map((pref) => (
-              <button
-                key={pref}
-                type="button"
-                role="radio"
-                aria-checked={graphicsPref === pref}
-                // "quality-eco" / "quality-auto" are the ids the e2e suite already uses
-                data-testid={pref === "low" ? "quality-eco" : `quality-${pref}`}
-                onMouseEnter={playUiHoverSound}
-                onClick={() => {
-                  setGraphicsPref(pref);
-                  useDisplay.setState({ quality: displayQualityFor(pref) });
-                }}
-              >
-                {t.flow.graphicsOptions[pref]}
-              </button>
-            ))}
-          </div>
-          <p className="mb-3 px-1 text-[11px] text-ink-400">
-            {t.flow.graphicsQualityHint}
-            {graphicsPref === "auto" && <span className="ml-1 font-semibold text-info-300">{t.flow.graphicsAutoTier(t.flow.graphicsOptions[graphicsTier])}</span>}
-          </p>
-          <p className="iz-label mb-1 mt-4 flex items-center gap-1.5 px-1">
-            <Sparkles className="h-3 w-3" aria-hidden="true" />
-            {t.flow.effectsSection}
-          </p>
-          <Toggle label={visual[4]} checked={display.shake} onChange={(shake) => useDisplay.setState({ shake })} />
-          <Toggle label={visual[5]} checked={display.effects} onChange={(effects) => useDisplay.setState({ effects })} />
-          <Toggle label={visual[6]} checked={display.largeText} onChange={(largeText) => useDisplay.setState({ largeText })} />
-        </Section>
-        <Section title={cam.cameraSection} icon={Video}>
-          <Toggle label={cam.autoFocus} checked={autoFocusP1} onChange={setAutoFocusP1} />
-          <p className="px-1 text-[11px] text-ink-400" data-testid="camera-autofocus-hint">{cam.autoFocusHint}</p>
-          <p className="mt-2 px-1 text-[11px] text-ink-400">{cam.followHint} · {cam.cinematicStart} · {cam.back}</p>
-        </Section>
-        <Section title={t.settings.accessibilitySection} icon={Accessibility}>
-          <Toggle label={t.settings.highContrast} checked={highContrast} onChange={setHighContrast} />
-          <Toggle label={t.settings.colorblindSafe} checked={colorblindSafe} onChange={setColorblindSafe} />
-
-          <div className="mt-3 px-1">
-            <p id="motion-label" className="text-[13px] font-semibold text-ink-100 mb-1.5">
-              {t.flow.motionLabel}
+          <Bank id="settings-graphics" title={visual[0]}>
+            <p id="graphics-quality-label" className="m-bank-name">{t.flow.graphicsQuality}</p>
+            <Choice labelledBy="graphics-quality-label" value={graphicsPref}
+              // "quality-eco" / "quality-auto" are the ids the e2e suite already uses
+              options={GRAPHICS_QUALITY_OPTIONS.map((pref) => ({ id: pref, label: t.flow.graphicsOptions[pref], testId: pref === "low" ? "quality-eco" : `quality-${pref}` }))}
+              onPick={(pref) => {
+                setGraphicsPref(pref);
+                useDisplay.setState({ quality: displayQualityFor(pref) });
+              }} />
+            <p className="m-bank-note mb-3">
+              {t.flow.graphicsQualityHint}{" "}
+              {graphicsPref === "auto" && <strong>{t.flow.graphicsAutoTier(t.flow.graphicsOptions[graphicsTier])}</strong>}
             </p>
-            <div role="radiogroup" aria-labelledby="motion-label" className="iz-segment">
-              {MOTION_OPTIONS.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  role="radio"
-                  aria-checked={reducedMotionPref === opt}
-                  onMouseEnter={playUiHoverSound}
-                  onClick={() => setReducedMotionPref(opt)}
-                >
-                  {motionLabels[opt]}
-                </button>
+            <Rocker label={visual[4]} checked={display.shake} onChange={(shake) => useDisplay.setState({ shake })} />
+            <Rocker label={visual[5]} checked={display.effects} onChange={(effects) => useDisplay.setState({ effects })} />
+            <Rocker label={visual[6]} checked={display.largeText} onChange={(largeText) => useDisplay.setState({ largeText })} />
+          </Bank>
+
+          <Bank id="settings-camera" title={cam.cameraSection}>
+            <Rocker label={cam.autoFocus} checked={autoFocusP1} onChange={setAutoFocusP1} />
+            <p className="m-bank-note !mt-0" data-testid="camera-autofocus-hint">{cam.autoFocusHint}</p>
+            <ul className="m-bank-note list-disc pl-5"><li>{cam.followHint}</li><li>{cam.cinematicStart}</li><li>{cam.back}</li></ul>
+          </Bank>
+
+          <Bank id="settings-access" title={t.settings.accessibilitySection}>
+            <Rocker label={t.settings.highContrast} checked={highContrast} onChange={setHighContrast} />
+            <Rocker label={t.settings.colorblindSafe} checked={colorblindSafe} onChange={setColorblindSafe} />
+            <p id="motion-label" className="m-bank-name">{t.flow.motionLabel}</p>
+            <Choice labelledBy="motion-label" value={reducedMotionPref} onPick={setReducedMotionPref}
+              options={MOTION_OPTIONS.map((id) => ({ id, label: motionLabels[id] }))} />
+            <p className="m-bank-note">{t.flow.motionHint}</p>
+          </Bank>
+
+          <Bank id="settings-language" title={t.settings.languageSection}>
+            <div role="group" aria-label={t.hud.language.label} className="m-pick">
+              {SUPPORTED_LANGUAGES.map((lang) => (
+                <button key={lang} type="button" lang={lang} aria-pressed={language === lang} onClick={() => setLanguage(lang)}>{LANGUAGE_NAMES[lang]}</button>
               ))}
             </div>
-            <p className="text-[11px] text-ink-400 mt-1.5">{t.flow.motionHint}</p>
-          </div>
-        </Section>
+          </Bank>
 
-        <Section title={t.settings.languageSection} icon={Languages}>
-          <LanguageSwitcher />
-        </Section>
-
-        <Section title={t.flow.shortcutsSection} icon={Keyboard}>
-          <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 px-1 text-xs">
-            {shortcuts.map(([keys, action]) => (
-              <div key={keys} className="contents">
-                <dt className="flex flex-wrap gap-1 whitespace-nowrap">
-                  {keys.split(" ").map((k, i) =>
-                    k === "·" ? <span key={i} className="text-ink-500" aria-hidden="true">/</span> : <kbd key={i} className="iz-kbd">{k}</kbd>
-                  )}
-                </dt>
-                <dd className="text-ink-300">{action}</dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-      </ModalBody>
-
-      <ModalFooter>
-        <button
-          type="button"
-          onClick={closeSettings}
-          className="iz-btn iz-btn-primary"
-        >
-          {t.settings.close}
-        </button>
-      </ModalFooter>
-    </Modal>
+          <Bank id="settings-keys" title={t.flow.shortcutsSection}>
+            <dl className="m-keys">
+              {shortcuts.map(([keys, action]) => (
+                <div key={keys} className="contents">
+                  <dt>{keys.split(" ").filter((k) => k !== "·").map((k) => <kbd key={k}>{k}</kbd>)}</dt>
+                  <dd>{action}</dd>
+                </div>
+              ))}
+            </dl>
+          </Bank>
+        </div>
+      }
+    />
   );
 }
