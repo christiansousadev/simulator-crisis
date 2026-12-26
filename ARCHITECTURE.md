@@ -1,8 +1,8 @@
 # IncidentZero — IT Support & Operations Simulator · Architecture
 
-**Status** · Classic simulation and support games implemented. See the [integrated review](audits/reports/implementacoes/Q01/README.md) for validation scope.
+**Status** · Classic simulation and support games implemented. See the [test guide](docs/TESTING.md) for validation scope.
 **Support contracts reviewed** · December 22, 2026
-The [audit index](audits/reports/implementacoes/README.md) links each support game to its rules, test results and limitations. The [classic design documents](audits/docs/) and [audit ledger dictionary](audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) record the original simulation.
+The [bilingual gallery](docs/screenshots/README.md) shows each support game. The [menu audit](audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#verification-results) records the latest checks and their limits. The [classic design documents](audits/docs/) and [audit ledger dictionary](audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) record the original simulation.
 
 ## 1. BRANDING & IDENTITY
 
@@ -117,8 +117,8 @@ The exact constants and the full hazard chain are specified in [Document 02](./a
 - **Decisions** use `POST /api/support/commands` with `command_id`, `run_id`, `expected_revision`, `action` and `payload`. The server validates each action and commits its receipt with the snapshot inside `_atomic_action`. A failure rolls back the gameplay state and random generator. Revisions advance on accepted decisions and checkpoint restores. Clock ticks keep the current revision.
 - The live snapshot caches 400 receipts. The [receipt store](backend/app/engine/support/receipt_store.py) retains each accepted API decision in the account database beyond that cache, scoped to profile and run. An identical retry on the retained timeline returns the original receipt. Conflicting IDs and discarded revisions return HTTP 409. Each checkpoint load reserves a higher revision than any earlier branch of that run, even after switching to classic and back. A restore retains the original ID for permanent result and XP settlement.
 - **Modes** share the [mode registry](backend/app/engine/support/modes/__init__.py). The ten games cover help desk, field visits, technical investigation, night shift, IT management, an internet provider, a managed service provider, crisis response, time attack and survival. The three Academy lessons reuse selected rules with fixed tasks and no career XP. The classic menu entry still uses its own scenario routes.
-- **Time and indicators** use the server's `shift_length`, `shift_tick` and clock origin. Management and managed services start each working day at 08:00. The support SLA considers both deadlines and counts an overdue open ticket once. A shared runbook or hypothesis review splits each tick of work among linked active tickets. [B02](audits/reports/implementacoes/B02/README.md) documents the formulas.
-- **Variants** use the selected base game with `variant=career` or `variant=daily_challenge`. [M11](audits/reports/implementacoes/M11/README.md) pays career XP once per original attempt. [M12](audits/reports/implementacoes/M12/README.md) derives the edition and seed from the UTC date, fixes the difficulty to `standard` and reserves the attempt in the transaction that starts the run. Each hosted account has one official attempt per edition, regardless of the selected company. Local profiles have separate attempts. Replacing the run settles any unfinished daily attempt as abandoned.
+- **Time and indicators** use the server's `shift_length`, `shift_tick` and clock origin. Management and managed services start each working day at 08:00. The support SLA considers both deadlines and counts an overdue open ticket once. A shared runbook or hypothesis review splits each tick of work among linked active tickets. The [metrics module](backend/app/engine/support/metrics.py) computes the indicators.
+- **Variants** use the selected base game with `variant=career` or `variant=daily_challenge`. The [career system](backend/app/engine/support/career.py) pays career XP once per original attempt. The [daily challenge](backend/app/engine/support/daily.py) derives the edition and seed from the UTC date, fixes the difficulty to `standard` and reserves the attempt in the transaction that starts the run. Each hosted account has one official attempt per edition, regardless of the selected company. Local profiles have separate attempts. Replacing the run settles any unfinished daily attempt as abandoned.
 - The public state includes `daily_kind` (official, practice or null) and `events_enabled`. Support can recolour a rack through `_displayed_services` while preserving all five classic service records. Each run persists its own seeded `random.Random`.
 - Classic-only mutation routers get `Depends(require_classic)` (409 `support_mode_active`). `POST /api/session/reset` always leaves support mode.
 
@@ -184,7 +184,7 @@ The product of all multipliers is clamped once, at the end, to $[0, 0.65]$.
 | `support_run_records` | Permanent results keyed by `run_id`, with goals, metrics, summary and up to 2,000 recent decisions. |
 | `support_command_receipts` | Per-profile, per-run command receipts and checkpoint load markers, outside the slots. |
 | `support_daily_official`, `support_daily_attempts` | Official reservation by owner and edition, plus each private official or practice attempt. Hosted ownership is resolved in the account database. |
-| `support_career_profiles` | IT career of one profile (M11, PK = `player_id`): rank, XP, milestones, rewards, requirement progress and paid learning XP. Outside the save slots. |
+| `support_career_profiles` | IT career of one profile (PK = `player_id`): rank, XP, milestones, rewards, requirement progress and paid learning XP. Outside the save slots. |
 | `support_career_receipts` | One settlement per original career attempt (PK = `run_id`), written in the same transaction as the run's result; acknowledged once the screen shows it. |
 | `mitigation_actions` | Declared by the initial migration but unused: the runbook catalog is served from `formulas.MITIGATION_CATALOG`. |
 

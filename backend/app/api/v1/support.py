@@ -1,4 +1,4 @@
-"""HTTP contract of the support games (audits/reports/implementacoes/B01/README.md).
+"""HTTP contract of the support games.
 
 ``/api/modes`` lists and starts games; ``/api/support/commands`` is the single entry point of
 every decision. Session start/pause/speed reuse the classic routes. Hosted mode reaches these

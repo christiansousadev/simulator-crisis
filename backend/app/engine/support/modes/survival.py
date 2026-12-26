@@ -1,7 +1,5 @@
 """M10 - Survival (``survival``): a 24-hour operation, shift after shift, until the player retires.
 
-Audit: audits/reports/implementacoes/M10/README.md
-
 Built on the validated rules instead of copies: the M01 queue and work times, the M02 technical
 cycle and the M08 crisis coordination (lead, staged updates, two healthy ticks, individual
 confirmations) through :class:`CrisisRoomMode`, plus the night on-call of M04 in a compact form.

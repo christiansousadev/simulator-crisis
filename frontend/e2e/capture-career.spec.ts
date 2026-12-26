@@ -2,19 +2,15 @@ import { expect, test, type APIRequestContext, type Page } from "@playwright/tes
 import { randomUUID } from "node:crypto";
 import { mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { playRound, state } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M11 (docs/screenshots/modos/career/) at 1600x1000, EN and PT-BR: first day,
 // the badge handover of the first promotion and the panel with the next mission. The shift is
 // played through the public API up to its last minutes, then the office finishes it on screen.
 // Without UPDATE_SCREENSHOTS=1 the images go to the test output folder; with CAPTURE_EVIDENCE=1 the
-// EN promotion is recorded in audits/reports/implementacoes/M11/evidencias/promotion.webm.
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M11/evidencias");
+// EN promotion is recorded in the test output folder as promotion.webm.
 
 async function setup(page: Page, lang: string, playerId: string) {
   await page.addInitScript(
@@ -75,10 +71,10 @@ for (const lang of ["en", "pt-BR"] as const) {
 
     // the shift runs through the API until its last minutes, then finishes on screen
     await playCareerUntil(request, playerId, 92);
-    if (record) mkdirSync(EVIDENCE, { recursive: true });
+    if (record) mkdirSync(evidenceDir("M11"), { recursive: true });
     const context = await browser.newContext({
       viewport: { width: 1600, height: 1000 },
-      ...(record ? { recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+      ...(record ? { recordVideo: { dir: path.join(evidenceDir("M11"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
     });
     const page = await context.newPage();
     await setup(page, lang, playerId);
@@ -108,7 +104,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     }
     const video = page.video();
     await context.close();
-    if (video) renameSync(await video.path(), path.join(EVIDENCE, "promotion.webm"));
+    if (video) renameSync(await video.path(), path.join(evidenceDir("M11"), "promotion.webm"));
   });
 }
 

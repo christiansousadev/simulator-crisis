@@ -1,21 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { command, startMode, state } from "./supportHelpers";
 
 // ANIMATION EVIDENCE OF THE SUPPORT DESK (B03 / M01): a ticket worked from the call to the relief at
 // 1x and 5x, a coffee break and the reduced-motion alternative, with actor probes as JSON.
 //   CAPTURE_EVIDENCE=1 npx playwright test capture-support-evidence
-// Writes to audits/reports/implementacoes/B03/evidencias/. Skipped in normal runs.
+// Writes to the test output folder. Skipped in normal runs.
 
 const ENABLED = process.env.CAPTURE_EVIDENCE === "1";
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const OUT = process.env.EVIDENCE_OUTPUT_DIR
-  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "B03")
-  : path.resolve(HERE, "../../audits/reports/implementacoes/B03/evidencias");
 type Probe = { id: string; state: string; gesture: string | null; x: number; y: number; speed: number; feet: Array<{ x: number; y: number; planted: boolean }> };
 
 const probe = (page: Page, id: string) =>
@@ -26,7 +21,7 @@ async function openGame(browser: import("@playwright/test").Browser, video: stri
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
     reducedMotion: reduced ? "reduce" : "no-preference",
-    ...(video ? { recordVideo: { dir: path.join(OUT, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+    ...(video ? { recordVideo: { dir: path.join(evidenceDir("B03"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
   });
   await context.addInitScript(() => {
     localStorage.setItem("incidentzero.language", "en");
@@ -43,14 +38,14 @@ async function openGame(browser: import("@playwright/test").Browser, video: stri
 async function saveVideo(page: Page, name: string) {
   const video = page.video();
   await page.context().close();
-  if (video) renameSync(await video.path(), path.join(OUT, `${name}.webm`));
+  if (video) renameSync(await video.path(), path.join(evidenceDir("B03"), `${name}.webm`));
 }
 
 async function frames(page: Page, name: string, count: number, everyMs: number) {
   const vp = page.viewportSize()!;
   const clip = { x: vp.width / 2 - 200, y: vp.height / 2 - 200, width: 400, height: 360 };
   for (let i = 0; i < count; i++) {
-    await page.screenshot({ path: path.join(OUT, "sequences", `${name}-${String(i).padStart(2, "0")}.png`), clip });
+    await page.screenshot({ path: path.join(evidenceDir("B03"), "sequences", `${name}-${String(i).padStart(2, "0")}.png`), clip });
     await page.waitForTimeout(everyMs);
   }
 }
@@ -78,12 +73,10 @@ async function workTicket(request: import("@playwright/test").APIRequestContext,
 
 test.describe("support animation evidence", () => {
   test.skip(!ENABLED, "set CAPTURE_EVIDENCE=1 to record");
-  test.beforeAll(() => {
-    mkdirSync(path.join(OUT, "sequences"), { recursive: true });
-  });
 
   test("call, fix and relief at 1x and 5x, break and reduced motion", async ({ browser, request }) => {
     test.setTimeout(420_000);
+    mkdirSync(path.join(evidenceDir("B03"), "sequences"), { recursive: true });
     const log: Record<string, unknown>[] = [];
 
     // 1x: the whole service sequence on one person
@@ -141,10 +134,10 @@ test.describe("support animation evidence", () => {
     await command(request, "assign_ticket", { ticket_id: "T-002", agent_id: "A-01" });
     await page.getByTestId("support-tab-team").click();
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(OUT, "reduced-motion-team.png") });
+    await page.screenshot({ path: path.join(evidenceDir("B03"), "reduced-motion-team.png") });
     log.push({ phase: "reduced:assigned", probe: await probe(page, "A-01") });
     await page.context().close();
 
-    writeFileSync(path.join(OUT, "actor-probes.json"), JSON.stringify(log, null, 2));
+    writeFileSync(path.join(evidenceDir("B03"), "actor-probes.json"), JSON.stringify(log, null, 2));
   });
 });

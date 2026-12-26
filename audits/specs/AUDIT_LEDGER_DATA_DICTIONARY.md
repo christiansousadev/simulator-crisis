@@ -14,7 +14,7 @@
 
 O livro de auditoria registra a abertura, a liquidação de carreira quando houver recibo e o desfecho das partidas de suporte. O [simulador](../../backend/app/engine/simulator.py) grava esses eventos em `audit_logs` com o ator `SUPPORT_DESK`. O catálogo reúne 39 tipos emitidos pelo código atual e dois tipos legados de infraestrutura. A revisão de outubro continha 38 tipos.
 
-Para conciliar esses eventos com as demais tabelas da conta, use o `run_id` de `details_json`. Ele corresponde a `support_run_records.id`, `support_command_receipts.run_id`, `support_career_receipts.run_id` e `support_daily_attempts.run_id` quando aplicável. O mesmo `session_id` pode identificar partidas sucessivas. Os limites e a política de restauração estão no [relatório B01](../reports/implementacoes/B01/README.md).
+Para conciliar esses eventos com as demais tabelas da conta, use o `run_id` de `details_json`. Ele corresponde a `support_run_records.id`, `support_command_receipts.run_id`, `support_career_receipts.run_id` e `support_daily_attempts.run_id` quando aplicável. O mesmo `session_id` pode identificar partidas sucessivas. Os [testes de persistência](../../docs/TESTING.md#support-engine-career-and-daily-regression-checks) cobrem a restauração de partidas e a validação dos recibos.
 
 ## Revisão de 12/12/2026 — Eventos da partida e arquivos de auditoria
 

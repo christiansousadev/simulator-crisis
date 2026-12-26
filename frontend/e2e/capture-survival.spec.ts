@@ -4,16 +4,15 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { applyDecisions, replayUntil, state, type RecordedDecision } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M10 (docs/screenshots/modos/survival/) at 1600x1000, EN and PT-BR, with the
 // reference operation of seed 1010 (standard) and the chaos collapse replayed through HTTP. With
 // CAPTURE_EVIDENCE=1 the reserve arriving, the change of team and the resumption are recorded in
-// audits/reports/implementacoes/M10/evidencias/shift-change.webm.
+// the test output folder as shift-change.webm.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M10/evidencias");
 const load = (name: string) => JSON.parse(readFileSync(path.join(HERE, "fixtures", name), "utf-8")) as { decisions: RecordedDecision[] };
 const REFERENCE = load("survival-1010-standard.json");
 const COLLAPSE = load("survival-1010-chaos-collapse.json");
@@ -21,7 +20,7 @@ const COLLAPSE = load("survival-1010-chaos-collapse.json");
 async function openPage(browser: Browser, lang: string, playerId: string, video = false) {
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
-    ...(video ? { recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+    ...(video ? { recordVideo: { dir: path.join(evidenceDir("M10"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
   });
   const page = await context.newPage();
   await page.addInitScript(
@@ -59,7 +58,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(900_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/survival") : testInfo.outputDir;
     const record = lang === "en" && process.env.CAPTURE_EVIDENCE === "1";
-    if (record) mkdirSync(EVIDENCE, { recursive: true });
+    if (record) mkdirSync(evidenceDir("M10"), { recursive: true });
     const playerId = `gallery-survival-${lang}-${Date.now()}`;
     await resetSession(request, { pause: true });
     await start(request, playerId, "standard");
@@ -93,7 +92,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       await first.page.waitForTimeout(2500);
       const handle = first.page.video();
       await first.context.close();
-      if (handle) renameSync(await handle.path(), path.join(EVIDENCE, "shift-change.webm"));
+      if (handle) renameSync(await handle.path(), path.join(evidenceDir("M10"), "shift-change.webm"));
       first = await openPage(browser, lang, playerId);
       await enter(first.page);
       await first.page.getByTestId("support-tab-operation").click();

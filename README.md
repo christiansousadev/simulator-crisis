@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Game audits](./audits/reports/implementacoes/README.md) · [Screenshot gallery](./docs/screenshots/README.md) · The playable build includes all ten support and operations games — **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **IT Management**, **Internet Provider**, **Support Company**, **Crisis Room**, **Against the Clock** and **Survival** — the IT career from intern to CTO, the daily challenge, the Support Academy lessons, the six-mission campaign, sandbox and custom scenarios.
+> [Audits](./audits/reports/) · [Screenshot gallery](./docs/screenshots/README.md) · The playable build includes all ten support and operations games — **Help Desk**, **Field Support**, **Technical Investigation**, **Night Shift**, **IT Management**, **Internet Provider**, **Support Company**, **Crisis Room**, **Against the Clock** and **Survival** — the IT career from intern to CTO, the daily challenge, the Support Academy lessons, the six-mission campaign, sandbox and custom scenarios.
 
 ![IncidentZero Logo](./frontend/public/shield-alert.svg)
 
@@ -138,7 +138,7 @@ Use the button with three colored dots in the top bar to check tech debt, morale
 
 ## Screenshots
 
-[Full English and Portuguese gallery](./docs/screenshots/README.md) · [December 22, 2026 validation](./audits/reports/implementacoes/Q01/README.md) · [Menu redesign](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
+[Full English and Portuguese gallery](./docs/screenshots/README.md) · [Test results](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#verification-results) · [Menu redesign](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
 ### Help Desk
 
@@ -437,7 +437,7 @@ Schema evolution is fully automated via Alembic:
 
 ## Testing & Quality Assurance
 
-The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) covers the December 23 redesign and the checks on the December 26 fixes. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
+The [test suite](./docs/TESTING.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) covers the December 23 redesign and the checks on the December 26 fixes. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
 
 | Local check | Result |
 | --- | --- |
@@ -445,7 +445,7 @@ The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/RE
 | Frontend | On December 26, all 1,006 tests in 106 files passed, with 88.54% line coverage and 82.15% branch coverage. TypeScript, ESLint and the production build passed |
 | Playwright | On December 26, all 65 functional cases passed in a single local run with the CI tick interval and no retries, including the 7 new menu cases. All 3 compiled PWA checks passed. See [runs and evidence](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) |
 | Hosting | On December 26, two test accounts used HTTPS and WSS on a local Docker stack. Games, career progress, daily attempts, reports and saves stayed separate |
-| Recovery | The [December 22 review](./audits/reports/implementacoes/Q01/README.md) confirmed restoration into a second Docker project, the integrity of both databases and paused resumes in Classic and Help Desk |
+| Recovery | The [recovery drill](./docs/HOSPEDAGEM.md#cópia-consistente-e-recuperação) on December 22 confirmed restoration into a second Docker project, the integrity of both databases and paused resumes in Classic and Help Desk |
 
 The five [CI jobs for commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) cover the [December 18 release](./audits/reports/HOSTED_RELEASE_2026-12-18.md). The December 22 review ran locally. Public DNS, TLS certificates and capacity under load still require validation on the target host.
 
@@ -522,7 +522,7 @@ Playwright uses disposable SQLite databases and reports on ports 25179 and 28031
 
 ## Technical Documentation & Reference
 
-- [Integrated review, December 22](./audits/reports/implementacoes/Q01/README.md) · [Deployment and recovery](./docs/HOSPEDAGEM.md) · [December 18, 2026 audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+- [Deployment and recovery](./docs/HOSPEDAGEM.md) · [December 18, 2026 audit](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System architecture, mathematical models, and database schema.
 - [`docs/art-direction/`](./docs/art-direction/) — Art direction and world scale contract, graphics architecture ADR, character animation system, asset origins.
 - [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Second visual evolution: living office, organic animation, camera and HUD fixes, performance and benchmarks.
@@ -574,7 +574,7 @@ simulator-crisis/
 - **Hosting.** The server uses one worker without replication or automatic failover. Each account supports one session at a time for up to eight hours. The operator issues and replaces access keys.
 - **Persistence.** SQLite lives on the server. Local profiles share a database. Hosted accounts each have their own database. Back up before upgrading. The engine quarantines incompatible snapshot versions and the UI has no manual repair tool.
 - **Offline use.** The PWA caches the interface. Gameplay and telemetry require a backend connection.
-- **Support games.** All ten games, the career to CTO and the daily challenge are playable. The daily challenge keeps "my results" only: a shared ranking between hosted accounts needs an explicit opt-in that is not part of this build. See the [daily challenge audit](./audits/reports/implementacoes/M12/README.md).
+- **Support games.** All ten games, the career to CTO and the daily challenge are playable. The daily challenge keeps "my results" only: a shared ranking between hosted accounts needs an explicit opt-in that is not part of this build. See [Practice and my results](./docs/screenshots/modos/daily_challenge/practice-history.png).
 - **Audio.** Individual volume levels still need a listening pass to balance the mix.
 
 ---

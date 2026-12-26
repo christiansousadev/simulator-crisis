@@ -2,19 +2,14 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import { mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { command, replayUntil, startMode, state } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M02 (docs/screenshots/modos/technical_investigation/) and of the B04 event
 // card (docs/screenshots/modos/help_desk/event*.png) at 1600x1000; with CAPTURE_EVIDENCE=1 the
-// full investigation loop is recorded in audits/reports/implementacoes/M02/evidencias/.
+// full investigation loop is recorded in the test output folder.
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = process.env.EVIDENCE_OUTPUT_DIR
-  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "M02")
-  : path.resolve(HERE, "../../audits/reports/implementacoes/M02/evidencias");
 const CATEGORY: Record<string, string> = { session_dropped: "access", payments_slow: "sales", search_hangs: "network" };
 const SIGNAL_CAUSE: Record<string, string> = {
   auth_config_changed_before_failures: "auth_config_regression", auth_errors_spike: "auth_config_regression",
@@ -160,9 +155,9 @@ test.describe("technical investigation evidence", () => {
   test.skip(process.env.CAPTURE_EVIDENCE !== "1", "set CAPTURE_EVIDENCE=1 to record");
   test("link, evidence, hypothesis, procedure and recovery", async ({ browser, request }) => {
     test.setTimeout(300_000);
-    mkdirSync(EVIDENCE, { recursive: true });
+    mkdirSync(evidenceDir("M02"), { recursive: true });
     await resetSession(request, { pause: true });
-    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } });
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, recordVideo: { dir: path.join(evidenceDir("M02"), "video-tmp"), size: { width: 1280, height: 800 } } });
     const page = await context.newPage();
     await setLanguage(page, "en");
     const { shared, local, agents } = await stageWave(page, request);
@@ -193,6 +188,6 @@ test.describe("technical investigation evidence", () => {
     await page.waitForTimeout(2500);
     const video = page.video();
     await context.close();
-    if (video) renameSync(await video.path(), path.join(EVIDENCE, "investigation-loop.webm"));
+    if (video) renameSync(await video.path(), path.join(evidenceDir("M02"), "investigation-loop.webm"));
   });
 });

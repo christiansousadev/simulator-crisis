@@ -1,7 +1,5 @@
 """M08 - Crisis room (``crisis_room``): coordinate simultaneous outages of several services.
 
-Audit: audits/reports/implementacoes/M08/README.md
-
 The crisis reuses the M02 rules (evidence, links, hypothesis, runbook by the N3, individual
 confirmation) over the same ``mode_state`` keys and adds what is new here: one N2 lead per incident,
 three public updates in the order of the classic war room (``STATUS_STAGES``) with server-verified

@@ -1,4 +1,4 @@
-"""M13 - Classic & Free behind the new game catalog (audits/reports/implementacoes/M13/README.md)."""
+"""M13 - Classic & Free behind the new game catalog."""
 
 import uuid
 from collections import deque

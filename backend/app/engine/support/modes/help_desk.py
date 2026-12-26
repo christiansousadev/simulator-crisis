@@ -1,7 +1,4 @@
-"""M01 - Help desk (``help_desk``): one 08:00-16:00 shift coordinating the service desk.
-
-Audit: audits/reports/implementacoes/M01/README.md
-"""
+"""M01 - Help desk (``help_desk``): one 08:00-16:00 shift coordinating the service desk."""
 
 from typing import Any, Dict, List, Literal
 

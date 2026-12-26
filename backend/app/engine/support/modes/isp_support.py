@@ -1,7 +1,5 @@
 """M06 - Internet provider (``isp_support``): the operations centre of a fictitious provider for one shift.
 
-Audit: audits/reports/implementacoes/M06/README.md
-
 The desk side reuses the M01 queue, contact and individual solutions. What is new here is a small
 simulated network (a shared transit link feeding three areas, each with a distribution point and a
 local link, 600 fictitious subscribers), readings taken by an N2/N3, declared outages with linked

@@ -32,7 +32,7 @@ version numbers since this project hasn't tagged releases yet.
 - Reserve the daily attempt once per owner. Keep its result available after practice runs and warn before replacing it. Personal records use each game's scoring and tie-breakers.
 - Added explicit recipients for group updates, team service and quality statistics, and optional training decisions for field visits, regional outages and at-risk clients. Signatures require confirmation and play out at reception. A call in the meeting room signals a contract at risk.
 - Corrected staff and contract forecasts, overnight handovers, verification of partial service recovery and the timer in long games. Fixed the server room at five equipped racks throughout.
-- Added reproducible browser checks for long campaigns, isolated hosted accounts and recovery of classic and support saves. See the [audit](audits/reports/implementacoes/Q01/README.md) and [bilingual gallery](docs/screenshots/README.md).
+- Added reproducible browser checks for long campaigns, isolated hosted accounts and recovery of classic and support saves. See the [test guide](docs/TESTING.md) and [bilingual gallery](docs/screenshots/README.md).
 
 ### Survival, operations games, the full career and the daily challenge, 2026-12-22
 
@@ -80,7 +80,7 @@ version numbers since this project hasn't tagged releases yet.
 
 - Updated the title screen, browser and sharing metadata, PWA, API and guides to **IncidentZero — IT Support & Operations Simulator**. Kept the short name, storage keys and saved games.
 - Refreshed the [English](docs/screenshots/title-screen.png) and [Portuguese](docs/screenshots/title-screen-pt.png) opening screenshots.
-- The [identity audit](audits/reports/implementacoes/P00/README.md) records the title screen, PWA metadata and compatibility checks.
+- Verified the title screen, PWA metadata and compatibility with existing saves.
 
 ### Invite-only hosting, 2026-12-18
 

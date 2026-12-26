@@ -1,7 +1,5 @@
 """M09 - Time attack (``time_attack``): the 08:00-12:00 morning in four fixed waves, scored once.
 
-Audit: audits/reports/implementacoes/M09/README.md
-
 The mode reuses the M01 catalog, tiers, work times, simulated answers and confirmations. What is
 new: four fixed waves (2/3/4 cases per wave by difficulty) whose content is only revealed when they
 arrive, an early end when every released case is closed after the last wave, and a points total

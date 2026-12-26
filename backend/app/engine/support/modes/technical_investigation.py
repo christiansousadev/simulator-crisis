@@ -1,7 +1,5 @@
 """M02 - Technical investigation (``technical_investigation``): tell a shared outage from a local
 look-alike, back a hypothesis with evidence, run the right procedure and confirm each person.
-
-Audit: audits/reports/implementacoes/M02/README.md (correlation rules in audit B04)
 """
 
 from typing import Any, Dict, List, Literal

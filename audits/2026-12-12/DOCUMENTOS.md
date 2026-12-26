@@ -41,7 +41,7 @@ As numerações repetidas distinguem especificações centrais, implementações
 
 ### Evidências das 16 especificações examinadas em 12/12
 
-A revisão `f66610a` do Git preserva os dez documentos do jogo clássico e os seis de funcionalidades comerciais. A tabela resume os achados daquela revisão. A [revalidação](VALIDACAO.md) registra as correções posteriores. Os [relatórios por modalidade](../reports/implementacoes/README.md) e a [auditoria dos menus](../reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) cobrem as versões mais recentes.
+A revisão `f66610a` do Git preserva os dez documentos do jogo clássico e os seis de funcionalidades comerciais. A tabela resume os achados daquela revisão. A [revalidação](VALIDACAO.md) registra as correções posteriores. A [galeria](../../docs/screenshots/README.md) mostra as modalidades atuais e a [auditoria dos menus](../reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) registra as verificações mais recentes.
 
 | Tema na revisão original | Observação de 12/12 |
 |---|---|

@@ -75,9 +75,10 @@ Set `E2E_OPERATION_SAVES=0` to skip staging, for example in a focused suite that
 In that configuration `capture-operations` replays the full months over HTTP and can take a long time.
 `CAPTURE_TICK_SECONDS` changes the real-time delay of the isolated support server. It never skips game ticks.
 
-To exercise the optional recordings without replacing historical evidence, run the following separately.
-The output override in this example applies only to the four selected specs. Other recording specs write
-directly to their own audit folders when enabled.
+Optional support recordings go to the current test's Playwright output folder under
+`evidence/<id>`. Playwright can clear that output on its next run. The example below directs
+recordings to a separate temporary directory through `EVIDENCE_OUTPUT_DIR`. The independent
+`capture-evidence` spec also accepts this override.
 
 ```powershell
 $env:CAPTURE_EVIDENCE = "1"

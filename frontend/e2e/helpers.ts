@@ -1,5 +1,13 @@
-import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import path from "node:path";
 import { BACKEND_URL } from "../playwright.config";
+
+// Resolve at capture time so Playwright isolates each run, project and retry.
+export function evidenceDir(id: string): string {
+  return process.env.EVIDENCE_OUTPUT_DIR
+    ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, id)
+    : test.info().outputPath("evidence", id);
+}
 
 // resets the live backend session to a known, deterministic state via its own REST API -- the
 // same session/reset + /pause + /speed calls used to stage every manual verification this suite

@@ -83,6 +83,3 @@ frontend/blob-report/
 deploy/accounts/
 deploy/backups/
 !audits/reports/HOSTED_RELEASE_2026-12-18.md
-
-# per-delivery evidence recordings in progress (Playwright writes them here first)
-audits/reports/implementacoes/*/evidencias/video-tmp/

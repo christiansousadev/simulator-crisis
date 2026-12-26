@@ -12,7 +12,7 @@
 
 ## Revisão de 22/12/2026 · Sessão compartilhada
 
-Uma conta hospedada mantém sua própria simulação. No modo local há uma operação ativa. O servidor publica o jogo em `telemetry.support` e suspende o motor clássico durante a partida de suporte. Uma decisão aceita gera um recibo com o ID da operação, o ID do comando e a revisão. Ao carregar um slot, o servidor preserva os recibos e avança a revisão para impedir ações atrasadas. Consulte a [auditoria de persistência](../reports/implementacoes/B01/README.md).
+Uma conta hospedada mantém sua própria simulação. No modo local há uma operação ativa. O servidor publica o jogo em `telemetry.support` e suspende o motor clássico durante a partida de suporte. Uma decisão aceita gera um recibo com o ID da operação, o ID do comando e a revisão. Ao carregar um slot, o servidor preserva os recibos e avança a revisão para impedir ações atrasadas. O [registro de recibos](../../backend/app/engine/support/receipt_store.py) mantém o histórico dos comandos.
 
 ## Revisão de 12/12/2026 — Sessão, perfil e salvamentos
 

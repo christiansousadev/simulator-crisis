@@ -1,4 +1,4 @@
-"""M01 - Help desk acceptance (audits/reports/implementacoes/M01/README.md), reference seed 101."""
+"""M01 - Help desk acceptance, reference seed 101."""
 
 import sys
 from pathlib import Path

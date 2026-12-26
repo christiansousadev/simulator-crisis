@@ -4,18 +4,17 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { replayUntil, state, type RecordedDecision } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M05, M07 and M06 at 1600x1000, EN and PT-BR, replayed from the reference
 // decisions. The month-long games are replayed with CAPTURE_TICK_SECONDS (a shorter real support tick
 // on the test server only); the images and the game state are the same. With CAPTURE_EVIDENCE=1 the
 // training walk and the next day (M05), the signing and a client at risk (M07) and the crew
-// leaving and the partial recovery (M06) are recorded under audits/reports/implementacoes/<id>/evidencias/.
+// leaving and the partial recovery (M06) are recorded in the test output folder.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const load = (name: string) => JSON.parse(readFileSync(path.join(HERE, "fixtures", name), "utf-8")) as { decisions: RecordedDecision[] };
-const evidence = (id: string) => path.resolve(HERE, `../../audits/reports/implementacoes/${id}/evidencias`);
 const shots = (mode: string, testDir: string) =>
   process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), `../docs/screenshots/modos/${mode}`) : testDir;
 
@@ -82,7 +81,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     const root = shots("it_management", testInfo.outputDir);
     const fixture = load("it-management-505-standard.json");
     const playerId = `gallery-itm-${lang}`;
-    if (record) mkdirSync(evidence("M05"), { recursive: true });
+    if (record) mkdirSync(evidenceDir("M05"), { recursive: true });
     await resetSession(request, { pause: true });
     await start(request, playerId, "it_management", 505);
     let main = await openPage(browser, lang, playerId);
@@ -95,7 +94,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       await main.context.close();
       await resume(request, playerId, 1, 107);
       await replayUntil(request, fixture.decisions, 108, { playerId });
-      main = await openPage(browser, lang, playerId, evidence("M05"));
+      main = await openPage(browser, lang, playerId, evidenceDir("M05"));
       await enter(main.page, request);
       await replayUntil(request, fixture.decisions, 116, { playerId });
       await main.page.waitForTimeout(2500);
@@ -104,7 +103,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       await main.page.waitForTimeout(2500);
       await replayUntil(request, fixture.decisions, 196, { playerId });
       await main.page.waitForTimeout(2000);
-      await finishVideo(main.page, evidence("M05"), "training-and-next-day.webm");
+      await finishVideo(main.page, evidenceDir("M05"), "training-and-next-day.webm");
       main = await openPage(browser, lang, playerId);
       await enter(main.page, request);
     }
@@ -131,10 +130,10 @@ for (const lang of ["en", "pt-BR"] as const) {
     const root = shots("managed_services", testInfo.outputDir);
     const fixture = load("managed-services-707-standard.json");
     const playerId = `gallery-ms-${lang}`;
-    if (record) mkdirSync(evidence("M07"), { recursive: true });
+    if (record) mkdirSync(evidenceDir("M07"), { recursive: true });
     await resetSession(request, { pause: true });
     await start(request, playerId, "managed_services", 707);
-    let main = await openPage(browser, lang, playerId, record ? evidence("M07") : undefined);
+    let main = await openPage(browser, lang, playerId, record ? evidenceDir("M07") : undefined);
     await enter(main.page, request);
     await main.page.getByTestId("support-tab-management").click();
     await main.page.waitForTimeout(1200);
@@ -205,7 +204,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await expect(main.page.getByTestId("contract-call")).toHaveAttribute("data-status", "cancelled");
     await expect(main.page.getByTestId("review-contract-market")).toHaveAttribute("data-status", "cancelled");
     await main.page.screenshot({ path: path.join(root, `cancellation${suffix}.png`) });
-    if (record) await finishVideo(main.page, evidence("M07"), "portfolio-signing-risk.webm");
+    if (record) await finishVideo(main.page, evidenceDir("M07"), "portfolio-signing-risk.webm");
     else await main.context.close();
     main = await openPage(browser, lang, playerId);
     await enter(main.page, request);
@@ -225,11 +224,11 @@ for (const lang of ["en", "pt-BR"] as const) {
     const standard = load("isp-support-606-standard.json");
     const chaos = load("isp-support-606-chaos.json");
     const playerId = `gallery-isp-${lang}-${Date.now()}`;
-    if (record) mkdirSync(evidence("M06"), { recursive: true });
+    if (record) mkdirSync(evidenceDir("M06"), { recursive: true });
     await resetSession(request, { pause: true });
     await start(request, playerId, "isp_support", 606);
     await replayUntil(request, standard.decisions, 12, { playerId });
-    const main = await openPage(browser, lang, playerId, record ? evidence("M06") : undefined);
+    const main = await openPage(browser, lang, playerId, record ? evidenceDir("M06") : undefined);
     await enter(main.page, request);
     await main.page.getByTestId("support-tab-network").click();
     // 09:05: the north reading, four collective reports and the fifth, local one
@@ -248,7 +247,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await expect(main.page.getByTestId("support-result")).toBeVisible({ timeout: 20_000 });
     await main.page.waitForTimeout(1500);
     await main.page.screenshot({ path: path.join(root, `impact-review${suffix}.png`) });
-    if (record) await finishVideo(main.page, evidence("M06"), "crew-and-recovery.webm");
+    if (record) await finishVideo(main.page, evidenceDir("M06"), "crew-and-recovery.webm");
     else await main.context.close();
     // chaos at 11:35: transit and south power together, 600 distinct subscribers
     const chaosId = `${playerId}-chaos`;

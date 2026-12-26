@@ -5,16 +5,15 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { applyDecisions, replayUntil, state, type RecordedDecision } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M08 (docs/screenshots/modos/crisis_room/) at 1600x1000, EN and PT-BR, with the
 // reference crisis of seed 808 (standard) replayed through HTTP. With CAPTURE_EVIDENCE=1 the focus
 // switching between outages, the lead walking to the team and the first restore are recorded in
-// audits/reports/implementacoes/M08/evidencias/coordination.webm.
+// the test output folder as coordination.webm.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M08/evidencias");
 const FIXTURE = JSON.parse(readFileSync(path.join(HERE, "fixtures/crisis-room-808-standard.json"), "utf-8")) as {
   decisions: RecordedDecision[];
 };
@@ -24,7 +23,7 @@ const identified = (d: RecordedDecision) =>
 async function openPage(browser: Browser, lang: string, playerId: string, video = false) {
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
-    ...(video ? { recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+    ...(video ? { recordVideo: { dir: path.join(evidenceDir("M08"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
   });
   const page = await context.newPage();
   await page.addInitScript(
@@ -63,7 +62,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(600_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/crisis_room") : testInfo.outputDir;
     const record = lang === "en" && process.env.CAPTURE_EVIDENCE === "1";
-    if (record) mkdirSync(EVIDENCE, { recursive: true });
+    if (record) mkdirSync(evidenceDir("M08"), { recursive: true });
     const playerId = `gallery-crisis-${lang}-${Date.now()}`;
     await resetSession(request, { pause: true });
     await startCrisis(request, playerId);
@@ -112,7 +111,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await main.page.screenshot({ path: path.join(root, `debrief${suffix}.png`) });
     const handle = main.page.video();
     await main.context.close();
-    if (handle && record) renameSync(await handle.path(), path.join(EVIDENCE, "coordination.webm"));
+    if (handle && record) renameSync(await handle.path(), path.join(evidenceDir("M08"), "coordination.webm"));
   });
 }
 

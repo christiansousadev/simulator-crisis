@@ -1,4 +1,4 @@
-"""IT career track over the support games (audits/reports/implementacoes/M11/README.md).
+"""IT career track over the support games.
 
 Pure rules, no SQL: the rank ladder, the promotion missions, the XP table and the settlement of
 one finished career attempt. The engine calls :func:`settle` inside the same database

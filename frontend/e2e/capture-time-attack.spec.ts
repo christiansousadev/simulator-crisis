@@ -5,16 +5,15 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { replayUntil, state, type RecordedDecision } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M09 (docs/screenshots/modos/time_attack/) at 1600x1000, EN and PT-BR, with the
 // reference morning of seed 909 (standard) replayed through HTTP. Without UPDATE_SCREENSHOTS=1 the
 // images go to the test output folder; with CAPTURE_EVIDENCE=1 the last wave, a speed change and
-// the early end are recorded in audits/reports/implementacoes/M09/evidencias/countdown.webm.
+// the early end are recorded in the test output folder as countdown.webm.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M09/evidencias");
 const FIXTURE = JSON.parse(readFileSync(path.join(HERE, "fixtures/time-attack-909-standard.json"), "utf-8")) as {
   decisions: RecordedDecision[];
 };
@@ -22,7 +21,7 @@ const FIXTURE = JSON.parse(readFileSync(path.join(HERE, "fixtures/time-attack-90
 async function openPage(browser: Browser, lang: string, playerId: string, video = false) {
   const context = await browser.newContext({
     viewport: { width: 1600, height: 1000 },
-    ...(video ? { recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+    ...(video ? { recordVideo: { dir: path.join(evidenceDir("M09"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
   });
   const page = await context.newPage();
   await page.addInitScript(
@@ -61,7 +60,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(600_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/time_attack") : testInfo.outputDir;
     const record = lang === "en" && process.env.CAPTURE_EVIDENCE === "1";
-    if (record) mkdirSync(EVIDENCE, { recursive: true });
+    if (record) mkdirSync(evidenceDir("M09"), { recursive: true });
     const playerId = `gallery-clock-${lang}-${Date.now()}`;
     await resetSession(request, { pause: true });
     await startClock(request, playerId);
@@ -129,7 +128,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await expect(late.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory");
     const handle = late.page.video();
     await late.context.close();
-    if (handle && record) renameSync(await handle.path(), path.join(EVIDENCE, "countdown.webm"));
+    if (handle && record) renameSync(await handle.path(), path.join(evidenceDir("M09"), "countdown.webm"));
   });
 }
 

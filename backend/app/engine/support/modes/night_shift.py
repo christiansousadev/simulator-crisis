@@ -1,7 +1,5 @@
 """M04 - Night shift (``night_shift``): 22:00-06:00 with a reduced team and a hand-off to the morning.
 
-Audit: audits/reports/implementacoes/M04/README.md
-
 The night reuses validated rules instead of copying them: the 00:00 wave is the M02 investigation
 (delegated to :class:`TechnicalInvestigationMode` over the same ``mode_state`` keys) and the 02:00
 rack call is an M03 visit (delegated to :class:`FieldSupportMode`). This module adds what is new:

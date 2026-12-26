@@ -13,9 +13,9 @@ The October 2026 review documented 38 event types and nine actors. The [current 
 
 ## Revisão de 22/12/2026 · Integridade de decisões de suporte
 
-Recibos persistentes evitam duplicação de cobrança. O servidor concede XP e reserva uma tentativa oficial por edição para cada perfil local ou conta hospedada. A API recusa gravações de uma tentativa diária em slots manuais e impede que um carregamento substitua uma tentativa em curso. A [homologação de recuperação](../reports/implementacoes/Q01/README.md) usa duas contas fictícias e armazenamento descartável.
+Recibos persistentes evitam duplicação de cobrança. O servidor concede XP e reserva uma tentativa oficial por edição para cada perfil local ou conta hospedada. A API recusa gravações de uma tentativa diária em slots manuais e impede que um carregamento substitua uma tentativa em curso. O [ensaio de recuperação](../../docs/HOSPEDAGEM.md#homologação-da-expansão) usa duas contas fictícias e armazenamento descartável.
 
-O [simulador](../../backend/app/engine/simulator.py) usa `SUPPORT_DESK` para registrar início, liquidação de carreira e encerramento em `audit_logs`. A conciliação usa `details_json.run_id`. Os recibos de comandos ficam em `support_command_receipts`, os resultados em `support_run_records`, os créditos de carreira em `support_career_receipts` e as tentativas diárias em `support_daily_attempts`. Ao restaurar um slot, essas tabelas preservam o histórico permanente da conta. A [política de B01](../reports/implementacoes/B01/README.md) explica a invalidação das decisões da linha de tempo descartada.
+O [simulador](../../backend/app/engine/simulator.py) usa `SUPPORT_DESK` para registrar início, liquidação de carreira e encerramento em `audit_logs`. A conciliação usa `details_json.run_id`. Os recibos de comandos ficam em `support_command_receipts`, os resultados em `support_run_records`, os créditos de carreira em `support_career_receipts` e as tentativas diárias em `support_daily_attempts`. Ao restaurar um slot, essas tabelas preservam o histórico permanente da conta. O [carregamento](../../backend/app/api/v1/saves.py) invalida as decisões da linha de tempo descartada.
 
 ## Revisão de 12/12/2026 — Rastreabilidade de decisões e retomadas
 

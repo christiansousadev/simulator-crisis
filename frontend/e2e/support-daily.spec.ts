@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { replayUntil, state, type RecordedDecision } from "./supportHelpers";
 
 // M12 DAILY CHALLENGE in the browser. The test server fixes the UTC date at 2026-01-04 (service
@@ -19,7 +19,6 @@ const FIXTURE = JSON.parse(readFileSync(path.join(HERE, "fixtures/daily-2026-01-
   points: number;
   decisions: RecordedDecision[];
 };
-const EVIDENCE = path.resolve(HERE, "../../audits/reports/implementacoes/M12/evidencias");
 
 async function profile(page: Page, playerId: string, lang: string) {
   await page.addInitScript(
@@ -42,10 +41,10 @@ for (const lang of ["en", "pt-BR"] as const) {
     test.setTimeout(420_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/daily_challenge") : testInfo.outputDir;
     const record = lang === "en" && process.env.CAPTURE_EVIDENCE === "1";
-    if (record) mkdirSync(EVIDENCE, { recursive: true });
+    if (record) mkdirSync(evidenceDir("M12"), { recursive: true });
     const context = await browser.newContext({
       viewport: { width: 1600, height: 1000 },
-      ...(record ? { recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
+      ...(record ? { recordVideo: { dir: path.join(evidenceDir("M12"), "video-tmp"), size: { width: 1280, height: 800 } } } : {}),
     });
     const page = await context.newPage();
     const playerId = `daily-${lang}-${Date.now()}`;
@@ -87,7 +86,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     if (record) {
       const handle = page.video();
       await context.close();
-      if (handle) renameSync(await handle.path(), path.join(EVIDENCE, "official-resume.webm"));
+      if (handle) renameSync(await handle.path(), path.join(evidenceDir("M12"), "official-resume.webm"));
     } else {
       await context.close();
     }

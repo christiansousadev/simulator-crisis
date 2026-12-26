@@ -1,8 +1,8 @@
 # IncidentZero · Galeria / Gallery
 
-[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md) · [Validação integrada / Integrated checks](../../audits/reports/implementacoes/Q01/README.md)
+[Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md)
 
-Chromium · 1600 × 1000 · 23/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) · [Auditorias por modo / Game audits](../../audits/reports/implementacoes/README.md)
+Chromium · 1600 × 1000 · 23/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
 Em 26/12/2026, atualizamos os pares de dificuldade, Hall da Fama e confirmação de troca.
 As [capturas adicionais](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#visual-evidence)
@@ -29,7 +29,7 @@ O registro no hall da fama vem de uma partida personalizada de 24 horas jogada n
 
 ## Jogos de suporte / Support games
 
-Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with seed 101 · [Auditoria M01](../../audits/reports/implementacoes/M01/README.md) · [Auditoria B05](../../audits/reports/implementacoes/B05/README.md)
+Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with seed 101
 
 | Português | English |
 | --- | --- |
@@ -43,7 +43,7 @@ Catálogo e Central de Suporte com a semente 101 / Catalog and Help Desk with se
 | [Recusa e prazo original](modos/help_desk/reopened-pt.png) | [Refusal and original deadline](modos/help_desk/reopened.png) |
 | [Resultado do turno](modos/help_desk/shift-result-pt.png) | [Shift result](modos/help_desk/shift-result.png) |
 
-Suporte Presencial / Field Support · [Auditoria M03](../../audits/reports/implementacoes/M03/README.md)
+Suporte Presencial / Field Support
 
 | Português | English |
 | --- | --- |
@@ -57,7 +57,7 @@ Suporte Presencial / Field Support · [Auditoria M03](../../audits/reports/imple
 
 | [Imprevisto para decidir](modos/help_desk/event-pt.png) | [Unexpected event to decide](modos/help_desk/event.png) |
 
-Investigação Técnica com a semente 202 / Technical Investigation with seed 202 · [Auditoria M02](../../audits/reports/implementacoes/M02/README.md) · [Auditoria B04](../../audits/reports/implementacoes/B04/README.md)
+Investigação Técnica com a semente 202 / Technical Investigation with seed 202
 
 | Português | English |
 | --- | --- |
@@ -66,7 +66,7 @@ Investigação Técnica com a semente 202 / Technical Investigation with seed 20
 | [Hipótese sustentada e procedimento](modos/technical_investigation/diagnosis-pt.png) | [Backed hypothesis and procedure](modos/technical_investigation/diagnosis.png) |
 | [Recuperação e recusa do caso local](modos/technical_investigation/verification-pt.png) | [Recovery and the local refusal](modos/technical_investigation/verification.png) |
 
-Carreira em TI com a semente de fixture 1111 / IT career with fixture seed 1111 · [Auditoria M11](../../audits/reports/implementacoes/M11/README.md)
+Carreira em TI com a semente de fixture 1111 / IT career with fixture seed 1111
 
 | Português | English |
 | --- | --- |
@@ -74,7 +74,7 @@ Carreira em TI com a semente de fixture 1111 / IT career with fixture seed 1111 
 | [Entrega do crachá](modos/career/promotion-pt.png) | [Badge handover](modos/career/promotion.png) |
 | [Próxima missão e linha do tempo](modos/career/mission-progress-pt.png) | [Next mission and timeline](modos/career/mission-progress.png) |
 
-Plantão Noturno com a semente 404 / Night Shift with seed 404 · [Auditoria M04](../../audits/reports/implementacoes/M04/README.md)
+Plantão Noturno com a semente 404 / Night Shift with seed 404
 
 | Português | English |
 | --- | --- |
@@ -84,7 +84,7 @@ Plantão Noturno com a semente 404 / Night Shift with seed 404 · [Auditoria M04
 | [Passagem para a manhã](modos/night_shift/handoff-pt.png) | [Hand-off to the morning](modos/night_shift/handoff.png) |
 | [06h00 com a equipe da manhã](modos/night_shift/dawn-pt.png) | [06:00 with the morning team](modos/night_shift/dawn.png) |
 
-Gestão de TI · IT Management · 505 · [Auditoria M05](../../audits/reports/implementacoes/M05/README.md)
+Gestão de TI · IT Management · 505
 
 | Português | English |
 | --- | --- |
@@ -92,7 +92,7 @@ Gestão de TI · IT Management · 505 · [Auditoria M05](../../audits/reports/im
 | [Cobertura da ausência](modos/it_management/staff-shortage-pt.png) | [Covering a staff shortage](modos/it_management/staff-shortage.png) |
 | [Balanço de 20 dias](modos/it_management/monthly-review-pt.png) | [20-day financial review](modos/it_management/monthly-review.png) |
 
-Provedor de Internet · Internet Provider · 606 · [Auditoria M06](../../audits/reports/implementacoes/M06/README.md)
+Provedor de Internet · Internet Provider · 606
 
 | Português | English |
 | --- | --- |
@@ -102,7 +102,7 @@ Provedor de Internet · Internet Provider · 606 · [Auditoria M06](../../audits
 | [Impacto por assinante](modos/isp_support/impact-review-pt.png) | [Subscriber impact](modos/isp_support/impact-review.png) |
 | [Leitura da região durante a queda](modos/isp_support/internet-down-pt.png) | [Regional check during an outage](modos/isp_support/internet-down.png) |
 
-Empresa de Suporte · Managed Services · 707 · [Auditoria M07](../../audits/reports/implementacoes/M07/README.md)
+Empresa de Suporte · Managed Services · 707
 
 | Português | English |
 | --- | --- |
@@ -114,7 +114,7 @@ Empresa de Suporte · Managed Services · 707 · [Auditoria M07](../../audits/re
 | [Cancelamento do supermercado](modos/managed_services/cancellation-pt.png) | [Supermarket cancellation](modos/managed_services/cancellation.png) |
 | [Resultado de dois meses](modos/managed_services/business-result-pt.png) | [Two-month result](modos/managed_services/business-result.png) |
 
-Contra o Relógio com a semente 909 / Against the Clock with seed 909 · [Auditoria M09](../../audits/reports/implementacoes/M09/README.md)
+Contra o Relógio com a semente 909 / Against the Clock with seed 909
 
 | Português | English |
 | --- | --- |
@@ -123,7 +123,7 @@ Contra o Relógio com a semente 909 / Against the Clock with seed 909 · [Audito
 | [Últimos 30 minutos](modos/time_attack/final-minutes-pt.png) | [Final 30 minutes](modos/time_attack/final-minutes.png) |
 | [Placar com bônus de tempo](modos/time_attack/score-pt.png) | [Score with time bonus](modos/time_attack/score.png) |
 
-Sala de Crise com a semente 808 / Crisis Room with seed 808 · [Auditoria M08](../../audits/reports/implementacoes/M08/README.md)
+Sala de Crise com a semente 808 / Crisis Room with seed 808
 
 | Português | English |
 | --- | --- |
@@ -132,7 +132,7 @@ Sala de Crise com a semente 808 / Crisis Room with seed 808 · [Auditoria M08](.
 | [Restaurado, confirmação pendente](modos/crisis_room/recovery-pt.png) | [Restored, confirmation pending](modos/crisis_room/recovery.png) |
 | [Resultado com linha do tempo](modos/crisis_room/debrief-pt.png) | [Debrief with timeline](modos/crisis_room/debrief.png) |
 
-Sobrevivência com a semente 1010 / Survival with seed 1010 · [Auditoria M10](../../audits/reports/implementacoes/M10/README.md)
+Sobrevivência com a semente 1010 / Survival with seed 1010
 
 | Português | English |
 | --- | --- |
@@ -142,7 +142,7 @@ Sobrevivência com a semente 1010 / Survival with seed 1010 · [Auditoria M10](.
 | [Encerramento com recorde](modos/survival/retirement-pt.png) | [Retirement with the record](modos/survival/retirement.png) |
 | [Colapso pela fila](modos/survival/collapse-pt.png) | [Collapse by the queue](modos/survival/collapse.png) |
 
-Desafio diário de 04/01/2026 / Daily challenge of 2026-01-04 · [Auditoria M12](../../audits/reports/implementacoes/M12/README.md)
+Desafio diário de 04/01/2026 / Daily challenge of 2026-01-04
 
 | Português | English |
 | --- | --- |
@@ -151,7 +151,7 @@ Desafio diário de 04/01/2026 / Daily challenge of 2026-01-04 · [Auditoria M12]
 | [Resultado do desafio](modos/daily_challenge/daily-result-pt.png) | [Challenge result](modos/daily_challenge/daily-result.png) |
 | [Treino e meus resultados](modos/daily_challenge/practice-history-pt.png) | [Practice and my results](modos/daily_challenge/practice-history.png) |
 
-Academia de suporte e carreira completa / Support Academy and the full career · [Auditoria B05](../../audits/reports/implementacoes/B05/README.md) · [Auditoria M11](../../audits/reports/implementacoes/M11/README.md)
+Academia de suporte e carreira completa / Support Academy and the full career
 
 | Português | English |
 | --- | --- |
@@ -164,7 +164,7 @@ Academia de suporte e carreira completa / Support Academy and the full career ·
 
 [Instruções de captura / Capture instructions](../TESTING.md) · `capture-operations` usa saves de teste para os dias 20 e 40. The long campaigns use replayed test saves for days 20 and 40.
 
-## Clássico pelo catálogo / Classic through the catalog · [Auditoria M13](../../audits/reports/implementacoes/M13/README.md)
+## Clássico pelo catálogo / Classic through the catalog
 
 | Português | English |
 | --- | --- |

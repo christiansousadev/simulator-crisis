@@ -1,6 +1,6 @@
 # IncidentZero — IT Support & Operations Simulator
 
-> [Auditorias dos jogos](./audits/reports/implementacoes/README.md) · [Galeria de capturas](./docs/screenshots/README.md) · A versão jogável inclui os dez jogos de suporte e operações — **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Gestão de TI**, **Provedor de Internet**, **Empresa de Suporte**, **Sala de Crise**, **Contra o Relógio** e **Sobrevivência** —, a carreira em TI de estagiário a CTO, o desafio diário, as lições da Academia de suporte, a campanha de seis missões, o modo livre e os cenários personalizados.
+> [Auditorias](./audits/reports/) · [Galeria de capturas](./docs/screenshots/README.md) · A versão jogável inclui os dez jogos de suporte e operações — **Central de Suporte**, **Suporte Presencial**, **Investigação Técnica**, **Plantão Noturno**, **Gestão de TI**, **Provedor de Internet**, **Empresa de Suporte**, **Sala de Crise**, **Contra o Relógio** e **Sobrevivência** —, a carreira em TI de estagiário a CTO, o desafio diário, as lições da Academia de suporte, a campanha de seis missões, o modo livre e os cenários personalizados.
 
 ![Logo do IncidentZero](./frontend/public/shield-alert.svg)
 
@@ -138,7 +138,7 @@ Em **Configurações**, ajuste os gráficos, o tamanho do texto nos painéis, as
 
 ## Capturas de Tela
 
-[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Validação de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) · [Redesenho dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
+[Galeria completa em português e inglês](./docs/screenshots/README.md) · [Resultados dos testes](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#verification-results) · [Redesenho dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
 ### Central de Suporte
 
@@ -437,7 +437,7 @@ A evolução do banco de dados é automatizada via Alembic:
 
 ## Testes e Controle de Qualidade
 
-A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) registra o redesenho de 23/12 e a validação das correções de 26/12. A [galeria](./docs/screenshots/README.md) reúne 96 cenas em português e inglês.
+A [suíte de testes](./docs/TESTING.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) registra o redesenho de 23/12 e a validação das correções de 26/12. A [galeria](./docs/screenshots/README.md) reúne 96 cenas em português e inglês.
 
 | Verificação local | Resultado |
 | --- | --- |
@@ -445,7 +445,7 @@ A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.
 | Frontend | Em 26/12, os 1.006 testes de 106 arquivos passaram, com 88,54% de cobertura de linhas e 82,15% de ramos. TypeScript, ESLint e build aprovados |
 | Playwright | Em 26/12, os 65 testes funcionais passaram em uma execução local sem retentativas com o intervalo da integração contínua. A rodada inclui os 7 novos casos de menus. Os 3 testes da PWA compilada também passaram. Veja as [rodadas e evidências](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) |
 | Hospedagem | Em 26/12, duas contas de teste no Docker local acessaram o jogo por HTTPS e WSS. As partidas, carreiras, tentativas diárias, relatórios e salvamentos ficaram separados |
-| Recuperação | Em 22/12, a [revisão integrada](./audits/reports/implementacoes/Q01/README.md) confirmou a restauração em outro projeto Docker, a integridade dos dois bancos e a retomada em pausa do clássico e da Central |
+| Recuperação | Em 22/12, o [ensaio de recuperação](./docs/HOSPEDAGEM.md#cópia-consistente-e-recuperação) confirmou a restauração em outro projeto Docker, a integridade dos dois bancos e a retomada em pausa do clássico e da Central |
 
 As cinco verificações de [CI do commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) pertencem à [versão de 18/12](./audits/reports/HOSTED_RELEASE_2026-12-18.md). A revisão de 22/12 foi local. Domínio público, certificado e capacidade sob carga dependem do ambiente de destino.
 
@@ -522,7 +522,7 @@ As portas de teste padrão são 25179 e 28031. A suíte usa SQLite e relatórios
 
 ## Documentação Técnica de Referência
 
-- [Revisão integrada de 22/12](./audits/reports/implementacoes/Q01/README.md) · [Hospedagem e recuperação](./docs/HOSPEDAGEM.md) · [Auditoria de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
+- [Hospedagem e recuperação](./docs/HOSPEDAGEM.md) · [Auditoria de 18/12/2026](./audits/reports/HOSTED_RELEASE_2026-12-18.md)
 - [ARCHITECTURE.md](./ARCHITECTURE.md) (em inglês) — Arquitetura de sistemas, fórmulas matemáticas e modelos de dados.
 - [`docs/art-direction/`](./docs/art-direction/) — Direção de arte e contrato de escala, ADR da arquitetura gráfica, sistema de animação dos personagens, origem dos assets.
 - [`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`](./audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md) — Segunda evolução visual: escritório vivo, animação orgânica, correções de câmera e HUD, desempenho e benchmarks.
@@ -574,7 +574,7 @@ simulator-crisis/
 - **Hospedagem.** O servidor usa um único worker, sem replicação ou troca automática em caso de falha. Cada conta aceita uma sessão por vez, com duração máxima de oito horas. O operador entrega e substitui as chaves.
 - **Persistência.** O SQLite fica no servidor. No modo local, os perfis compartilham o banco. Na hospedagem, cada conta tem um banco próprio. Faça backup antes de atualizar. O motor isola snapshots de versões incompatíveis e a interface não oferece reparo manual.
 - **Uso offline.** A PWA mantém a interface em cache. A partida e a telemetria dependem da conexão com o backend.
-- **Jogos de suporte.** Os dez jogos, a carreira até CTO e o desafio diário estão jogáveis. O desafio diário mostra apenas "meus resultados": uma classificação compartilhada entre contas hospedadas exige adesão expressa e não faz parte desta versão. Veja a [auditoria do desafio diário](./audits/reports/implementacoes/M12/README.md).
+- **Jogos de suporte.** Os dez jogos, a carreira até CTO e o desafio diário estão jogáveis. O desafio diário mostra apenas "meus resultados": uma classificação compartilhada entre contas hospedadas exige adesão expressa e não faz parte desta versão. Veja a [tela de treino e meus resultados](./docs/screenshots/modos/daily_challenge/practice-history-pt.png).
 - **Áudio.** Os volumes individuais ainda precisam de uma revisão de mixagem por escuta.
 
 ---

@@ -1,7 +1,5 @@
 """M12 - Daily challenge: pure rules (no SQL, no clock reads).
 
-Audit: audits/reports/implementacoes/M12/README.md
-
 One short mission a day with the same conditions for everyone on the same rules version: the
 edition comes from the UTC date (days since 2026-01-01 modulo 4 picks the row), the seed is the
 integer YYYYMMDD, the difficulty is always ``standard`` and no extra events or career perks apply.

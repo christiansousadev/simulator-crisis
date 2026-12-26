@@ -1,7 +1,5 @@
 """M03 - Field support (``field_support``): send technicians with the right part, in person.
 
-Audit: audits/reports/implementacoes/M03/README.md
-
 A visit is one server task for the technician covering the whole trip (energy is spent on every
 tick of it: way out, inspection, repair, test and way back). Its phases are computed when it is
 dispatched and advanced by the clock; the browser never sends coordinates or durations.

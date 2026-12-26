@@ -1,7 +1,5 @@
 """M07 - Support company (``managed_services``): run a managed IT services provider for two months.
 
-Audit: audits/reports/implementacoes/M07/README.md
-
 Built on :class:`ITManagementMode` (M05): staff, payroll registered at the opening and debited at
 the closing, energy, morale, hiring, training, relief staff, the dispatch policy, the summary that
 holds the clock and the archive of closed tickets. Replaced here: the single budget by a client

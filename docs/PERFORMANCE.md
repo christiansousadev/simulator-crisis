@@ -2,9 +2,8 @@
 
 ## December 22, 2026 comparison
 
-The [Q01 comparison](../audits/reports/implementacoes/Q01/README.md#desempenho-do-escritório)
-uses the same instrument and fixed low tier on both builds. The [current results](../audits/reports/implementacoes/Q01/evidencias/bench-current.md)
-show median averages of 47.4 FPS with 18 people, 37.7 with 50 and 57.0 at the Help Desk at 5×.
+Both builds used the same collector and the low graphics tier. The December 22 measurements
+showed median averages of 47.4 FPS with 18 people, 37.7 with 50 and 57.0 at the Help Desk at 5×.
 At maximum staffing, the median per-character update rate was 3.6 Hz and the frame budget
 deferred at least one pose on every frame. Position interpolation continues between pose updates.
 The median heap reading rose from 31.6 MB to 54.2 MB for that scenario. Each sample ran in a new

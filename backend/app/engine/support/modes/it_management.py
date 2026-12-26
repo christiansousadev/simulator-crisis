@@ -1,7 +1,5 @@
 """M05 - IT management (``it_management``): run the internal IT desk for a month of 20 working shifts.
 
-Audit: audits/reports/implementacoes/M05/README.md
-
 Composes the validated games instead of copying them: the M01 queue and confirmations, the M03 visits
 and parts shelf (delegated to :class:`FieldSupportMode`) and, for the ERP failure of shift 12, the
 M02 cycle of the authentication configuration (delegated to :class:`TechnicalInvestigationMode`).

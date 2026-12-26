@@ -1,18 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, renameSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { BACKEND_URL } from "../playwright.config";
-import { resetSession } from "./helpers";
+import { evidenceDir, resetSession } from "./helpers";
 import { command, startMode, state } from "./supportHelpers";
 
 // OFFICIAL CAPTURES OF M03 (docs/screenshots/modos/field_support/) at 1600x1000, seed 303, and with
-// CAPTURE_EVIDENCE=1 the trip / recall / resume video in audits/reports/implementacoes/M03/evidencias/.
+// CAPTURE_EVIDENCE=1 the trip / recall / resume video in the test output folder.
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const EVIDENCE = process.env.EVIDENCE_OUTPUT_DIR
-  ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, "M03")
-  : path.resolve(HERE, "../../audits/reports/implementacoes/M03/evidencias");
 const follow = (page: Page, id: string) => page.evaluate((a) => window.dispatchEvent(new CustomEvent("incidentzero:focus-actor", { detail: { id: a } })), id);
 const pause = (request: Parameters<typeof state>[0]) => request.post(`${BACKEND_URL}/api/session/pause`);
 const speed = (request: Parameters<typeof state>[0], m: number) => request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: m } });
@@ -89,10 +84,10 @@ test.describe("field support evidence", () => {
   test.skip(process.env.CAPTURE_EVIDENCE !== "1", "set CAPTURE_EVIDENCE=1 to record");
   test("trip, recall and resume", async ({ browser, request }) => {
     test.setTimeout(300_000);
-    mkdirSync(EVIDENCE, { recursive: true });
+    mkdirSync(evidenceDir("M03"), { recursive: true });
     await resetSession(request, { pause: true });
     await startMode(request, { modeId: "field_support", difficulty: "standard", seed: 303 });
-    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, recordVideo: { dir: path.join(EVIDENCE, "video-tmp"), size: { width: 1280, height: 800 } } });
+    const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, recordVideo: { dir: path.join(evidenceDir("M03"), "video-tmp"), size: { width: 1280, height: 800 } } });
     await context.addInitScript(() => {
       localStorage.setItem("incidentzero.language", "en");
       localStorage.setItem("incidentzero.onboarding_seen", "true");
@@ -127,6 +122,6 @@ test.describe("field support evidence", () => {
     await page.waitForTimeout(2000);
     const video = page.video();
     await context.close();
-    if (video) renameSync(await video.path(), path.join(EVIDENCE, "trip-recall-resume.webm"));
+    if (video) renameSync(await video.path(), path.join(evidenceDir("M03"), "trip-recall-resume.webm"));
   });
 });

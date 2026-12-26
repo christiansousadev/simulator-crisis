@@ -1,4 +1,4 @@
-"""M03 - Field support acceptance (audits/reports/implementacoes/M03/README.md), reference seed 303."""
+"""M03 - Field support acceptance, reference seed 303."""
 
 import json
 import sys
