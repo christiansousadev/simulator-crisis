@@ -26,6 +26,30 @@ Run the heavy suites one after another on machines with little memory. CI splits
 separate Playwright shards with one worker and one database each. Only the first shard runs the production
 suite. During browser tests Vite disables hot reload so edits cannot reset a game in the middle of a capture.
 
+### Menu regression checks
+
+Run the focused checks from `frontend/` with Node 24.15 or a later 24.x release.
+
+```powershell
+npm.cmd test -- ModeCatalogModal.test menuKeyboard.test menu.test median.test animationClock.test
+npm.cmd run test:e2e -- menu-navigation --workers=1
+npm.cmd run test:production
+```
+
+The browser tests exercise keyboard navigation, the chosen classic chapter, the active daily attempt,
+save confirmation and the restart breakpoint. They use hit testing at nine points in each answer
+without scrolling the dialog into view. Unit tests simulate stale requests and a failed catalog
+refresh after switching companies. Set `MENU_REVIEW_SHOTS=1` for optional captures in the Playwright
+output folder. These PowerShell commands repeat the [65 functional checks](../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up)
+with the two-second support tick used in CI. The suite excludes gallery specs and runs each case
+once. For the normal game clock, omit the environment variable assignment in a fresh shell.
+
+```powershell
+$env:CAPTURE_TICK_SECONDS = "2"
+npm.cmd run test:e2e -- --grep-invert "capture-" --trace off --workers=1 --retries=0
+Remove-Item Env:CAPTURE_TICK_SECONDS
+```
+
 ### Support gallery and long campaigns
 
 In PowerShell, from `frontend/`, preview the gallery in the Playwright output directory first.

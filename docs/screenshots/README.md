@@ -4,6 +4,14 @@
 
 Chromium · 1600 × 1000 · 23/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) · [Auditorias por modo / Game audits](../../audits/reports/implementacoes/README.md)
 
+Em 26/12/2026, atualizamos os pares de dificuldade, Hall da Fama e confirmação de troca.
+As [capturas adicionais](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#visual-evidence)
+mostram o uso do teclado e as telas estreitas.
+
+The December 26 refresh covers difficulty selection, the trophy shelf and replacement confirmation.
+See the [additional captures](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#visual-evidence)
+for keyboard navigation and narrow windows.
+
 ## Menus / Menus
 
 | Português | English |

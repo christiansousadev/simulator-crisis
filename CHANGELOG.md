@@ -6,6 +6,14 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Menu navigation, small screens and loading, 2026-12-26
+
+- Cancelling a replacement returns to the current briefing. The prompt stays above the entire window, including on narrow pause screens and when a daily attempt is at stake.
+- Tab stays inside the catalog and preserves the chosen campaign chapter. Saved games return focus to the action that opened a question. Settings shortcuts focus the controls they select.
+- A local company sees only its own catalog records, including after a failed refresh or a late response.
+- Difficulty comparisons use larger text and show the chosen level's details across the phone screen. Small trophy collections have larger exhibits.
+- The game and the spectator dashboard load separate modules. The office avoids repeated writes to stationary characters. The benchmark includes the title and catalog and averages the middle pair of even samples.
+
 ### Menus redesigned as one place, 2026-12-23
 
 - Every menu now belongs to the company's reception: a green wall, a steel edge and a yellow patch cable that plugs into the chosen option. The office itself is the backdrop of the title, on its own decorative clock. It never advances a tick, opens an incident or touches a save. An empty company borrows a day team while the title is up; those people never enter the game state.

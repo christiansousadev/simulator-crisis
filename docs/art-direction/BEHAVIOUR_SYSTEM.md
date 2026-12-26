@@ -79,12 +79,11 @@ briefs executives at the crisis table), **celebration** (relief: led by a respon
 (walk in, check in, wait; an executive greets them and takes them to the suite; they leave),
 **technician** (checks a healthy rack and the vault panel, yields to responders, leaves).
 
-### Adding a task
-1. Add the places it needs to `officeGeometry.LIVING_POINTS` (leaf nodes only) and link them in
-   `waypointGraph.addLivingOffice`; describe them in `spots.ts` (zone, use, heading, look-at, object).
-2. Append a `TaskDef` to `TASKS` (or a trigger to `DIRECTOR_TASKS`): eligibility, cooldown, utility,
-   and a plan built with `sim.newRun` / `sim.startRuns` or `startInteraction`.
-3. Run `behaviour/lifeSim.test.ts` and `waypointGraph.test.ts` (clearance, leaf rule, reachability).
+### Task locations and checks
+
+`waypointGraph.addLivingOffice` connects the locations in `officeGeometry.LIVING_POINTS` as leaf
+nodes. `spots.ts` records each location's zone, use, heading, gaze target and object.
+`behaviour/lifeSim.test.ts` and `waypointGraph.test.ts` cover task execution, clearance and reachability.
 
 ## 5. Interactions (`lifeSim.ts`, `model.ts`)
 

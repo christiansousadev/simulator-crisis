@@ -1,5 +1,9 @@
 # Menu Redesign Audit, December 2026
 
+The [December 26 follow-up](#11-december-26-follow-up) covers the keyboard, confirmation,
+company switching and narrow-screen regressions found after the initial review. Results in
+sections 7 and 8 refer to the original December 23 run.
+
 **Scope:** every menu and navigation screen: sign-in, companies, title, catalog, difficulty, briefing,
 campaign, scenario builder, career, promotion, daily challenge, Academy, hall of fame, decoration shop,
 history, saves, pause, settings, credits, confirmations, results, day and shift summaries, glossary and
@@ -75,9 +79,10 @@ screen in Portuguese and English.
 frame of the title, the cable plugged in, the run in progress, the briefing, the replace question and
 the new game after the door opened.
 
-- Hover 120–160 ms, press 80 ms, cable 180–240 ms, screens 260–360 ms, door up to 540 ms. Only
-  `transform` and `opacity` move, on the shared animation clock.
-- The door waits for the server and for the office to mount, never for a timer. With other tests running
+- Hover 120–160 ms, press 80 ms, cable 180–240 ms, screens 260–360 ms, door up to 540 ms.
+  The characters share the animation clock. Transitions use transforms and opacity. The provider
+  and investigation scenes also animate SVG dash offsets in CSS.
+- The door follows the launch request and state update. With other tests running
   on the machine, the office was in view 1.7 to 2.5 s after "Start paused", against 2.0 to 3.1 s before
   (three runs each). Mounting the office is one task of about 650 ms, up from about 450 ms. The door hides it.
 - With reduced motion, the title and the catalog had no running animation and no scene transform changed
@@ -151,8 +156,9 @@ the variation between runs.
 
 ## 9. Accessibility
 
-- Every screen works with arrows, Tab, Enter and Escape. Focus is visible and returns to the entry that
-  opened the screen. In a destructive question the safe answer has the focus.
+- The initial keyboard pass missed focus escaping the catalog, chapter changes during Tab navigation,
+  and confirmation cancellation in saved games. The [follow-up](#11-december-26-follow-up)
+  records the checks added for these paths.
 - Dialog, tab, switch, slider and alert roles are kept, and so are the test identifiers.
 - Text on sheets is at least 14 px. Primary keys use dark ink on yellow.
 - Checked at 1280 × 720, 1366 × 768, 1440 × 900, 1600 × 1000, 1920 × 1080, 2560 × 1440 and 390 × 844, and
@@ -170,3 +176,91 @@ the variation between runs.
 - In-game tools (incident details, log terminal, ticket panel, change board, replay) took the new colours but
   keep their layout.
 - Public DNS, public certificates and load were not tested.
+
+## 11. December 26 follow-up
+
+Baseline `caaf28e`. The review reproduced seven issues in the local menu redesign before the fixes.
+Testing used disposable local accounts and databases. The server rules and office floor plan stayed
+unchanged.
+
+| Reproduction | Expected behavior covered by regression checks |
+| --- | --- |
+| Begin a replacement in Crisis Room and press Escape | Cancel the question and return focus to Start. Moving to Field Support requires a fresh briefing and confirmation. |
+| Pause and restart in a narrow window | Both answers are reachable at 390, 768, 820, 821 and 1280 CSS pixels wide. |
+| Open a replacement during an official daily attempt | The loss warning and both answers fit the window. Cancelling preserves the run ID. |
+| Choose Black Friday and Tab to Launch | The launch still starts Black Friday. Arrow keys navigate chapters. |
+| Press End and Tab in the catalog | Focus stays in the catalog. Tab and Shift+Tab stay in the alert when a question is open. |
+| Switch local companies while the catalog request fails or arrives late | A cached best belongs only to the company that requested it. |
+| Load or overwrite a checkpoint | Cancel receives focus. Escape returns to the original action. The next Escape closes the screen. |
+
+[Browser cases](../../frontend/e2e/menu-navigation.spec.ts) sample nine points per answer using
+`elementFromPoint` before clicking. [Catalog tests](../../frontend/src/components/support/ModeCatalogModal.test.tsx)
+control response order and failures. [Keyboard tests](../../frontend/src/components/modals/menuKeyboard.test.tsx)
+also cover Enter on an occupied save and the language shortcut. [Reproduction commands](../../docs/TESTING.md#menu-regression-checks).
+
+### Visual evidence
+
+The gallery contains updated [difficulty](../../docs/screenshots/modos/catalog/difficulty-pt.png),
+[trophy shelf](../../docs/screenshots/menus/hall-of-fame-pt.png) and
+[replacement](../../docs/screenshots/menus/replace-game-pt.png) pairs in English and Brazilian Portuguese.
+The earlier comparisons in section 4 remain historical.
+
+| Narrow window or keyboard path | Capture |
+| --- | --- |
+| Restart before and after crossing the breakpoint | [390 × 844](./professional-menu-redesign/navigation/restart-390.png) · [820 × 720](./professional-menu-redesign/navigation/restart-820.png) · [821 × 720](./professional-menu-redesign/navigation/restart-821.png) |
+| Official daily attempt and the replacement warning | [Portrait](./professional-menu-redesign/navigation/official-844.png) · [Landscape](./professional-menu-redesign/navigation/official-320.png) |
+| Difficulty details on a phone | [Português](./professional-menu-redesign/navigation/difficulty-390-pt-BR.png) · [English](./professional-menu-redesign/navigation/difficulty-390-en.png) |
+| Tab through the selected chapter | [Black Friday](./professional-menu-redesign/navigation/campaign-tab.png) |
+| Load confirmation | [Saved games](./professional-menu-redesign/navigation/load.png) |
+
+### Verification results
+
+Windows, Node 24.24.0, one Chromium worker and disposable databases. See the
+[per-case results](./professional-menu-redesign/navigation/browser-checks.json) for pass and
+failure records, including the diagnostic retries.
+
+| Check | Result |
+| --- | --- |
+| Backend | All 449 tests passed with 90.76% coverage. Ruff and `pip check` passed. |
+| ESLint, TypeScript, Vite | Passed. Largest minified script 403.60 kB, previously 710.26 kB. |
+| Vitest and coverage | 1,006 passed in 106 files. Lines 88.54%, branches 82.15%, statements 86.77%, functions 81.09%. |
+| Browser inventory | 121 cases in 38 files. 65 functional cases and 56 in capture specs. |
+| First integrated batch (`full`) | 62 of 67 passed, including both menu gallery cases. Ping-pong, three responsive matrix variants and Academy in English failed. |
+| Functional batch (`regular`) | 63 of 65 passed with tracing off. All seven new menu cases and all five previously failing cases passed. |
+| Isolated attempts (`recheck`, `two`) | One of four repeated checks passed at the original timeouts. Both passed with a 120-second test budget. |
+| Final pair (`final-pair`) | Both passed without a command-line timeout override. Help Desk took 40.2 s, incident details took 14.1 s. |
+| Default simulation clock (`default-clock`) | 64 of 65 passed in 50.6 minutes. The patrol test reached its 30 s limit waiting for the title action, before it could observe motion. |
+| Patrol rechecks (`patrol-repeats`) | All three passed in 11.0 s, 7.7 s and 7.6 s with the original timeouts and motion assertions. |
+| Final local run with the CI clock (`ci-clock`) | **All 65 functional cases passed in one run in 27.0 minutes with zero retries.** The patrol test passed in 8.6 s. |
+| Hosted Docker build | The local HTTPS and WSS check passed on two disposable accounts, including all ten support games, command replay, post-mortem isolation, saves, career, daily progress and logout. |
+| Compiled PWA | All three passed, including spectator startup, offline reload and patrol motion with and without reduced motion. |
+
+The final local run used one Chromium worker, a fresh database and the same two-second support
+tick as the CI workflow. It ran the same 65 cases as the default-clock batch. Both runs excluded
+capture specs, left test timeouts in place and disabled tracing. The [test guide](../../docs/TESTING.md#menu-regression-checks)
+includes the commands.
+
+The default-clock run used a fresh database and no retries. The patrol timeout occurred at
+`title-primary`. The captured page showed only the startup mark. The cause of that delay remains
+unconfirmed. Both temporary servers needed a manual stop after the final case. The original
+14 s polling window and the motion checks for travel, poses and redraws stayed in place.
+
+During the original ping-pong timeout the ball appeared 26.8 s into a 30 s
+test. Its new total budget allows for loading and both original 15 s observations. The resolution
+matrix no longer creates a redundant page and releases each context in a finally block. Recorded
+support decisions at the current tick now run while paused, before requesting 5× speed.
+
+The two later timeouts affected the Help Desk return to classic and repeated opening of an
+incident. The Help Desk test launches two games and now has a 90 s total budget. The incident
+test has 60 s for loading and both cycles and waits for the actual incident title before pressing
+Escape. Per-action assertions and the project-wide timeout remain in place.
+
+Windows denied access to the default pytest temporary directory during 26 fixture setups.
+A fresh run used a dedicated temporary directory and the suite’s isolated database. Both local
+and hosted Compose configurations passed `docker compose config --quiet`. The hosted test used
+a new Compose project bound to loopback. Its test accounts, containers and volumes were removed
+after the checks. The backup restoration results still refer to December 22.
+
+The [performance comparison](../../docs/PERFORMANCE.md#local-menu-measurements) showed lower
+script time on the title screen, longer startup time and higher heap samples. No new tests ran on physical
+phones, other browser engines or screen readers.

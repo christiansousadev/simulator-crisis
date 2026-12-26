@@ -52,7 +52,7 @@ simulator-crisis/
 ├── docker-compose.yml, Makefile, start.sh, start.ps1
 ├── README.md, README.pt-BR.md, ARCHITECTURE.md, SECURITY.md, CHANGELOG.md
 ├── audits/
-│   ├── docs/                  # IZ-ARCH-01 .. IZ-SOP-05 + implementations/ (feature specs 01-10)
+│   ├── docs/                  # classic engine, SLA, governance, runbooks and post-mortems
 │   ├── specs/                 # AUDIT_LEDGER_DATA_DICTIONARY.md
 │   ├── templates/             # post_mortem_template.md
 │   └── reports/               # technical audits, game validation evidence and generated post-mortems
@@ -237,7 +237,7 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 - **Camera and lighting:** `components/office/cameraController.ts` (spring-damped pan/zoom, published through `cameraBus` so the minimap never causes React renders) and `lighting.ts` + `lightingBus.ts` (tick-hour and DEFCON targets eased by a rAF driver and written as CSS custom properties).
 - **Modals:** `components/common/Modal.tsx` registers each open dialog in `utils/modalStack.ts` (Escape ownership, shortcut suppression); non-critical dialogs are code-split in `components/flow/lazyModals.ts` and warmed while the title screen is idle, while the timed CAB dialog stays eager.
 - **Menus:** full-screen screens are built with `components/menu/Stage.tsx` (a `Modal` underneath, so focus and Escape follow the same rules) and share one style sheet, `menu.css`. `useSceneCover` counts the opaque screens over the office: while there is one, the office stops painting and its people leave the shared clock, which has separate `office` and `menu` scopes. On the title, `coverShots.ts` moves the camera and `coverCast.ts` lends decorative staff to an empty company at render time. Neither writes to telemetry, saves or the API. The visual rules are in [`MENU_ART_DIRECTION.md`](./docs/art-direction/MENU_ART_DIRECTION.md).
-- **Further detail:** the interaction, motion and feedback layer (screen-flow transitions, KPI events, presence animations, reduced-motion handling) is specified in [`audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md`](./audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md).
+- The [menu audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) records the keyboard, focus and reduced-motion checks. The [animation system](./docs/art-direction/ANIMATION_SYSTEM.md) describes how office characters move.
 
 ---
 
@@ -246,7 +246,7 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 - **Backend entry** runs Alembic, creates a paused `SimulationEngine` and mounts the REST and WebSocket routers. A successful command triggers a state push. CORS and WebSocket origin checks use the same local allowlist. See [SECURITY.md](SECURITY.md).
 - **Engine authority:** `SimulationEngine` owns all mutable game state and is the only place `budget` changes (`_apply_financial_event`); `formulas.py` is pure; scenarios plug in through `ScenarioEngine` hooks.
 - **Optional AI auditor:** `audits.py` calls an OpenAI-compatible chat-completions endpoint configured by `LLM_API_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL_ID`; with an empty key (or an unreachable API) the interview is answered by the deterministic, clearly-labelled offline rules auditor in `app/engine/offline_auditor.py`.
-- **Frontend entry:** `main.tsx` checks hosted access and `start.tsx` loads the stored language, then renders `App` (or `LiveOpsView` for `/live-ops`). Production build is Vite with a PWA shell (`vite-plugin-pwa`) and stable `vendor-react` / `locale-*` chunks.
+- **Frontend entry** checks hosted access in `main.tsx` before importing stores that read account-specific preferences. The selected route loads alongside `start.tsx`, which resolves the stored language and renders the screen. The game loads `App` and `IsometricOffice` in parallel and mounts them together. The spectator route loads `LiveOpsView` independently. The PWA precaches the built modules for offline reloads.
 
 ---
 
@@ -287,4 +287,4 @@ Caddy terminates TLS and sends `/auth/*` and `/play/*` to the private API. A ses
 - **CI** (`.github/workflows/ci.yml`): backend `ruff` + `pytest --cov`; frontend `eslint`, `tsc`, `vitest --coverage` and `vite build`. Local equivalents: `make lint`, `make test`.
 - **End-to-end:** Playwright specs in `frontend/e2e/` (`npm run test:e2e`). A second suite builds a temporary PWA bundle, checks the worker and opens the cached shell offline (`npm run test:production`). Neither suite uses the player database.
 - **Run:** `bash start.sh` / `start.ps1` for local development, `make dev`, or `docker compose up --build`. Environment variables are documented in [`.env.example`](./.env.example).
-- **Detailed specs:** quality gates and installability are in [`audits/docs/implementations/08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md`](./audits/docs/implementations/08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md).
+- The [test guide](./docs/TESTING.md) covers the automated checks and test isolation. The [menu audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) records the browser and compiled PWA results.

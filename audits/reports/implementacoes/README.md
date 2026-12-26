@@ -4,6 +4,8 @@
 
 A [revisão integrada](Q01/README.md) reúne os resultados do servidor, dos navegadores e dos testes de hospedagem. A [lista de testes](Q01/e2e.md) identifica as verificações por arquivo. O [relatório de 18 de dezembro](../HOSTED_RELEASE_2026-12-18.md) documenta a versão anterior à expansão.
 
+A [auditoria dos menus de 26/12](../PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) reúne as verificações de navegação, as capturas de telas pequenas e os resultados da PWA compilada.
+
 ## Jogos e progressão
 
 Os dez primeiros relatórios descrevem as modalidades de suporte e operações. Os três últimos cobrem a carreira, o desafio diário e o jogo clássico. Cada relatório indica as regras, os testes e as capturas da modalidade.

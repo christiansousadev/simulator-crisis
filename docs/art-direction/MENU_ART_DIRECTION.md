@@ -22,8 +22,7 @@ it turns from 1 to 0 when the title opens. That leaf is also the app icon.
 
 ## 3. Materials
 
-A surface is always a thing that could hang on that wall. If a new screen needs a container, choose the
-object first.
+Each menu panel represents an object on the reception wall.
 
 | Object | Class | Used for |
 | --- | --- | --- |
@@ -80,9 +79,16 @@ camera looks at the corner each entry is about and returns the player's framing 
 | sheet, screen | 260–360 ms |
 | door between menu and office | up to 540 ms |
 
-Only `transform` and `opacity` move. The door never holds the player: it opens when the server answers,
-and it does not close while a "replace the current game?" question is still pending. Under reduced
-motion (system or in-game) nothing travels and the camera keeps one framing.
+Transitions use `transform` and `opacity`. The investigation and provider scenes also animate
+`stroke-dashoffset` on traced lines. The door opens after the launch request resolves and does not
+close while a replacement question is pending. Reduced motion keeps the title camera in one
+framing and the catalog characters still.
+
+The striped tag opens in the shared alert dialog above the entire scene, including on the pause
+screen. Its copy scrolls separately on short screens. Keep both answers visible, put the safe one
+first and let Escape dismiss just the question. On a phone, give the selected difficulty the full
+width for its facts and keep all difficulty names in one row. A collection of up to three trophies
+uses larger exhibits and an engraved outcome on the shelf.
 
 ## 8. Words
 
@@ -90,10 +96,8 @@ Say what happens: "Save", "Start paused", "Replace and start". No labels above t
 facts joined by dots, no explanation of what the screen already shows. Every string exists in
 English, Brazilian Portuguese and Spanish (`i18n/menuStrings.ts` and the existing catalogs).
 
-## 9. Before adding a screen
+## 9. Navigation and layout checks
 
-1. Which object on the wall is it?
-2. Does the arrow-key path reach everything, and does Escape go back one step?
-3. Is there exactly one yellow key?
-4. Does it hold at 1280×720 and at 390×844, in the three languages?
-5. Would it still be recognisable as IncidentZero with the logo covered?
+The [menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up)
+records how the menus handle focus, Escape and narrow windows. Its screenshots show the restart
+controls on both sides of the 820 px breakpoint and the daily warning in portrait and landscape.

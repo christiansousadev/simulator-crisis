@@ -169,20 +169,11 @@ noise filters get a random spread. Footsteps, doors, chairs, beeps and clicks cy
 through their variants (`roundRobin`), so two plays in a row never use the same variant. Typing and
 chatter randomise how many keystrokes or syllables they have and how they are spaced.
 
-## How to add a sound
+## Automated audio checks
 
-1. **UI, alert or gameplay sound**: add a function to `sound.ts`. Open a voice with
-   `open(bus, PRIORITY.x, { kind?, maxPerKind?, duckMs? })`. Draw into it with
-   `seq(v, steps, detuneRatio(n))` and `playNoise({ voice: v, ... })`. If `open` returns null, do
-   nothing: the sound is muted, locked or lost the priority contest.
-2. **World foley**: add the drawing function and a `FOLEY` entry (bus, priority, `minGapMs`,
-   `maxVoices`) to `foley.ts`, and add the kind to `FoleyKind`. Callers then use `sfx.emit("kind", at)`.
-3. **Ambient event**: add it to `EVENT_INTERVALS` and `fire()` in `ambientEngine.ts`.
-4. **Custom graph** (like the siren): build it on `voice.input` and register each source with
-   `attachSource(voice, source, ownedNodes)` so it is cleaned up and counted.
-5. Keep levels low (peaks of about 0.02 to 0.1 per layer). The limiter is a safety net, not a mixer.
-6. Test with the fake context (`src/test/fakeAudio.ts`, which has a `createStereoPanner`), as in
-   `audioEngine.test.ts` and `sfx.test.ts`.
+`audioEngine.test.ts` and `sfx.test.ts` use the simulated audio context in
+`src/test/fakeAudio.ts`. These checks cover audio behavior in code. They do not measure
+perceived volume or sound quality on a player's device.
 
 ## Debugging
 

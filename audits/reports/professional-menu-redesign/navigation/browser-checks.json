@@ -1,0 +1,1693 @@
+{
+  "date": "2026-12-26",
+  "baseline": "caaf28e",
+  "engine": "Chromium",
+  "functional_cases": 65,
+  "full_functional_green_in_one_run": true,
+  "batches": {
+    "full": [
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "campaign launches at the selected level and resumes a named checkpoint paused",
+        "duration": "20.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "graphics preferences persist and reach portaled dialogs",
+        "duration": "10.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "changing a local company preserves the other profile and the live owner",
+        "duration": "12.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/capture-menus.spec.ts",
+        "case": "capture menu screens (en)",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/capture-menus.spec.ts",
+        "case": "capture menu screens (pt-BR)",
+        "duration": "51.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "a visit goes out with the right part and comes back",
+        "duration": "25.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "recall, wrong part and restock follow the server rules",
+        "duration": "10.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "reduced motion keeps the visit readable on the panel",
+        "duration": "6.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "catalog by keyboard opens the help desk paused on its briefing",
+        "duration": "11.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "desk investigation lets the operator choose exactly who receives an update",
+        "duration": "9.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "a ticket goes from triage to confirmation and stale decisions are refused",
+        "duration": "23.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "16.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "pt-BR › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "28.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "es › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "34.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "the zoom indicator follows every framing, including under reduced motion",
+        "duration": "47.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "16.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1280x800",
+        "duration": "9.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1366x768",
+        "duration": "8.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1440x900",
+        "duration": "9.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1600x900",
+        "duration": "8.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "service map toggle swaps the stage and lists every service",
+        "duration": "10.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pinning a dock tab shows it beside the next tab",
+        "duration": "12.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the help button opens the flight academy and a module starts its own tutorial",
+        "duration": "17.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the glossary opens from the academy and filters as you type",
+        "duration": "16.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the war room tab opens on W and the canvas owns touch gestures",
+        "duration": "13.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the rack radial menu offers a quick acknowledge and an emergency throttle",
+        "duration": "13.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pt-BR › header stays readable at desktop breakpoints",
+        "duration": "1.9m",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "en-US › header stays readable at desktop breakpoints",
+        "duration": "1.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "es-ES › header stays readable at desktop breakpoints",
+        "duration": "1.6m",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (en)",
+        "duration": "30.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (pt-BR)",
+        "duration": "20.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "the catalog contains Tab and a replacement never follows the player to another game",
+        "duration": "35.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "both restart answers are reachable on either side of the 820px breakpoint",
+        "duration": "31.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "narrow catalog keeps the official daily warning and both answers accessible",
+        "duration": "32.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Tab from Black Friday reaches the launch key with the selected chapter intact",
+        "duration": "15.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Escape dismisses a checkpoint question before closing saved games",
+        "duration": "15.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "a runbook on a healthy service is refused and the card explains why",
+        "duration": "8.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "firing a runbook shows its toast, then the cooldown is enforced and never reads as a budget complaint",
+        "duration": "11.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "catalog, 22:00 briefing, paging from the panel and a restore after midnight",
+        "duration": "35.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "the hand-off is written with the keyboard and the night is won",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/ping-pong-ball-sync.spec.ts",
+        "case": "the ping-pong ball only animates while the employee is actually at the table",
+        "duration": "1.0m",
+        "passed": false
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "pt-BR › resolutions × browser zoom (subset)",
+        "duration": "4.0m",
+        "passed": false
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "es › resolutions × browser zoom (subset)",
+        "duration": "4.0m",
+        "passed": false
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "en › resolutions × browser zoom (subset)",
+        "duration": "4.0m",
+        "passed": false
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen loads and its primary action drops into a rendered office with a live HUD",
+        "duration": "19.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen is keyboard navigable and does not swallow Enter",
+        "duration": "9.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (en)",
+        "duration": "1.2m",
+        "passed": false
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (pt-BR)",
+        "duration": "1.7m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "first day, career mission, promotion shown once and kept after a reconnect",
+        "duration": "1.5m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "the catalog opens the same career and practice never changes it",
+        "duration": "11.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "a second outage gets its lead and first update from the panel, the first restore survives a save",
+        "duration": "33.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "the reference crisis ends early with the server's score and timeline",
+        "duration": "39.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (en)",
+        "duration": "4.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (pt-BR)",
+        "duration": "3.8m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "daily panel in Spanish at 390 px (inspection)",
+        "duration": "7.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "IT management: hire on day 1, the closing summary and day 2 with the new person",
+        "duration": "1.5m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Support company: sign the clinic on day 1, bill it from day 2",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Internet provider: read, declare and repair the north from the panel, then the whole shift",
+        "duration": "1.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the reserve from the panel, a summary that survives a save and the next shift",
+        "duration": "1.5m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "retiring at the second summary settles the record once",
+        "duration": "2.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the queue above the limit ends the operation with the cause",
+        "duration": "54.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "catalog, briefing, the 08:50 wave restored from a save and the queue sorted by keyboard",
+        "duration": "35.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "the reference morning ends early with the server's score",
+        "duration": "31.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "a shared outage is linked, diagnosed and recovered from the investigation",
+        "duration": "23.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "an unexpected event warns, waits for a decision and records the choice",
+        "duration": "22.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "11.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wheel-zoom.spec.ts",
+        "case": "scrolling to zoom the office camera changes scale and logs no passive-listener error",
+        "duration": "11.4s",
+        "passed": true
+      }
+    ],
+    "regular": [
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "campaign launches at the selected level and resumes a named checkpoint paused",
+        "duration": "44.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "graphics preferences persist and reach portaled dialogs",
+        "duration": "18.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "changing a local company preserves the other profile and the live owner",
+        "duration": "13.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "a visit goes out with the right part and comes back",
+        "duration": "22.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "recall, wrong part and restock follow the server rules",
+        "duration": "15.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "reduced motion keeps the visit readable on the panel",
+        "duration": "26.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "catalog by keyboard opens the help desk paused on its briefing",
+        "duration": "26.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "desk investigation lets the operator choose exactly who receives an update",
+        "duration": "16.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "a ticket goes from triage to confirmation and stale decisions are refused",
+        "duration": "43.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "32.0s",
+        "passed": false
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "pt-BR › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "36.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "es › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "28.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "the zoom indicator follows every framing, including under reduced motion",
+        "duration": "31.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "23.5s",
+        "passed": false
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1280x800",
+        "duration": "21.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1366x768",
+        "duration": "9.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1440x900",
+        "duration": "11.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1600x900",
+        "duration": "8.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "service map toggle swaps the stage and lists every service",
+        "duration": "13.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pinning a dock tab shows it beside the next tab",
+        "duration": "13.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the help button opens the flight academy and a module starts its own tutorial",
+        "duration": "14.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the glossary opens from the academy and filters as you type",
+        "duration": "13.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the war room tab opens on W and the canvas owns touch gestures",
+        "duration": "12.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the rack radial menu offers a quick acknowledge and an emergency throttle",
+        "duration": "13.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pt-BR › header stays readable at desktop breakpoints",
+        "duration": "53.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "en-US › header stays readable at desktop breakpoints",
+        "duration": "55.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "es-ES › header stays readable at desktop breakpoints",
+        "duration": "51.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (en)",
+        "duration": "9.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (pt-BR)",
+        "duration": "9.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "the catalog contains Tab and a replacement never follows the player to another game",
+        "duration": "16.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "both restart answers are reachable on either side of the 820px breakpoint",
+        "duration": "16.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "narrow catalog keeps the official daily warning and both answers accessible",
+        "duration": "17.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Tab from Black Friday reaches the launch key with the selected chapter intact",
+        "duration": "13.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Escape dismisses a checkpoint question before closing saved games",
+        "duration": "14.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "a runbook on a healthy service is refused and the card explains why",
+        "duration": "8.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "firing a runbook shows its toast, then the cooldown is enforced and never reads as a budget complaint",
+        "duration": "12.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "catalog, 22:00 briefing, paging from the panel and a restore after midnight",
+        "duration": "37.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "the hand-off is written with the keyboard and the night is won",
+        "duration": "1.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/ping-pong-ball-sync.spec.ts",
+        "case": "the ping-pong ball only animates while the employee is actually at the table",
+        "duration": "13.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "pt-BR › resolutions × browser zoom (subset)",
+        "duration": "1.4m",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "es › resolutions × browser zoom (subset)",
+        "duration": "1.4m",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "en › resolutions × browser zoom (subset)",
+        "duration": "1.6m",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen loads and its primary action drops into a rendered office with a live HUD",
+        "duration": "15.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen is keyboard navigable and does not swallow Enter",
+        "duration": "7.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (en)",
+        "duration": "1.5m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (pt-BR)",
+        "duration": "1.7m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "first day, career mission, promotion shown once and kept after a reconnect",
+        "duration": "1.7m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "the catalog opens the same career and practice never changes it",
+        "duration": "14.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "a second outage gets its lead and first update from the panel, the first restore survives a save",
+        "duration": "28.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "the reference crisis ends early with the server's score and timeline",
+        "duration": "43.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (en)",
+        "duration": "2.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (pt-BR)",
+        "duration": "2.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "daily panel in Spanish at 390 px (inspection)",
+        "duration": "6.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "IT management: hire on day 1, the closing summary and day 2 with the new person",
+        "duration": "1.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Support company: sign the clinic on day 1, bill it from day 2",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Internet provider: read, declare and repair the north from the panel, then the whole shift",
+        "duration": "1.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the reserve from the panel, a summary that survives a save and the next shift",
+        "duration": "1.5m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "retiring at the second summary settles the record once",
+        "duration": "2.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the queue above the limit ends the operation with the cause",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "catalog, briefing, the 08:50 wave restored from a save and the queue sorted by keyboard",
+        "duration": "44.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "the reference morning ends early with the server's score",
+        "duration": "43.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "a shared outage is linked, diagnosed and recovered from the investigation",
+        "duration": "33.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "an unexpected event warns, waits for a decision and records the choice",
+        "duration": "21.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "11.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wheel-zoom.spec.ts",
+        "case": "scrolling to zoom the office camera changes scale and logs no passive-listener error",
+        "duration": "15.6s",
+        "passed": true
+      }
+    ],
+    "recheck": [
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "30.1s",
+        "passed": false
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "32.0s",
+        "passed": false
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "32.4s",
+        "passed": false
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "19.9s",
+        "passed": true
+      }
+    ],
+    "two": [
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "45.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "13.1s",
+        "passed": true
+      }
+    ],
+    "final-pair": [
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "40.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "14.1s",
+        "passed": true
+      }
+    ],
+    "pwa": [
+      {
+        "file": "production/shell.spec.ts",
+        "case": "the compiled spectator route opens independently of the game",
+        "duration": "708ms",
+        "passed": true
+      },
+      {
+        "file": "production/shell.spec.ts",
+        "case": "compiled PWA connects, updates its worker and reopens the shell offline",
+        "duration": "11.8s",
+        "passed": true
+      },
+      {
+        "file": "production/shell.spec.ts",
+        "case": "the production patrol articulates continuously and parks under reduced motion",
+        "duration": "18.1s",
+        "passed": true
+      }
+    ],
+    "default-clock": [
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "campaign launches at the selected level and resumes a named checkpoint paused",
+        "duration": "23.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "graphics preferences persist and reach portaled dialogs",
+        "duration": "5.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "changing a local company preserves the other profile and the live owner",
+        "duration": "8.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "a visit goes out with the right part and comes back",
+        "duration": "28.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "recall, wrong part and restock follow the server rules",
+        "duration": "16.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "reduced motion keeps the visit readable on the panel",
+        "duration": "21.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "catalog by keyboard opens the help desk paused on its briefing",
+        "duration": "20.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "desk investigation lets the operator choose exactly who receives an update",
+        "duration": "17.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "a ticket goes from triage to confirmation and stale decisions are refused",
+        "duration": "41.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "24.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "pt-BR › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "21.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "es › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "20.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "the zoom indicator follows every framing, including under reduced motion",
+        "duration": "24.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "8.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1280x800",
+        "duration": "5.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1366x768",
+        "duration": "4.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1440x900",
+        "duration": "4.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1600x900",
+        "duration": "5.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "service map toggle swaps the stage and lists every service",
+        "duration": "8.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pinning a dock tab shows it beside the next tab",
+        "duration": "8.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the help button opens the flight academy and a module starts its own tutorial",
+        "duration": "9.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the glossary opens from the academy and filters as you type",
+        "duration": "6.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the war room tab opens on W and the canvas owns touch gestures",
+        "duration": "4.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the rack radial menu offers a quick acknowledge and an emergency throttle",
+        "duration": "6.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pt-BR › header stays readable at desktop breakpoints",
+        "duration": "43.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "en-US › header stays readable at desktop breakpoints",
+        "duration": "42.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "es-ES › header stays readable at desktop breakpoints",
+        "duration": "39.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (en)",
+        "duration": "5.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (pt-BR)",
+        "duration": "5.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "the catalog contains Tab and a replacement never follows the player to another game",
+        "duration": "11.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "both restart answers are reachable on either side of the 820px breakpoint",
+        "duration": "10.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "narrow catalog keeps the official daily warning and both answers accessible",
+        "duration": "10.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Tab from Black Friday reaches the launch key with the selected chapter intact",
+        "duration": "7.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Escape dismisses a checkpoint question before closing saved games",
+        "duration": "8.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "a runbook on a healthy service is refused and the card explains why",
+        "duration": "5.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "firing a runbook shows its toast, then the cooldown is enforced and never reads as a budget complaint",
+        "duration": "6.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "catalog, 22:00 briefing, paging from the panel and a restore after midnight",
+        "duration": "50.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "the hand-off is written with the keyboard and the night is won",
+        "duration": "2.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/ping-pong-ball-sync.spec.ts",
+        "case": "the ping-pong ball only animates while the employee is actually at the table",
+        "duration": "11.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "pt-BR › resolutions × browser zoom (subset)",
+        "duration": "45.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "es › resolutions × browser zoom (subset)",
+        "duration": "43.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "en › resolutions × browser zoom (subset)",
+        "duration": "44.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen loads and its primary action drops into a rendered office with a live HUD",
+        "duration": "5.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen is keyboard navigable and does not swallow Enter",
+        "duration": "2.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (en)",
+        "duration": "3.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (pt-BR)",
+        "duration": "3.3m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "first day, career mission, promotion shown once and kept after a reconnect",
+        "duration": "2.3m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "the catalog opens the same career and practice never changes it",
+        "duration": "7.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "a second outage gets its lead and first update from the panel, the first restore survives a save",
+        "duration": "25.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "the reference crisis ends early with the server's score and timeline",
+        "duration": "1.3m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (en)",
+        "duration": "2.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (pt-BR)",
+        "duration": "2.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "daily panel in Spanish at 390 px (inspection)",
+        "duration": "2.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "IT management: hire on day 1, the closing summary and day 2 with the new person",
+        "duration": "2.3m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Support company: sign the clinic on day 1, bill it from day 2",
+        "duration": "2.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Internet provider: read, declare and repair the north from the panel, then the whole shift",
+        "duration": "2.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the reserve from the panel, a summary that survives a save and the next shift",
+        "duration": "2.3m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "retiring at the second summary settles the record once",
+        "duration": "4.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the queue above the limit ends the operation with the cause",
+        "duration": "2.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "catalog, briefing, the 08:50 wave restored from a save and the queue sorted by keyboard",
+        "duration": "29.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "the reference morning ends early with the server's score",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "a shared outage is linked, diagnosed and recovered from the investigation",
+        "duration": "20.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "an unexpected event warns, waits for a decision and records the choice",
+        "duration": "30.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "30.0s",
+        "passed": false
+      },
+      {
+        "file": "e2e/wheel-zoom.spec.ts",
+        "case": "scrolling to zoom the office camera changes scale and logs no passive-listener error",
+        "duration": "5.4s",
+        "passed": true
+      }
+    ],
+    "patrol-repeats": [
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "11.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "7.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "7.6s",
+        "passed": true
+      }
+    ],
+    "ci-clock": [
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "campaign launches at the selected level and resumes a named checkpoint paused",
+        "duration": "18.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "graphics preferences persist and reach portaled dialogs",
+        "duration": "5.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/campaign.spec.ts",
+        "case": "changing a local company preserves the other profile and the live owner",
+        "duration": "6.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "a visit goes out with the right part and comes back",
+        "duration": "13.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "recall, wrong part and restock follow the server rules",
+        "duration": "7.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/field-support.spec.ts",
+        "case": "reduced motion keeps the visit readable on the panel",
+        "duration": "5.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "catalog by keyboard opens the help desk paused on its briefing",
+        "duration": "6.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "desk investigation lets the operator choose exactly who receives an update",
+        "duration": "6.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "a ticket goes from triage to confirmation and stale decisions are refused",
+        "duration": "16.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/help-desk.spec.ts",
+        "case": "abandon, result, history and back to the classic game",
+        "duration": "9.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "pt-BR › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "16.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "es › overlays never intersect: inspector, freeze, alerts, hint, follow, cinematic",
+        "duration": "17.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/hud-overlap.spec.ts",
+        "case": "the zoom indicator follows every framing, including under reduced motion",
+        "duration": "16.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/incident-card-click.spec.ts",
+        "case": "clicking the body of an incident card opens its briefing, repeatedly",
+        "duration": "8.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1280x800",
+        "duration": "4.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1366x768",
+        "duration": "4.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1440x900",
+        "duration": "3.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "topbar groups neither overflow nor overlap at 1600x900",
+        "duration": "4.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "service map toggle swaps the stage and lists every service",
+        "duration": "5.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pinning a dock tab shows it beside the next tab",
+        "duration": "5.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the help button opens the flight academy and a module starts its own tutorial",
+        "duration": "6.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the glossary opens from the academy and filters as you type",
+        "duration": "5.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the war room tab opens on W and the canvas owns touch gestures",
+        "duration": "4.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "the rack radial menu offers a quick acknowledge and an emergency throttle",
+        "duration": "5.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "pt-BR › header stays readable at desktop breakpoints",
+        "duration": "37.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "en-US › header stays readable at desktop breakpoints",
+        "duration": "34.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/layout-evolution.spec.ts",
+        "case": "es-ES › header stays readable at desktop breakpoints",
+        "duration": "34.2s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (en)",
+        "duration": "8.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "difficulty choices and selected facts fit a phone (pt-BR)",
+        "duration": "4.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "the catalog contains Tab and a replacement never follows the player to another game",
+        "duration": "11.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "both restart answers are reachable on either side of the 820px breakpoint",
+        "duration": "13.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "narrow catalog keeps the official daily warning and both answers accessible",
+        "duration": "10.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Tab from Black Friday reaches the launch key with the selected chapter intact",
+        "duration": "6.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/menu-navigation.spec.ts",
+        "case": "Escape dismisses a checkpoint question before closing saved games",
+        "duration": "7.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "a runbook on a healthy service is refused and the card explains why",
+        "duration": "4.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/mitigation-cooldown-toast.spec.ts",
+        "case": "firing a runbook shows its toast, then the cooldown is enforced and never reads as a budget complaint",
+        "duration": "5.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "catalog, 22:00 briefing, paging from the panel and a restore after midnight",
+        "duration": "1.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/night-shift.spec.ts",
+        "case": "the hand-off is written with the keyboard and the night is won",
+        "duration": "47.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/ping-pong-ball-sync.spec.ts",
+        "case": "the ping-pong ball only animates while the employee is actually at the table",
+        "duration": "11.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "pt-BR › resolutions × browser zoom (subset)",
+        "duration": "45.0s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "es › resolutions × browser zoom (subset)",
+        "duration": "42.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/responsive-matrix.spec.ts",
+        "case": "en › resolutions × browser zoom (subset)",
+        "duration": "46.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen loads and its primary action drops into a rendered office with a live HUD",
+        "duration": "5.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/smoke.spec.ts",
+        "case": "title screen is keyboard navigable and does not swallow Enter",
+        "duration": "2.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (en)",
+        "duration": "1.2m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-academy.spec.ts",
+        "case": "the three Academy lessons from the catalog to the lesson result (pt-BR)",
+        "duration": "1.4m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "first day, career mission, promotion shown once and kept after a reconnect",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-career.spec.ts",
+        "case": "the catalog opens the same career and practice never changes it",
+        "duration": "6.1s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "a second outage gets its lead and first update from the panel, the first restore survives a save",
+        "duration": "16.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-crisis-room.spec.ts",
+        "case": "the reference crisis ends early with the server's score and timeline",
+        "duration": "30.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (en)",
+        "duration": "2.4m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "official attempt, resume after a reload, result and practice (pt-BR)",
+        "duration": "1.1m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-daily.spec.ts",
+        "case": "daily panel in Spanish at 390 px (inspection)",
+        "duration": "3.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "IT management: hire on day 1, the closing summary and day 2 with the new person",
+        "duration": "57.4s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Support company: sign the clinic on day 1, bill it from day 2",
+        "duration": "48.7s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-operations.spec.ts",
+        "case": "Internet provider: read, declare and repair the north from the panel, then the whole shift",
+        "duration": "54.9s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the reserve from the panel, a summary that survives a save and the next shift",
+        "duration": "1.0m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "retiring at the second summary settles the record once",
+        "duration": "1.6m",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-survival.spec.ts",
+        "case": "the queue above the limit ends the operation with the cause",
+        "duration": "49.5s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "catalog, briefing, the 08:50 wave restored from a save and the queue sorted by keyboard",
+        "duration": "24.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/support-time-attack.spec.ts",
+        "case": "the reference morning ends early with the server's score",
+        "duration": "26.3s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "a shared outage is linked, diagnosed and recovered from the investigation",
+        "duration": "13.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/technical-investigation.spec.ts",
+        "case": "an unexpected event warns, waits for a decision and records the choice",
+        "duration": "15.8s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wandering-employee-moves.spec.ts",
+        "case": "at least one ambient office employee actually walks between waypoints",
+        "duration": "8.6s",
+        "passed": true
+      },
+      {
+        "file": "e2e/wheel-zoom.spec.ts",
+        "case": "scrolling to zoom the office camera changes scale and logs no passive-listener error",
+        "duration": "6.0s",
+        "passed": true
+      }
+    ]
+  },
+  "full_functional_run": {
+    "batch": "ci-clock",
+    "minutes": 27.0,
+    "workers": 1,
+    "retries": 0,
+    "CAPTURE_TICK_SECONDS": 2,
+    "trace": "off",
+    "selection": "--grep-invert capture-",
+    "runtime": "local"
+  }
+}

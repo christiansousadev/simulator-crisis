@@ -437,15 +437,15 @@ A evolução do banco de dados é automatizada via Alembic:
 
 ## Testes e Controle de Qualidade
 
-A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md), de 23/12, repetiu as suítes locais com o novo visual. A [galeria](./docs/screenshots/README.md) reúne 96 cenas em português e inglês.
+A [revisão integrada de 22/12/2026](./audits/reports/implementacoes/Q01/README.md) cobre os dez jogos de suporte e operações, as três aulas da Academia, carreira, desafio diário e o jogo clássico. A [auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) registra o redesenho de 23/12 e a validação das correções de 26/12. A [galeria](./docs/screenshots/README.md) reúne 96 cenas em português e inglês.
 
 | Verificação local | Resultado |
 | --- | --- |
-| Backend | 449 testes aprovados em 23/12, Ruff e dependências verificados. A cobertura foi de 90,76% em 22/12, e o backend não mudou desde então |
-| Frontend | 991 testes aprovados em 103 arquivos em 23/12, com 88,43% de cobertura de linhas e 82,07% de ramos. TypeScript, ESLint e build aprovados |
-| Playwright | Em 23/12, 56 de 58 testes de navegador passaram na execução completa. Os outros dois passaram depois de [correções nos testes](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#7-checks). As gravações da galeria e dois testes na PWA compilada passaram. O [registro de 22/12](./audits/reports/implementacoes/Q01/e2e.md) lista 112 casos |
-| Hospedagem | Duas contas por convite em HTTPS e WSS com partidas, carreiras, relatórios e salvamentos isolados |
-| Recuperação | Restauração em um segundo projeto Docker, integridade dos dois bancos e retomada em pausa do clássico e da Central |
+| Backend | Em 26/12, os 449 testes passaram com 90,76% de cobertura. Ruff e verificação das dependências aprovados |
+| Frontend | Em 26/12, os 1.006 testes de 106 arquivos passaram, com 88,54% de cobertura de linhas e 82,15% de ramos. TypeScript, ESLint e build aprovados |
+| Playwright | Em 26/12, os 65 testes funcionais passaram em uma execução local sem retentativas com o intervalo da integração contínua. A rodada inclui os 7 novos casos de menus. Os 3 testes da PWA compilada também passaram. Veja as [rodadas e evidências](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) |
+| Hospedagem | Em 26/12, duas contas de teste no Docker local acessaram o jogo por HTTPS e WSS. As partidas, carreiras, tentativas diárias, relatórios e salvamentos ficaram separados |
+| Recuperação | Em 22/12, a [revisão integrada](./audits/reports/implementacoes/Q01/README.md) confirmou a restauração em outro projeto Docker, a integridade dos dois bancos e a retomada em pausa do clássico e da Central |
 
 As cinco verificações de [CI do commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) pertencem à [versão de 18/12](./audits/reports/HOSTED_RELEASE_2026-12-18.md). A revisão de 22/12 foi local. Domínio público, certificado e capacidade sob carga dependem do ambiente de destino.
 
@@ -533,7 +533,7 @@ As portas de teste padrão são 25179 e 28031. A suíte usa SQLite e relatórios
 - [`audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md`](./audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md) — Auditoria, conformidade SOX-404 / SOC2 e segurança do auditor IA.
 - [`audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md`](./audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md) — Catálogo de runbooks e matriz de efeitos de mitigação.
 - [`audits/docs/05_POST_MORTEM_STANDARD_OPERATING_PROCEDURE.md`](./audits/docs/05_POST_MORTEM_STANDARD_OPERATING_PROCEDURE.md) — Procedimento padrão de post-mortem, dossiês e checksums em PDF.
-- [`audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md`](./audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md) (em inglês) — Camada de interação e movimento da UX: tokens, movimento reduzido, regras de diálogo/foco, HUD, tutorial, áudio, carregamento de i18n, contratos de teste e limitações conhecidas.
+- [Auditoria dos menus](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) — Comparações visuais, atalhos de teclado, foco, movimento reduzido e [testes em telas pequenas](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up).
 
 ---
 
@@ -543,7 +543,7 @@ As portas de teste padrão são 25179 e 28031. A suíte usa SQLite e relatórios
 simulator-crisis/
 ├── backend/            Servidor FastAPI: motor, modelos, schemas, roteadores api/v1, migrações alembic e testes
 ├── frontend/           Dashboard em React + Vite + TypeScript, i18n (en/pt-BR/es), testes Vitest e Playwright e2e
-├── audits/             Templates de post-mortem, relatórios gerados e especificações técnicas (audits/docs/)
+├── audits/             Auditorias dos jogos, evidências de testes, documentação do motor e relatórios de post-mortem
 ├── docs/               Guias, hospedagem e galeria bilíngue em screenshots/
 ├── deploy/Caddyfile    Proxy HTTPS e WSS
 ├── docker-compose.yml  Instalação local

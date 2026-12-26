@@ -437,15 +437,15 @@ Schema evolution is fully automated via Alembic:
 
 ## Testing & Quality Assurance
 
-The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) of December 23 repeated the local suites on the new menus. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
+The [December 22, 2026 integrated review](./audits/reports/implementacoes/Q01/README.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) covers the December 23 redesign and the checks on the December 26 fixes. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
 
 | Local check | Result |
 | --- | --- |
-| Backend | 449 tests passed on December 23. Ruff and dependency checks passed. Coverage was 90.76% on December 22, and the backend has not changed since |
-| Frontend | 991 tests passed across 103 files on December 23, with 88.43% line coverage and 82.07% branch coverage. TypeScript, ESLint and production build passed |
-| Playwright | On December 23, 56 of 58 browser tests passed in the complete run. The other two passed after [corrections to the tests](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#7-checks). The gallery recordings and two tests on the compiled PWA passed. The [December 22 record](./audits/reports/implementacoes/Q01/e2e.md) lists 112 cases |
-| Hosting | Two invited accounts over HTTPS and WSS with separate games, career progress, reports and saves |
-| Recovery | Restored into a second Docker project, verified both databases and resumed the classic and Help Desk games paused |
+| Backend | All 449 tests passed on December 26 with 90.76% coverage. Ruff and dependency checks passed |
+| Frontend | On December 26, all 1,006 tests in 106 files passed, with 88.54% line coverage and 82.15% branch coverage. TypeScript, ESLint and the production build passed |
+| Playwright | On December 26, all 65 functional cases passed in a single local run with the CI tick interval and no retries, including the 7 new menu cases. All 3 compiled PWA checks passed. See [runs and evidence](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) |
+| Hosting | On December 26, two test accounts used HTTPS and WSS on a local Docker stack. Games, career progress, daily attempts, reports and saves stayed separate |
+| Recovery | The [December 22 review](./audits/reports/implementacoes/Q01/README.md) confirmed restoration into a second Docker project, the integrity of both databases and paused resumes in Classic and Help Desk |
 
 The five [CI jobs for commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) cover the [December 18 release](./audits/reports/HOSTED_RELEASE_2026-12-18.md). The December 22 review ran locally. Public DNS, TLS certificates and capacity under load still require validation on the target host.
 
@@ -533,7 +533,7 @@ Playwright uses disposable SQLite databases and reports on ports 25179 and 28031
 - [`audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md`](./audits/docs/03_GOVERNANCE_AND_COMPLIANCE_CONTROLS.md) — Audit logging, SOX-404 / SOC2 controls, and AI interview safety.
 - [`audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md`](./audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md) — SRE runbook mitigation catalog and effect matrix.
 - [`audits/docs/05_POST_MORTEM_STANDARD_OPERATING_PROCEDURE.md`](./audits/docs/05_POST_MORTEM_STANDARD_OPERATING_PROCEDURE.md) — Post-mortem generation SOP, dossiers, and PDF checksums.
-- [`audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md`](./audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md) — UX interaction and motion layer: tokens, reduced motion, dialog/focus rules, HUD, tutorial, audio, i18n loading, test contracts, known limitations.
+- [Menu audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) — Visual comparisons, keyboard controls, focus, reduced motion and [small-screen checks](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up).
 
 ---
 
@@ -543,7 +543,7 @@ Playwright uses disposable SQLite databases and reports on ports 25179 and 28031
 simulator-crisis/
 ├── backend/            FastAPI server: engine, models, schemas, api/v1 routers, alembic migrations, tests
 ├── frontend/           React + Vite + TypeScript dashboard, i18n (en/pt-BR/es), Vitest and Playwright e2e suites
-├── audits/             Post-mortem templates, generated reports, and detailed technical specifications (audits/docs/)
+├── audits/             Game audits, test evidence, engine documentation and post-mortem reports
 ├── docs/               Guides, hosting and bilingual gallery under screenshots/
 ├── deploy/Caddyfile    HTTPS and WSS proxy
 ├── docker-compose.yml  Local installation

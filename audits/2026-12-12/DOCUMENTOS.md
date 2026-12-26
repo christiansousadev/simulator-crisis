@@ -39,31 +39,28 @@ As numerações repetidas distinguem especificações centrais, implementações
 | [04 RUNBOOK CATALOG AND MITIGATION MATRIX.md](../../audits/docs/04_RUNBOOK_CATALOG_AND_MITIGATION_MATRIX.md) | Catálogo de ações e matriz de compatibilidade. Há exceções de cenário à regra de 0,70. Conciliar a redução de tráfego da seção 5 com os custos do dossiê. |
 | [05 POST MORTEM STANDARD OPERATING PROCEDURE.md](../../audits/docs/05_POST_MORTEM_STANDARD_OPERATING_PROCEDURE.md) | Procedimento de retrospectiva. Os fatos e o contexto concorrente são separados. A seleção por ID de incidente é útil, mas a lista de eventos do dossiê perde o gasto com redução de tráfego. |
 
-### Implementações
+### Evidências das 16 especificações examinadas em 12/12
 
-| Documento | Conteúdo verificado e observações |
+A revisão `f66610a` do Git preserva os dez documentos do jogo clássico e os seis de funcionalidades comerciais. A tabela resume os achados daquela revisão. A [revalidação](VALIDACAO.md) registra as correções posteriores. Os [relatórios por modalidade](../reports/implementacoes/README.md) e a [auditoria dos menus](../reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) cobrem as versões mais recentes.
+
+| Tema na revisão original | Observação de 12/12 |
 |---|---|
-| [01 TECH TREE AND OFFICE UPGRADES SPEC.md](../../audits/docs/implementations/01_TECH_TREE_AND_OFFICE_UPGRADES_SPEC.md) | Seis melhorias condicionadas a caixa e pré-requisitos. A linha 46 envelheceu. Testar compra interrompida entre registro e cobrança. |
-| [02 ERROR BUDGET AND CAB GOVERNANCE SPEC.md](../../audits/docs/implementations/02_ERROR_BUDGET_AND_CAB_GOVERNANCE_SPEC.md) | Congelamento de mudanças, oferta, expiração e efeitos do CAB. O relógio de agendamento e a entrega na reconexão exigem testes independentes. |
-| [03 STAFF ONCALL AND FATIGUE SPEC.md](../../audits/docs/implementations/03_STAFF_ONCALL_AND_FATIGUE_SPEC.md) | Plantões, especialidade e fadiga. A linha 145 afirma que não houve alteração da tabela. A nona revisão inclui XP. Exercitar dois profissionais no mesmo serviço. |
-| [04 SCENARIOS AND GAME MODES SPEC.md](../../audits/docs/implementations/04_SCENARIOS_AND_GAME_MODES_SPEC.md) | Cenários e objetivos. A linha 155 prevê isolamento da origem. Linhas 219–222 e 257 distinguem a lista de progresso do veredito, distinção respeitada na auditoria. |
-| [05 DAY NIGHT CYCLE AND DYNAMIC OFFICE VISUALS SPEC.md](../../audits/docs/implementations/05_DAY_NIGHT_CYCLE_AND_DYNAMIC_OFFICE_VISUALS_SPEC.md) | Iluminação e personagens. Há implementação e E2E do escritório. Capturas estáticas não medem fluidez, velocidade ou sincronização prolongada. |
-| [06 AI AUDITOR POSTMORTEM INTERVIEW SPEC.md](../../audits/docs/implementations/06_AI_AUDITOR_POSTMORTEM_INTERVIEW_SPEC.md) | Entrevista e ajustes. O tick fixo já está indicado na linha 133. Incluir o caminho offline, a ordem das respostas, a adaptação de papéis e a reconciliação entre arquivo e banco. |
-| [07 DIFFICULTY REPUTATION AND SESSION RESILIENCE SPEC.md](../../audits/docs/implementations/07_DIFFICULTY_REPUTATION_AND_SESSION_RESILIENCE_SPEC.md) | Dificuldade, reputação e retomada. Linhas 103–120 precisam incluir duas migrações, as exceções da retomada e o teste de quarentena seguido de novo reset. |
-| [08 QUALITY GATES AND INSTALLABILITY SPEC.md](../../audits/docs/implementations/08_QUALITY_GATES_AND_INSTALLABILITY_SPEC.md) | Qualidade e instalação. Linhas 31 e 51 registram oito E2E e um SVG. Há 20 casos em oito arquivos, PNGs, ícone maskable e geração do service worker. |
-| [09 VISUAL POLISH AND HUD CONSISTENCY SPEC.md](../../audits/docs/implementations/09_VISUAL_POLISH_AND_HUD_CONSISTENCY_SPEC.md) | Identidade do HUD, animações e acessibilidade. Verificar o contraste também nos diálogos montados por portal. A presença do controle não garante seu efeito. |
-| [10 UX INTERACTION AND MOTION LAYER SPEC.md](../../audits/docs/implementations/10_UX_INTERACTION_AND_MOTION_LAYER_SPEC.md) | Interações, áudio e tradução. A linha 209 afirma que não há toque. cameraController.ts, linhas 211–261, trata arraste e pinça. Ainda cabe teste em aparelho físico. |
-
-### Funcionalidades comerciais
-
-| Documento | Conteúdo verificado e observações |
-|---|---|
-| [01 DYNAMIC TOPOLOGY BUILDER SPEC.md](../../audits/docs/implementations/commercial/01_DYNAMIC_TOPOLOGY_BUILDER_SPEC.md) | Construção de infraestrutura. Os quatro tipos modificam o risco ou o impacto sobre serviços já existentes. O grafo base continua com cinco serviços. |
-| [02 LOG TRIAGE MINIGAME SPEC.md](../../audits/docs/implementations/commercial/02_LOG_TRIAGE_MINIGAME_SPEC.md) | Triagem de logs. A geração e a correção ficam no servidor. A estimativa de custo da interface não incorpora todos os fatores da cobrança. |
-| [03 BOARDROOM METRICS AND LIVEOPS SPEC.md](../../audits/docs/implementations/commercial/03_BOARDROOM_METRICS_AND_LIVEOPS_SPEC.md) | Painel de métricas e LiveOps. A linha 43 descreve observação somente para leitura. Abrir o socket com outro perfil alterou a atribuição da carreira. |
-| [04 ACHIEVEMENTS AND CAREER SPEC.md](../../audits/docs/implementations/commercial/04_ACHIEVEMENTS_AND_CAREER_SPEC.md) | Conquistas, classificações e cosméticos. O catálogo tem 12 conquistas. Separar saldo, total vitalício e ganho por partida. Distinguir a conquista mensal de vitórias breves. |
-| [05 EXECUTIVE PDF GENERATOR SPEC.md](../../audits/docs/implementations/commercial/05_EXECUTIVE_PDF_GENERATOR_SPEC.md) | PDF executivo. A fonte é comum ao Markdown e à entrevista. A resposta PDF teve cabeçalho válido. A medição do total foi feita no Markdown e no código compartilhado. |
-| [06 CUSTOM SCENARIO CREATOR SPEC.md](../../audits/docs/implementations/commercial/06_CUSTOM_SCENARIO_CREATOR_SPEC.md) | Editor de cenários. A exclusão de custom do catálogo é intencional na linha 19. O reinício precisa reenviar a configuração para a rota própria. |
+| 01 · Melhorias do escritório | As seis melhorias dependiam do caixa e dos pré-requisitos. A interrupção entre registro e cobrança exigia um teste específico. |
+| 02 · Orçamento de erros e CAB | A auditoria distinguiu o agendamento das mudanças, o prazo da oferta e sua entrega após reconexão. |
+| 03 · Plantões e fadiga | A nona migração já incluía XP, embora a descrição da tabela estivesse desatualizada. A atribuição de dois profissionais ao mesmo serviço exigia validação. |
+| 04 · Cenários e objetivos | O parecer separou a lista de progresso do veredito final da missão e registrou a regra de isolamento da origem. |
+| 05 · Iluminação e personagens | Havia testes de navegador do escritório. Capturas estáticas não demonstravam fluidez, velocidade ou sincronização prolongada. |
+| 06 · Entrevista de retrospectiva | A especificação cobria o tick fixo. Faltavam detalhes sobre o fluxo offline, a ordem das respostas, os papéis e a conciliação entre arquivo e banco. |
+| 07 · Dificuldade, reputação e retomada | A descrição omitia duas migrações, exceções da retomada e o teste de quarentena seguido de uma nova reinicialização. |
+| 08 · Qualidade e instalação | A auditoria encontrou 20 casos em oito arquivos, ícones PNG, ícone adaptável e geração do service worker. O documento ainda mencionava oito casos e um SVG. |
+| 09 · HUD e acessibilidade | O contraste dos diálogos renderizados por portal precisava de verificação independente do controle de contraste. |
+| 10 · Interações e movimento | O controlador da câmera já tratava arraste e pinça. O teste em aparelho físico ficou fora daquela rodada. |
+| Comercial 01 · Infraestrutura legada | Os quatro tipos de equipamento modificavam o risco ou o impacto sobre cinco serviços existentes. A sala da versão atual tem estrutura fixa. |
+| Comercial 02 · Triagem de logs | O servidor gerava e corrigia os desafios. A estimativa na interface deixava de fora parte dos fatores de cobrança. |
+| Comercial 03 · Métricas e LiveOps | A abertura do socket por outro perfil alterou a atribuição da carreira, apesar da previsão de observação apenas para leitura. |
+| Comercial 04 · Conquistas e carreira | O catálogo tinha 12 conquistas. O parecer distinguiu saldo, total vitalício, ganho por partida e as condições de vitória breve e mensal. |
+| Comercial 05 · PDF executivo | O PDF apresentou cabeçalho válido. A verificação do total usou o Markdown e o código compartilhado com a entrevista. |
+| Comercial 06 · Cenários personalizados | A exclusão de `custom` do catálogo era intencional. O reinício dependia do reenvio da configuração à rota própria. |
 
 ### Relatórios, dicionário e modelo
 

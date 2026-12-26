@@ -12,8 +12,12 @@ browser context, so the measurements do not establish whether memory accumulates
 
 ## December 23, 2026: the redesigned menus
 
-Same machine, 1600×1000, fixed low tier, production builds. Ten runs per side, alternating the two
-builds. Values are medians. [Raw results](../audits/reports/professional-menu-redesign/bench/).
+The original report describes ten alternating runs per build on one machine at 1600×1000, fixed low
+tier, production builds. The table uses the medians of the ten raw rows in each file
+([before, 45d9e11](../audits/reports/professional-menu-redesign/bench/menu-before.json)
+and [after](../audits/reports/professional-menu-redesign/bench/menu-after.json)).
+The original menu collector and the exact build ID for the second file were not archived.
+These numbers describe that session. The new menu scenarios below define their own timing boundaries.
 
 | Measure | Before | After |
 | --- | --- | --- |
@@ -32,25 +36,81 @@ builds. Values are medians. [Raw results](../audits/reports/professional-menu-re
 | Catalog: React commits per second | 2.9 | 4.2 |
 | Catalog: JS heap | 23.4 MB | 28.9 MB |
 
-The title does about 45% more script and style work per second. It frames the office closer and gives an
+The title used 45.6% more script time and 47.2% more style time per second. It frames the office closer and gives an
 empty company a day team, where the baseline showed empty desks. A first version cost twice as much
 script and dropped frames. On the low and medium tiers, people who stand or sit still on the title now
 update at half their usual rate and those out of view at 2 Hz. Walkers keep the full rate.
 
-The catalog holds more drawing and memory and still does less work, because the office behind a
-full-screen menu stops. `useSceneCover` pauses its characters and CSS loops, only the visible catalog
-scene is mounted, and that scene is lit after the office has gone dark.
+The catalog used more heap and less script time. The office stays mounted behind the full-screen menu.
+`useSceneCover` pauses office character painting and CSS loops while the selected scene is visible.
+Heap readings are snapshots. Long-session memory growth and lower-end devices need separate tests.
 
 Office scenarios in the same session (low tier, medians of three runs, before → after): `staff-8`
-24.3 → 25.4 FPS, `staff-max` 20.9 → 22.5, `support-desk-5x` 37.2 → 32.6. Alternating the two builds,
-two runs at a time, gave 35.8 and 31.6 before and 32.6 and 34.7 after for `support-desk-5x`, so that
-difference is within the variation between runs. Both builds are far below the December 22 figures.
-Other software was running during this session, so compare these numbers only with each other.
+24.3 → 25.4 FPS, `staff-max` 20.9 → 22.5, `support-desk-5x` 37.2 → 32.6.
+
+The archived benchmark selected the upper middle value for even samples, which gave the larger
+FPS value in each two-run batch. The table recomputes the alternating Help Desk batches from
+`results[].fpsAvg` in the [original JSON files](../audits/reports/professional-menu-redesign/bench/).
+The archived summaries remain unchanged.
+
+| Help Desk at 5× | Before, raw FPS | Median | After, raw FPS | Median |
+| --- | --- | ---: | --- | ---: |
+| First pair (b1, a1) | 35.8, 34.3 | 35.05 | 32.6, 31.2 | 31.90 |
+| Second pair (b2, a2) | 29.3, 31.6 | 30.45 | 34.7, 33.2 | 33.95 |
+| All four per build | | 32.95 | | 32.90 |
+
+The second comparison did not reproduce the drop seen in the first three runs. With this sample
+size and other software running on the machine, the effect on gameplay remains uncertain.
+The December 22 measurements came from a different session.
+
+## December 26, 2026 follow-up
+
+After the hosted session check, the game requests the controls and the office renderer in parallel.
+The title renders once both are available. The spectator dashboard at `/live-ops` loads its own view
+without requesting the office renderer. The PWA still precaches the built scripts and styles for
+all routes. Compare the sum of the scripts requested by each route separately from the size of
+the largest file. A smaller largest file alone says little about cold-start time. With the same
+Vite settings the largest minified script went from 710.26 kB to 403.60 kB. The office module
+accounts for another 244.89 kB. The title no longer eagerly evaluates the incident viewer,
+triage tool, scenario editor, replay and post-match report modules. Entering the office warms
+the time-sensitive incident viewer and triage tool.
+
+Office workers now skip redundant root transforms and state attribute writes. Pose updates, walking
+rates and camera movement retain the existing timing. To assess the impact, compare `animCostMs`,
+`scriptMsPerS` and `styleMsPerS` with `frameP95Ms`, `deferredFrames` and FPS using the same tier.
+A single smoke run checks the collector. Use repeated runs for performance claims.
+
+### Local menu measurements
+
+Both builds used the same collector on December 26. Three runs per scene, fixed low tier,
+1600 × 1000, four seconds of warm-up and a five-second sample per run. The
+[baseline data](../audits/reports/visual-polish-and-living-office/bench/bench-gpu-low-menus-before-caaf28e-2026-12-26T12-06-56-795Z.json)
+use the frontend from `caaf28e`. The
+[follow-up data](../audits/reports/visual-polish-and-living-office/bench/bench-gpu-low-menus-after-2026-12-26T12-08-11-521Z.json)
+use the revised frontend. The backend, dependencies and test machine were the same.
+
+| Median | Title before | Title after | Catalog before | Catalog after |
+| --- | ---: | ---: | ---: | ---: |
+| Frame rate, FPS | 60.0 | 59.4 | 60.1 | 60.1 |
+| p95 frame time, ms | 16.8 | 16.8 | 16.7 | 16.7 |
+| Script time, ms/s | 123.4 | 105.3 | 44.1 | 47.5 |
+| Style time, ms/s | 97.8 | 83.5 | 28.5 | 29.6 |
+| JS heap at sample end, MB | 24.8 | 28.0 | 23.4 | 31.6 |
+| Time to title or catalog, ms | 556 | 804 | 1,361 | 1,295 |
+
+The median script cost fell on the title. The title took longer to appear and the sampled
+heap was higher on both screens. The builds ran in successive batches. A single baseline
+title run dropped to 44.9 FPS, the number of people varied and heap readings were taken
+without forcing garbage collection. This small sample cannot establish a general speedup or
+retained memory growth. Catalog timing includes the illustrated scene, so it is not directly
+comparable with the December 23 click timing.
 
 ## How to measure (reproducible)
 
 ```bash
 cd frontend
+npm test -- scripts/bench/median.test.mjs        # deterministic checks using the four-run data above
+npm run bench -- --scenarios title,catalog --runs 10 --warmup 8 --sample 8 --tier low
 npm run bench                                    # every scenario, 2 runs, real GPU, auto tier, 1600×1000
 npm run bench -- --scenarios staff-8,staff-max --runs 3
 npm run bench -- --scenarios staff-8,staff-max,support-desk-5x --runs 5 --warmup 8 --sample 8 --tier low
@@ -67,7 +127,17 @@ stages the company through the public API, opens the office and samples for 8 se
 The default warm-up is 25 seconds to let the adaptive tier settle. The Q01 comparison fixes the tier
 and uses an 8-second warm-up. A support tick takes 6 seconds at normal speed and 1.2 seconds at 5×.
 For comparable results, specify both `--warmup` and `--tier`. The script writes JSON and Markdown to
-`audits/reports/visual-polish-and-living-office/bench/`.
+`audits/reports/visual-polish-and-living-office/bench/`. A failed run is recorded and causes a
+nonzero exit status. Each summary metric uses finite values from successful runs. For even counts the
+median averages the two central values, both for frame times and across runs.
+
+The `title` and `catalog` scenarios start with a paused company and zero hires. Each gets a fresh
+browser context. Title time runs from navigation to visibility of the primary button. Catalog time
+starts immediately before the first click on New Game, including Playwright action checks and audio
+startup, and ends when the Help Desk option and the scene SVG are both visible. The FPS and CPU
+sample starts after the configured warm-up on that screen. SVG counts include the mounted office
+and any menu scene. The visible person count excludes people under a fully opaque menu but does
+not account for partial obstruction by the title wall. Use the same collector on both builds.
 
 | Metric | Source |
 | --- | --- |
@@ -75,7 +145,7 @@ For comparable results, specify both `--warmup` and `--tier`. The script writes 
 | Character update rate (mean / min), walker update rate, animation JS ms per frame, budget deferrals | `window.__IZ_FRAME_STATS__`, `window.__IZ_ACTORS__` |
 | Script / style recalc / layout ms per second | Chrome DevTools Protocol `Performance.getMetrics` |
 | JS heap, scene SVG nodes, people on screen, camera level, tier | page |
-| Title ready / office ready | navigation timing |
+| Title ready / office ready / catalog ready | Playwright wall-clock measurements |
 | Renderer | WebGL `UNMASKED_RENDERER_WEBGL` (GPU and software results are never mixed) |
 
 Scenarios: `initial`, `idle-staff-4` (paused), `staff-4`, `staff-8`, `staff-max` (hire until the company
