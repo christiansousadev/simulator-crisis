@@ -1,6 +1,6 @@
-"""build-mode infrastructure hardware catalog for the crisis simulation"""
+"""Catalog and effect modifiers for hardware in older saves."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 # multipliers applied at the _evaluate_random_failures call site in simulator.py
 REDIS_LATENCY_DAMPENER = 0.55
@@ -37,8 +37,3 @@ INFRASTRUCTURE_CATALOG: List[Dict[str, Any]] = [
         "requires_producer": False,
     },
 ]
-
-
-def find_infrastructure_type(node_type: str) -> Optional[Dict[str, Any]]:
-    """LOOK UP AN INFRASTRUCTURE CATALOG DEFINITION BY ITS NODE TYPE"""
-    return next((n for n in INFRASTRUCTURE_CATALOG if n["node_type"] == node_type), None)

@@ -1,5 +1,5 @@
 // COPY FOR THE LIVING OFFICE SCENE: sprite labels, the vacancy marker, the restore chip, the rack
-// radial menu and the build-mode ghost. Kept in its own module so translations.ts only needs one
+// radial menu and office interactions. Kept in its own module so translations.ts only needs one
 // field per locale.
 
 export interface OfficeLifeCopy {
@@ -19,7 +19,6 @@ export interface OfficeLifeCopy {
     close: string;
     noOpenIncident: string;
   };
-  buildGhost: { nextSlot: string };
 }
 
 export const officeLifeEn: OfficeLifeCopy = {
@@ -39,5 +38,4 @@ export const officeLifeEn: OfficeLifeCopy = {
     close: "CLOSE",
     noOpenIncident: "No open incident on this service",
   },
-  buildGhost: { nextSlot: "NEXT SLOT" },
 };

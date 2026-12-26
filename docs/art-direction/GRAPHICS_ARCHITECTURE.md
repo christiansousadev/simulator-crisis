@@ -85,13 +85,70 @@ cursor, drag with inertia and rubber-band bounds, arrows, `Z` cycles levels, `O`
 input stops following), minimap click/drag, focus buttons for services, "center on crisis", and an
 optional contextual glide to a new P1 when the player has not touched the camera for 8 s.
 
+### 5.1 Camera state, player priority and the HUD (Dec 2026 polish)
+
+* The level indicator is derived on **every** published camera change (`publish()` → `notify()`):
+  animated glides, snaps, reduced motion, pinch, drag and resizes. Before, it only updated when an
+  animated glide settled, so under reduced motion it stayed on "operational" while the framing changed.
+* `markManual(reason)` records every player input — wheel, drag, keys, HUD buttons, minimap, selecting a
+  person or a rack, framing commands, touch — and ends the cinematic tour. Game-issued moves (the P1
+  glide, the tour) pass `{ auto: true }` and never count as input. The contextual P1 glide waits for 8 s
+  of camera idleness and can be switched off in Settings → Camera (`useCameraPrefsStore`).
+* Framing history: jumps (focus rack, centre on crisis, sector, locate, follow, frame office) remember
+  the previous framing; **Backspace** or the ↶ button returns to it. **Shift+1…8** jump to sectors.
+* **Cinematic tour** (🎬 button or **V**): only when the player starts it; glides slowly between people at
+  work and rooms (data center, NOC, engineering, café, executive suite). Any manual input ends it; a new
+  P1 ends it and takes the camera to the crisis (when the P1 glide is enabled).
+* Follow: double-click a person or use "Follow" on their character sheet; the chip names the person the
+  camera really follows (`getFollowId()`); `requestLocateActor` centres once without following.
+* `window.__IZ_CAMERA__()` exposes a read-only snapshot (level, indicator, following, idle ms, last input).
+* Overlays over the scene live in `office/hud/SceneHud.tsx`: a three-column grid with reserved regions
+  (left: camera toolbar → inspector → hint; centre: emergency banner, follow / cinematic chips; right:
+  objectives → alerts → minimap). Overlays flow inside their own region. The server room has five
+  fixed racks. `e2e/hud-overlap.spec.ts` checks overlay intersections and verifies that pressing
+  B leaves the room unchanged.
+
 ## 6. Performance model
 
-* One shared rAF; characters off screen update at 5 Hz, small on-screen characters at the tier's
-  `farHz`, close ones at `nearHz` (frame-rate independent thanks to delta time).
-* Level of detail: below the tier's `detailMinPx` faces reduce to eyes, clothing details hide.
+Measured bottleneck (Dec 2026 polish, `npm run bench`, Intel UHD iGPU): with the living office
+(~20 people for 8 hires) the scene ran at ~23 FPS; suspending only the character updates brought it to
+~55 FPS, while traffic, lighting and CSS loops cost almost nothing. Each character update writes ~70
+path geometries, which costs JS, style recalculation and re-raster of the tiles under the person. The
+measures below attack exactly that:
+
+* **One shared rAF** with a residual-accumulator cadence (see `ANIMATION_SYSTEM.md` §4b).
+* **Rates per situation:** off screen 5 Hz; walking/running at the tier's `nearHz` (close) or `farHz`
+  (small on screen); standing or sitting still at `idleHz` (far ones at half of it). Far characters
+  slide their root every frame between updates (`rootAt`).
+* **Per-frame update budget** (`updatesPerFrame`): when more characters are due than the budget, the
+  most overdue go first, moving people with a 40 ms head start; the others slide their root and are
+  first on the next frame. This bounds JS, style and repaint work per frame and keeps it fair.
+* **Each person is its own composited layer** (`.cf-person { will-change: transform }`): a person's
+  per-frame path changes re-raster only that layer instead of every floor/furniture tile under it.
+* **Path coordinates are rounded to 0.1 unit**, so a still body often produces the same string twice and
+  the attribute write is skipped (`setAttr` compares first).
+* **Level of detail:** below `detailMinPx` faces reduce to eyes and clothing details hide (and are not
+  computed); the fine layer (sclera, lids, strands, folds) only exists from ~88 px.
+* **Ambient cast by tier** (`ambientPeople`): visitors, café patrons, executives and operators are
+  capped per tier; staff are never affected.
+* **Lighting as opacity-only overlays** (`lightLayers.tsx`): the day/night shade and the emissive lights
+  are separate composited SVG layers whose channels change by opacity; the static background, the
+  city and the street layer read no lighting variables. Traffic runs on one throttled rAF in its own
+  sparse street layer and sleeps under `.office-paused`.
 * The scene pauses CSS loops when the tab is hidden or the scene is off screen (`office-paused`).
-* Graphics tiers (`useGraphicsStore`): `low` (Economy), `medium`, `high`, `ultra`, and `auto`, which
-  steps down after ~2.5 s of frames slower than 26 ms and back up after ~12 s under 13 ms (never
-  into `ultra` by itself).
-* Measured numbers are in the visual audit (`audits/reports/VISUAL_REBUILD_2026-12_AUDIT.md`).
+
+| Tier | nearHz | farHz | idleHz | updates / frame | detailMinPx | ambient people | traffic | weather |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `low` (Economy) | 30 | 12 | 12 | 5 | 70 | 3 | off | off |
+| `medium` | 60 | 24 | 20 | 8 | 48 | 5 | on | off |
+| `high` | 60 | 30 | 24 | 12 | 34 | 8 | on | on |
+| `ultra` | 120 | 60 | 60 | 64 | 0 | 8 | on | on |
+
+**Auto** starts at `high`, ignores the first 4 s after the office opens (asset decode, first layout),
+steps down after ~2.5 s of frames slower than 26 ms, steps up after ~12 s of frames that keep up
+with the display (< 18 ms; the previous < 13 ms threshold could never be met on a 60 Hz screen, so
+the tier never came back up), waits 8 s between changes, never climbs back into a tier it dropped in
+the last 90 s and never climbs into `ultra` by itself.
+
+Benchmarks: `npm run bench` (see `docs/PERFORMANCE.md`). Measured numbers are in
+`audits/reports/VISUAL_POLISH_AND_LIVING_OFFICE_AUDIT.md`.

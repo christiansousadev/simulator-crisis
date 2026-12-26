@@ -1,24 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="shieldGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#020617" />
-    </linearGradient>
-    <linearGradient id="neonPulse" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="50%" stop-color="#06b6d4" />
-      <stop offset="100%" stop-color="#f43f5e" />
-    </linearGradient>
-  </defs>
-  <path d="M32 4L10 14V30C10 44 19 55 32 60C45 55 54 44 54 30V14L32 4Z" fill="url(#shieldGrad)" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" />
-  <rect x="20" y="18" width="24" height="6" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
-  <circle cx="25" cy="21" r="1.5" fill="#10b981" />
-  <circle cx="30" cy="21" r="1.5" fill="#38bdf8" />
-  <rect x="20" y="28" width="24" height="6" rx="2" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
-  <circle cx="25" cy="31" r="1.5" fill="#f43f5e" />
-  <circle cx="30" cy="31" r="1.5" fill="#f59e0b" />
-  <rect x="20" y="38" width="24" height="6" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
-  <circle cx="25" cy="41" r="1.5" fill="#10b981" />
-  <circle cx="30" cy="41" r="1.5" fill="#10b981" />
-  <path d="M16 48L24 48L28 42L33 52L37 45L40 48L48 48" stroke="url(#neonPulse)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- the "days without incidents" leaf from the sign in reception -->
+  <rect width="64" height="64" rx="13" fill="#1c4f4a"/>
+  <path d="M13 0h38a13 13 0 0 1 13 13v8C44 12 20 12 0 21v-8A13 13 0 0 1 13 0Z" fill="#2a6a62"/>
+  <rect x="15.5" y="9.5" width="37" height="49" rx="6" fill="#0a2523" opacity=".55"/>
+  <rect x="12" y="6" width="37" height="49" rx="6" fill="#0c1312"/>
+  <path d="M19 8h23a5 5 0 0 1 5 5v16.7H14V13a5 5 0 0 1 5-5Z" fill="#24332f"/>
+  <path d="M14 31.3h33V48a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5Z" fill="#16201f"/>
+  <path fill-rule="evenodd" fill="#ffc845" d="M30.5 13c7.2 0 11.3 6.4 11.3 17.5S37.7 48 30.5 48 19.2 41.6 19.2 30.5 23.3 13 30.5 13Zm0 7.400c-2.5 0-3.7 3.3-3.7 10.100s1.2 10.1 3.7 10.1 3.7-3.3 3.7-10.1-1.2-10.1-3.7-10.100Z"/>
+  <path d="M12 29.700h37v1.600H12z" fill="#0c1312"/>
+  <path d="M10.6 27.500h3v6h-3zM47.4 27.500h3v6h-3z" fill="#8fb3a8"/>
 </svg>

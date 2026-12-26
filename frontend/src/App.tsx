@@ -1,4 +1,3 @@
-import "./game.css";
 import { effectiveQuality, useDisplay } from "./store/useDisplay";
 import { useEffect, useRef } from "react";
 import AchievementToast from "./components/common/AchievementToast";
@@ -15,7 +14,6 @@ import TitleScreen from "./components/modals/TitleScreen";
 import AcademyModal from "./components/tutorial/AcademyModal";
 import GlossaryModal from "./components/tutorial/GlossaryModal";
 import ServiceMapView from "./components/map/ServiceMapView";
-import IsometricOffice from "./components/office/IsometricOffice";
 import LazyDialogs from "./components/flow/LazyDialogs";
 import LazyModalHost from "./components/flow/LazyModalHost";
 import { HallOfFameModal, PostMatchDebriefModal, preloadGameplayChunks, ScenarioSelectModal } from "./components/flow/lazyModals";
@@ -30,6 +28,18 @@ import { useScenarioObjectives } from "./hooks/useScenarioObjectives";
 import { useSimulationSocket } from "./hooks/useSimulationSocket";
 import { useGameStore } from "./store/useGameStore";
 import { computeDefconLevel } from "./utils/defcon";
+import CareerModal from "./components/support/CareerModal";
+import { CareerPromotionOverlay } from "./components/support/CareerReceipt";
+import ModeCatalogModal from "./components/support/ModeCatalogModal";
+import SupportDock from "./components/support/SupportDock";
+import SupportTopbar from "./components/support/SupportTopbar";
+import TicketPanel from "./components/support/TicketPanel";
+import EventBanner from "./components/support/EventBanner";
+import { SupportAbandonDialog, SupportBriefing, SupportHistoryModal, SupportResultModal } from "./components/support/SupportOverlays";
+import { SurvivalSummary } from "./components/support/SurvivalPanels";
+import { ManagementSummary } from "./components/support/ManagementPanels";
+import { DailyModal } from "./components/support/DailyPanels";
+import { useSupportSession } from "./hooks/useSupportSession";
 
 // every dialog that is not needed for the first paint is code-split in components/flow/lazyModals.ts
 // (LazyDialogs + the hosts below); the title screen warms the chunks while idle, and LazyModalHost
@@ -41,7 +51,7 @@ const TITLE_EXIT_MS = 420;
 // how long the HUD entrance classes stay on the root after the title is dismissed
 const OFFICE_INTRO_MS = 1300;
 
-export default function App() {
+export default function App({ IsometricOffice }: { IsometricOffice: React.ComponentType }) {
   useSimulationSocket();
   useGameAudio();
   useBackgroundMusic();
@@ -49,6 +59,9 @@ export default function App() {
   useGameShortcuts();
   useSimulationHolds();
   useRunAchievements();
+  useSupportSession();
+  // an IT support game owns the session: its own top bar, queue dock and ticket panel (B05)
+  const supportMode = useGameStore((s) => Boolean(s.telemetry.support));
 
   const status = useGameStore((s) => s.telemetry.status);
   // select the derived level only: subscribing to the whole telemetry object re-rendered the
@@ -124,6 +137,11 @@ export default function App() {
         <ScenarioSelectModal />
       </LazyModalHost>
       <LazyDialogs />
+      <ModeCatalogModal />
+      <SupportHistoryModal />
+      <CareerModal />
+      <DailyModal />
+      <CareerPromotionOverlay />
     </>
   );
 
@@ -139,31 +157,43 @@ export default function App() {
       {effects && <ImpactFlash />}
       <IncidentResolutionSummary />
 
-      <Topbar />
-      <CorporateNewsTicker />
+      {supportMode ? <SupportTopbar /> : <Topbar />}
+      {!supportMode && <CorporateNewsTicker />}
       </>}
-      {/* wrapper for the title's slow camera drift: a transform on this div never touches the
-          office's own pan/zoom camera inside it */}
+      {/* under the title the office is scenery: the stage is offset to the free side of the reception
+          wall, and slides back to centre as the wall leaves (game.css .title-stage) */}
       <div className={`flex-1 min-h-0 flex flex-col overflow-hidden ${titleScreenVisible ? "title-stage" : ""}`} aria-hidden={titleScreenVisible || undefined}>
-        <div className={`flex-1 min-h-0 flex flex-col ${title.mounted ? (title.closing ? "flow-title-drift-out" : "flow-title-drift") : ""}`}>
-          {!titleScreenVisible && stageView === "graph" ? <ServiceMapView /> : <IsometricOffice />}
-        </div>
+        {!titleScreenVisible && stageView === "graph" && !supportMode ? <ServiceMapView /> : <IsometricOffice />}
       </div>
-      {!titleScreenVisible && <BottomDock />}
+      {!titleScreenVisible && (supportMode ? <SupportDock /> : <BottomDock />)}
+      {!titleScreenVisible && supportMode && (
+        <>
+          <TicketPanel />
+          <EventBanner />
+          <SupportBriefing />
+          <SurvivalSummary />
+          <ManagementSummary />
+          <SupportResultModal />
+          <SupportAbandonDialog />
+        </>
+      )}
+      {/* one polite announcement per support event batch (sound is never the only cue) */}
+      <div id="support-announcer" role="status" aria-live="polite" className="sr-only" />
 
       <FloatingCombatText />
       {/* Living Main Menu Overlay */}
       {title.mounted && <TitleScreen closing={title.closing} />}
       <ScreenTransition />
 
-      {!titleScreenVisible && <CABDilemmaModal />}
+      {!titleScreenVisible && !supportMode && <CABDilemmaModal />}
       <OnboardingModal />
       <AcademyModal />
       <GlossaryModal />
       <AchievementToast />
       {alwaysMountedModals}
 
-      {(status === "bankrupted" || status === "victory") && (
+      {/* the report of a finished game belongs to the office, never on top of the title */}
+      {!titleScreenVisible && (status === "bankrupted" || status === "victory") && (
         <LazyModalHost open>
           <PostMatchDebriefModal />
         </LazyModalHost>

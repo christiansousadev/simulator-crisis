@@ -1,27 +1,8 @@
-import {
-  Armchair,
-  Award,
-  Check,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Coffee,
-  Filter,
-  Globe2,
-  Landmark,
-  RefreshCw,
-  ShieldAlert,
-  Skull,
-  Sparkles,
-  Target,
-  Trophy,
-  User,
-  XCircle,
-} from "lucide-react";
 import { KeyboardEvent, useEffect, useState } from "react";
 import type { CosmeticIdKey } from "../../i18n/translations";
 import { useTranslation } from "../../i18n/useTranslation";
 import {
+  sentence,
   translateDifficulty,
   translateObjective,
   translateOperatorRank,
@@ -30,9 +11,13 @@ import {
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
 import { CareerRecord, CareerSummary, CosmeticCatalogEntry } from "../../types/game";
-import { playUiConfirmSound, playUiHoverSound } from "../../utils/sound";
-import Modal, { ModalBody, ModalHeader } from "../common/Modal";
-import Spinner from "../common/Spinner";
+import { playUiConfirmSound } from "../../utils/sound";
+import { menuStrings } from "../../i18n/menuStrings";
+import CableNav, { CableOption } from "../menu/CableNav";
+import { Choice } from "../menu/Controls";
+import Key from "../menu/Key";
+import Stage from "../menu/Stage";
+import { DecorPiece, Trophy } from "../menu/Trophy";
 import { scenarioName } from "../../utils/scenarioName";
 
 type LeaderboardScope = "mine" | "global";
@@ -50,13 +35,9 @@ export const DEFAULT_COSMETICS: CosmeticCatalogEntry[] = [
   { id: "marble_reception_desk", name: "Marble Reception Desk", description: "", prestige_cost: 300 },
 ];
 
-function CosmeticIcon({ id }: { id: string }) {
-  if (id === "golden_coffee_machine") return <Coffee className="w-6 h-6 text-warn-400" aria-hidden="true" />;
-  if (id === "executive_leather_sofa") return <Armchair className="w-6 h-6 text-warn-600" aria-hidden="true" />;
-  if (id === "marble_reception_desk") return <Landmark className="w-6 h-6 text-info-400" aria-hidden="true" />;
-  return <Sparkles className="w-6 h-6 text-info-400" aria-hidden="true" />;
-}
-
+// THE TROPHY SHELF. Every finished classic game stands on it as an object: a cup for a victory (its
+// metal is the level), a scorched server for a lost mission, a packed box for a bankruptcy. Choosing
+// one opens its record on the ledge. The second tab is the decor shop.
 export default function HallOfFameModal() {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);
@@ -197,192 +178,107 @@ export default function HallOfFameModal() {
     ...["deployment_rollback", "third_party_outage", "ddos_global", "custom"].map((id) => ({ id, label: scenarioName(t, id) })),
   ];
 
-  const segment = (active: boolean, tone: "sky" | "slate") =>
-    `px-2.5 py-1 rounded-lg text-xs font-bold transition-colors duration-fast ${
-      active ? (tone === "sky" ? "bg-info-500 text-white shadow-sm" : "bg-ink-700 text-white shadow-sm") : "text-ink-400 hover:text-ink-200"
-    }`;
+  const m = menuStrings(language);
+  const active = records.find((r) => r.id === expandedRecordId) ?? null;
+  const nameOf = (r: CareerRecord) => (r.scenario_id ? scenarioName(t, r.scenario_id) : t.hallOfFame.sandbox);
+  const dateOf = (r: CareerRecord) => {
+    if (!r.recorded_at) return "";
+    const d = new Date(r.recorded_at);
+    return Number.isNaN(d.getTime()) ? r.recorded_at : d.toLocaleDateString(language, { day: "numeric", month: "short", year: "numeric" });
+  };
+  const kindOf = (r: CareerRecord) => (r.outcome === "victory" ? "cup" : r.outcome === "scenario_defeat" ? "server" : "box") as "cup" | "server" | "box";
+  const tab = (id: HallTab) => ({
+    role: "tab" as const,
+    id: `hof-tab-${id}`,
+    "aria-selected": activeTab === id,
+    "aria-controls": `hof-panel-${id}`,
+    tabIndex: activeTab === id ? 0 : -1,
+    preselected: activeTab === id,
+    itemKey: id,
+    onClick: () => setActiveTab(id),
+  });
 
   return (
-    <Modal open={open} onClose={close} title={t.hallOfFame.title} size="xl" layer="system">
-      <ModalHeader
-        title={activeTab === "records" ? t.hallOfFame.title : shop.title}
-        onClose={close}
-        closeLabel={t.common.close}
-        icon={
-          <div className="iz-icon-tile text-warn-400">
-            {activeTab === "records" ? <Award className="w-5 h-5" aria-hidden="true" /> : <Sparkles className="w-5 h-5 text-info-400" aria-hidden="true" />}
-          </div>
-        }
-      >
-        <div className="flex items-center gap-2">
+    <Stage
+      open={open}
+      onClose={close}
+      labelledBy="hof-title"
+      layer="system"
+      className="m-hall"
+      back={{ label: t.common.close, onClick: close }}
+      heading={<h2 id="hof-title" className="m-stage-title">{t.hallOfFame.title}</h2>}
+      wall={
+        <>
+          <CableNav label={t.hallOfFame.viewsLabel} hover={false} onCurrent={(key) => setActiveTab(key as HallTab)}>
+            <div role="tablist" aria-orientation="vertical" aria-label={t.hallOfFame.viewsLabel} onKeyDown={handleTabKeyDown}>
+              <CableOption {...tab("records")} label={t.hallOfFame.rankings} />
+              <CableOption {...tab("cosmetics")} label={shop.tab} />
+            </div>
+          </CableNav>
           {careerSummary && (
-            <span className="hidden sm:inline text-xs text-ink-400 truncate">
-              <span className="font-bold text-warn-400">
-                {translateOperatorRank(careerSummary.operator_rank_key, careerSummary.operator_rank, language)}
-              </span>{" "}
-              · {careerSummary.lifetime_prestige} {t.flow.prestige} · {careerSummary.total_runs} {t.flow.runs}
-            </span>
+            <div className="m-side">
+              <p><strong>{translateOperatorRank(careerSummary.operator_rank_key, careerSummary.operator_rank, language)}</strong></p>
+              <dl className="m-dials !mt-3">
+                <div><dt>{t.flow.runs}</dt><dd>{careerSummary.total_runs}</dd></div>
+                <div><dt>{m.victories}</dt><dd>{careerSummary.victories}</dd></div>
+                <div><dt>{t.flow.prestige}</dt><dd>{careerSummary.lifetime_prestige}</dd></div>
+              </dl>
+            </div>
           )}
-          <span className="px-2 py-0.5 rounded-full bg-info-950/80 text-[11px] text-info-300 border border-info-800/60 font-num font-bold">
-            {prestigePoints} {t.flow.prestige}
-          </span>
-        </div>
-      </ModalHeader>
-
-      {/* Mode navigation bar: Rankings vs Cosmetics Shop */}
-      <div className="px-5 pt-3 pb-2.5 border-b border-ink-800 bg-ink-900/60 shrink-0 flex items-center justify-between gap-3 flex-wrap">
-        <div role="tablist" aria-label={t.hallOfFame.viewsLabel} className="flex gap-2" onKeyDown={handleTabKeyDown}>
-          <button
-            type="button"
-            role="tab"
-            id="hof-tab-records"
-            aria-selected={activeTab === "records"}
-            aria-controls="hof-panel-records"
-            tabIndex={activeTab === "records" ? 0 : -1}
-            onClick={() => { playUiHoverSound(); setActiveTab("records"); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${
-              activeTab === "records"
-                ? "bg-warn-500/20 text-warn-300 border border-warn-500/40 shadow-sm"
-                : "text-ink-400 hover:text-ink-200 border border-transparent"
-            }`}
-          >
-            <Trophy className="w-4 h-4" aria-hidden="true" />
-            {t.hallOfFame.rankings}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="hof-tab-cosmetics"
-            aria-selected={activeTab === "cosmetics"}
-            aria-controls="hof-panel-cosmetics"
-            tabIndex={activeTab === "cosmetics" ? 0 : -1}
-            onClick={() => { playUiHoverSound(); setActiveTab("cosmetics"); }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${
-              activeTab === "cosmetics"
-                ? "bg-info-500/20 text-info-300 border border-info-500/40 shadow-sm"
-                : "text-ink-400 hover:text-ink-200 border border-transparent"
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-info-400" aria-hidden="true" />
-            {shop.tab}
-            <span aria-hidden="true" className="px-1.5 py-0.5 rounded-full bg-info-950 text-[10px] text-info-300 border border-info-800/60 font-num">
-              {prestigePoints}
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {activeTab === "cosmetics" ? (
-        <ModalBody
-          id="hof-panel-cosmetics"
-          role="tabpanel"
-          aria-labelledby="hof-tab-cosmetics"
-          className="p-5 flex flex-col gap-4 max-h-[75vh] overflow-y-auto"
-        >
-          {/* Header Card */}
-          <div className="rounded-xl border border-info-500/30 bg-gradient-to-r from-info-950/40 via-ink-900/60 to-ink-900/40 p-4 flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3">
-              <div className="iz-icon-tile iz-icon-tile-lg text-info-400">
-                <Sparkles className="w-6 h-6 animate-pulse" aria-hidden="true" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-ink-100 flex items-center gap-2 flex-wrap">
-                  {shop.heading}
-                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-warn-500/15 text-warn-300 border border-warn-500/30">
-                    {shop.installedCount(catalogItems.filter((c) => unlockedCosmetics.includes(c.id)).length, catalogItems.length)}
-                  </span>
-                </h3>
-                <p className="text-xs text-ink-400 mt-0.5 max-w-xl">{shop.intro}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-ink-800/80 border border-ink-700/80">
-              <span className="text-xs text-ink-400 font-medium">{shop.balance}</span>
-              <span data-testid="shop-balance" className="text-sm font-extrabold text-warn-400 font-num flex items-center gap-1.5">
-                <Award className="w-4 h-4 text-warn-400" aria-hidden="true" />
-                {prestigePoints} {t.flow.prestige}
-              </span>
-            </div>
+        </>
+      }
+      board={activeTab === "records" && active ? (
+        <div id={`hof-details-${active.id}`} key={active.id} className="m-record m-swap">
+          <div>
+            <h3>{nameOf(active)}</h3>
+            <p>{sentence(translateOutcome(active.outcome, language))}, {translateDifficulty(active.difficulty ?? "standard", language).toLowerCase()}</p>
           </div>
-
-          {/* unlock outcome: errors interrupt, confirmations are announced politely */}
-          {unlockError && (
-            <p role="alert" className="rounded-lg border border-crit-500/40 bg-crit-950/30 px-3 py-2 text-xs font-semibold text-crit-300">
-              {unlockError}
-            </p>
+          <dl className="m-lines">
+            <div><dt>SLA</dt><dd>{active.final_sla_percentage.toFixed(2)}%</dd></div>
+            <div><dt>{t.hallOfFame.incidentsLabel}</dt><dd>{t.hallOfFame.resolvedOfTotal(active.incidents_resolved ?? 0, active.incidents_total ?? 0)}</dd></div>
+            <div><dt>{t.hallOfFame.techDebtRepLabel}</dt><dd>{active.final_tech_debt ?? "–"} / {active.final_reputation?.toFixed(0) ?? "–"}</dd></div>
+            <div><dt>{t.debrief.remainingBudget}</dt><dd>${active.final_budget.toLocaleString(language, { maximumFractionDigits: 0 })}</dd></div>
+            <div><dt>{t.hallOfFame.recordedAtLabel}</dt><dd>{dateOf(active) || "–"}</dd></div>
+          </dl>
+          {active.objectives && active.objectives.length > 0 && (
+            <div>
+              <h4>{t.hallOfFame.objectivesSnapshot}</h4>
+              <ul className="m-tasks">{active.objectives.map((o) => <li key={o.id} data-met={o.done}><i aria-hidden="true" /><span>{translateObjective(o.id, o.description, language)}</span></li>)}</ul>
+            </div>
           )}
-          <p role="status" className={unlockNotice ? "rounded-lg border border-ok-500/40 bg-ok-950/30 px-3 py-2 text-xs font-semibold text-ok-300" : "sr-only"}>
-            {unlockNotice ?? ""}
-          </p>
-
-          {/* Cards Grid */}
-          <ul className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        </div>
+      ) : undefined}
+      sheet={activeTab === "cosmetics" ? (
+        <div id="hof-panel-cosmetics" role="tabpanel" aria-labelledby="hof-tab-cosmetics" className="m-cabinet">
+          <header>
+            <div>
+              <h3>{shop.heading}</h3>
+              <p>{shop.intro}</p>
+            </div>
+            <dl className="m-dials !m-0 !border-0 !p-0">
+              <div><dt>{shop.balance}</dt><dd data-testid="shop-balance">{prestigePoints} {t.flow.prestige}</dd></div>
+            </dl>
+          </header>
+          {/* unlock outcome: errors interrupt, confirmations are announced politely */}
+          {unlockError && <p role="alert" className="m-warn">{unlockError}</p>}
+          <p role="status" className={unlockNotice ? "m-note" : "sr-only"} data-tone="ok">{unlockNotice ?? ""}</p>
+          <ul className="m-window-shop">
             {catalogItems.map((item) => {
               const isUnlocked = unlockedCosmetics.includes(item.id);
               const canAfford = prestigePoints >= item.prestige_cost;
-              const isPending = unlockingId === item.id;
-
               return (
-                <li
-                  key={item.id}
-                  data-testid={`cosmetic-${item.id}`}
-                  className={`flex flex-col justify-between rounded-xl border p-4 transition-all ${
-                    isUnlocked
-                      ? "border-ok-500/40 bg-ok-950/15"
-                      : canAfford
-                      ? "border-ink-700 bg-ink-900/60 hover:border-info-500/40"
-                      : "border-ink-800/80 bg-ink-900/30 opacity-75"
-                  }`}
-                >
+                <li key={item.id} data-testid={`cosmetic-${item.id}`} data-owned={isUnlocked || undefined}>
+                  <DecorPiece id={item.id} />
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-3">
-                      <div className="p-2.5 rounded-lg border border-ink-700/70 bg-ink-800/80">
-                        <CosmeticIcon id={item.id} />
-                      </div>
-                      <span className="px-2 py-1 rounded-md text-[11px] font-bold font-num bg-ink-800 border border-ink-700 text-warn-300">
-                        {shop.cost(item.prestige_cost)}
-                      </span>
-                    </div>
-
-                    <h4 className="text-sm font-bold text-ink-100 mb-1">{item.name}</h4>
-                    <p className="text-xs text-ink-400 leading-relaxed">{item.description}</p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-ink-800/80">
-                    {isUnlocked ? (
-                      <div className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-ok-500/15 border border-ok-500/30 text-ok-300 text-xs font-bold">
-                        <Check className="w-4 h-4 text-ok-400" aria-hidden="true" />
-                        {shop.installed}
-                      </div>
-                    ) : (
+                    <h4>{item.name}</h4>
+                    <p>{item.description}</p>
+                    {isUnlocked ? <p className="m-owned">{shop.installed}</p> : (
                       <>
-                        <button
-                          type="button"
-                          disabled={!canAfford || unlockingId !== null}
-                          aria-busy={isPending}
+                        <Key size="sm" tone="go" disabled={!canAfford || unlockingId !== null} aria-busy={unlockingId === item.id}
                           aria-label={`${shop.unlock(item.prestige_cost)}: ${item.name}`}
                           aria-describedby={canAfford ? undefined : `hof-need-${item.id}`}
-                          onClick={() => handleUnlockCosmetic(item)}
-                          className={`w-full py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all ${
-                            canAfford
-                              ? "bg-warn-500 hover:bg-warn-400 text-ink-950 shadow-md active:scale-[0.98] disabled:opacity-70"
-                              : "bg-ink-800 text-ink-500 cursor-not-allowed border border-ink-700/50"
-                          }`}
-                        >
-                          {isPending ? (
-                            <Spinner className="w-3.5 h-3.5" />
-                          ) : (
-                            <>
-                              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                              {shop.unlock(item.prestige_cost)}
-                            </>
-                          )}
-                        </button>
-                        {!canAfford && (
-                          <p id={`hof-need-${item.id}`} className="mt-1.5 text-center text-[10px] font-num text-ink-500">
-                            {shop.needMore(item.prestige_cost - prestigePoints)}
-                          </p>
-                        )}
+                          onClick={() => void handleUnlockCosmetic(item)}>{shop.unlock(item.prestige_cost)}</Key>
+                        {!canAfford && <p id={`hof-need-${item.id}`}>{shop.needMore(item.prestige_cost - prestigePoints)}</p>}
                       </>
                     )}
                   </div>
@@ -390,233 +286,54 @@ export default function HallOfFameModal() {
               );
             })}
           </ul>
-        </ModalBody>
+          <p className="m-bank-note">{shop.installedCount(catalogItems.filter((c) => unlockedCosmetics.includes(c.id)).length, catalogItems.length)}</p>
+        </div>
       ) : (
-        <div id="hof-panel-records" role="tabpanel" aria-labelledby="hof-tab-records" className="flex flex-1 min-h-0 flex-col">
-          {/* tabs and filters stay put; only the record list scrolls */}
-          <div className="px-5 py-3 border-b border-ink-800 bg-ink-900/40 shrink-0 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div role="group" aria-label={t.flow.scopeLabel} className="flex gap-1 bg-ink-800/80 p-1 rounded-xl border border-ink-700/60">
-                <button type="button" aria-pressed={scope === "mine"} onClick={() => setScope("mine")} className={`flex items-center gap-1.5 ${segment(scope === "mine", "sky")}`}>
-                  <User className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t.hallOfFame.myRecords}
-                </button>
-                <button type="button" aria-pressed={scope === "global"} onClick={() => setScope("global")} className={`flex items-center gap-1.5 ${segment(scope === "global", "sky")}`}>
-                  <Globe2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  {t.hallOfFame.global}
-                </button>
-              </div>
-
-              <div role="group" aria-label={t.flow.sortLabel} className="flex items-center gap-1 bg-ink-800/80 p-1 rounded-xl border border-ink-700/60">
-                <button type="button" aria-pressed={orderBy === "recorded_at"} onClick={() => setOrderBy("recorded_at")} className={segment(orderBy === "recorded_at", "slate")}>
-                  {t.hallOfFame.recentRuns}
-                </button>
-                <button type="button" aria-pressed={orderBy === "days_survived"} onClick={() => setOrderBy("days_survived")} className={segment(orderBy === "days_survived", "slate")}>
-                  {t.hallOfFame.rankings}
-                </button>
-              </div>
+        <div id="hof-panel-records" role="tabpanel" aria-labelledby="hof-tab-records" className="m-cabinet">
+          <div className="m-filters">
+            <div role="group" aria-label={t.flow.scopeLabel} className="m-pick">
+              <button type="button" aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>{t.hallOfFame.myRecords}</button>
+              <button type="button" aria-pressed={scope === "global"} onClick={() => setScope("global")}>{t.hallOfFame.global}</button>
             </div>
-
+            <Choice label={t.flow.sortLabel} value={orderBy} onPick={setOrderBy}
+              options={[{ id: "recorded_at", label: t.hallOfFame.recentRuns }, { id: "days_survived", label: t.debrief.survivalDuration }, { id: "sla", label: "SLA" }]} />
             {scope === "mine" && (
-              <div role="group" aria-label={t.hallOfFame.filterScenario} className="flex items-center gap-1.5 overflow-x-auto py-0.5 no-scrollbar">
-                <Filter className="w-3.5 h-3.5 text-ink-500 shrink-0" aria-hidden="true" />
-                {scenarioOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={selectedScenario === opt.id}
-                    onClick={() => setSelectedScenario(opt.id)}
-                    className={`px-2.5 py-0.5 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors duration-fast border ${
-                      selectedScenario === opt.id
-                        ? "border-info-500/40 bg-info-500/15 text-info-300"
-                        : "border-ink-800 bg-ink-800/40 text-ink-400 hover:border-ink-700"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <select className="m-field" aria-label={t.hallOfFame.filterScenario} value={selectedScenario} onChange={(e) => setSelectedScenario(e.target.value)}>
+                {scenarioOptions.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
             )}
           </div>
-
-          <ModalBody className="p-4 md:p-5 min-h-[14rem]">
-            <div aria-live="polite" aria-busy={loading}>
-              {loading && (
-                <div className="py-12 flex justify-center">
-                  <Spinner label={t.flow.loading} />
-                </div>
-              )}
-
-              {!loading && failed && (
-                <div className="flex flex-col items-center justify-center text-center gap-3 py-12">
-                  <ShieldAlert className="w-10 h-10 text-warn-500/70" aria-hidden="true" />
-                  <p className="text-xs text-ink-400 max-w-xs">{t.flow.loadFailed}</p>
-                  <button
-                    type="button"
-                    onClick={() => setReloadSeq((n) => n + 1)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-ink-600 text-ink-200 text-xs font-bold hover:bg-ink-800"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                    {t.flow.retry}
-                  </button>
-                </div>
-              )}
-
-              {!loading && !failed && records.length === 0 && (
-                <div className="flex flex-col items-center justify-center text-center gap-2.5 py-12">
-                  <Trophy className="w-10 h-10 text-ink-700" aria-hidden="true" />
-                  <p className="text-xs text-ink-400 max-w-xs">{t.hallOfFame.empty}</p>
-                </div>
-              )}
-            </div>
-
-            {!loading && !failed && records.length > 0 && (
-              <ol className="flex flex-col gap-2.5">
-                {records.map((r, i) => {
-                  const isExpanded = expandedRecordId === r.id;
-                  const isVictory = r.outcome === "victory";
-                  const isDefeat = r.outcome === "scenario_defeat";
-
-                  let formattedDate = "";
-                  if (r.recorded_at) {
-                    try {
-                      formattedDate = new Date(r.recorded_at).toLocaleDateString(undefined, {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      });
-                    } catch {
-                      formattedDate = r.recorded_at;
-                    }
-                  }
-                  const detailsId = `hof-details-${r.id}`;
-
-                  return (
-                    <li
-                      key={r.id}
-                      className={`rounded-xl border transition-colors duration-fast ${
-                        isExpanded
-                          ? "border-ink-700 bg-ink-800/80 shadow-md"
-                          : "border-ink-800/80 bg-ink-800/40 hover:border-ink-700 hover:bg-ink-800/60"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        aria-expanded={isExpanded}
-                        aria-controls={detailsId}
-                        onMouseEnter={playUiHoverSound}
-                        onClick={() => toggleExpand(r.id)}
-                        className="w-full flex items-center gap-3 p-3 text-left rounded-xl"
-                      >
-                        <span className="text-xs font-num font-bold text-ink-500 w-6 shrink-0 text-center">#{i + 1}</span>
-
-                        <div
-                          className={`p-1.5 rounded-lg border shrink-0 ${
-                            isVictory
-                              ? "border-ok-500/30 bg-ok-500/10 text-ok-400"
-                              : isDefeat
-                              ? "border-warn-500/30 bg-warn-500/10 text-warn-400"
-                              : "border-crit-500/30 bg-crit-500/10 text-crit-400"
-                          }`}
-                        >
-                          {isVictory ? <Award className="w-4 h-4" aria-hidden="true" /> : isDefeat ? <ShieldAlert className="w-4 h-4" aria-hidden="true" /> : <Skull className="w-4 h-4" aria-hidden="true" />}
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-xs font-bold text-white truncate">
-                              {r.scenario_id ? scenarioName(t, r.scenario_id).toUpperCase() : t.hallOfFame.sandbox.toUpperCase()}
-                            </p>
-                            <span className="text-[9px] font-num px-1.5 rounded border border-ink-700 bg-ink-900 text-ink-400">
-                              {translateDifficulty(r.difficulty ?? "standard", language)}
-                            </span>
-                            {formattedDate && <span className="text-[10px] text-ink-500 font-num hidden md:inline">· {formattedDate}</span>}
-                          </div>
-
-                          <div className="flex items-center gap-2 text-[11px] font-num text-ink-400 mt-0.5">
-                            <span
-                              className={
-                                r.final_sla_percentage >= 99.9
-                                  ? "text-ok-400 font-bold"
-                                  : r.final_sla_percentage >= 99.0
-                                  ? "text-info-400 font-bold"
-                                  : "text-crit-400 font-bold"
-                              }
-                            >
-                              SLA {r.final_sla_percentage.toFixed(2)}%
-                            </span>
-                            <span>·</span>
-                            <span>{t.hallOfFame.daysSurvived(r.days_survived)}</span>
-                            <span>·</span>
-                            <span>${r.final_budget.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
-                            {scope === "global" && (
-                              <span className="text-ink-500 hidden sm:inline">· {t.hallOfFame.anonymousPlayer(r.player_id.slice(0, 6))}</span>
-                            )}
-                          </div>
-                        </div>
-
-                        <span className="text-xs font-bold text-warn-400 font-num shrink-0"> {r.prestige_legacy ? "—" : "+" + shop.cost(r.prestige_earned)}</span>
-                        <span className="text-ink-500 p-1" aria-hidden="true">
-                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                        </span>
-                      </button>
-
-                      {isExpanded && (
-                        <div id={detailsId} className="px-4 pb-4 pt-2 border-t border-ink-700/60 bg-ink-900/60 flex flex-col gap-3 text-xs rounded-b-xl animate-panel-in">
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 font-num">
-                            <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.outcomeLabel}</span>
-                              <span className={`font-bold ${isVictory ? "text-ok-400" : isDefeat ? "text-warn-400" : "text-crit-400"}`}>
-                                {translateOutcome(r.outcome, language)}
-                              </span>
-                            </div>
-                            <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.techDebtRepLabel}</span>
-                              <span className="font-bold text-ink-200">
-                                TDI {r.final_tech_debt ?? "—"} · Rep {r.final_reputation?.toFixed(0) ?? "—"}
-                              </span>
-                            </div>
-                            <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.incidentsLabel}</span>
-                              <span className="font-bold text-ink-200">{t.hallOfFame.resolvedOfTotal(r.incidents_resolved ?? 0, r.incidents_total ?? 0)}</span>
-                            </div>
-                            <div className="p-2 rounded-lg border border-ink-800 bg-ink-800/30">
-                              <span className="text-[9px] text-ink-400 uppercase block">{t.hallOfFame.recordedAtLabel}</span>
-                              <span className="font-bold text-ink-300 text-[10px] truncate block">{formattedDate || "—"}</span>
-                            </div>
-                          </div>
-
-                          {r.objectives && r.objectives.length > 0 && (
-                            <div className="rounded-lg border border-ink-800 bg-ink-800/20 p-2.5">
-                              <span className="text-[10px] font-bold uppercase text-ink-400 mb-1.5 flex items-center gap-1">
-                                <Target className="w-3 h-3 text-info-400" aria-hidden="true" />
-                                {t.hallOfFame.objectivesSnapshot}
-                              </span>
-                              <div className="flex flex-col gap-1">
-                                {r.objectives.map((obj) => (
-                                  <div key={obj.id} className={`flex items-center gap-2 text-[11px] ${obj.done ? "text-ok-300" : "text-crit-300"}`}>
-                                    {obj.done ? (
-                                      <CheckCircle2 className="w-3.5 h-3.5 text-ok-400 shrink-0" aria-hidden="true" />
-                                    ) : (
-                                      <XCircle className="w-3.5 h-3.5 text-crit-400 shrink-0" aria-hidden="true" />
-                                    )}
-                                    <span>{translateObjective(obj.id, obj.description, language)}</span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
+          <div aria-live="polite" aria-busy={loading}>
+            {loading && <p className="m-note">{t.flow.loading}</p>}
+            {!loading && failed && (
+              <div className="m-shelf-empty">
+                <p>{t.flow.loadFailed}</p>
+                <Key onClick={() => setReloadSeq((n) => n + 1)}>{t.flow.retry}</Key>
+              </div>
             )}
-          </ModalBody>
+            {!loading && !failed && records.length === 0 && <div className="m-shelf-empty"><p>{t.hallOfFame.empty}</p></div>}
+          </div>
+          {!loading && !failed && records.length > 0 && (
+            <ol className="m-shelves" data-featured={records.length <= 3 || undefined}>
+              {records.map((r, i) => (
+                <li key={r.id}>
+                  <button type="button" aria-expanded={expandedRecordId === r.id} aria-controls={`hof-details-${r.id}`} onClick={() => toggleExpand(r.id)}>
+                    <Trophy kind={kindOf(r)} level={r.difficulty ?? "standard"} />
+                    <span className="m-engraved">
+                      <strong>{nameOf(r)}</strong>
+                      {records.length <= 3 && <span>{sentence(translateOutcome(r.outcome, language))} · {sentence(translateDifficulty(r.difficulty ?? "standard", language))}</span>}
+                      <span>SLA {r.final_sla_percentage.toFixed(2)}%, {t.hallOfFame.daysSurvived(r.days_survived)}</span>
+                      <span>{r.prestige_legacy ? "" : `+${shop.cost(r.prestige_earned)}`}{scope === "global" ? ` ${t.hallOfFame.anonymousPlayer(r.player_id.slice(0, 6))}` : ""}</span>
+                    </span>
+                    {orderBy !== "recorded_at" && <b className="m-place">{i + 1}</b>}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {!loading && !failed && records.length > 0 && !active && <p className="m-bank-note">{m.shelfHint}</p>}
         </div>
       )}
-    </Modal>
+    />
   );
 }

@@ -12,6 +12,14 @@ export interface TierBudget {
   // character animation rate when the character is on screen and close / far / idle
   nearHz: number;
   farHz: number;
+  // rate for people standing or sitting still (typing, talking, listening): their motion is small,
+  // so they update less often than walkers, who always get nearHz / farHz
+  idleHz: number;
+  // most ambient (non-staff) people on the floor at once (visitors, café, executives, operators)
+  ambientPeople: number;
+  // most full character updates in one frame; the latest-due go first, the others slide their
+  // root and catch up next frame (bounds JS, style and repaint work per frame under load)
+  updatesPerFrame: number;
   // draw faces, hands and clothing details below this on-screen character height (px) only above it
   detailMinPx: number;
   // ambient extras: city traffic, weather particles, floor light pools
@@ -22,10 +30,10 @@ export interface TierBudget {
 }
 
 export const TIER_BUDGETS: Record<GraphicsTier, TierBudget> = {
-  low: { nearHz: 30, farHz: 12, detailMinPx: 70, ambientTraffic: false, weather: false, softShadows: false, maxParticles: 12 },
-  medium: { nearHz: 45, farHz: 20, detailMinPx: 48, ambientTraffic: true, weather: false, softShadows: true, maxParticles: 24 },
-  high: { nearHz: 60, farHz: 30, detailMinPx: 34, ambientTraffic: true, weather: true, softShadows: true, maxParticles: 48 },
-  ultra: { nearHz: 120, farHz: 60, detailMinPx: 0, ambientTraffic: true, weather: true, softShadows: true, maxParticles: 96 },
+  low: { nearHz: 30, farHz: 12, idleHz: 12, ambientPeople: 3, updatesPerFrame: 5, detailMinPx: 70, ambientTraffic: false, weather: false, softShadows: false, maxParticles: 12 },
+  medium: { nearHz: 60, farHz: 24, idleHz: 20, ambientPeople: 5, updatesPerFrame: 8, detailMinPx: 48, ambientTraffic: true, weather: false, softShadows: true, maxParticles: 24 },
+  high: { nearHz: 60, farHz: 30, idleHz: 24, ambientPeople: 8, updatesPerFrame: 12, detailMinPx: 34, ambientTraffic: true, weather: true, softShadows: true, maxParticles: 48 },
+  ultra: { nearHz: 120, farHz: 60, idleHz: 60, ambientPeople: 8, updatesPerFrame: 64, detailMinPx: 0, ambientTraffic: true, weather: true, softShadows: true, maxParticles: 96 },
 };
 
 function loadPref(): GraphicsQualityPref {

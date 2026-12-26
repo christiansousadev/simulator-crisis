@@ -345,6 +345,9 @@ export interface Skeleton {
   heelR: V3;
   toeL: V3;
   toeR: V3;
+  // the wrist IK targets the arms were asked to reach (for tests and debugging; additive fields)
+  targetL?: V3;
+  targetR?: V3;
   // torso cross-sections from hip to shoulder: centre, right axis, forward axis, half width, half depth
   sections: Array<{ c: V3; r: V3; f: V3; w: number; d: number }>;
 }
@@ -400,8 +403,10 @@ export function solveSkeleton(pose: Pose, dims: BodyDims, feet: [FootInput, Foot
   };
   const elbowPole = (side: -1 | 1): V3 =>
     norm(add(add(scale(chestFrame.f, -0.55), scale(chestFrame.r, side * (0.45 + pose[P.elbowOut]))), scale(chestFrame.u, -0.5)));
-  const [elbowL, wristL] = twoBoneIK(shoulderL, armTarget(-1, shoulderL), dims.upperArm, dims.forearm, elbowPole(-1));
-  const [elbowR, wristR] = twoBoneIK(shoulderR, armTarget(1, shoulderR), dims.upperArm, dims.forearm, elbowPole(1));
+  const targetL = armTarget(-1, shoulderL);
+  const targetR = armTarget(1, shoulderR);
+  const [elbowL, wristL] = twoBoneIK(shoulderL, targetL, dims.upperArm, dims.forearm, elbowPole(-1));
+  const [elbowR, wristR] = twoBoneIK(shoulderR, targetR, dims.upperArm, dims.forearm, elbowPole(1));
   const handDir = (elbow: V3, wrist: V3) => norm(sub(wrist, elbow));
   const handL = madd(wristL, handDir(elbowL, wristL), dims.hand);
   const handR = madd(wristR, handDir(elbowR, wristR), dims.hand);
@@ -463,6 +468,8 @@ export function solveSkeleton(pose: Pose, dims: BodyDims, feet: [FootInput, Foot
   skel.heelR = heelR;
   skel.toeL = toeL;
   skel.toeR = toeR;
+  skel.targetL = targetL;
+  skel.targetR = targetR;
   skel.sections = sections;
   return skel;
 }
@@ -488,7 +495,9 @@ export function maxPelvisU(dims: BodyDims, pose: Pose, ankles: [V3, V3]): number
 
 // ---- path building ----------------------------------------------------------------------------------
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+// path coordinates are rounded to 0.1 unit (≈0.2 px at the closest zoom): an idle body then often
+// produces the same string twice and the attribute write (style + repaint) is skipped
+const r2 = (n: number) => Math.round(n * 10) / 10;
 
 // TAPERED LIMB OUTLINE through 2-3 screen points with rounded caps (one closed path, fill + stroke)
 export function limbPath(pts: P2[], widths: number[]): string {

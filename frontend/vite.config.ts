@@ -17,11 +17,11 @@ export default defineConfig({
         "maskable-icon-512x512.png",
       ],
       manifest: {
-        name: "IncidentZero Corp.",
+        name: "IncidentZero — IT Support & Operations Simulator",
         short_name: "IncidentZero",
-        description: "A tycoon simulation of SRE crisis management and IT governance.",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        description: "Lead an IT support team, investigate service outages and keep operations running in a real-time isometric office.",
+        theme_color: "#17403d",
+        background_color: "#17403d",
         display: "standalone",
         start_url: "/",
         icons: [
@@ -34,7 +34,8 @@ export default defineConfig({
       workbox: {
         // precache the built app shell only; every /api and /ws request must always hit the
         // live simulation backend, never a cached response, so no runtime caching is registered
-        globPatterns: ["**/*.{js,css,html,svg}"],
+        navigateFallbackDenylist: [/^\/(play|auth|api|ws)\//],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}"],
       },
     }),
   ],
@@ -56,7 +57,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: "localhost"
+    host: "localhost",
+    // Keep editor saves from restarting a game while Playwright captures it.
+    ...(process.env.IZ_BROWSER_TEST === "1" ? { hmr: false, watch: null } : {}),
   },
   test: {
     environment: "jsdom",

@@ -13,29 +13,29 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test("clicking the body of an incident card opens its briefing, repeatedly", async ({ page, request }) => {
+  // Budget for the initial office load and two full open/close cycles.
+  test.setTimeout(60_000);
   const incident = await request.post(`${BACKEND_URL}/api/tutorial/incident`);
   expect(incident.ok()).toBeTruthy();
   await enterOffice(page);
 
   const card = page.locator('[data-tour="incident-card"]').first();
   await expect(card).toBeVisible();
-  // the dock slides in for ~1.3 s after the title is dismissed: wait until the card stops moving
-  // before measuring, or the click lands where the card used to be
-  let box = await card.boundingBox();
-  for (let i = 0; i < 20; i++) {
-    await page.waitForTimeout(150);
-    const next = await card.boundingBox();
-    if (next && box && next.x === box.x && next.y === box.y && next.height === box.height) break;
-    box = next;
-  }
-  if (!box) throw new Error("incident card has no layout box");
-
-  // a point well below the title row and away from the Acknowledge button
-  const bodyPoint = { x: box.x + box.width * 0.5, y: box.y + box.height * 0.4 };
-
+  // The dock animates after entry and can move again when the dialog closes.
+  // Check that the body belongs to the stretched control before each real click.
   for (let attempt = 0; attempt < 2; attempt++) {
-    await page.mouse.click(bodyPoint.x, bodyPoint.y);
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await expect.poll(() => card.evaluate((element) => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const target = document.elementFromPoint(left + width * 0.5, top + height * 0.4);
+      return target?.closest("[data-stretched]") === element.querySelector("[data-stretched]")
+        ? "briefing" : target?.outerHTML.slice(0, 140);
+    })).toBe("briefing");
+    const box = await card.boundingBox();
+    if (!box) throw new Error("incident card has no layout box");
+    await card.click({ position: { x: box.width * 0.5, y: box.height * 0.4 } });
+    // A lazy-loading placeholder is also a dialog. Escape must target the real briefing.
+    await expect(page.getByRole("dialog").locator("#incident-detail-title")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
   }

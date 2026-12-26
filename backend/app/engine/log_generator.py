@@ -1,8 +1,9 @@
 """synthetic application log stream generation for the root-cause triage mini-game"""
 
-import random
 import uuid
 from typing import Any, Dict, List
+
+from app.core.runtime import current_rng
 
 INFO_LINES = [
     "GET /api/v1/health 200 12ms",
@@ -57,7 +58,7 @@ def _root_cause_message(root_cause: str) -> str:
     for needle, message in ROOT_CAUSE_LOG_MAP.items():
         if needle in lowered:
             return message
-    return random.choice(FATAL_LINES)
+    return current_rng().choice(FATAL_LINES)
 
 
 def generate_incident_log_stream(incident: Dict[str, Any]) -> Dict[str, Any]:
@@ -73,7 +74,7 @@ def generate_incident_log_stream(incident: Dict[str, Any]) -> Dict[str, Any]:
 
     lines: List[Dict[str, Any]] = []
     for tick_offset in range(LOG_LINE_COUNT):
-        level = random.choices(
+        level = current_rng().choices(
             ["INFO", "WARN", "ERROR", "FATAL"],
             weights=[55, 25, 15, 5],
             k=1,
@@ -84,12 +85,12 @@ def generate_incident_log_stream(incident: Dict[str, Any]) -> Dict[str, Any]:
                 "id": f"log-{uuid.uuid4().hex[:8]}",
                 "tick_offset": tick_offset,
                 "level": level,
-                "message": random.choice(pool),
+                "message": current_rng().choice(pool),
             }
         )
 
     # inject the deterministic root-cause line at a random position, always error-or-fatal
-    root_cause_index = random.randint(3, LOG_LINE_COUNT - 2)
+    root_cause_index = current_rng().randint(3, LOG_LINE_COUNT - 2)
     root_cause_id = f"log-{uuid.uuid4().hex[:8]}"
     lines[root_cause_index] = {
         "id": root_cause_id,

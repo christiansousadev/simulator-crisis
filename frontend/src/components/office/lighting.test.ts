@@ -15,6 +15,11 @@ import {
   timePhase,
   weatherAt,
   type LightRuntime,
+  layerOpacities,
+  sunShadowAt,
+  SUN_STEPS,
+  tintLook,
+  vehicleLightLevel,
 } from "./lighting";
 
 function run(rt: LightRuntime, targets: ReturnType<typeof computeLightTargets>, ms: number, dt = 16): LightRuntime {
@@ -223,5 +228,64 @@ describe("weather", () => {
     expect(found).toBeGreaterThan(0);
     expect(weatherAt(found, false).rain).toBe(0);
     expect(weatherAt(found, false).overcast).toBeGreaterThan(0.5);
+  });
+});
+
+describe("compositor light layers", () => {
+  const at = (h: number, w?: { overcast: number; rain: number }) => snapLightState(computeLightTargets(h, 5, w)).state;
+
+  it("darkens the exterior and the office by opacity only, the office lifted by its own lights", () => {
+    expect(layerOpacities(at(12.5)).shadeExterior).toBe(0);
+    expect(layerOpacities(at(12.5)).shadeOffice).toBeLessThan(0.02);
+    const night = layerOpacities(at(21.5));
+    expect(night.shadeExterior).toBeGreaterThan(0.55);
+    expect(night.shadeOffice).toBeLessThan(night.shadeExterior);
+    // madrugada is darker than the evening, inside and out (skeleton lights, a deeper sky)
+    const late = layerOpacities(at(3));
+    expect(late.shadeExterior).toBeGreaterThan(night.shadeExterior);
+    expect(late.shadeOffice).toBeGreaterThan(night.shadeOffice);
+    expect(night.cityNight).toBeGreaterThan(0.95);
+    expect(layerOpacities(at(18.3)).cityDusk).toBeGreaterThan(0.5);
+  });
+
+  it("gives the seven phases distinct tints", () => {
+    const hours = { lateNight: 3, dawn: 6.1, morning: 8.6, noon: 12.5, afternoon: 15.6, sunset: 18.3, night: 21.5 };
+    const looks = Object.entries(hours).map(([name, h]) => {
+      const s = at(h);
+      const t = tintLook(s);
+      return `${name}:${t.color}:${(layerOpacities(s).shadeExterior > 0.3 ? "dark" : "lit")}`;
+    });
+    const colors = new Set(looks.map((l) => l.split(":").slice(1).join(":")));
+    expect(colors.size).toBe(7);
+    expect(tintLook(at(6.1)).alpha).toBeGreaterThan(0.05);
+    expect(tintLook(at(18.3)).alpha).toBeGreaterThan(0.08);
+  });
+
+  it("composites the tints exactly like stacked translucent layers", () => {
+    const s = at(18.3, { overcast: 0.6, rain: 0 });
+    const look = tintLook(s);
+    expect(look.alpha).toBeGreaterThan(0);
+    expect(look.alpha).toBeLessThan(1);
+    expect(look.color).toMatch(/^rgb\(\d+,\d+,\d+\)$/);
+  });
+
+  it("points the cast shadows away from the sun in a few steps, none at night", () => {
+    const morning = sunShadowAt(at(8));
+    const evening = sunShadowAt(at(17.6));
+    const noon = sunShadowAt(at(12.4));
+    expect(morning.dx).toBeGreaterThan(morning.dy);
+    expect(evening.dy).toBeGreaterThan(evening.dx);
+    expect(noon.reach).toBeLessThan(morning.reach);
+    expect(sunShadowAt(at(23)).step).toBe(-1);
+    // quantized: a day yields only a handful of distinct steps
+    const steps = new Set<number>();
+    for (let h = 0; h < 24; h += 0.1) steps.add(sunShadowAt(at(h)).step);
+    expect(steps.size).toBeLessThanOrEqual(2 * SUN_STEPS + 1);
+  });
+
+  it("turns vehicle lamps on after dusk and in the rain", () => {
+    expect(vehicleLightLevel(at(12.5))).toBe(0);
+    expect(vehicleLightLevel(at(21.5))).toBe(1);
+    expect(vehicleLightLevel(at(12.5, { overcast: 0.9, rain: 1 }))).toBeGreaterThan(0.5);
   });
 });

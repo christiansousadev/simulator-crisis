@@ -1,7 +1,9 @@
 import { memo } from "react";
 import IsoBox from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
+import { useInteriorStrings } from "../../i18n/interiorStrings";
 import { project } from "./isoMath";
+import { WayfindingPlaque } from "./OfficeProps";
 import { DOOR_HEIGHT_Z, WALL_HEIGHT } from "./officeGeometry";
 
 interface PerimeterWallsProps {
@@ -102,11 +104,15 @@ function WallRun({ axis, fixed, from, to, height, solids }: WallRunProps) {
       {segments.map((seg, i) => {
         const b = box(axis, fixed, seg.from, seg.to);
         if (seg.kind !== "window") {
-          return <IsoBox key={i} {...b} z={0} h={height} color={seg.kind === "feature" ? FEATURE : PLASTER} topFactor={1.05} rightFactor={0.98} leftFactor={0.86} strokeWidth={0.4} />;
+          const feature = seg.kind === "feature";
+          return (
+            <IsoBox key={i} {...b} z={0} h={height} color={feature ? FEATURE : PLASTER} topFactor={1.05} rightFactor={0.98} leftFactor={0.86} strokeWidth={0.4}
+              fillRight={feature ? "url(#wall-feature)" : "url(#wall-plaster)"} fillLeft={feature ? undefined : "url(#wall-plaster-shade)"} />
+          );
         }
         return (
           <g key={i}>
-            <IsoBox {...b} z={0} h={SILL_Z} color={PLASTER} topFactor={1.05} rightFactor={0.98} leftFactor={0.86} strokeWidth={0.4} />
+            <IsoBox {...b} z={0} h={SILL_Z} color={PLASTER} topFactor={1.05} rightFactor={0.98} leftFactor={0.86} strokeWidth={0.4} fillRight="url(#wall-plaster)" fillLeft="url(#wall-plaster-shade)" />
             <IsoBox {...b} z={SILL_Z} h={0.025} color="#c9b49a" strokeWidth={0.4} />
             <IsoBox {...b} z={SILL_Z + 0.025} h={HEAD_Z - SILL_Z - 0.025} color="#a9d2df" topFactor={1.2} rightFactor={1.05} leftFactor={0.95} opacity={0.32} stroke="none" />
             <IsoBox {...b} z={HEAD_Z} h={height - HEAD_Z} color={PLASTER} topFactor={1.05} rightFactor={0.98} leftFactor={0.86} strokeWidth={0.4} />
@@ -116,9 +122,18 @@ function WallRun({ axis, fixed, from, to, height, solids }: WallRunProps) {
       })}
       {/* skirting board along the floor line */}
       <IsoBox x={fp.x} y={fp.y} z={0} w={axis === "x" ? fp.w : THICKNESS + 0.012} d={axis === "x" ? THICKNESS + 0.012 : fp.d} h={0.06} color={SKIRTING} strokeWidth={0.3} />
+      {/* lit top edge of the skirting and the wall cap (coping) catching the ceiling light */}
+      <path d={edgeLine(axis, fixed + THICKNESS + 0.012, from, to, 0.06) + edgeLine(axis, fixed + THICKNESS, from, to, height)} stroke="#fff8ec" strokeWidth={0.7} opacity={0.55} fill="none" />
       <line x1={shadowA.x} y1={shadowA.y} x2={shadowB.x} y2={shadowB.y} stroke="rgba(29,27,38,0.16)" strokeWidth={8} />
     </g>
   );
+}
+
+// a line along a wall run's room-facing plane at height z
+function edgeLine(axis: "x" | "y", face: number, from: number, to: number, z: number): string {
+  const a = axis === "x" ? project(from, face, z) : project(face, from, z);
+  const b = axis === "x" ? project(to, face, z) : project(face, to, z);
+  return `M${a.x.toFixed(1)},${a.y.toFixed(1)}L${b.x.toFixed(1)},${b.y.toFixed(1)}`;
 }
 
 // back-wall layout: the data centre and the war-room wall are solid (screens hang on the feature
@@ -144,6 +159,11 @@ function PerimeterWalls({ minX, minY, maxX, maxY, height = WALL_HEIGHT }: Perime
       <WallRun axis="x" fixed={minY} from={minX} to={maxX} height={height} solids={BACK_WALL_SOLIDS} />
       <WallRun axis="y" fixed={minX} from={minY} to={maxY} height={height} solids={SIDE_WALL_SOLIDS} />
 
+      {/* the corner where the two runs meet: a plaster pilaster with its own cap, so the junction
+          reads as built rather than two boxes overlapping */}
+      <IsoBox x={minX} y={minY} z={0} w={THICKNESS + 0.1} d={THICKNESS + 0.1} h={height + 0.02} color={PLASTER} topFactor={1.08} fillRight="url(#wall-plaster)" fillLeft="url(#wall-plaster-shade)" strokeWidth={0.4} />
+      <WallPlaques wallFront={wallFront} />
+
       <ExitDoor from={EXIT_DOOR.from} to={EXIT_DOOR.to} wallFront={wallFront} />
       <SafetyStation x={minX + 2.8} wallFront={wallFront} />
       <FirstAidCabinet x={minX + 3.3} wallFront={wallFront} />
@@ -166,6 +186,18 @@ function PerimeterWalls({ minX, minY, maxX, maxY, height = WALL_HEIGHT }: Perime
           <circle cx={15} cy={7} r={2.5} fill="#f6f1e7" />
         </IsoFaceDecal>
       </g>
+    </g>
+  );
+}
+
+// WAYFINDING ON THE PERIMETER: the data centre plaque on the vault's plaster wall and a brass
+// executive plaque on the window header band of the director's suite
+function WallPlaques({ wallFront }: { wallFront: number }) {
+  const t = useInteriorStrings();
+  return (
+    <g pointerEvents="none" data-testid="wall-plaques">
+      <WayfindingPlaque x={5.3} y={wallFront + 0.002} z={1.78} text={t.plaqueDataCenter} accent="#38bdf8" />
+      <WayfindingPlaque x={24.6} y={wallFront + 0.002} z={2.02} text={t.plaqueExecutive} plate="#3a2a1e" ink="#e8c98a" accent="#b8873a" />
     </g>
   );
 }

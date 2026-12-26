@@ -129,6 +129,11 @@ export function translateNextChallenge(
   return { title: challenge.title, description: challenge.description };
 }
 
+// the tables above are written in capitals for the HUD strips; menus and paperwork read as sentences
+export function sentence(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
+}
+
 export function translateDifficulty(difficulty: string, language: Language): string {
   return tableFor(language)?.difficulty[difficulty.toLowerCase()] ?? difficulty.toUpperCase();
 }

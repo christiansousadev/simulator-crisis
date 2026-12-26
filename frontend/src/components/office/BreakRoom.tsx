@@ -1,3 +1,4 @@
+import { NODE } from "./waypointGraph";
 import { memo, useMemo, useState } from "react";
 import { useGameStore } from "../../store/useGameStore";
 import { useRosterStage } from "./rosterStage";
@@ -20,6 +21,7 @@ import {
   Sofa,
   WaterCooler,
 } from "./OfficeProps";
+import IsoFaceDecal from "./IsoFaceDecal";
 import { project } from "./isoMath";
 import { COUNTER_TOP_Z } from "./officeGeometry";
 import { useLightScope } from "./lightingBus";
@@ -68,6 +70,13 @@ const KitchenRun = memo(function KitchenRun({ x, y, len }: { x: number; y: numbe
       <circle cx={fruit.x} cy={fruit.y - 3} r={1.5} fill="#d4433a" />
       {/* microwave at the far end */}
       <IsoBox x={x + len - 0.42} y={y + 0.04} z={C} w={0.34} d={0.22} h={0.15} color="#d7dbdf" />
+      {/* the kitchen notice strip on the splashback: a rota, a postcard and a lost-and-found note */}
+      <IsoFaceDecal x={x + 0.2} y={y} z={C + 0.17} axis="x">
+        <rect x={0} y={1} width={5} height={6} fill="#f6f1e7" stroke="#b8a68c" strokeWidth={0.3} />
+        <path d="M1 2.6h3M1 4h3M1 5.4h2" stroke="#6b7280" strokeWidth={0.4} />
+        <rect x={6.5} y={1.5} width={6} height={4} fill="#a7c7f2" />
+        <rect x={14} y={2} width={3.4} height={3.4} fill="#f7d65a" />
+      </IsoFaceDecal>
       <polygon points={facePoints("x", y + 0.26, x + len - 0.4, 0.22, C + 0.025, 0.1)} fill="#2b3038" />
     </g>
   );
@@ -120,7 +129,8 @@ export default function BreakRoom({ originX, originY }: BreakRoomProps) {
   // the cushion sinks under whoever is lounging: either wanderer, or an engineer on a break
   const [seatedA, setSeatedA] = useState(false);
   const [seatedB, setSeatedB] = useState(false);
-  const engineerLounging = useRosterStage((s) => s.walkers.some((w) => w.seated && w.place === "lounge"));
+  // only someone actually on THIS sofa (a café chair or a lounge elsewhere does not sink it)
+  const engineerLounging = useRosterStage((s) => s.walkers.some((w) => w.seated && (w.nodeId === NODE.loungeSofaA || w.nodeId === NODE.loungeSofaB)));
   const sofaOccupied = (showEmployeeA && seatedA) || (showEmployeeB && seatedB) || engineerLounging;
   const gameInPlay = showEmployeeB && employeeBAction === "pingpong";
 

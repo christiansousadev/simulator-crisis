@@ -250,7 +250,7 @@ export default function LogTriageTerminal() {
             </div>
             <div className="text-right tabular-nums leading-tight">
               <div className="font-bold text-crit-300">{copy.surchargeAccrued(money(accrued))}</div>
-              <div className="text-ink-500">
+              <div className="text-ink-400">
                 {copy.openFor(elapsed)} · {copy.surchargeRate(money(rate))}
               </div>
             </div>
@@ -270,7 +270,7 @@ export default function LogTriageTerminal() {
                 aria-pressed={on}
                 onClick={() => toggleFilter(level)}
                 className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors duration-fast ${
-                  on ? `${LEVEL_COLOR[level]} border-current bg-white/5` : "text-ink-600 border-ink-700 hover:text-ink-400"
+                  on ? `${LEVEL_COLOR[level]} border-current bg-white/5` : "text-ink-400 border-ink-700 hover:text-ink-200"
                 }`}
               >
                 {level}
@@ -302,7 +302,7 @@ export default function LogTriageTerminal() {
               {!boot.done && <span className="inline-block w-1.5 h-3 bg-ok-400 ml-0.5 align-middle animate-pulse" />}
             </p>
 
-            {loadState === "loading" && boot.done && <p className="text-ink-500">{copy.loading}</p>}
+            {loadState === "loading" && boot.done && <p className="text-ink-400">{copy.loading}</p>}
             {loadState === "error" && (
               <div className="flex items-center gap-3 text-crit-400">
                 <span>{copy.loadFailed}</span>
@@ -311,7 +311,7 @@ export default function LogTriageTerminal() {
                 </button>
               </div>
             )}
-            {loadState === "ready" && lines.length === 0 && <p className="text-ink-500">{copy.noLines}</p>}
+            {loadState === "ready" && lines.length === 0 && <p className="text-ink-400">{copy.noLines}</p>}
 
             <div role="group" aria-label={copy.listLabel} className="flex flex-col">
               {shown.map((line, idx) => {
@@ -343,9 +343,9 @@ export default function LogTriageTerminal() {
                         : "hover:bg-ok-500/10 focus-visible:bg-ok-500/10"
                     } ${isWrong || state.solvedId ? "cursor-default" : "cursor-pointer"} ${shakeId === line.id ? "animate-shake-once" : ""}`}
                   >
-                    <span className="text-ink-600 mr-2 tabular-nums">T+{line.tick_offset}</span>
+                    <span className="text-ink-400 mr-2 tabular-nums">T+{line.tick_offset}</span>
                     <span className={`mr-2 ${LEVEL_COLOR[line.level]}`}>[{line.level}]</span>
-                    <span className={isWrong ? "text-ink-500 line-through decoration-crit-500/60" : "text-ink-300"}>
+                    <span className={isWrong ? "text-ink-400 line-through decoration-crit-500/60" : "text-ink-300"}>
                       {translateLogLine(line.message, language)}
                     </span>
                     {isLast && streaming && <span className="inline-block w-1.5 h-3 bg-ok-400 ml-0.5 align-middle animate-pulse" />}
@@ -353,7 +353,7 @@ export default function LogTriageTerminal() {
                 );
               })}
             </div>
-            {hiddenByFilter > 0 && <p className="mt-1 text-[10px] text-ink-600">{copy.hiddenByFilter(hiddenByFilter)}</p>}
+            {hiddenByFilter > 0 && <p className="mt-1 text-[10px] text-ink-400">{copy.hiddenByFilter(hiddenByFilter)}</p>}
           </div>
         </div>
 
@@ -369,7 +369,7 @@ export default function LogTriageTerminal() {
                 {cause ?? (solvedLine ? translateLogLine(solvedLine.message, language) : copy.causePending)}
               </p>
               <p className="text-[10px] text-ok-400/80 max-w-md">{t.logTriage.rewardEarned}</p>
-              <p className="text-[10px] text-ink-500">{copy.returning}</p>
+              <p className="text-[10px] text-ink-400">{copy.returning}</p>
             </div>
           </div>
         )}
@@ -379,7 +379,7 @@ export default function LogTriageTerminal() {
         <p
           role="status"
           aria-live="polite"
-          className={`text-[11px] min-w-0 flex-1 ${notice ? "text-crit-300 font-semibold" : "text-ink-500"}`}
+          className={`text-[11px] min-w-0 flex-1 ${notice ? "text-crit-300 font-semibold" : "text-ink-400"}`}
         >
           {submitting ? copy.submitting : (notice?.text ?? "")}
         </p>

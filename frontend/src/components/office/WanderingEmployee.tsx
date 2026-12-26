@@ -9,6 +9,13 @@ const BREW_MS = 1400;
 import { hopDurationMs } from "./waypointGraph";
 import { seedOf, travelProgress } from "./workerRig";
 import { FACE_VAULT } from "./officeLifeUtils";
+import { OBJECT, officeReservations } from "./behaviour/reservations";
+
+// the shared prop a waypoint uses: the wanderer holds it in the living office's reservation book
+// while walking to it and using it, so nobody from the behaviour system uses it at the same time
+function propOf(action: WaypointAction): string | null {
+  return action === "coffee" ? OBJECT.espresso : action === "pingpong" ? OBJECT.pingpong : null;
+}
 
 type WaypointAction = "walk" | "coffee" | "sofa" | "pingpong";
 
@@ -64,6 +71,7 @@ export default function WanderingEmployee({
   const redAlert = useRedAlert();
   const reduced = useReducedMotion();
   const key = shirtColor + "|" + hairColor;
+  const owner = `wanderer:${key}`;
   const seed = seedOf(key);
   const pace = 1.22 + (seed % 24) / 100;
   const [visit, setVisit] = useState<Visit>(() => ({
@@ -112,11 +120,17 @@ export default function WanderingEmployee({
       let next = index;
       for (let i = 1; i < path.length; ++i) {
         const candidate = (index + i) % path.length;
+        const prop = propOf(path[candidate].action);
+        if (prop && !officeReservations.isFree(prop, owner)) continue;
         if ((path[candidate].requiresMoraleAbove ?? 0) <= morale) {
           next = candidate;
           break;
         }
       }
+      const leaving = propOf(path[index].action);
+      if (leaving && next !== index) officeReservations.release(leaving, owner);
+      const heading = propOf(path[next].action);
+      if (heading) officeReservations.claim(heading, owner);
       const from = path[index];
       setVisit({
         index: next, from, started: performance.now(), duration: hopDurationMs(from, path[next], pace),
@@ -124,7 +138,12 @@ export default function WanderingEmployee({
       });
     }, arrived ? pause + jitter : visit.duration);
     return () => clearTimeout(timer);
-  }, [arrived, current.action, dwellMs, index, key, pace, paused, redAlert, reduced, visit]);
+  }, [arrived, current.action, dwellMs, index, key, owner, pace, paused, redAlert, reduced, visit]);
+  // leaving the scene gives the machine / the table back
+  useEffect(() => () => {
+    officeReservations.release(OBJECT.espresso, owner);
+    officeReservations.release(OBJECT.pingpong, owner);
+  }, [owner]);
 
   const onActionChangeRef = useRef(onActionChange);
   onActionChangeRef.current = onActionChange;

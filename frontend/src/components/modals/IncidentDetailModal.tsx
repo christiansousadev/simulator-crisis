@@ -245,7 +245,7 @@ export default function IncidentDetailModal() {
               <dd className={`font-num font-bold text-sm tabular-nums ${isOpenIncident ? "text-crit-300" : "text-ink-200"}`}>
                 {money(surchargeTotal)}
                 {isOpenIncident && (
-                  <span className="block text-[9px] font-semibold text-crit-400/80">{copy.surchargeRate(money(incident.surcharge_per_tick ?? surchargePerTick(incident.severity, elapsed)))}</span>
+                  <span className="block text-micro font-semibold text-crit-400/80">{copy.surchargeRate(money(incident.surcharge_per_tick ?? surchargePerTick(incident.severity, elapsed)))}</span>
                 )}
               </dd>
             </div>
@@ -274,12 +274,12 @@ export default function IncidentDetailModal() {
                         ? "bg-ok-500/20 border-ok-500 text-ok-300"
                         : current
                         ? "bg-info-500/20 border-info-400 text-info-200 ring-2 ring-info-400/30"
-                        : "bg-ink-900 border-ink-700 text-ink-600"
+                        : "bg-ink-900 border-ink-700 text-ink-400"
                     }`}
                   >
                     {done ? <Check className="w-3 h-3" /> : idx + 1}
                   </span>
-                  <span className={`text-[9px] font-semibold uppercase tracking-wide text-center leading-tight ${done ? "text-ok-400" : current ? "text-info-200" : "text-ink-600"}`}>
+                  <span className={`text-micro font-semibold uppercase tracking-wide text-center leading-tight ${done ? "text-ok-400" : current ? "text-info-200" : "text-ink-400"}`}>
                     {copy.steps[step]}
                   </span>
                 </li>
@@ -300,7 +300,7 @@ export default function IncidentDetailModal() {
             >
               <div className="flex items-center gap-2">
                 <span className="iz-label">{t.incidentDetail.quickMitigate}</span>
-                {next === "chooseRunbook" && <span className="px-1.5 py-0.5 rounded bg-info-500/20 text-info-300 text-[9px] font-bold uppercase">{copy.nextStep}</span>}
+                {next === "chooseRunbook" && <span className="px-1.5 py-0.5 rounded bg-info-500/20 text-info-300 text-micro font-bold uppercase">{copy.nextStep}</span>}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-1.5">
                 {runbooks.map((rb) => {
@@ -321,10 +321,10 @@ export default function IncidentDetailModal() {
                         <span className={`text-[11px] font-bold ${rb.danger ? "text-crit-300" : "text-ink-200"}`}>{rbCopy.name}</span>
                         <Icon className={`w-3 h-3 shrink-0 ${rb.danger ? "text-crit-400" : "text-ink-400"}`} />
                       </div>
-                      <div className="flex items-center justify-between mt-1 text-[9px] font-bold tabular-nums">
+                      <div className="flex items-center justify-between mt-1 text-micro font-bold tabular-nums">
                         <span className="text-crit-400">-${rb.cost.toLocaleString()}</span>
                         {rb.onCooldown ? (
-                          <span className="text-ink-500">{t.mitigations.readyIn(rb.readyInTicks)}</span>
+                          <span className="text-ink-400">{t.mitigations.readyIn(rb.readyInTicks)}</span>
                         ) : rb.blockedReason === "budget" ? (
                           <span className="text-warn-500">{t.mitigations.blocked.budget}</span>
                         ) : rb.blockedReason === "featureFreeze" ? (
@@ -344,7 +344,7 @@ export default function IncidentDetailModal() {
           )}
 
           {/* technical id, kept as secondary footnote rather than the modal's headline */}
-          <p className="text-[9px] text-ink-600 font-num">
+          <p className="text-micro text-ink-400 font-num">
             <span title={incident.id}>#{incident.id.length > 14 ? incident.id.slice(0, 12) + "…" : incident.id}</span> · {t.incidentDetail.createdTick} {incident.created_tick}
             {incident.acknowledged_tick !== null && ` · ${t.incidentDetail.acknowledgedTick} ${incident.acknowledged_tick}`}
           </p>
@@ -372,7 +372,7 @@ export default function IncidentDetailModal() {
             >
               {ackPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
               {ackPending ? copy.acknowledging : t.incidents.acknowledge}
-              {next === "acknowledge" && !ackPending && <span className="px-1 rounded bg-ink-950/20 text-[9px] uppercase">{copy.nextStep}</span>}
+              {next === "acknowledge" && !ackPending && <span className="px-1 rounded bg-ink-950/20 text-micro uppercase">{copy.nextStep}</span>}
             </button>
           )}
           {canInvestigate && (
@@ -387,7 +387,7 @@ export default function IncidentDetailModal() {
             >
               <Terminal className="w-3.5 h-3.5" />
               {t.logTriage.investigateLogs}
-              {next === "investigate" && <span className="px-1 rounded bg-ink-950/20 text-[9px] uppercase">{copy.nextStep}</span>}
+              {next === "investigate" && <span className="px-1 rounded bg-ink-950/20 text-micro uppercase">{copy.nextStep}</span>}
             </button>
           )}
         </div>

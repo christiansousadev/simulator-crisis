@@ -71,7 +71,7 @@ async function renderModal() {
 
 async function openShop() {
   await renderModal();
-  await userEvent.click(await screen.findByRole("tab", { name: /Office Decor Shop/i }));
+  await userEvent.click(await screen.findByRole("tab", { name: /Office decor shop/i }));
   return screen.getByRole("tabpanel");
 }
 
@@ -103,23 +103,23 @@ describe("HallOfFameModal: opening and rankings", () => {
     await renderModal();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: /Leaderboards/i })).toHaveAttribute("aria-selected", "true");
-    expect(await screen.findByText("BLACK FRIDAY RUSH")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Black Friday Rush/ })).toBeInTheDocument();
     expect(api.getCareerRecords).toHaveBeenCalledWith("recorded_at", undefined);
     expect(screen.getByText(/Senior SRE/)).toBeInTheDocument();
   });
 
   it("expands a record to show its objectives snapshot", async () => {
     await renderModal();
-    const row = await screen.findByRole("button", { name: /BLACK FRIDAY RUSH/ });
+    const row = await screen.findByRole("button", { name: /Black Friday Rush/ });
     expect(row).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(row);
     expect(row).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Objectives Snapshot")).toBeInTheDocument();
+    expect(screen.getByText("Goals at the end")).toBeInTheDocument();
   });
 
   it("switches to the global leaderboard", async () => {
     await renderModal();
-    await screen.findByText("BLACK FRIDAY RUSH");
+    await screen.findByRole("button", { name: /Black Friday Rush/ });
     await userEvent.click(screen.getByRole("button", { name: "Global" }));
     await settle();
     expect(api.getGlobalCareerRecords).toHaveBeenCalledWith("recorded_at");
@@ -132,15 +132,15 @@ describe("HallOfFameModal: opening and rankings", () => {
     const retry = screen.getByRole("button", { name: "Try again" });
     await userEvent.click(retry);
     await settle();
-    expect(screen.getByText("BLACK FRIDAY RUSH")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Black Friday Rush/ })).toBeInTheDocument();
     expect(api.getCareerRecords).toHaveBeenCalledTimes(2);
   });
 
   it("fetches the cosmetic catalog once per opening, not on every leaderboard filter change", async () => {
     await renderModal();
-    await screen.findByText("BLACK FRIDAY RUSH");
+    await screen.findByRole("button", { name: /Black Friday Rush/ });
     await userEvent.click(screen.getByRole("button", { name: "Global" }));
-    await userEvent.click(screen.getByRole("button", { name: /My Records/ }));
+    await userEvent.click(screen.getByRole("button", { name: /My records/ }));
     await settle();
     expect(api.getCareerRecords).toHaveBeenCalledTimes(2);
     expect(api.getCosmeticCatalog).toHaveBeenCalledTimes(1);
@@ -151,24 +151,24 @@ describe("HallOfFameModal: tabs", () => {
   it("toggles between Rankings and the Decor Shop, wiring each tab to its panel", async () => {
     await renderModal();
     const rankings = screen.getByRole("tab", { name: /Leaderboards/i });
-    const shopTab = screen.getByRole("tab", { name: /Office Decor Shop/i });
+    const shopTab = screen.getByRole("tab", { name: /Office decor shop/i });
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", rankings.id);
 
     await userEvent.click(shopTab);
     expect(shopTab).toHaveAttribute("aria-selected", "true");
     expect(rankings).toHaveAttribute("aria-selected", "false");
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", shopTab.id);
-    expect(screen.getByRole("heading", { name: "Office Decor & Cosmetics" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Make the office yours" })).toBeInTheDocument();
 
     await userEvent.click(rankings);
     expect(rankings).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByText("BLACK FRIDAY RUSH")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Black Friday Rush/ })).toBeInTheDocument();
   });
 
   it("moves between tabs with the arrow keys (roving tabindex)", async () => {
     await renderModal();
     const rankings = screen.getByRole("tab", { name: /Leaderboards/i });
-    const shopTab = screen.getByRole("tab", { name: /Office Decor Shop/i });
+    const shopTab = screen.getByRole("tab", { name: /Office decor shop/i });
     expect(rankings).toHaveAttribute("tabindex", "0");
     expect(shopTab).toHaveAttribute("tabindex", "-1");
 
@@ -213,7 +213,7 @@ describe("HallOfFameModal: cosmetics shop", () => {
     expect(useGameStore.getState().telemetry.unlocked_cosmetics).toEqual(["golden_coffee_machine"]);
 
     expect(within(panel).getByTestId("shop-balance")).toHaveTextContent("50");
-    expect(within(coffee).getByText("Installed in Office")).toBeInTheDocument();
+    expect(within(coffee).getByText("In the office")).toBeInTheDocument();
     expect(within(coffee).queryByRole("button")).toBeNull();
     expect(within(panel).getByText("1 / 3 installed")).toBeInTheDocument();
     expect(within(panel).getByRole("status")).toHaveTextContent("Golden Coffee Machine installed in the office");
@@ -240,7 +240,7 @@ describe("HallOfFameModal: cosmetics shop", () => {
     setCareer(500, ["marble_reception_desk"]);
     const panel = await openShop();
     const marble = within(panel).getByTestId("cosmetic-marble_reception_desk");
-    expect(within(marble).getByText("Installed in Office")).toBeInTheDocument();
+    expect(within(marble).getByText("In the office")).toBeInTheDocument();
     expect(within(panel).getByText("1 / 3 installed")).toBeInTheDocument();
   });
 
@@ -284,7 +284,7 @@ describe("HallOfFameModal: cosmetics shop", () => {
     useGameStore.setState({ language: "pt-BR" });
     setCareer(0);
     await renderModal();
-    await userEvent.click(await screen.findByRole("tab", { name: /Loja de Decorações/ }));
+    await userEvent.click(await screen.findByRole("tab", { name: /Loja de decoração/ }));
     const panel = screen.getByRole("tabpanel");
     await waitFor(() => expect(api.getCosmeticCatalog).toHaveBeenCalled());
     expect(within(panel).getByRole("heading", { name: "Máquina de Café Dourada (24K)" })).toBeInTheDocument();

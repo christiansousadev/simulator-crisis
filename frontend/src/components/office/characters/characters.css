@@ -10,6 +10,18 @@
 .ol-rig[data-lod="low"] .cf-detail {
   display: none;
 }
+/* fine detail (sclera and lids, hair strands, fabric folds) exists only at the detailed zoom */
+.ol-rig:not([data-lod="high"]) .cf-fine {
+  display: none;
+}
+
+/* zoom-aware outlines: the renderer sets --cf-ow (user units) so a contour stays ~1 screen px */
+.cf-ol {
+  stroke-width: var(--cf-ow, 0.55px);
+}
+.cf-ol2 {
+  stroke-width: calc(var(--cf-ow, 0.55px) * 0.65);
+}
 
 @keyframes cf-dust {
   0% { opacity: 0.6; transform: translate(0, 0) scale(0.6); }
@@ -63,4 +75,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cf-zzz { animation: none; }
+}
+
+/* each person is its own composited layer: their per-frame path changes re-raster only that small
+   layer instead of every floor/furniture tile under them (measured: 8 hires 31 -> 37 FPS, Intel UHD) */
+.cf-person {
+  will-change: transform;
 }

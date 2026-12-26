@@ -5,7 +5,7 @@ from app.models.base import Base
 
 
 class InfrastructureNode(Base):
-    """REPRESENTS A PLAYER-PLACED HARDWARE MODULE IN THE SERVER ROOM BUILD-MODE GRID"""
+    """A hardware module stored in an older run or save slot."""
 
     __tablename__ = "infrastructure_nodes"
 

@@ -1,8 +1,12 @@
-import { memo, type CSSProperties, type ReactNode } from "react";
-import { useReducedMotion } from "../../hooks/useReducedMotion";
+import { memo, type ReactNode } from "react";
+import { floorWallPath } from "./EmergencyFx";
+import { ENTRANCE_X, EXTERIOR, FADE, NEAR_X, NEAR_Y, PLAZA_Z, ROAD_Z, WALK, fadeAlpha } from "./exteriorLayout";
 import { boxFaces, project, shade, TILE_HEIGHT, TILE_WIDTH, Z_SCALE } from "./isoMath";
-import { useLightScope, useSceneAmbience } from "./lightingBus";
-import { FLOOR } from "./officeGeometry";
+import { useSunShadow } from "./lightingBus";
+import type { SunShadow } from "./lighting";
+import { FLOOR, WALL_HEIGHT } from "./officeGeometry";
+import { VehicleArt, VehicleDefs, worldOf } from "./vehicles";
+import { VEHICLE_SPECS, type VehicleModel } from "./vehicleModels";
 
 // THE CITY BLOCK AROUND THE BUILDING, in world space (same projection as the office), so the office
 // stops reading as a slab floating over the skyline: a paved plaza ring a step below the floor plate,
@@ -17,65 +21,14 @@ import { FLOOR } from "./officeGeometry";
 //                         planters, bike rack, the entrance sign). Draw it AFTER the interior; nothing
 //                         in it is taller than half a person, so it never hides the office.
 //
-// Lighting reads the shared lighting variables (night, dusk, overcast, rain, interior, day) through a
-// light scope on each root group. Moving traffic uses cheap CSS transforms, stops under .office-paused,
-// and is not mounted under reduced motion or when the graphics tier has no ambient traffic.
+//  Elsewhere (so this static layer never re-rasterizes for the clock or the traffic):
+//   ExteriorSidewalks / ExteriorPark / RainGround -> the street layer, with the traffic (streetLayer.tsx)
+//   ExteriorSheet -> the night shade and tint layers; ExteriorGlow -> the glow layer (lightLayers.tsx)
 
-// ---- layout (grid units) ---------------------------------------------------------------------
+// ---- layout (grid units): exteriorLayout.ts --------------------------------------------------------
 
-export const PLAZA_Z = -0.14;
-export const ROAD_Z = -0.22;
-const NEAR_Y = FLOOR.maxY;
-const NEAR_X = FLOOR.maxX;
-const RING = 2.5;
-const PARKING_LANE = 1.7;
-const LANE = 2.0;
-const WALK = 1.8;
-
-export const EXTERIOR = {
-  // near (south) street, running along x in front of the +y edge
-  southCurb: NEAR_Y + RING,
-  southLaneA: NEAR_Y + RING + PARKING_LANE,
-  southLaneB: NEAR_Y + RING + PARKING_LANE + LANE,
-  southFarCurb: NEAR_Y + RING + PARKING_LANE + 2 * LANE,
-  // near (east) street, running along y in front of the +x edge
-  eastCurb: NEAR_X + RING,
-  eastLaneA: NEAR_X + RING + PARKING_LANE,
-  eastLaneB: NEAR_X + RING + PARKING_LANE + LANE,
-  eastFarCurb: NEAR_X + RING + PARKING_LANE + 2 * LANE,
-  // back plaza edges and the parking court behind the north wall
-  westPlaza: FLOOR.minX - RING,
-  northPlaza: FLOOR.minY - RING,
-  lotNear: FLOOR.minY - RING - 1.5,
-  lotFar: FLOOR.minY - RING - 7.5,
-  // drawn extent
-  minX: -16,
-  minY: -16,
-  maxX: 62,
-  maxY: 48,
-} as const;
+export { EXTERIOR, FADE, PLAZA_Z, ROAD_Z, fadeAlpha, overFloor } from "./exteriorLayout";
 const E = EXTERIOR;
-
-// the ground fades out with the distance BEHIND the building (beyond the back walls, and toward the far
-// ends of the two streets): opaque up to FADE.start tiles past the back edges, transparent from FADE.end.
-// The ground is drawn twice, clipped at the diagonal through the back corner (screen x = 0): the west
-// half fades along x, the north half along y, so the two linear fades meet seamlessly.
-export const FADE = { start: 3.5, end: 11 } as const;
-
-export function fadeAlpha(x: number, y: number): number {
-  const m = Math.min(x - FLOOR.minX, y - FLOOR.minY);
-  return Math.min(1, Math.max(0, (m + FADE.end) / (FADE.end - FADE.start)));
-}
-
-// SCREEN OVERLAP CHECK used by the tests: a point is over the office floor when its projection falls
-// inside the floor plate's screen diamond
-export function overFloor(x: number, y: number, z: number): boolean {
-  const p = project(x, y, z);
-  // invert the projection at z = 0 and test the footprint
-  const gx = (p.x / (TILE_WIDTH / 2) + p.y / (TILE_HEIGHT / 2)) / 2;
-  const gy = (p.y / (TILE_HEIGHT / 2) - p.x / (TILE_WIDTH / 2)) / 2;
-  return gx > FLOOR.minX && gx < FLOOR.maxX && gy > FLOOR.minY && gy < FLOOR.maxY;
-}
 
 // ---- palette (warm, matte; art direction §3) ------------------------------------------------------
 
@@ -95,15 +48,11 @@ const MAT = {
   centre: "#d8b04a",
   path: "#cdbf9f",
   soil: "#6e5440",
-  night: "#0c1428",
-  dusk: "#e9a066",
-  overcast: "#56606a",
   wet: "#22303e",
 } as const;
 
 const GRID = (z: number) => `matrix(${TILE_WIDTH / 2} ${TILE_HEIGHT / 2} ${-TILE_WIDTH / 2} ${TILE_HEIGHT / 2} 0 ${-z * Z_SCALE})`;
 const pts = (list: Array<{ x: number; y: number }>) => list.map((p) => `${Math.round(p.x * 10) / 10},${Math.round(p.y * 10) / 10}`).join(" ");
-const DAY_SHADOW: CSSProperties = { opacity: "calc(.06 + .16 * var(--day, 1))" };
 
 type Half = "w" | "n";
 
@@ -168,7 +117,7 @@ const TREE_PALETTES = [
   ["#b08a46", "#8a6a37", "#cfab64"],
 ] as const;
 
-interface TreeSpec {
+export interface TreeSpec {
   x: number;
   y: number;
   z?: number;
@@ -180,13 +129,13 @@ interface TreeSpec {
 
 function Tree({ x, y, z = PLAZA_Z, s = 1, v = 0, planter = false, cypress = false }: TreeSpec) {
   const base = project(x, y, z + (planter ? 0.3 : 0));
-  const sh = project(x + 0.75, y + 0.25, z);
   const [c0, c1, c2] = TREE_PALETTES[v % TREE_PALETTES.length];
   const cx = base.x;
   const cy = base.y - 1.55 * Z_SCALE * s;
   return (
     <g>
-      <ellipse cx={sh.x} cy={sh.y} rx={30 * s} ry={13 * s} fill="#2a2a22" style={DAY_SHADOW} />
+      {/* soft occlusion pool at the foot (the sun-directed cast shadow is drawn separately) */}
+      <ellipse cx={base.x + 2} cy={base.y + 1} rx={11 * s} ry={4.5 * s} fill="#2a2a22" opacity={0.16} />
       {planter && (
         <>
           <Box x={x - 0.55} y={y - 0.55} z={z} w={1.1} d={1.1} h={0.3} color="#a39b8e" />
@@ -209,6 +158,8 @@ function Tree({ x, y, z = PLAZA_Z, s = 1, v = 0, planter = false, cypress = fals
           <circle cx={cx + 12 * s} cy={cy - 1 * s} r={12 * s} fill={c1} />
           <circle cx={cx - 6 * s} cy={cy - 13 * s} r={10 * s} fill={c2} opacity={0.85} />
           <circle cx={cx - 13 * s} cy={cy + 1 * s} r={6 * s} fill={c2} opacity={0.5} />
+          {/* the sun-away underside of the crown */}
+          <path d={`M${cx + 20 * s} ${cy + 6 * s}a20 15 0 0 1 -32 12a24 17 0 0 0 32 -12z`} fill="#24301c" opacity={0.2} />
         </>
       )}
     </g>
@@ -225,7 +176,7 @@ function Bench({ x, y, axis = "x", z = PLAZA_Z }: { x: number; y: number; axis?:
   const d = along ? 0.45 : 1.3;
   return (
     <g>
-      <Box x={x + (along ? 0.1 : 0.1)} y={y + (along ? 0.1 : 0.1)} z={z} w={along ? 0.12 : 0.25} d={along ? 0.25 : 0.12} h={0.22} color="#3a404a" />
+      <Box x={x + 0.1} y={y + 0.1} z={z} w={along ? 0.12 : 0.25} d={along ? 0.25 : 0.12} h={0.22} color="#3a404a" />
       <Box x={x + (along ? w - 0.22 : 0.1)} y={y + (along ? 0.1 : d - 0.22)} z={z} w={along ? 0.12 : 0.25} d={along ? 0.25 : 0.12} h={0.22} color="#3a404a" />
       <Box x={x} y={y} z={z + 0.22} w={w} d={d} h={0.05} color="#b9824f" />
       <Box x={along ? x : x - 0.02} y={along ? y - 0.02 : y} z={z + 0.27} w={along ? w : 0.06} d={along ? 0.06 : d} h={0.22} color="#a8733f" />
@@ -233,53 +184,73 @@ function Bench({ x, y, axis = "x", z = PLAZA_Z }: { x: number; y: number; axis?:
   );
 }
 
-function StreetLamp({ x, y, toward }: { x: number; y: number; toward: "-x" | "-y" | "+x" | "+y" }) {
-  const z = PLAZA_Z;
-  const base = project(x, y, z);
-  const top = project(x, y, z + 2.45);
-  const dx = toward === "-x" ? -0.9 : toward === "+x" ? 0.9 : 0;
-  const dy = toward === "-y" ? -0.9 : toward === "+y" ? 0.9 : 0;
-  const head = project(x + dx, y + dy, z + 2.42);
-  return (
-    <g>
-      <ellipse cx={base.x} cy={base.y} rx={5} ry={2.5} fill="#2c3038" />
-      <path d={`M${base.x} ${base.y}L${top.x} ${top.y}`} stroke="#3a404a" strokeWidth={3} />
-      <path d={`M${base.x + 1} ${base.y}L${top.x + 1} ${top.y}`} stroke="#6d747e" strokeWidth={0.8} />
-      <path d={`M${top.x} ${top.y}Q${(top.x + head.x) / 2} ${top.y - 6} ${head.x} ${head.y}`} stroke="#3a404a" strokeWidth={2.2} fill="none" />
-      <path d={`M${head.x - 6} ${head.y}h12l-2 3h-8z`} fill="#2f343c" />
-    </g>
-  );
-}
+type Toward = "-x" | "-y" | "+x" | "+y";
 
-function lampHead(x: number, y: number, toward: "-x" | "-y" | "+x" | "+y") {
+export function lampHead(x: number, y: number, toward: Toward) {
   const dx = toward === "-x" ? -0.9 : toward === "+x" ? 0.9 : 0;
   const dy = toward === "-y" ? -0.9 : toward === "+y" ? 0.9 : 0;
   return { x: x + dx, y: y + dy };
 }
 
-function TrafficSignal({ x, y, face }: { x: number; y: number; face: "x" | "y" }) {
+// a slim pole on a plinth, a swan-neck arm and a rounded luminaire (its lens glows in the glow layer)
+function StreetLamp({ x, y, toward }: { x: number; y: number; toward: Toward }) {
   const z = PLAZA_Z;
   const base = project(x, y, z);
-  const top = project(x, y, z + 1.45);
+  const top = project(x, y, z + 2.45);
+  const h = lampHead(x, y, toward);
+  const head = project(h.x, h.y, z + 2.42);
+  const mid = { x: (top.x + head.x) / 2, y: Math.min(top.y, head.y) - 7 };
   return (
     <g>
-      <path d={`M${base.x} ${base.y}L${top.x} ${top.y}`} stroke="#3a404a" strokeWidth={2.4} />
-      <rect x={top.x - 3.5} y={top.y - 2} width={7} height={17} rx={1.5} fill="#2b2f36" />
-      <circle cx={top.x} cy={top.y + 2} r={1.8} fill={face === "x" ? "#5a2a22" : "#e0624c"} />
-      <circle cx={top.x} cy={top.y + 6.5} r={1.8} fill="#5a4a22" />
-      <circle cx={top.x} cy={top.y + 11} r={1.8} fill={face === "x" ? "#62c08a" : "#25402e"} />
+      <ellipse cx={base.x} cy={base.y} rx={5} ry={2.5} fill="#2c3038" />
+      <path d={`M${base.x - 2.3} ${base.y}V${base.y - 9}h4.6V${base.y}z`} fill="#30353d" />
+      <path d={`M${base.x} ${base.y}L${top.x} ${top.y}`} stroke="#3a404a" strokeWidth={2.6} />
+      <path d={`M${base.x + 0.9} ${base.y - 8}L${top.x + 0.9} ${top.y + 4}`} stroke="#717983" strokeWidth={0.7} />
+      <path d={`M${top.x} ${top.y}Q${top.x} ${mid.y} ${mid.x} ${mid.y}Q${head.x} ${mid.y} ${head.x} ${head.y - 2}`} stroke="#3a404a" strokeWidth={2} fill="none" />
+      <path d={`M${head.x - 7} ${head.y}q7 -6.5 14 0q-1.5 3 -7 3.2q-5.5 -.2 -7 -3.2z`} fill="#2f343c" />
+      <ellipse cx={head.x} cy={head.y + 1.2} rx={5} ry={1.4} fill="#d9d3c3" />
     </g>
   );
 }
 
-function BusStop({ x, y }: { x: number; y: number }) {
+// signal head on a pole; the street layer lights the lamp matching the live signal cycle
+function TrafficSignal({ x, y, axis }: { x: number; y: number; axis: "x" | "y" }) {
   const z = PLAZA_Z;
+  const base = project(x, y, z);
+  const top = project(x, y, z + 1.45);
+  const lamp = (dy: number, on: string, off: string, key: string) => (
+    <g key={key}>
+      <circle cx={top.x} cy={top.y + dy} r={1.9} fill={off} />
+      <circle cx={top.x} cy={top.y + dy} r={1.9} fill={on} data-signal={axis} data-lamp={key} opacity={key === "red" ? 1 : 0} />
+    </g>
+  );
   return (
     <g>
-      <Box x={x} y={y + 0.55} z={z} w={2.6} d={0.08} h={1.15} color="#b9c6cc" o={{ opacity: 0.55 }} />
-      <Box x={x + 0.1} y={y + 0.3} z={z} w={1.4} d={0.3} h={0.24} color="#3a404a" />
-      <Box x={x + 2.5} y={y} z={z} w={0.1} d={0.6} h={1.15} color="#4a525c" />
+      <path d={`M${base.x} ${base.y}L${top.x} ${top.y}`} stroke="#3a404a" strokeWidth={2.4} />
+      <rect x={top.x - 3.6} y={top.y - 2.2} width={7.2} height={17.4} rx={2} fill="#2b2f36" />
+      {lamp(2, "#ef6450", "#4a2622", "red")}
+      {lamp(6.6, "#f2b24a", "#4a3d22", "amber")}
+      {lamp(11.2, "#62d08e", "#22402e", "green")}
+      <rect x={base.x - 1.6} y={base.y - 20} width={3.2} height={4} rx={0.8} fill="#d4a23c" />
+    </g>
+  );
+}
+
+// glazed shelter: roof, rear glass, an unbranded poster panel, a bench and a round stop sign
+function BusStop({ x, y }: { x: number; y: number }) {
+  const z = PLAZA_Z;
+  const sign = project(x - 0.4, y + 0.1, z);
+  return (
+    <g>
+      <Box x={x} y={y + 0.55} z={z} w={2.6} d={0.06} h={1.15} color="#c4d2d8" o={{ opacity: 0.5 }} />
+      <Box x={x + 0.12} y={y + 0.5} z={z + 0.25} w={0.9} d={0.04} h={0.7} color="#e9e2d6" o={{ right: 1.05 }} />
+      <Box x={x + 0.22} y={y + 0.51} z={z + 0.35} w={0.7} d={0.03} h={0.5} color="#5b7f9a" o={{ right: 1.0 }} />
+      <Box x={x + 1.2} y={y + 0.3} z={z} w={1.2} d={0.26} h={0.24} color="#3a404a" />
+      <Box x={x + 2.5} y={y} z={z} w={0.08} d={0.6} h={1.15} color="#4a525c" />
       <Box x={x - 0.05} y={y - 0.05} z={z + 1.15} w={2.75} d={0.75} h={0.07} color="#3f7f7a" />
+      <path d={`M${sign.x} ${sign.y}V${sign.y - 74}`} stroke="#4a525c" strokeWidth={1.6} />
+      <circle cx={sign.x} cy={sign.y - 76} r={5} fill="#3f7f7a" stroke="#f1eee8" strokeWidth={1.2} />
+      <rect x={sign.x - 2.6} y={sign.y - 78} width={5.2} height={3.6} rx={0.8} fill="#f1eee8" />
     </g>
   );
 }
@@ -296,161 +267,72 @@ function Kiosk({ x, y }: { x: number; y: number }) {
 }
 
 function Bin({ x, y }: { x: number; y: number }) {
-  return <Box x={x} y={y} z={PLAZA_Z} w={0.32} d={0.32} h={0.42} color="#4a525c" />;
-}
-
-function Hydrant({ x, y }: { x: number; y: number }) {
-  return <Box x={x} y={y} z={PLAZA_Z} w={0.18} d={0.18} h={0.32} color="#c8674a" />;
-}
-
-// ---- cars --------------------------------------------------------------------------------------------
-
-
-interface CarSpec {
-  x: number;
-  y: number;
-  axis: "x" | "y";
-  color: string;
-  z?: number;
-  len?: number;
-  kind?: "car" | "van" | "bus" | "scooter";
-}
-
-// a car along `axis` whose footprint starts at (x, y); faces lit like the office (top / +y / +x)
-function CarArt({ x, y, axis, color, z = ROAD_Z, len, kind = "car" }: CarSpec) {
-  if (kind === "scooter") {
-    const L = 0.9;
-    const w = 0.3;
-    const p0 = project(x, y, z);
-    return (
-      <g>
-        <ellipse cx={p0.x + 6} cy={p0.y + 8} rx={14} ry={5} fill="#1d1b26" opacity={0.18} />
-        <Box x={x} y={y} z={z + 0.08} w={axis === "x" ? L : w} d={axis === "x" ? w : L} h={0.16} color={color} />
-        <Box x={x + (axis === "x" ? 0.25 : 0.05)} y={y + (axis === "x" ? 0.05 : 0.25)} z={z + 0.24} w={0.22} d={0.22} h={0.42} color="#2f3a4a" />
-        <circle cx={project(x + 0.12, y + 0.15, z + 0.66).x} cy={project(x + 0.12, y + 0.15, z + 0.66).y} r={3.4} fill="#e9e2d6" />
-      </g>
-    );
-  }
-  const L = len ?? (kind === "bus" ? 5.2 : kind === "van" ? 2.9 : 2.6);
-  const W = kind === "bus" ? 1.35 : 1.15;
-  const H = kind === "bus" ? 0.95 : kind === "van" ? 0.62 : 0.34;
-  const w = axis === "x" ? L : W;
-  const d = axis === "x" ? W : L;
-  const cabinInset = kind === "car" ? 0.55 : 0.12;
-  const cw = axis === "x" ? L - cabinInset - 0.4 : W - 0.16;
-  const cd = axis === "x" ? W - 0.16 : L - cabinInset - 0.4;
-  const cx = x + (axis === "x" ? 0.4 : 0.08);
-  const cy = y + (axis === "x" ? 0.08 : 0.4);
-  const cabin = boxFaces(cx, cy, z + 0.07 + H, cw, cd, kind === "car" ? 0.3 : 0.24);
-  const wheel = (wx: number, wy: number) => {
-    const p = project(wx, wy, z + 0.07);
-    return <ellipse key={`${wx}-${wy}`} cx={p.x} cy={p.y} rx={5} ry={4} fill="#1d1b26" />;
-  };
-  const wheels =
-    axis === "x"
-      ? [wheel(x + 0.5, y + W), wheel(x + L - 0.55, y + W), wheel(x + L, y + W - 0.25)]
-      : [wheel(x + W, y + 0.5), wheel(x + W, y + L - 0.55), wheel(x + W - 0.25, y + L)];
-  const sh = boxFaces(x + 0.18, y + 0.18, z, w, d, 0);
   return (
     <g>
-      <polygon points={sh.top} fill="#1d1b26" opacity={0.22} />
-      {wheels}
-      <Box x={x} y={y} z={z + 0.07} w={w} d={d} h={H} color={color} o={{ top: 1.12 }} />
-      <polygon points={cabin.faceRight} fill="#2c3a48" />
-      <polygon points={cabin.faceLeft} fill="#233040" />
-      <polygon points={cabin.top} fill={shade(color, 1.02)} />
-      {/* window glint */}
-      <polygon points={cabin.faceRight} fill="url(#izx-glass)" />
+      <Box x={x} y={y} z={PLAZA_Z} w={0.32} d={0.32} h={0.42} color="#4a525c" />
+      <Box x={x - 0.02} y={y - 0.02} z={PLAZA_Z + 0.42} w={0.36} d={0.36} h={0.04} color="#3a404a" />
     </g>
   );
 }
 
-// ---- traffic -----------------------------------------------------------------------------------------
-
-export const TRAFFIC_CYCLE_S = 40;
-// share of the cycle spent driving (iz-drive keyframes: 0% .. 56%)
-export const TRAFFIC_DRIVE_SHARE = 0.56;
-
-export interface VehicleSpec {
-  id: string;
-  axis: "x" | "y";
-  // fixed coordinate of the footprint's near-left edge across the street
-  lane: number;
-  from: number;
-  to: number;
-  color: string;
-  kind: CarSpec["kind"];
-  // seconds into the shared cycle when the vehicle sets off
-  start: number;
-}
-
-export const VEHICLES: VehicleSpec[] = [
-  { id: "east-sedan", axis: "x", lane: E.southLaneB + 0.42, from: -8, to: 48, color: "#d4a23c", kind: "car", start: 0 },
-  { id: "west-van", axis: "x", lane: E.southLaneA + 0.42, from: 48, to: -8, color: "#e9e2d6", kind: "van", start: 13 },
-  { id: "south-taxi", axis: "y", lane: E.eastLaneB + 0.42, from: -10, to: 46, color: "#c8674a", kind: "car", start: 24 },
-  { id: "north-hatch", axis: "y", lane: E.eastLaneA + 0.42, from: 46, to: -10, color: "#5b7f9a", kind: "car", start: 31.68 },
-  { id: "east-scooter", axis: "x", lane: E.southLaneB + 1.1, from: -8, to: 48, color: "#3f7f7a", kind: "scooter", start: 6 },
-  { id: "west-bus", axis: "x", lane: E.southLaneA + 0.32, from: 48, to: -8, color: "#3f7f7a", kind: "bus", start: 24 },
-];
-
-function vehicleLength(v: VehicleSpec): number {
-  return v.kind === "bus" ? 5.2 : v.kind === "van" ? 2.9 : v.kind === "scooter" ? 0.9 : 2.6;
-}
-
-// seconds of the cycle (start, end) during which a vehicle occupies the intersection box
-export function intersectionWindow(v: VehicleSpec): [number, number] {
-  const drive = TRAFFIC_CYCLE_S * TRAFFIC_DRIVE_SHARE;
-  const speed = Math.abs(v.to - v.from) / drive;
-  const [lo, hi] = v.axis === "x" ? [E.eastCurb, E.eastFarCurb] : [E.southCurb, E.southFarCurb];
-  const len = vehicleLength(v);
-  // the footprint spans [pos, pos + len]; pos moves linearly from `from` to `to`
-  const dir = Math.sign(v.to - v.from);
-  const tEnter = dir > 0 ? (lo - len - v.from) / speed : (v.from - hi) / speed;
-  const tExit = dir > 0 ? (hi - v.from) / speed : (v.from - (lo - len)) / speed;
-  return [v.start + tEnter, v.start + tExit];
-}
-
-function MovingVehicle({ v, lightsOnly = false }: { v: VehicleSpec; lightsOnly?: boolean }) {
-  const delta = v.to - v.from;
-  const d = v.axis === "x" ? project(delta, 0, 0) : project(0, delta, 0);
-  const x = v.axis === "x" ? v.from : v.lane;
-  const y = v.axis === "x" ? v.lane : v.from;
-  const style = {
-    "--dx": `${d.x}px`,
-    "--dy": `${d.y}px`,
-    "--drive-s": `${TRAFFIC_CYCLE_S}s`,
-    // negative delay: the loop is already running when the scene mounts
-    "--drive-delay": `${v.start - TRAFFIC_CYCLE_S}s`,
-  } as CSSProperties;
-  const len = vehicleLength(v);
-  const forward = Math.sign(delta);
-  if (lightsOnly) {
-    // headlight beam on the road ahead + tail lights, both only after dusk
-    const nose = forward > 0 ? len : 0;
-    const beamFrom = v.axis === "x" ? { x: x + nose, y: y + 0.55 } : { x: x + 0.55, y: y + nose };
-    const beam =
-      v.axis === "x"
-        ? [project(beamFrom.x, y + 0.1, ROAD_Z), project(beamFrom.x + 2.6 * forward, y - 0.3, ROAD_Z), project(beamFrom.x + 2.6 * forward, y + 1.4, ROAD_Z), project(beamFrom.x, y + 1.05, ROAD_Z)]
-        : [project(x + 0.1, beamFrom.y, ROAD_Z), project(x - 0.3, beamFrom.y + 2.6 * forward, ROAD_Z), project(x + 1.4, beamFrom.y + 2.6 * forward, ROAD_Z), project(x + 1.05, beamFrom.y, ROAD_Z)];
-    const tail = v.axis === "x" ? project(x + (forward > 0 ? 0 : len), y + 1.1, ROAD_Z + 0.3) : project(x + 1.1, y + (forward > 0 ? 0 : len), ROAD_Z + 0.3);
-    const tailVisible = forward < 0; // the rear faces the camera when driving toward -x / -y
-    return (
-      <g className="iz-vehicle" style={style}>
-        <polygon points={pts(beam)} fill="url(#izx-beam)" />
-        {tailVisible && v.kind !== "scooter" && <circle cx={tail.x} cy={tail.y} r={2.4} fill="#ff6a55" />}
-      </g>
-    );
-  }
+function Hydrant({ x, y }: { x: number; y: number }) {
+  const b = project(x + 0.09, y + 0.09, PLAZA_Z);
   return (
-    <g className="iz-vehicle" style={style} data-testid="exterior-vehicle">
-      <CarArt x={x} y={y} axis={v.axis} color={v.color} kind={v.kind} />
+    <g>
+      <path d={`M${b.x - 3.4} ${b.y}v-11a3.4 2.6 0 0 1 6.8 0v11z`} fill="#c8674a" />
+      <path d={`M${b.x + 0.6} ${b.y}v-12a2.8 2.4 0 0 0 2.2 -.8v12.8z`} fill="#a4503a" />
+      <rect x={b.x - 5} y={b.y - 9} width={10} height={2.4} rx={1.2} fill="#a4503a" />
+    </g>
+  );
+}
+
+// parking pay station and a blank street-name sign (no brands, no text)
+function PayStation({ x, y }: { x: number; y: number }) {
+  const z = PLAZA_Z;
+  return (
+    <g>
+      <Box x={x} y={y} z={z} w={0.22} d={0.18} h={0.62} color="#3f7f7a" />
+      <Box x={x + 0.04} y={y + 0.18} z={z + 0.38} w={0.14} d={0.01} h={0.14} color="#cfe6f2" o={{ right: 1 }} />
+    </g>
+  );
+}
+
+function StreetSign({ x, y }: { x: number; y: number }) {
+  const b = project(x, y, PLAZA_Z);
+  return (
+    <g>
+      <path d={`M${b.x} ${b.y}V${b.y - 96}`} stroke="#4a525c" strokeWidth={1.6} />
+      <path d={`M${b.x + 1} ${b.y - 94}l22 11v7l-22 -11z`} fill="#3f6f5a" />
+      <path d={`M${b.x - 1} ${b.y - 86}l-22 11v7l22 -11z`} fill="#3f6f5a" />
+      <path d={`M${b.x + 3} ${b.y - 89}l16 8M${b.x - 3} ${b.y - 81}l-16 8`} stroke="#e9f0ea" strokeWidth={1.1} opacity={0.75} />
+    </g>
+  );
+}
+
+// ---- parked vehicles --------------------------------------------------------------------------------
+
+interface Parked {
+  model: VehicleModel;
+  color: string;
+  axis: "x" | "y";
+  dir: 1 | -1;
+  // lateral (v = 0) coordinate and the along-axis start of the footprint
+  lateral: number;
+  at: number;
+}
+
+function ParkedVehicle({ model, color, axis, dir, lateral, at }: Parked) {
+  const d = axis === "x" ? project(at, 0, 0) : project(0, at, 0);
+  return (
+    <g transform={`translate(${Math.round(d.x * 10) / 10} ${Math.round(d.y * 10) / 10})`}>
+      <VehicleArt model={model} color={color} place={{ axis, dir, lateral, z: ROAD_Z }} accent="#d9772e" />
     </g>
   );
 }
 
 // ---- static scene data --------------------------------------------------------------------------------
 
-const SOUTH_LAMPS = [-6, 2, 10, 18.4, 26, 42, 50].map((x) => ({ x, y: E.southFarCurb + 0.35, toward: "-y" as const }));
+const SOUTH_LAMPS = [-6, 2, 10, 20.4, 26, 42, 50].map((x) => ({ x, y: E.southFarCurb + 0.35, toward: "-y" as const }));
 const EAST_LAMPS = [-10, -2, 6, 14, 28, 36].map((y) => ({ x: E.eastFarCurb + 0.35, y, toward: "-x" as const }));
 const BACK_LAMPS = [
   { x: E.westPlaza + 0.3, y: 3, toward: "+x" as const },
@@ -460,10 +342,9 @@ const BACK_LAMPS = [
   { x: 28, y: E.northPlaza + 0.3, toward: "+y" as const },
 ];
 export const STREET_LAMPS = [...BACK_LAMPS, ...SOUTH_LAMPS, ...EAST_LAMPS];
+export const ROAD_LAMPS = [...SOUTH_LAMPS, ...EAST_LAMPS];
 
-const ENTRANCE_X = 17.4;
-
-interface Placed {
+export interface Placed {
   depth: number;
   alpha: number;
   node: ReactNode;
@@ -477,10 +358,42 @@ function place(x: number, y: number, top: number, node: ReactNode): Placed {
   return { depth: x + y, alpha: fadeAlpha(x, y), node, x, y, top };
 }
 
+// SUN-SHADOW CASTERS (sun-directed shadows, drawn per quantized sun step)
+export interface Caster {
+  kind: "tree" | "pole" | "box";
+  x: number;
+  y: number;
+  // height (z); crown radius (tiles) for trees; footprint for boxes
+  h: number;
+  r?: number;
+  w?: number;
+  d?: number;
+  // a parked vehicle: its silhouette is the hull of its own profile
+  vehicle?: { model: VehicleModel; dir: 1 | -1; axis: "x" | "y" };
+}
+
+const BACK_CASTERS: Caster[] = [];
+const STREET_CASTERS: Caster[] = [];
+
+function treeCaster(list: Caster[], t: TreeSpec) {
+  const s = t.s ?? 1;
+  list.push({ kind: "tree", x: t.x, y: t.y, h: (t.cypress ? 1.4 : 1.55) * s + (t.planter ? 0.3 : 0), r: (t.cypress ? 0.32 : 0.62) * s });
+}
+
+// a seeded hash for the static variety (lot occupancy, models, colours)
+function hashN(n: number): number {
+  let x = (n ^ 0x9e3779b9) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
+  x = Math.imul(x ^ (x >>> 13), 0xc2b2ae35) >>> 0;
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
+
+const LOT_MODELS: VehicleModel[] = ["hatchback", "sedan", "suv", "sedan", "van", "hatchback"];
+const LOT_PAINTS = ["#b8c0c8", "#c8674a", "#2f3a4a", "#e9e2d6", "#d4a23c", "#5b7f9a", "#8a5a6a", "#f1eee8", "#3f7f7a"];
+
 // items behind or beside the building (never in front of the interior)
 function backItems(): Placed[] {
   const out: Placed[] = [];
-  // west garden
   const westTrees: TreeSpec[] = [
     { x: -5.2, y: 1.5, s: 1.1, v: 0 },
     { x: -7.8, y: 5.2, s: 1.25, v: 2 },
@@ -490,74 +403,117 @@ function backItems(): Placed[] {
     { x: -4.6, y: 16.0, s: 1.0, v: 2 },
     { x: -10.5, y: 1.0, s: 1.2, v: 1 },
   ];
-  for (const t of westTrees) out.push(place(t.x, t.y, 2.4 * (t.s ?? 1), <Tree {...t} />));
+  for (const t of westTrees) {
+    out.push(place(t.x, t.y, 2.4 * (t.s ?? 1), <Tree {...t} />));
+    treeCaster(BACK_CASTERS, t);
+  }
   out.push(place(E.westPlaza - 0.7, 6.0, 0.42, <Hedge x={E.westPlaza - 0.7} y={-2.5} w={0.5} d={17} />));
   out.push(place(-6.5, 3.0, 0.5, <Bench x={-6.5} y={3.0} axis="y" />));
-  // north: hedge line between plaza and parking court, parked cars, trees along the lot
+  // north: hedge line between plaza and parking court, the lot with its stalls, trees along it
   out.push(place(6, E.lotNear + 0.6, 0.42, <Hedge x={-2.5} y={E.lotNear + 0.6} w={33.5} d={0.5} />));
-  const lot: Array<[number, string]> = [
-    [1.0, "#b8c0c8"],
-    [4.4, "#c8674a"],
-    [11.2, "#2f3a4a"],
-    [14.6, "#e9e2d6"],
-    [21.4, "#d4a23c"],
-    [28.2, "#5b7f9a"],
-  ];
-  for (const [lx, color] of lot) {
-    out.push(place(lx + 0.6, E.lotNear - 3.4, 0.7, <CarArt x={lx} y={E.lotNear - 2.9} axis="y" color={color} />));
+  for (let k = 0, x = LOT_RECT[0] + 0.3; x < LOT_RECT[2] - 2; k++, x += 1.7) {
+    if (hashN(k * 31 + 7) < 0.5) continue;
+    const model = LOT_MODELS[Math.floor(hashN(k * 17 + 3) * LOT_MODELS.length)];
+    const W = model === "van" ? 1.5 : model === "suv" ? 1.45 : 1.36;
+    const L = model === "van" ? 3.9 : model === "suv" ? 3.6 : model === "sedan" ? 3.5 : 3.0;
+    const lateral = x + (1.7 - W) / 2;
+    const at = E.lotNear - 0.25 - L;
+    const dir: 1 | -1 = hashN(k * 13 + 1) < 0.7 ? 1 : -1;
+    const color = LOT_PAINTS[Math.floor(hashN(k * 7 + 5) * LOT_PAINTS.length)];
+    out.push(place(lateral + W / 2, at + L / 2, 1.1, <ParkedVehicle model={model} color={color} axis="y" dir={dir} lateral={lateral} at={at} />));
+    BACK_CASTERS.push({ kind: "box", x: lateral, y: at, w: W, d: L, h: 0.8, vehicle: { model, dir, axis: "y" } });
   }
+  out.push(place(E.eastCurb - 1.2, E.lotNear - 0.4, 0.62, <PayStation x={E.eastCurb - 1.4} y={E.lotNear - 0.5} />));
   for (const [tx, v] of [[-1.5, 0], [8, 2], [18, 1], [25.5, 0], [33.5, 2]] as const) {
-    out.push(place(tx, E.lotFar - 0.8, 2.6, <Tree x={tx} y={E.lotFar - 0.8} s={1.1} v={v} />));
+    const t = { x: tx, y: E.lotFar - 0.8, s: 1.1, v };
+    out.push(place(tx, E.lotFar - 0.8, 2.6, <Tree {...t} />));
+    treeCaster(BACK_CASTERS, t);
   }
-  // north plaza trees in planters, behind the north glazing
-  for (const tx of [3.5, 12.5, 21.5]) out.push(place(tx, E.northPlaza + 1.0, 2.4, <Tree x={tx} y={E.northPlaza + 1.0} planter s={0.9} v={1} />));
-  // the east sidewalk north of the building
-  out.push(place(E.eastCurb - 0.6, -6, 2.4, <Tree x={E.eastCurb - 0.9} y={-6} s={1.0} v={0} />));
-  for (const l of BACK_LAMPS) out.push(place(l.x, l.y, 2.45, <StreetLamp {...l} />));
+  for (const tx of [3.5, 12.5, 21.5]) {
+    const t = { x: tx, y: E.northPlaza + 1.0, planter: true, s: 0.9, v: 1 };
+    out.push(place(tx, E.northPlaza + 1.0, 2.4, <Tree {...t} />));
+    treeCaster(BACK_CASTERS, t);
+  }
+  const eastTree = { x: E.eastCurb - 0.9, y: -6, s: 1.0, v: 0 };
+  out.push(place(E.eastCurb - 0.6, -6, 2.4, <Tree {...eastTree} />));
+  treeCaster(BACK_CASTERS, eastTree);
+  for (const l of BACK_LAMPS) {
+    out.push(place(l.x, l.y, 2.45, <StreetLamp {...l} />));
+    BACK_CASTERS.push({ kind: "pole", x: l.x, y: l.y, h: 2.45 });
+  }
   return out;
 }
 
-// parked cars on the near streets (between the plaza and the traffic lanes)
+// parallel-parked cars on the near streets (between the plaza and the traffic lanes): low models only,
+// so nothing in front of the building rises over the office floor
 function parkedItems(): Placed[] {
   const out: Placed[] = [];
-  const south: Array<[number, string]> = [
-    [1.2, "#2f3a4a"],
-    [4.3, "#d4a23c"],
-    [9.6, "#b8c0c8"],
-    [22.4, "#c8674a"],
-    [25.6, "#e9e2d6"],
+  const south: Array<[number, VehicleModel, string]> = [
+    [-1.0, "hatchback", "#2f3a4a"],
+    [2.6, "sedan", "#d4a23c"],
+    [9.4, "hatchback", "#b8c0c8"],
+    [22.0, "sedan", "#c8674a"],
+    [25.8, "hatchback", "#f1eee8"],
   ];
-  for (const [x, color] of south) out.push(place(x + 1.3, E.southCurb + 0.3, 0.7, <CarArt x={x} y={E.southCurb + 0.28} axis="x" color={color} />));
-  const east: Array<[number, string]> = [
-    [-6.5, "#8a5a6a"],
-    [2.2, "#3f7f7a"],
-    [9.0, "#b8c0c8"],
+  for (const [x, model, color] of south) {
+    const W = model === "sedan" ? 1.36 : 1.3;
+    const L = model === "sedan" ? 3.5 : 3.0;
+    const lateral = E.southCurb + (1.7 - W) / 2 - 0.05;
+    out.push(place(x + L / 2, lateral + W, 0.8, <ParkedVehicle model={model} color={color} axis="x" dir={-1} lateral={lateral} at={x} />));
+    BACK_CASTERS.push({ kind: "box", x, y: lateral, w: L, d: W, h: 0.78 });
+  }
+  const east: Array<[number, VehicleModel, string]> = [
+    [-7.0, "sedan", "#8a5a6a"],
+    [2.0, "hatchback", "#3f7f7a"],
+    [8.4, "sedan", "#b8c0c8"],
   ];
-  for (const [y, color] of east) out.push(place(E.eastCurb + 0.3, y + 1.3, 0.7, <CarArt x={E.eastCurb + 0.28} y={y} axis="y" color={color} />));
+  for (const [y, model, color] of east) {
+    const W = model === "sedan" ? 1.36 : 1.3;
+    const L = model === "sedan" ? 3.5 : 3.0;
+    const lateral = E.eastCurb + (1.7 - W) / 2 - 0.05;
+    out.push(place(lateral + W, y + L / 2, 0.8, <ParkedVehicle model={model} color={color} axis="y" dir={-1} lateral={lateral} at={y} />));
+    BACK_CASTERS.push({ kind: "box", x: lateral, y, w: W, d: L, h: 0.78 });
+  }
   return out;
 }
 
-// far sidewalks and the park across the streets
-function farItems(): Placed[] {
+// the far sidewalks across both streets (drawn in the street layer, over the passing traffic)
+function sidewalkItems(): Placed[] {
   const out: Placed[] = [];
   const sy = E.southFarCurb + 1.05;
-  for (const [x, v] of [[-2, 0], [6, 2], [14, 1], [22.5, 0], [43, 2], [51, 1]] as const) {
-    out.push(place(x, sy, 2.6, <Tree x={x} y={sy} s={1.05} v={v} planter />));
+  for (const [x, v] of [[-2, 0], [6, 2], [14, 1], [23.5, 0], [43, 2], [51, 1]] as const) {
+    const t = { x, y: sy, s: 1.05, v, planter: true };
+    out.push(place(x, sy, 2.6, <Tree {...t} />));
+    treeCaster(STREET_CASTERS, t);
   }
   const ex = E.eastFarCurb + 1.05;
   for (const [y, v] of [[-8, 1], [0, 0], [8, 2], [30, 1], [38, 0]] as const) {
-    out.push(place(ex, y, 2.6, <Tree x={ex} y={y} s={1.05} v={v} planter />));
+    const t = { x: ex, y, s: 1.05, v, planter: true };
+    out.push(place(ex, y, 2.6, <Tree {...t} />));
+    treeCaster(STREET_CASTERS, t);
   }
-  for (const l of [...SOUTH_LAMPS, ...EAST_LAMPS]) out.push(place(l.x, l.y, 2.45, <StreetLamp {...l} />));
+  for (const l of ROAD_LAMPS) {
+    out.push(place(l.x, l.y, 2.45, <StreetLamp {...l} />));
+    STREET_CASTERS.push({ kind: "pole", x: l.x, y: l.y, h: 2.45 });
+  }
   out.push(place(28.5, E.southFarCurb + 0.25, 1.3, <BusStop x={27.2} y={E.southFarCurb + 0.15} />));
+  STREET_CASTERS.push({ kind: "box", x: 27.2, y: E.southFarCurb + 0.15, w: 2.6, d: 0.7, h: 1.2 });
   out.push(place(10.0, E.southFarCurb + 0.8, 0.95, <Kiosk x={9.4} y={E.southFarCurb + 0.35} />));
+  STREET_CASTERS.push({ kind: "box", x: 9.4, y: E.southFarCurb + 0.35, w: 1.2, d: 1.0, h: 0.9 });
   out.push(place(31.2, E.southFarCurb + 0.5, 0.4, <Bin x={31.0} y={E.southFarCurb + 0.4} />));
+  out.push(place(16.2, E.southFarCurb + 0.4, 0.4, <Bin x={16.0} y={E.southFarCurb + 0.3} />));
   out.push(place(E.eastFarCurb + 0.4, 12.5, 0.35, <Hydrant x={E.eastFarCurb + 0.35} y={12.5} />));
-  // traffic signals on the intersection corners
-  out.push(place(E.eastCurb - 0.3, E.southFarCurb + 0.3, 1.5, <TrafficSignal x={E.eastCurb - 0.3} y={E.southFarCurb + 0.3} face="x" />));
-  out.push(place(E.eastFarCurb + 0.3, E.southFarCurb + 0.3, 1.5, <TrafficSignal x={E.eastFarCurb + 0.3} y={E.southFarCurb + 0.3} face="y" />));
-  out.push(place(E.eastFarCurb + 0.3, E.southCurb - 0.3, 1.5, <TrafficSignal x={E.eastFarCurb + 0.3} y={E.southCurb - 0.3} face="x" />));
-  // park across the south street
+  out.push(place(E.eastFarCurb + 0.5, E.southFarCurb + 0.5, 1.75, <StreetSign x={E.eastFarCurb + 0.55} y={E.southFarCurb + 0.6} />));
+  // traffic signals on the intersection corners (lit by the street layer's signal cycle)
+  out.push(place(E.eastCurb - 0.3, E.southFarCurb + 0.3, 1.5, <TrafficSignal x={E.eastCurb - 0.3} y={E.southFarCurb + 0.3} axis="x" />));
+  out.push(place(E.eastFarCurb + 0.3, E.southFarCurb + 0.3, 1.5, <TrafficSignal x={E.eastFarCurb + 0.3} y={E.southFarCurb + 0.3} axis="y" />));
+  out.push(place(E.eastFarCurb + 0.3, E.southCurb - 0.3, 1.5, <TrafficSignal x={E.eastFarCurb + 0.3} y={E.southCurb - 0.3} axis="x" />));
+  return out;
+}
+
+// the park across the south street and the block across the intersection
+function parkItems(): Placed[] {
+  const out: Placed[] = [];
   const park: TreeSpec[] = [
     { x: 3.5, y: 28.5, s: 1.3, v: 0 },
     { x: 9.0, y: 31.5, s: 1.15, v: 3 },
@@ -566,14 +522,16 @@ function farItems(): Placed[] {
     { x: -3.5, y: 31.0, s: 1.25, v: 2 },
     { x: 27.0, y: 29.0, s: 1.0, v: 0, cypress: true },
     { x: 29.0, y: 29.6, s: 1.0, v: 2, cypress: true },
-    // the block across the intersection and the east side
     { x: 43.5, y: 27.5, s: 1.25, v: 0 },
     { x: 47.0, y: 31.0, s: 1.1, v: 1 },
     { x: 44.5, y: 8.0, s: 1.3, v: 2 },
     { x: 45.0, y: 16.5, s: 1.15, v: 3 },
     { x: 48.5, y: 1.5, s: 1.2, v: 0 },
   ];
-  for (const t of park) out.push(place(t.x, t.y, 2.6 * (t.s ?? 1), <Tree {...t} />));
+  for (const t of park) {
+    out.push(place(t.x, t.y, 2.6 * (t.s ?? 1), <Tree {...t} />));
+    treeCaster(STREET_CASTERS, t);
+  }
   out.push(place(12, E.southFarCurb + 2.4, 0.42, <Hedge x={0.5} y={E.southFarCurb + 2.3} w={7.5} d={0.55} />));
   out.push(place(12, E.southFarCurb + 2.4, 0.42, <Hedge x={11.5} y={E.southFarCurb + 2.3} w={6} d={0.55} />));
   out.push(place(E.eastFarCurb + 2.4, 0, 0.42, <Hedge x={E.eastFarCurb + 2.3} y={-4} w={0.55} d={9} />));
@@ -593,7 +551,6 @@ function foregroundItems(): Placed[] {
   out.push(place(6.0, NEAR_Y + 1.25, 0.5, <Bench x={5.4} y={NEAR_Y + 1.05} />));
   out.push(place(12.4, NEAR_Y + 1.25, 0.5, <Bench x={11.8} y={NEAR_Y + 1.05} />));
   out.push(place(NEAR_X + 1.25, 5.2, 0.5, <Bench x={NEAR_X + 1.05} y={4.6} axis="y" />));
-  // low planters with clipped shrubs either side of the entrance walk
   for (const px of [ENTRANCE_X - 2.7, ENTRANCE_X + 2.4]) {
     out.push(place(px + 0.8, NEAR_Y + 1.2, 0.52, <Planter x={px} y={NEAR_Y + 0.9} />));
   }
@@ -780,7 +737,7 @@ const GroundPlane = memo(function GroundPlane({ half }: { half: Half }) {
         />
         {/* soft contact shadow of the floor plate on the plaza (key light from the upper left) */}
         <path d={rect(FLOOR.minX, NEAR_Y, NEAR_X, NEAR_Y + 0.55)} fill="url(#izx-plinth-shadow-s)" />
-        <path d={rect(NEAR_X, FLOOR.minY, NEAR_X + 0.9, NEAR_Y + 0.4)} fill="url(#izx-plinth-shadow-e)" style={DAY_SHADOW} />
+        <path d={rect(NEAR_X, FLOOR.minY, NEAR_X + 0.9, NEAR_Y + 0.4)} fill="url(#izx-plinth-shadow-e)" opacity={0.7} />
       </g>
     </g>
   );
@@ -810,8 +767,9 @@ function Defs() {
       <clipPath id="izx-clip-w">
         <rect x={-6000} y={-6000} width={6000} height={12000} />
       </clipPath>
+      {/* overlaps the west half by a pixel: the opaque ground in front of the building shows no seam */}
       <clipPath id="izx-clip-n">
-        <rect x={0} y={-6000} width={6000} height={12000} />
+        <rect x={-1} y={-6000} width={6001} height={12000} />
       </clipPath>
       <linearGradient id="izx-plinth-shadow-s" x2="0" y2="1">
         <stop stopColor="#2a2622" stopOpacity={0.32} />
@@ -821,36 +779,7 @@ function Defs() {
         <stop stopColor="#2a2622" stopOpacity={0.5} />
         <stop offset="1" stopColor="#2a2622" stopOpacity={0} />
       </linearGradient>
-      <linearGradient id="izx-glass" x1="0" y1="0" x2="1" y2="1">
-        <stop stopColor="#ffffff" stopOpacity={0.35} />
-        <stop offset=".45" stopColor="#ffffff" stopOpacity={0} />
-      </linearGradient>
-      <radialGradient id="izx-lamp">
-        <stop stopColor="#ffdca6" stopOpacity={0.62} />
-        <stop offset=".5" stopColor="#ffd394" stopOpacity={0.26} />
-        <stop offset="1" stopColor="#ffd394" stopOpacity={0} />
-      </radialGradient>
-      <radialGradient id="izx-bulb">
-        <stop stopColor="#fff6e0" />
-        <stop offset=".3" stopColor="#ffe0a8" stopOpacity={0.7} />
-        <stop offset="1" stopColor="#ffd394" stopOpacity={0} />
-      </radialGradient>
-      <linearGradient id="izx-beam" x1="0" x2="1">
-        <stop stopColor="#fff0c8" stopOpacity={0.55} />
-        <stop offset="1" stopColor="#fff0c8" stopOpacity={0} />
-      </linearGradient>
-      <linearGradient id="izx-spill-s" x2="0" y2="1">
-        <stop stopColor="#ffd7a0" stopOpacity={0.55} />
-        <stop offset="1" stopColor="#ffd7a0" stopOpacity={0} />
-      </linearGradient>
-      <linearGradient id="izx-spill-e" x1="0" x2="1" y1="0" y2="0">
-        <stop stopColor="#ffd7a0" stopOpacity={0.45} />
-        <stop offset="1" stopColor="#ffd7a0" stopOpacity={0} />
-      </linearGradient>
-      <linearGradient id="izx-reflect" x2="0" y2="1">
-        <stop stopColor="#ffd9a0" stopOpacity={0.55} />
-        <stop offset="1" stopColor="#ffd9a0" stopOpacity={0} />
-      </linearGradient>
+      <VehicleDefs />
     </defs>
   );
 }
@@ -867,70 +796,303 @@ function renderPlaced(list: Placed[]) {
 
 const BACK = backItems();
 const PARKED = parkedItems();
-const FAR = farItems();
+const SIDEWALK = sidewalkItems();
+const PARK = parkItems();
 const FRONT = foregroundItems();
 // exposed for the overlap tests
-export const EXTERIOR_ITEMS = { back: BACK, parked: PARKED, far: FAR, front: FRONT };
+export const EXTERIOR_ITEMS = { back: BACK, parked: PARKED, far: [...SIDEWALK, ...PARK], sidewalk: SIDEWALK, park: PARK, front: FRONT };
+export const SHADOW_CASTERS = { back: BACK_CASTERS, street: STREET_CASTERS };
 
-const StaticBack = memo(function StaticBack() {
+// ---- sun shadows ----------------------------------------------------------------------------------------
+
+// CAST SHADOWS THAT POINT AWAY FROM THE SUN, re-drawn only when the quantized sun step changes (a handful
+// of times per in-game day): crowns as long soft ellipses, poles as thin lines, boxes swept along the light
+export function castShadowShapes(casters: Caster[], sun: SunShadow): ReactNode[] {
+  if (sun.step < 0) return [];
+  const angle = (Math.atan2(sun.dy, sun.dx) * 180) / Math.PI;
+  return casters.map((c, i) => {
+    const a = fadeAlpha(c.x, c.y);
+    if (a <= 0.02) return null;
+    const len = sun.reach * c.h;
+    if (c.kind === "tree") {
+      const r = c.r ?? 0.6;
+      const cx = c.x + sun.dx * len;
+      const cy = c.y + sun.dy * len;
+      return (
+        <g key={i} opacity={Math.round(a * 100) / 100}>
+          <path d={`M${c.x} ${c.y}L${cx - sun.dx * r * 0.6} ${cy - sun.dy * r * 0.6}`} stroke="#2a2a22" strokeWidth={0.09} opacity={0.7} />
+          <ellipse cx={cx} cy={cy} rx={r + Math.min(1.2, sun.reach * 0.3)} ry={r * 0.92} transform={`rotate(${angle.toFixed(1)} ${cx} ${cy})`} fill="#2a2a22" />
+        </g>
+      );
+    }
+    if (c.kind === "pole") {
+      return <path key={i} d={`M${c.x} ${c.y}L${c.x + sun.dx * len} ${c.y + sun.dy * len}`} stroke="#2a2a22" strokeWidth={0.07} strokeLinecap="round" opacity={Math.round(a * 100) / 100} />;
+    }
+    const w = c.w ?? 1;
+    const d = c.d ?? 1;
+    const tx = sun.dx * len;
+    const ty = sun.dy * len;
+    const hull = [
+      [c.x, c.y],
+      [c.x + w, c.y],
+      [c.x + w + tx, c.y + ty],
+      [c.x + w + tx, c.y + d + ty],
+      [c.x + tx, c.y + d + ty],
+      [c.x, c.y + d],
+    ];
+    return <polygon key={i} points={hull.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")} fill="#2a2a22" opacity={Math.round(a * 100) / 100} />;
+  });
+}
+
+export const SunShadows = memo(function SunShadows({ casters, z = PLAZA_Z }: { casters: "back" | "street"; z?: number }) {
+  const sun = useSunShadow();
+  if (sun.step < 0) return null;
+  return (
+    <g transform={GRID(z)} opacity={Math.round(sun.alpha * 0.2 * 1000) / 1000} data-testid={`sun-shadows-${casters}`}>
+      {castShadowShapes(SHADOW_CASTERS[casters], sun)}
+    </g>
+  );
+});
+
+// ---- static layers ----------------------------------------------------------------------------------------
+
+const StaticGround = memo(function StaticGround() {
   return (
     <>
       <Halves render={(half) => <GroundPlane half={half} />} />
       <Plinth />
-      {renderPlaced(BACK)}
-      {renderPlaced(PARKED)}
     </>
   );
 });
 
-const StaticFar = memo(function StaticFar() {
-  return <>{renderPlaced(FAR)}</>;
+const StaticBackItems = memo(function StaticBackItems() {
+  return <>{renderPlaced(BACK)}</>;
 });
 
-// night: one darkening sheet over the whole exterior (fading out with the ground), then the lights
-const NightAndLights = memo(function NightAndLights() {
-  const nightSheet = rect(E.minX, E.minY - 6, E.maxX, E.maxY);
+// cars parked along the two near streets: in the street layer, so the near-plaza bollards (foreground)
+// stay behind them
+export const ExteriorParked = memo(function ExteriorParked() {
+  return <>{renderPlaced(PARKED)}</>;
+});
+
+// the far sidewalks and the park: drawn in the street layer, over the passing traffic
+export const ExteriorSidewalks = memo(function ExteriorSidewalks() {
+  return <>{renderPlaced(SIDEWALK)}</>;
+});
+
+export const ExteriorPark = memo(function ExteriorPark() {
+  return <>{renderPlaced(PARK)}</>;
+});
+
+// ---- the night shade / tint sheet over the exterior (lightLayers.tsx) ---------------------------------
+
+const SHEET = rect(E.minX, E.minY - 6, E.maxX, E.maxY);
+const SHEET_SOLID = rect(FLOOR.minX - FADE.start, FLOOR.minY - FADE.start, E.maxX, E.maxY);
+let raisedCache: [string, string, string] | null = null;
+const RAISED_GET = () => (raisedCache ??= raisedSilhouettes());
+
+// THE EXTERIOR GROUND AS ONE FLAT SHEET, fading out with the ground behind the building and with a hole
+// where the office floor and walls are (the office has its own sheet), filled with one colour. Used by
+// the opacity-only light layers: its content never changes.
+export function ExteriorSheet({ id, color }: { id: string; color: string }) {
+  const hole = floorWallPath(FLOOR, WALL_HEIGHT);
+  const stop = color.startsWith("var(") ? { style: { stopColor: color } } : { stopColor: color };
+  const grad = (half: Half) => {
+    const a = (half === "w" ? FLOOR.minX : FLOOR.minY) - FADE.end;
+    const b = (half === "w" ? FLOOR.minX : FLOOR.minY) - FADE.start;
+    const axis = half === "w" ? { x1: a, x2: b, y1: 0, y2: 0 } : { x1: 0, x2: 0, y1: a, y2: b };
+    return (
+      <linearGradient key={half} id={`${id}-${half}`} gradientUnits="userSpaceOnUse" {...axis}>
+        <stop offset={0} {...stop} stopOpacity={0} />
+        <stop offset={0.55} {...stop} stopOpacity={0.6} />
+        <stop offset={1} {...stop} />
+      </linearGradient>
+    );
+  };
   return (
     <>
-      <Halves
-        render={(half) => (
-          <g transform={GRID(PLAZA_Z)}>
-            <path d={nightSheet} fill={fillOf(half)("night")} style={{ opacity: "calc(var(--night, 0) * .6 + var(--late, 0) * .08)" }} />
-            <path d={nightSheet} fill={fillOf(half)("dusk")} style={{ opacity: "calc(var(--dusk, 0) * .1 + var(--dawn, 0) * .06)" }} />
-            <path d={nightSheet} fill={fillOf(half)("overcast")} style={{ opacity: "calc(var(--overcast, 0) * .16)" }} />
+      <defs>
+        {grad("w")}
+        {grad("n")}
+        <clipPath id={`${id}-hole`}>
+          <path clipRule="evenodd" d={`M-8000 -8000H8000V8000H-8000Z${hole}`} />
+        </clipPath>
+        <clipPath id={`${id}-cw`}>
+          <rect x={-8000} y={-8000} width={8000} height={16000} />
+        </clipPath>
+        <clipPath id={`${id}-cn`}>
+          <rect x={0} y={-8000} width={8000} height={16000} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id}-hole)`}>
+        {/* the solid part in one piece (no seam where the two fades meet), the fading rim in two halves */}
+        <path transform={GRID(PLAZA_Z)} d={SHEET_SOLID} {...(color.startsWith("var(") ? { style: { fill: color } } : { fill: color })} />
+        {(["w", "n"] as const).map((half) => (
+          <g key={half} clipPath={`url(#${id}-c${half})`}>
+            <path transform={GRID(PLAZA_Z)} d={SHEET + SHEET_SOLID} fillRule="evenodd" fill={`url(#${id}-${half})`} />
           </g>
-        )}
-      />
-      <g transform={GRID(PLAZA_Z)}>
-        {/* warm spill from the lit office onto the plaza at night */}
-        <g style={{ opacity: "calc(var(--interior, 0) * .9)" }}>
-          <path d={rect(FLOOR.minX, NEAR_Y, NEAR_X, NEAR_Y + 2.2)} fill="url(#izx-spill-s)" />
-          <path d={rect(NEAR_X, FLOOR.minY, NEAR_X + 2.0, NEAR_Y)} fill="url(#izx-spill-e)" />
-          <circle cx={ENTRANCE_X + 1} cy={NEAR_Y + 0.6} r={2.4} fill="url(#izx-lamp)" />
-        </g>
+        ))}
       </g>
-      {/* street lights: the pool on the ground, then the bulb; each lamp switches on at a slightly
-          different moment as the night deepens */}
+      {/* things standing behind the building rise above the (fading) ground they stand on: shade their
+          own silhouettes with the strength of the ground at their base */}
+      <path d={RAISED_GET()[0]} {...(color.startsWith("var(") ? { style: { fill: color } } : { fill: color })} />
+      <path d={RAISED_GET()[1]} {...(color.startsWith("var(") ? { style: { fill: color } } : { fill: color })} opacity={0.9} />
+      <path d={RAISED_GET()[2]} {...(color.startsWith("var(") ? { style: { fill: color } } : { fill: color })} opacity={0.8} />
+    </>
+  );
+}
+
+function convexHull(points: Array<{ x: number; y: number }>): Array<{ x: number; y: number }> {
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower: typeof pts = [];
+  for (const q of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop();
+    lower.push(q);
+  }
+  const upper: typeof pts = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const q = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop();
+    upper.push(q);
+  }
+  return [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+// silhouettes of the back casters (lot cars, trees) in three bands of the ground fade: the ground there
+// fades into the dark sky, so the things standing on it must darken almost fully to match
+function raisedSilhouettes(): [string, string, string] {
+  const bands: [string, string, string] = ["", "", ""];
+  const r = (n: number) => Math.round(n * 10) / 10;
+  for (const c of BACK_CASTERS) {
+    const a = fadeAlpha(c.x, c.y);
+    if (a >= 0.999 || a < 0.15) continue;
+    const band = a > 0.75 ? 0 : a > 0.45 ? 1 : 2;
+    if (c.kind === "box" && c.vehicle && c.vehicle.model !== "motorcycle") {
+      const spec = VEHICLE_SPECS[c.vehicle.model];
+      const world = worldOf(spec.L, { axis: c.vehicle.axis, dir: c.vehicle.dir, lateral: c.vehicle.axis === "y" ? c.x : c.y, z: ROAD_Z });
+      const along = c.vehicle.axis === "y" ? c.y : c.x;
+      const shift = c.vehicle.axis === "y" ? project(0, along, 0) : project(along, 0, 0);
+      const pts = spec.profile.flatMap((pv) => [world(pv.u, 0, pv.z), world(pv.u, spec.W, pv.z)]).map((q) => ({ x: q.x + shift.x, y: q.y + shift.y }));
+      const hull = convexHull(pts);
+      bands[band] += `M${hull.map((q) => `${r(q.x)} ${r(q.y)}`).join("L")}Z`;
+    } else if (c.kind === "box") {
+      const w = c.w ?? 1;
+      const d = c.d ?? 1;
+      const z0 = ROAD_Z;
+      const z1 = ROAD_Z + c.h;
+      // hull of the box: its screen outline
+      const P = (x: number, y: number, z: number) => project(x, y, z);
+      const pts = [P(c.x, c.y + d, z0), P(c.x + w, c.y + d, z0), P(c.x + w, c.y, z0), P(c.x + w, c.y, z1), P(c.x, c.y, z1), P(c.x, c.y + d, z1)];
+      bands[band] += `M${pts.map((p) => `${r(p.x)} ${r(p.y)}`).join("L")}Z`;
+    } else if (c.kind === "tree") {
+      const sc = (c.r ?? 0.62) / 0.62;
+      const base = project(c.x, c.y, PLAZA_Z);
+      const cy = base.y - 1.55 * Z_SCALE * sc;
+      const circle = (dx: number, dy: number, rad: number) => `M${r(base.x + dx * sc - rad * sc)} ${r(cy + dy * sc)}a${r(rad * sc)} ${r(rad * sc)} 0 1 0 ${r(2 * rad * sc)} 0a${r(rad * sc)} ${r(rad * sc)} 0 1 0 ${r(-2 * rad * sc)} 0z`;
+      bands[band] += circle(8, 6, 17) + circle(-9, 3, 16) + circle(2, -8, 19) + circle(12, -1, 12) + `M${r(base.x - 2.2)} ${r(base.y)}V${r(cy + 10)}h4.4V${r(base.y)}z`;
+    }
+  }
+  return bands;
+}
+
+// ---- exterior lights (the glow layer, above the night shade) -----------------------------------------
+
+export function ExteriorGlowDefs() {
+  return (
+    <defs>
+      <radialGradient id="izx-lamp">
+        <stop stopColor="#ffdca6" stopOpacity={0.62} />
+        <stop offset=".5" stopColor="#ffd394" stopOpacity={0.26} />
+        <stop offset="1" stopColor="#ffd394" stopOpacity={0} />
+      </radialGradient>
+      <radialGradient id="izx-bulb">
+        <stop stopColor="#fff6e0" />
+        <stop offset=".3" stopColor="#ffe0a8" stopOpacity={0.7} />
+        <stop offset="1" stopColor="#ffd394" stopOpacity={0} />
+      </radialGradient>
+      <linearGradient id="izx-cone" x2="0" y2="1">
+        <stop stopColor="#ffe2b0" stopOpacity={0.3} />
+        <stop offset="1" stopColor="#ffe2b0" stopOpacity={0.02} />
+      </linearGradient>
+      <linearGradient id="izx-spill-s" x2="0" y2="1">
+        <stop stopColor="#ffd7a0" stopOpacity={0.55} />
+        <stop offset="1" stopColor="#ffd7a0" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id="izx-spill-e" x1="0" x2="1" y1="0" y2="0">
+        <stop stopColor="#ffd7a0" stopOpacity={0.45} />
+        <stop offset="1" stopColor="#ffd7a0" stopOpacity={0} />
+      </linearGradient>
+      <linearGradient id="izx-reflect" x2="0" y2="1">
+        <stop stopColor="#ffd9a0" stopOpacity={0.6} />
+        <stop offset=".45" stopColor="#ffd9a0" stopOpacity={0.22} />
+        <stop offset="1" stopColor="#ffd9a0" stopOpacity={0} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+// window streaks of the lit office mirrored on the wet plaza, every few metres along the two near edges
+const WINDOW_REFLECTIONS = [
+  ...Array.from({ length: 9 }, (_, i) => project(FLOOR.minX + 1.6 + i * 3.3, NEAR_Y + 0.15, PLAZA_Z)),
+  ...Array.from({ length: 4 }, (_, i) => project(NEAR_X + 0.15, FLOOR.minY + 1.6 + i * 3.4, PLAZA_Z)),
+];
+
+// STREET LIGHTS, THE OFFICE'S SPILL ON THE PLAZA AND THEIR REFLECTIONS ON WET GROUND. Reads --night,
+// --interior and --rain; each lamp switches on at a slightly different moment as the night deepens.
+export const ExteriorGlow = memo(function ExteriorGlow({ rain }: { rain: boolean }) {
+  return (
+    <g data-testid="exterior-glow">
+      <g transform={GRID(PLAZA_Z)} style={{ opacity: "calc(var(--interior, 0) * .9)" }}>
+        <path d={rect(FLOOR.minX, NEAR_Y, NEAR_X, NEAR_Y + 2.2)} fill="url(#izx-spill-s)" />
+        <path d={rect(NEAR_X, FLOOR.minY, NEAR_X + 2.0, NEAR_Y)} fill="url(#izx-spill-e)" />
+        <circle cx={ENTRANCE_X + 1} cy={NEAR_Y + 0.6} r={2.4} fill="url(#izx-lamp)" />
+      </g>
       {STREET_LAMPS.map((l, i) => {
         const h = lampHead(l.x, l.y, l.toward);
         const bulb = project(h.x, h.y, PLAZA_Z + 2.38);
+        const foot = project(h.x, h.y, ROAD_Z);
         const alpha = fadeAlpha(h.x, h.y);
+        if (alpha <= 0.02) return null;
         const on = `clamp(0, (var(--night, 0) - ${(0.3 + ((i * 7) % 11) * 0.02).toFixed(2)}) * 5, 1)`;
         return (
           <g key={i} className="iz-streetlamp-glow" style={{ opacity: `calc(${on} * ${alpha.toFixed(2)})` }}>
             <g transform={GRID(ROAD_Z)}>
               <circle cx={h.x} cy={h.y} r={2.7} fill="url(#izx-lamp)" />
             </g>
+            {/* the cone of light under the luminaire: denser in rain (droplets catch the light) */}
+            <path
+              d={`M${bulb.x - 3} ${bulb.y + 2}L${foot.x - 26} ${foot.y}Q${foot.x} ${foot.y + 9} ${foot.x + 26} ${foot.y}L${bulb.x + 3} ${bulb.y + 2}Z`}
+              fill="url(#izx-cone)"
+              style={{ opacity: "calc(.35 + var(--rain, 0) * .65)" }}
+            />
             <circle cx={bulb.x} cy={bulb.y + 2} r={9} fill="url(#izx-bulb)" />
           </g>
         );
       })}
-    </>
+      {rain && (
+        <g data-testid="exterior-wet-reflections" style={{ opacity: "var(--rain, 0)" }}>
+          <g style={{ opacity: "var(--night, 0)" }}>
+            {ROAD_LAMPS.map((l, i) => {
+              const h = lampHead(l.x, l.y, l.toward);
+              const p = project(h.x, h.y, ROAD_Z);
+              if (fadeAlpha(h.x, h.y) < 0.5) return null;
+              return <rect key={i} x={p.x - 3.5} y={p.y - 4} width={7} height={48} rx={3} fill="url(#izx-reflect)" opacity={0.75} />;
+            })}
+          </g>
+          <g style={{ opacity: "var(--interior, 0)" }}>
+            {WINDOW_REFLECTIONS.map((p, i) => (
+              <rect key={i} x={p.x - 6} y={p.y + 2} width={12} height={26} fill="url(#izx-reflect)" opacity={0.28} />
+            ))}
+          </g>
+        </g>
+      )}
+    </g>
   );
 });
 
-// rain: wet, darker asphalt, sheen on the paving, puddles that mirror the sky (--haze), street lights
-// reflected as long streaks on the wet road, and ripples in the puddles (motion only)
+// ---- rain on the ground (street layer) ----------------------------------------------------------------
+
 const PUDDLES: Array<[number, number, number]> = [
   [4.5, 19.6, 0.7],
   [15.8, 21.2, 0.5],
@@ -940,27 +1102,30 @@ const PUDDLES: Array<[number, number, number]> = [
   [9.5, 15.9, 0.45],
   [NEAR_X + 1.3, 2.4, 0.5],
   [41.5, 21.5, 0.6],
+  [21.5, 24.0, 0.4],
+  [E.eastFarCurb + 0.9, 18.5, 0.45],
 ];
 
-function RainLayer({ ripples }: { ripples: boolean }) {
+// WET GROUND: darker, glossier asphalt with a sheen band along each lane, damp paving, puddles that
+// mirror the sky (--haze), and ripples in the puddles (motion only). Its opacity follows --rain.
+export const RainGround = memo(function RainGround({ ripples }: { ripples: boolean }) {
   const roads = ROAD_RECTS.map((r) => rect(...r)).join("");
+  const sheen =
+    rect(E.minX, E.southLaneA + 0.6, E.maxX, E.southLaneA + 1.2) +
+    rect(E.minX, E.southLaneB + 0.7, E.maxX, E.southLaneB + 1.3) +
+    rect(E.eastLaneA + 0.6, E.minY, E.eastLaneA + 1.2, E.maxY) +
+    rect(E.eastLaneB + 0.7, E.minY, E.eastLaneB + 1.3, E.maxY);
   return (
     <g data-testid="exterior-rain" style={{ opacity: "var(--rain, 0)" }}>
       <g transform={GRID(ROAD_Z)}>
-        <path d={roads} fill={MAT.wet} opacity={0.3} />
+        <path d={roads} fill={MAT.wet} opacity={0.34} />
+        <path d={sheen} fill="#b7c8d6" opacity={0.07} />
       </g>
       <g transform={GRID(PLAZA_Z)}>
-        <path d={PLAZA_RECTS.map((r) => rect(...r)).join("")} fill="#9fb3c4" opacity={0.1} />
+        <path d={PLAZA_RECTS.map((r) => rect(...r)).join("") + WALK_RECTS.map((r) => rect(...r)).join("")} fill="#5d6f80" opacity={0.12} />
         {PUDDLES.map(([x, y, r]) => (
-          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={r * 1.4} ry={r} style={{ fill: "var(--haze)" }} opacity={0.55} />
+          <ellipse key={`${x}-${y}`} cx={x} cy={y} rx={r * 1.4} ry={r} style={{ fill: "var(--haze)" }} opacity={0.5} />
         ))}
-      </g>
-      <g style={{ opacity: "var(--night, 0)" }}>
-        {[...SOUTH_LAMPS, ...EAST_LAMPS].map((l, i) => {
-          const h = lampHead(l.x, l.y, l.toward);
-          const p = project(h.x, h.y, ROAD_Z);
-          return <rect key={i} x={p.x - 3} y={p.y - 4} width={6} height={42} fill="url(#izx-reflect)" opacity={0.7} />;
-        })}
       </g>
       {ripples &&
         PUDDLES.map(([x, y, r], i) => {
@@ -982,31 +1147,21 @@ function RainLayer({ ripples }: { ripples: boolean }) {
         })}
     </g>
   );
-}
+});
 
 // ---- public components ---------------------------------------------------------------------------------
 
-// GROUND + EVERYTHING THAT NEVER STANDS IN FRONT OF THE INTERIOR. Draw first inside the camera rig.
+// GROUND + EVERYTHING THAT NEVER STANDS IN FRONT OF THE INTERIOR. Draw first inside the camera rig of the
+// static background layer. Reads NO lighting variable: night, tints and lights are separate layers
+// (lightLayers.tsx), traffic and the far sidewalks live in the street layer (streetLayer.tsx). Only the
+// sun-directed shadows re-render, on a quantized sun step.
 function ExteriorGroundsImpl() {
-  const scope = useLightScope();
-  const reduced = useReducedMotion();
-  const { traffic, rainDay } = useSceneAmbience();
-  const moving = traffic && !reduced;
   return (
-    <g ref={scope} data-testid="exterior-grounds" pointerEvents="none">
+    <g data-testid="exterior-grounds" pointerEvents="none">
       <Defs />
-      <StaticBack />
-      {moving && VEHICLES.map((v) => <MovingVehicle key={v.id} v={v} />)}
-      <StaticFar />
-      <NightAndLights />
-      {moving && (
-        <g style={{ opacity: "clamp(0, (var(--night, 0) - .2) * 3, 1)" }}>
-          {VEHICLES.map((v) => (
-            <MovingVehicle key={v.id} v={v} lightsOnly />
-          ))}
-        </g>
-      )}
-      {rainDay && <RainLayer ripples={!reduced} />}
+      <StaticGround />
+      <SunShadows casters="back" />
+      <StaticBackItems />
     </g>
   );
 }
@@ -1015,16 +1170,12 @@ const ForegroundArt = memo(function ForegroundArt() {
   return <>{renderPlaced(FRONT)}</>;
 });
 
-// LOW STREET FURNITURE ON THE TWO NEAR PLAZA STRIPS. Draw after the interior.
+// LOW STREET FURNITURE ON THE TWO NEAR PLAZA STRIPS. Draw after the interior (the night shade layer
+// darkens it with the rest of the exterior, so it needs no night copy of its own).
 function ExteriorForegroundImpl() {
-  const scope = useLightScope();
   return (
-    <g ref={scope} data-testid="exterior-foreground" pointerEvents="none">
+    <g data-testid="exterior-foreground" pointerEvents="none">
       <ForegroundArt />
-      {/* night: the same art again as a flat silhouette (scene.css .izx-veil), faded in as one group */}
-      <g className="izx-veil" style={{ opacity: "calc(var(--night, 0) * .55)" }}>
-        <ForegroundArt />
-      </g>
     </g>
   );
 }

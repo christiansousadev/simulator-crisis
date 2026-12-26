@@ -6,6 +6,8 @@ import { officeLifeEn, OfficeLifeCopy } from "./officeLife";
 import { uiGapsEn, UiGapsCopy } from "./uiGaps";
 import { flowEn, FlowStrings } from "./flowStrings";
 import { evolutionEn, EvolutionCopy } from "./evolution";
+import { careerEn, CareerStrings } from "./careerStrings";
+import { supportEn, SupportStrings } from "./supportStrings";
 
 // mitigation action ids mirror app.engine.formulas.MITIGATION_CATALOG on the backend
 export type MitigationActionId = "rollback" | "scale_replicas" | "circuit_breaker" | "emergency_patch";
@@ -43,13 +45,15 @@ export type TutorialStepId =
   | "governance"
   | "cab"
   | "warRoom"
-  | "buildMode"
+  | "serverRoom"
   | "hiring"
   | "resilience";
 export type TutorialCauseKey = "deploy_regression" | "capacity_saturation" | "dependency_fault" | "acute_defect";
 
 export interface Translations {
   flow: FlowStrings;
+  support: SupportStrings;
+  career: CareerStrings;
   auditorChat: AuditorChatCopy;
   gameplayModals: GameplayModalsCopy;
   hud: HudCopy;
@@ -501,7 +505,6 @@ export interface Translations {
     acknowledgeIncident: string;
     hireEngineer: string;
     buyUpgrade: string;
-    tryBuildMode: string;
     earnAchievement: string;
   };
   // compact, always-on tracker for this scenario's REAL backend-computed objectives -- distinct
@@ -527,13 +530,8 @@ export interface Translations {
     play: string;
     pause: string;
   };
-  buildMode: {
-    toggle: string;
+  hardware: {
     catalog: Record<InfrastructureNodeTypeKey, { name: string; description: string }>;
-    selectTargetHint: string;
-    selectProducerHint: string;
-    placed: string;
-    placementFailed: string;
   };
   logTriage: {
     title: string;
@@ -576,6 +574,8 @@ export interface Translations {
 
 const en: Translations = {
   flow: flowEn,
+  support: supportEn,
+  career: careerEn,
   auditorChat: auditorChatEn,
   gameplayModals: gameplayModalsEn,
   hud: hudEn,
@@ -596,7 +596,7 @@ const en: Translations = {
     reconnecting: "Reconnecting",
     slaShield: "SLA Shield",
     runway: "Runway",
-    techDebt: "Tech Debt",
+    techDebt: "Technical debt",
     morale: "Morale",
     pause: "Pause simulation",
     resume: "Resume simulation",
@@ -989,9 +989,9 @@ const en: Translations = {
         title: "The war room",
         body: "On serious incidents the CEO, support and the board write in. Publish an honest update on the public status page: it calms customers. Announcing progress that has not happened costs reputation.",
       },
-      buildMode: {
-        title: "Build Mode",
-        body: "Open Build Mode to install hardware on the racks: a Redis cache cuts latency, a Kafka queue isolates cascades, a read replica and NGINX lower failure odds. Resilience is bought before the outage.",
+      serverRoom: {
+        title: "The server room is ready",
+        body: "The server room starts fully equipped. Select a rack to inspect its health, review an incident or take action. Use the Upgrades tab to improve reliability.",
       },
       hiring: {
         title: "The right engineer on the right rack",
@@ -1032,11 +1032,11 @@ const en: Translations = {
     close: "Close",
   },
   titleScreen: {
-    tagline: "SRE Crisis Management, Gamified",
+    tagline: "IT Support & Operations Simulator",
     pillars: ["Incidents", "Infrastructure", "Decisions", "Tech Debt", "Runway", "Roster", "Consequences"],
     continue: "Continue",
-    newGame: "New Game / Select Mode",
-    hallOfFame: "Hall of Fame",
+    newGame: "New game",
+    hallOfFame: "Hall of fame",
     settings: "Settings",
     credits: "Credits",
     footer: "A tycoon simulation of SRE crisis management and IT governance.",
@@ -1046,40 +1046,40 @@ const en: Translations = {
     builtWith: "Built with FastAPI, React, Zustand and pure SVG — no external game engine.",
   },
   hallOfFame: {
-    empty: "No concluded runs yet. Survive or go bankrupt to earn your first entry.",
+    empty: "The shelf is empty. Finish a classic game, won or lost, and it takes its place here.",
     sandbox: "Sandbox",
     daysSurvived: (days) => `${days} days survived`,
-    myRecords: "My Records",
+    myRecords: "My records",
     global: "Global",
     anonymousPlayer: (shortId) => `Operator #${shortId}`,
-    title: "Career History & Hall of Fame",
-    recentRuns: "Recent Runs",
+    title: "Hall of fame",
+    recentRuns: "Most recent",
     rankings: "Leaderboards",
-    allScenarios: "All Scenarios",
-    filterScenario: "Filter by Scenario",
+    allScenarios: "All missions",
+    filterScenario: "Mission",
     operatorRank: (rank) => `Rank: ${rank}`,
     lifetimePrestige: (pts) => `${pts} Lifetime Prestige`,
     totalRuns: (count) => `${count} Runs Recorded`,
     incidentsHandled: (resolved, total) => `${resolved}/${total} incidents resolved`,
     noObjectives: "Standard sandbox rules",
     date: "Date",
-    outcomeLabel: "Outcome",
-    techDebtRepLabel: "Tech Debt / Rep",
+    outcomeLabel: "Result",
+    techDebtRepLabel: "Technical debt / reputation",
     incidentsLabel: "Incidents",
-    recordedAtLabel: "Recorded At",
-    objectivesSnapshot: "Objectives Snapshot",
+    recordedAtLabel: "Date",
+    objectivesSnapshot: "Goals at the end",
     resolvedOfTotal: (resolved, total) => `${resolved} / ${total} resolved`,
     viewsLabel: "Hall of Fame views",
     shop: {
-      tab: "Office Decor Shop",
-      title: "Office Decor & Cosmetics",
-      heading: "Tactical War Room Customization",
-      intro: "Spend Prestige Points earned from audits and achievements to install luxury cosmetic upgrades across the War Room.",
+      tab: "Office decor shop",
+      title: "Office decor shop",
+      heading: "Make the office yours",
+      intro: "Spend the prestige you earned on real furniture. Each piece replaces the one standing in the office.",
       installedCount: (installed, total) => `${installed} / ${total} installed`,
       balance: "Balance:",
       cost: (points) => `${points} pts`,
       unlock: (cost) => `Unlock (${cost} pts)`,
-      installed: "Installed in Office",
+      installed: "In the office",
       needMore: (missing) => `${missing} more pts needed`,
       unlockFailed: "The unlock was rejected. Your balance was not charged; try again.",
       unlockedToast: (name) => `${name} installed in the office`,
@@ -1100,48 +1100,48 @@ const en: Translations = {
     },
   },
   debrief: {
-    titleVictory: "AUDIT CYCLE CERTIFIED",
-    titleLiquidation: "BOARD LIQUIDATION ORDER",
-    titleDefeat: "SCENARIO CONTAINMENT BREACHED",
-    subtitleVictory: "Official Notice of Full Regulatory Compliance & Production Stability",
-    subtitleLiquidation: "Official Notice of Immediate Corporate Insolvency & Asset Foreclosure",
-    subtitleDefeat: "Critical Security Incident Escalation & Uncontained Cascading Failure",
-    runSummary: "Operational Debrief",
-    survivalDuration: "Survival Time",
+    titleVictory: "Mission accomplished",
+    titleLiquidation: "The company went broke",
+    titleDefeat: "Mission failed",
+    subtitleVictory: "The service held and the customers noticed.",
+    subtitleLiquidation: "The cash ran out before the problems did.",
+    subtitleDefeat: "The incident spread further than the team could contain.",
+    runSummary: "The numbers",
+    survivalDuration: "Time in charge",
     finalSla: "Cumulative SLA",
-    remainingBudget: "Remaining Runway",
+    remainingBudget: "Cash left",
     techDebt: "Technical Debt Index",
-    reputation: "Governance Reputation",
-    incidentsResolved: "Incidents Resolved",
-    scenarioObjectives: "Mission Objectives",
+    reputation: "Reputation",
+    incidentsResolved: "Incidents resolved",
+    scenarioObjectives: "Mission goals",
     allObjectivesMet: "All Scenario Objectives Successfully Completed",
     objectivesFailed: "Objectives Compromised",
-    careerProgression: "Career Progression",
+    careerProgression: "Your career",
     prestigeEarned: (pts) => `+${pts} Prestige Points Earned`,
     achievementsUnlocked: "Achievements Unlocked This Run",
     noAchievements: "No new achievements unlocked during this run",
-    comparisonHeader: "Personal Historical Benchmark",
-    firstRunRecord: "First official career record established for this scenario & difficulty!",
+    comparisonHeader: "Against your best",
+    firstRunRecord: "First record for this mission and level.",
     newPersonalBest: "NEW PERSONAL BEST!",
     betterThanBest: (metric, delta) => `${metric}: Improved by ${delta} vs personal best`,
     belowBest: (metric, delta) => `${metric}: ${delta} below personal best`,
     matchedBest: (metric) => `${metric}: Equal to personal best`,
-    nextChallengeHeader: "Recommended Next Steps",
-    playAgain: "Play Again (Same Setup)",
+    nextChallengeHeader: "What to try next",
+    playAgain: "Play again",
     increaseDifficulty: "Increase Difficulty",
-    selectAnotherScenario: "Select Another Scenario",
-    viewCareerRecord: "View Career History",
+    selectAnotherScenario: "Choose another mission",
+    viewCareerRecord: "See your records",
     targetGoal: (goal) => `Target Goal: ${goal}`,
-    auditGrade: "Audit Grade",
-    acceptChallenge: "Accept Challenge",
+    auditGrade: "Grade",
+    acceptChallenge: "Take the challenge",
     totalRunsLabel: "Total Runs:",
     victoriesLabel: "Victories:",
     lifetimePrestigeLabel: "Lifetime Prestige:",
     achievementsUnlockedCount: (count, total) => `Achievements Unlocked: ${count}/${total}`,
     completedCount: (done, total) => `${done}/${total} Completed`,
-    slaVsPriorBest: "SLA vs Prior Best",
-    survivalVsPriorBest: "Survival vs Prior Best",
-    priorOutcome: "Prior Outcome",
+    slaVsPriorBest: "SLA",
+    survivalVsPriorBest: "Time in charge",
+    priorOutcome: "Result",
     stampBreached: "BREACHED",
     stampLiquidated: "LIQUIDATED",
   },
@@ -1181,7 +1181,6 @@ const en: Translations = {
     acknowledgeIncident: "An alert is waiting — acknowledge it before the fine clock starts.",
     hireEngineer: "Hire your first on-call engineer from the Roster tab.",
     buyUpgrade: "Your runway can afford your first upgrade — check the Upgrades tab.",
-    tryBuildMode: "Try Build Mode: place your first infrastructure node in the server room.",
     earnAchievement: "Keep going — your first career achievement is within reach.",
   },
   objectiveTracker: {
@@ -1205,18 +1204,13 @@ const en: Translations = {
     play: "Play",
     pause: "Pause",
   },
-  buildMode: {
-    toggle: "Build Mode",
+  hardware: {
     catalog: {
       redis_cache: { name: "Redis Cache Cluster", description: "Absorbs read spikes; reduces upstream latency by 45%." },
       kafka_queue: { name: "Kafka Message Queue", description: "Decouples services; prevents cascade failures between producer and consumer." },
       db_read_replica: { name: "Database Read Replica", description: "Divides database query load; reduces deadlock probability by 60%." },
       nginx_lb: { name: "NGINX Load Balancer", description: "Balances edge traffic across replicated compute nodes." },
     },
-    selectTargetHint: "Click a server rack to target",
-    selectProducerHint: "Now click the producer rack to decouple",
-    placed: "Infrastructure node placed",
-    placementFailed: "Placement failed: insufficient budget or invalid target",
   },
   logTriage: {
     title: "Root-Cause Log Triage",
@@ -1240,20 +1234,20 @@ const en: Translations = {
     complianceWaterfall: "Compliance Waterfall",
   },
   scenarioBuilder: {
-    openBuilder: "Build Custom Scenario",
-    title: "Chaos Sandbox Scenario Builder",
-    durationTicks: "Duration (ticks)",
-    hazardMultiplier: "Hazard Multiplier",
-    budgetFloor: "Budget Floor ($)",
-    chaosInjections: "Scheduled Chaos Injections",
-    addInjection: "Add Injection",
-    exportCode: "Copy Challenge Code",
-    importCode: "Import",
-    importPlaceholder: "Paste a challenge code…",
-    importSuccess: "Scenario imported",
-    importFailed: "Invalid challenge code",
-    testScenario: "Test Scenario",
-    testFailed: "Failed to load custom scenario",
+    openBuilder: "Build your own mission",
+    title: "Build a mission",
+    durationTicks: "Length",
+    hazardMultiplier: "Risk",
+    budgetFloor: "Lowest cash allowed",
+    chaosInjections: "Planned failures",
+    addInjection: "Add a failure",
+    exportCode: "Copy this mission's code",
+    importCode: "Load",
+    importPlaceholder: "Paste a mission code",
+    importSuccess: "Mission loaded",
+    importFailed: "That code is not valid",
+    testScenario: "Play this mission",
+    testFailed: "The mission could not start",
   },
   workerQuips: {
     idle: ["Monitoring logs... nothing exploding for now.", "Just refilled my coffee. Send incidents responsibly."],
@@ -1272,7 +1266,7 @@ const en: Translations = {
 };
 
 // every key whose copy lives in its own per-namespace module; a locale assembles core + these four
-export type NamespaceKey = "auditorChat" | "flow" | "gameplayModals" | "hud" | "officeLife" | "uiGaps" | "evolution";
+export type NamespaceKey = "auditorChat" | "flow" | "gameplayModals" | "hud" | "officeLife" | "uiGaps" | "evolution" | "support" | "career";
 // the locale modules type their inline dictionary against this, then assemble the full Translations
 export type CoreTranslations = Omit<Translations, NamespaceKey>;
 

@@ -213,15 +213,6 @@ export function walkBlockers(): Rect[] {
   return rects;
 }
 
-// where the next placed infrastructure node lands: a shelf in front of the racks, four per row
-// (mirrors the placement maths in IsometricOffice's handleServiceSelect)
-export function infrastructureSlot(existingCount: number): GridPoint {
-  return {
-    x: SERVER_ROOM_ORIGIN.x + 0.5 + (existingCount % 4) * 1.0,
-    y: SERVER_ROOM_ORIGIN.y + 3.3 + Math.floor(existingCount / 4) * 0.6,
-  };
-}
-
 // engineering desk of a service (seat anchor), or null when the service has no slot
 export function deskGridPosition(serviceId: string, serviceIds: string[]): { x: number; y: number } | null {
   const known: readonly string[] = DESK_ORDER;
@@ -251,3 +242,127 @@ export function pickCrisisServiceId(
   }
   return best?.id ?? null;
 }
+
+// ---- LIVING OFFICE (behaviour system, components/office/behaviour) -------------------------------
+// Interaction points: where people stand, sit and meet, plus the corridor points that join the east
+// wing to the waypoint graph. Pure data (absolute grid units); waypointGraph.ts turns them into
+// nodes and edges, behaviour/spots.ts gives them meaning (zone, use, what they look at). Every point
+// a person *stays* at is a leaf of the graph, off the corridors, so nobody walks through someone
+// standing there (waypointGraph.test.ts checks clearance against walkBlockers and that rule).
+export type IsoHeading = "ne" | "nw" | "se" | "sw";
+export interface InteractionPoint {
+  x: number;
+  y: number;
+  z?: number;
+  seat?: boolean;
+  heading?: IsoHeading;
+}
+
+// NOC operator chairs, mirroring NocRoom's arc (consoleCenter, rIn and the desk seat gap)
+const NOC_CONSOLE_CENTER: GridPoint = { x: NOC_ORIGIN.x + 3.1, y: NOC_ORIGIN.y + 3.35 };
+export const NOC_SEAT_ANGLES = [248, 270, 292] as const;
+export const NOC_SEAT_RADIUS = 1.25 - (SEAT_OFFSET.y - 0.55);
+function nocArcPoint(deg: number, r: number): GridPoint {
+  const a = (deg * Math.PI) / 180;
+  return { x: Math.round((NOC_CONSOLE_CENTER.x + Math.cos(a) * r) * 1000) / 1000, y: Math.round((NOC_CONSOLE_CENTER.y + Math.sin(a) * r) * 1000) / 1000 };
+}
+export const NOC_CONSOLE_GEOMETRY = { center: NOC_CONSOLE_CENTER, rIn: 1.25, rOut: 1.72, a0: 228, a1: 312 };
+
+const BAR_STOOL_TOP_Z = COUNTER_TOP_Z - 0.12;
+const CAFE_STOOL_Y = CAFE_ORIGIN.y + 0.2 + 0.42 + 0.28;
+
+export const LIVING_POINTS = {
+  // ---- corridors ----
+  hallMid: { x: 18.6, y: 8.4 },
+  eastHall: { x: 22.4, y: 8.4 },
+  eastDoor: { x: EAST_WING_X, y: 8.4 },
+  nocWest: { x: 23.7, y: 8.4 },
+  wingNorth: { x: 24.0, y: 6.0 },
+  execDoor: { x: 24.0, y: NOC_ORIGIN.y - 0.3 },
+  execHub: { x: 24.3, y: 4.2 },
+  wingSouth: { x: 24.0, y: 9.4 },
+  cafeDoor: { x: 24.0, y: CAFE_ORIGIN.y - 0.3 },
+  cafeHub: { x: 24.0, y: 11.75 },
+  openMid: { x: 18.9, y: 5.0 },
+  huddleWest: { x: 9.75, y: 3.5 },
+  huddleGate: { x: 10.9, y: 4.9 },
+  loungeGap: { x: 9.75, y: 9.55 },
+  pingpongWestFront: { x: 8.3, y: 10.05 },
+  // the breakroom sofa faces south: it is sat on from in front, reached around its east arm
+  loungeEast: { x: 10.45, y: 10.3 },
+  loungeSofaFront: { x: 9.8, y: 11.35 },
+  loungeSofaFrontEast: { x: 10.45, y: 11.35 },
+  lobbyMid: { x: 18.75, y: 13.45 },
+  // ---- engineering bay: team huddle (whiteboard + standing table), the "war room" in a crisis ----
+  huddleBoard: { x: 10.25, y: 3.45, heading: "sw" },
+  huddleA: { x: 10.95, y: 3.95, heading: "nw" },
+  huddleB: { x: 11.45, y: 4.3, heading: "nw" },
+  huddleC: { x: 10.55, y: 4.45, heading: "ne" },
+  // ---- open area east of the bay: a sofa and a window to take a call at ----
+  eastSofaFront: { x: 19.22, y: 2.95 },
+  eastSofaA: { x: 18.95, y: 2.28, z: SOFA_SEAT_Z, seat: true, heading: "sw" },
+  eastSofaB: { x: 19.5, y: 2.28, z: SOFA_SEAT_Z, seat: true, heading: "sw" },
+  openWindow: { x: 21.2, y: 1.2, heading: "ne" },
+  // ---- breakroom ----
+  loungeChat: { x: 10.75, y: 10.6, heading: "ne" },
+  pingpongWest: { x: 8.3, y: 9.6, heading: "se" },
+  pingpongEast: { x: 9.78, y: 9.62, heading: "nw" },
+  // ---- vault: the monitoring panel a technician checks ----
+  vaultPanel: { x: 7.15, y: 3.55, heading: "se" },
+  // ---- reception lobby ----
+  lobbyWait: { x: 19.0, y: 12.75, heading: "sw" },
+  lobbyHost: { x: 18.4, y: 12.75, heading: "se" },
+  // ---- executive suite ----
+  execFloor: { x: 24.3, y: 3.3 },
+  execNorth: { x: 24.2, y: 1.0 },
+  execSouth: { x: 25.85, y: 4.35 },
+  execWindow: { x: 25.3, y: 0.35, heading: "ne" },
+  execTalkA: { x: 24.8, y: 1.9, heading: "sw" },
+  execTalkB: { x: 25.2, y: 2.6, heading: "ne" },
+  execHost: { x: 25.5, y: 3.7, heading: "se" },
+  execGuest: { x: 26.2, y: 3.7, heading: "nw" },
+  execSofaFront: { x: 27.0, y: 3.62 },
+  execSofa: { x: 27.2, y: 3.18, z: SOFA_SEAT_Z, seat: true, heading: "sw" },
+  // ---- network operations centre ----
+  nocMid: { x: 25.0, y: 8.8 },
+  nocAisle: { x: 26.6, y: 8.8 },
+  nocEast: { x: 29.05, y: 8.4 },
+  nocSouth: { x: 27.0, y: 9.95 },
+  nocFront0: { ...nocArcPoint(NOC_SEAT_ANGLES[0], 0.7) },
+  nocFront1: { ...nocArcPoint(NOC_SEAT_ANGLES[1], 0.7) },
+  nocFront2: { ...nocArcPoint(NOC_SEAT_ANGLES[2], 0.7) },
+  nocSeat0: { ...nocArcPoint(NOC_SEAT_ANGLES[0], NOC_SEAT_RADIUS), z: SEAT_Z, seat: true, heading: "ne" },
+  nocSeat1: { ...nocArcPoint(NOC_SEAT_ANGLES[1], NOC_SEAT_RADIUS), z: SEAT_Z, seat: true, heading: "ne" },
+  nocSeat2: { ...nocArcPoint(NOC_SEAT_ANGLES[2], NOC_SEAT_RADIUS), z: SEAT_Z, seat: true, heading: "ne" },
+  nocWatchA: { x: 25.3, y: 8.3, heading: "ne" },
+  nocWatchB: { x: 28.3, y: 7.9, heading: "ne" },
+  nocTableA: { x: 27.95, y: 9.95, heading: "ne" },
+  nocTableB: { x: 28.95, y: 9.3, heading: "nw" },
+  nocTableC: { x: 27.35, y: 9.4, heading: "se" },
+  // ---- cafe ----
+  cafeStoolFront0: { x: CAFE_ORIGIN.x + 0.7 + 0.45, y: CAFE_STOOL_Y + 0.45 },
+  cafeStoolFront1: { x: CAFE_ORIGIN.x + 0.7 + 0.95, y: CAFE_STOOL_Y + 0.45 },
+  cafeStoolFront2: { x: CAFE_ORIGIN.x + 0.7 + 1.45, y: CAFE_STOOL_Y + 0.45 },
+  cafeStoolFront3: { x: CAFE_ORIGIN.x + 0.7 + 1.95, y: CAFE_STOOL_Y + 0.45 },
+  cafeStool0: { x: CAFE_ORIGIN.x + 0.7 + 0.45, y: CAFE_STOOL_Y, z: BAR_STOOL_TOP_Z, seat: true, heading: "ne" },
+  cafeStool1: { x: CAFE_ORIGIN.x + 0.7 + 0.95, y: CAFE_STOOL_Y, z: BAR_STOOL_TOP_Z, seat: true, heading: "ne" },
+  cafeStool2: { x: CAFE_ORIGIN.x + 0.7 + 1.45, y: CAFE_STOOL_Y, z: BAR_STOOL_TOP_Z, seat: true, heading: "ne" },
+  cafeStool3: { x: CAFE_ORIGIN.x + 0.7 + 1.95, y: CAFE_STOOL_Y, z: BAR_STOOL_TOP_Z, seat: true, heading: "ne" },
+  // the barista's station at the end of the bar (a static post: nobody walks there)
+  cafeBarista: { x: CAFE_ORIGIN.x + 3.4, y: CAFE_ORIGIN.y + 0.05, heading: "nw" },
+  cafeFloor: { x: 25.3, y: 12.42 },
+  cafeSofaFrontA: { x: 26.7, y: 12.42 },
+  cafeSofaFrontB: { x: 27.65, y: 12.42 },
+  cafeSofaA: { x: CAFE_ORIGIN.x + 2.8 + 0.55, y: CAFE_ORIGIN.y + 1.2 + 0.28, z: SOFA_SEAT_Z, seat: true, heading: "sw" },
+  cafeSofaB: { x: CAFE_ORIGIN.x + 2.8 + 1.15, y: CAFE_ORIGIN.y + 1.2 + 0.28, z: SOFA_SEAT_Z, seat: true, heading: "sw" },
+  cafeSouth: { x: 25.8, y: 13.9 },
+  cafeSouthEast: { x: 27.0, y: 14.05 },
+  cafeBeanbagA: { x: CAFE_ORIGIN.x + 2.8 + 0.25, y: CAFE_ORIGIN.y + 1.2 + 1.65, z: 0.15, seat: true, heading: "se" },
+  cafeBeanbagB: { x: CAFE_ORIGIN.x + 2.8 + 0.95, y: CAFE_ORIGIN.y + 1.2 + 1.85, z: 0.15, seat: true, heading: "nw" },
+  cafeGameWestFront: { x: 23.65, y: 12.6 },
+  cafeGameSouthFront: { x: 24.4, y: 13.95 },
+  cafeGameWest: { x: CAFE_ORIGIN.x + 0.6 - 0.15, y: CAFE_ORIGIN.y + 2.2 + 0.3, z: 0.25, seat: true, heading: "se" },
+  cafeGameSouth: { x: CAFE_ORIGIN.x + 0.6 + 0.3, y: CAFE_ORIGIN.y + 2.2 + 0.6 + 0.2, z: 0.25, seat: true, heading: "ne" },
+} satisfies Record<string, InteractionPoint>;
+
+export type LivingPointId = keyof typeof LIVING_POINTS;

@@ -5,6 +5,7 @@ import { useTranslation } from "../../i18n/useTranslation";
 import { TIER_BUDGETS, useGraphicsStore } from "../../store/useGraphicsStore";
 import { getCameraSnapshot } from "./cameraBus";
 import { pxPerUnit, worldToViewportPx } from "./cameraMath";
+import { coverClipPx, offscreenHz, stillHz } from "./coverShots";
 import { registerActor, requestFocusActor } from "./characters/actorRegistry";
 import { subscribeFrame } from "./characters/animationClock";
 import { CharacterAnimator, HEADING_YAW, type Activity, type AnimInputs, type Gesture } from "./characters/animator";
@@ -12,6 +13,7 @@ import { characterAppearance, type CharacterRole } from "./characters/appearance
 import CharacterFigure from "./characters/CharacterFigure";
 import { FigureRenderer } from "./characters/renderFigure";
 import { project } from "./isoMath";
+import { emit as emitSfx } from "../../utils/sfx";
 import { CAMERA_ORIGIN } from "./officeGeometry";
 import type { WalkEasing } from "./rosterStage";
 import type { Heading } from "./waypointGraph";
@@ -76,11 +78,13 @@ interface OfficeWorkerProps {
   gestures?: readonly IdleGesture[];
   onGestureChange?: (gesture: IdleGesture | null) => void;
   action?: WorkerAction;
-  /** contextual activity: inspect a rack, talk, present, phone call, listen */
+  /** contextual activity: inspect, talk, present, phone, listen, greet, point-screen, wait, think, clap, drink, diagnose, relieved */
   activity?: WorkerActivity;
   wary?: boolean;
   /** world point the person turns their head toward (alarm source, a colleague) */
   lookAt?: { x: number; y: number };
+  /** the behaviour system's current task (living office), published as data-task for tests and debugging */
+  task?: string;
 }
 
 function restYawFor(heading: Heading | undefined, facing: "left" | "right" | undefined): number | null {
@@ -128,6 +132,7 @@ function OfficeWorker({
   activity,
   wary = false,
   lookAt,
+  task,
 }: OfficeWorkerProps) {
   const t = useTranslation();
   const reduced = useReducedMotion();
@@ -195,26 +200,69 @@ function OfficeWorker({
     animRef.current = anim;
     rendererRef.current = renderer;
     let lastGait: "still" | "walk" | "run" = "still";
+    let lastX = NaN;
+    let lastY = NaN;
+    let lastState: string | undefined;
+    let reacting: boolean | undefined;
+    const placeRoot = (gx: number, gy: number, zU: number) => {
+      const p = project(gx, gy, zU / 56);
+      // A seated worker can keep typing while the root stays in exactly the same place.
+      const px = Math.round(p.x * 100) / 100;
+      const py = Math.round(p.y * 100) / 100;
+      if (px === lastX && py === lastY) return;
+      lastX = px;
+      lastY = py;
+      root.style.transform = `translate(${px}px, ${py}px)`;
+    };
+    // far (small on screen) characters update at the tier's farHz; on the frames in between their
+    // root keeps sliding along the time-based travel segment so a walker never judders across the room
+    let slideRoot = false;
+    // world foley from the real motion: a step sound when a foot lands, a chair when someone sits
+    // down or gets up, keys while typing (sfx.emit rate-limits and spatialises every kind)
+    const wasStepping = [false, false];
+    let wasSeated = anim.state === "sit" || anim.state === "type";
+    let nextKeys = 0;
+    const foley = (now: number) => {
+      for (let i = 0; i < 2; i++) {
+        const stepping = anim.feet[i].stepping;
+        if (wasStepping[i] && !stepping && anim.speed > 0.2) emitSfx("footstep", { x: anim.feet[i].x, y: anim.feet[i].y, space: "grid" });
+        wasStepping[i] = stepping;
+      }
+      const seated = anim.state === "sit" || anim.state === "type";
+      if (seated !== wasSeated) emitSfx("chair", { x: anim.x, y: anim.y, space: "grid" });
+      wasSeated = seated;
+      if (anim.state === "type" && now > nextKeys) {
+        nextKeys = now + 1800 + Math.random() * 2600;
+        emitSfx("typing", { x: anim.x, y: anim.y, space: "grid" });
+      }
+    };
     const paint = (dt: number, now: number) => {
       anim.update(dt, now);
-      const p = project(anim.x, anim.y, anim.zU / 56);
-      root.style.transform = `translate(${Math.round(p.x * 100) / 100}px, ${Math.round(p.y * 100) / 100}px)`;
+      if (dt > 0) foley(now);
+      placeRoot(anim.x, anim.y, anim.zU);
       const snap = getCameraSnapshot();
       const k = snap.view.width > 0 ? pxPerUnit(snap.camera, snap.view) : 1;
       const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
       const inp = inputsRef.current;
       renderer.draw(anim, {
-        mug: inp.holdsMug || anim.gesture === "sip",
-        phone: anim.gesture === "phone" || inp.activity === "phone",
+        // the animator knows which props are in hand (sip, drink, brew, phone call, diagnose laptop)
+        mug: anim.props.mug,
+        phone: anim.props.phone,
         paddle: inp.action === "paddle",
-        laptop: inp.carriesLaptop,
+        laptop: anim.props.laptop,
         glowColor: glowRef.current,
         screenPx: anim.dims.height * k,
         detailMinPx: budget.detailMinPx,
       });
-      rig.setAttribute("data-anim-state", anim.state);
-      if (anim.reacting) rig.setAttribute("data-reaction", "startle");
-      else rig.removeAttribute("data-reaction");
+      if (lastState !== anim.state) {
+        lastState = anim.state;
+        rig.setAttribute("data-anim-state", anim.state);
+      }
+      if (reacting !== anim.reacting) {
+        reacting = anim.reacting;
+        if (reacting) rig.setAttribute("data-reaction", "startle");
+        else rig.removeAttribute("data-reaction");
+      }
       if (anim.gait !== lastGait) {
         lastGait = anim.gait;
         rig.setAttribute("data-gait", lastGait);
@@ -222,25 +270,59 @@ function OfficeWorker({
       }
     };
     paint(0, performance.now());
+    let updates = 0;
+    const r2 = (v: number) => Math.round(v * 100) / 100;
     const unregister = registerActor({
       id: key,
       label: name ?? t.officeLife.workerLabel,
       role,
+      kind: actor,
       position: () => ({ x: anim.x, y: anim.y, z: anim.zU / 56 }),
+      probe: () => {
+        const sk = anim.skeleton;
+        return {
+          x: anim.x,
+          y: anim.y,
+          z: anim.zU / 56,
+          yaw: anim.yaw,
+          speed: anim.speed,
+          state: anim.state,
+          gait: anim.gait,
+          gesture: anim.gesture,
+          legs: [r2(sk.kneeL[0]), r2(sk.kneeL[2]), r2(sk.ankleL[0]), r2(sk.ankleL[2]), r2(sk.kneeR[0]), r2(sk.kneeR[2]), r2(sk.ankleR[0]), r2(sk.ankleR[2])],
+          feet: anim.feet.map((f) => ({ x: f.x, y: f.y, planted: !f.stepping })),
+          updates,
+        };
+      },
     });
 
     // level of detail + culling: characters off screen update at a trickle, small ones at farHz
     const handle = subscribeFrame((dt, now) => {
+      updates++;
       paint(dt, now);
       const snap = getCameraSnapshot();
       if (snap.view.width <= 0) return;
       const budget = TIER_BUDGETS[useGraphicsStore.getState().tier];
       const px = worldToViewportPx(snap.camera, project(anim.x, anim.y, anim.zU / 56), snap.view, CAMERA_ORIGIN);
       const margin = 120;
-      const onScreen = px.x > -margin && px.y > -margin && px.x < snap.view.width + margin && px.y < snap.view.height + margin;
+      // on the title, whoever stands behind the wall or past the shifted edge is off screen too
+      const clip = coverClipPx(snap.view.width);
+      const onScreen = px.x > clip - margin && px.y > -margin && px.x < snap.view.width - clip + margin && px.y < snap.view.height + margin;
       const size = anim.dims.height * pxPerUnit(snap.camera, snap.view);
-      handle.setRate(!onScreen ? 5 : size < 36 ? budget.farHz : budget.nearHz);
-    }, TIER_BUDGETS[useGraphicsStore.getState().tier].nearHz);
+      const far = onScreen && size < 36;
+      slideRoot = far;
+      // people standing or sitting still move little: they update at the tier's idleHz (far ones
+      // at most half of it); walkers and runners keep the full rate so their gait stays fluid
+      const still = anim.gait === "still" && anim.speed < 0.05;
+      const moving = far ? budget.farHz : budget.nearHz;
+      const rate = !onScreen ? offscreenHz() : still ? Math.min(moving, stillHz(budget.idleHz, far)) : moving;
+      handle.setRate(rate);
+      handle.setPriority(still ? 0 : 1);
+    }, TIER_BUDGETS[useGraphicsStore.getState().tier].nearHz, (now) => {
+      if (!slideRoot) return;
+      const r = anim.rootAt(now);
+      placeRoot(r.x, r.y, r.zU);
+    });
     return () => {
       handle.dispose();
       unregister();
@@ -296,6 +378,7 @@ function OfficeWorker({
     <g
       ref={rootRef}
       data-actor={actor}
+      data-task={task}
       data-facing={facing ?? (heading && heading[1] === "w" ? "left" : "right")}
       data-travel-ms={transitionMs ?? 0}
       onClick={handleBanter}

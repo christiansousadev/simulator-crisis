@@ -1,0 +1,19 @@
+
+> incident-zero-frontend@1.0.0 bench
+> node scripts/bench/run-bench.mjs --scenarios staff-8,staff-max --runs 2 --warmup 25 --tier medium --label tier-medium
+
+staff-8 #1 ... 32.5 fps avg, p95 50.1 ms, 11099 svg nodes, 20/20 people, 14.4 Hz/char
+staff-8 #2 ... 33.1 fps avg, p95 50.1 ms, 11127 svg nodes, 20/20 people, 12.8 Hz/char
+staff-max #1 ... 24.6 fps avg, p95 66.7 ms, 15729 svg nodes, 52/52 people, 3.5 Hz/char
+staff-max #2 ... 23.6 fps avg, p95 83.3 ms, 15673 svg nodes, 52/52 people, 4 Hz/char
+
+# Benchmark — gpu, tier medium, 1600×1000, 2 runs (median), warm-up 25s, sample 8s
+
+Renderer: `ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)`
+
+| scenario | FPS avg | FPS min | median ms | p95 ms | p99 ms | heap MB | SVG nodes | people on screen | char Hz | anim ms | script ms/s | style ms/s | layout ms/s | title ms | office ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| staff-8 | 33.1 | 12 | 33.3 | 50.1 | 83.3 | 57.5 | 11127 | 20 | 14.4 | 3.8 | 163.2 | 156.1 | 35 | 1974 | 2921 |
+| staff-max | 24.6 | 10 | 33.4 | 83.3 | 116.7 | 87.5 | 15729 | 52 | 4 | 4.1 | 150.3 | 208.2 | 30.7 | 2083 | 1542 |
+
+written C:\Projects\simulator-crisis\audits\reports\visual-polish-and-living-office\bench\bench-gpu-medium-tier-medium-2026-12-15T07-20-23-848Z.json / .md

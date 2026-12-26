@@ -1,6 +1,7 @@
 import { Gift, Lock, Trophy } from "lucide-react";
 import { memo } from "react";
 import { achievementCatalog, cosmeticCatalog, useCatalog } from "../../hooks/useCatalogs";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
@@ -21,7 +22,7 @@ const AchievementCard = memo(function AchievementCard({ entry, unlocked }: { ent
     >
       {/* medal: gold and lit once earned, a quiet locked tile before */}
       <span
-        className={`iz-icon-tile !h-8 !w-8 !rounded-full ${unlocked ? "text-brand-300" : "text-ink-500"}`}
+        className={`iz-icon-tile !h-8 !w-8 !rounded-full ${unlocked ? "text-brand-300" : "text-ink-400"}`}
         role="img"
         aria-label={unlocked ? t.hud.achievements.unlocked : t.hud.achievements.locked}
       >
@@ -30,7 +31,7 @@ const AchievementCard = memo(function AchievementCard({ entry, unlocked }: { ent
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className={`truncate text-caption font-extrabold ${unlocked ? "text-ink-50" : "text-ink-300"}`}>{entry.name}</span>
         <span className="line-clamp-2 text-micro leading-tight text-ink-400">{entry.description}</span>
-        <span className={`text-micro font-bold tabular-nums ${unlocked ? "text-brand-300" : "text-ink-500"}`}>{t.hud.achievements.points(entry.prestige_points)}</span>
+        <span className={`text-micro font-bold tabular-nums ${unlocked ? "text-brand-300" : "text-ink-400"}`}>{t.hud.achievements.points(entry.prestige_points)}</span>
       </div>
     </div>
   );
@@ -47,6 +48,7 @@ export default function AchievementsPanel() {
   const pushFloatingText = useGameStore((s) => s.pushFloatingText);
   const achievements = useCatalog(achievementCatalog);
   const cosmetics = useCatalog(cosmeticCatalog);
+  const polish = screenPolishStrings(useGameStore((s) => s.language));
 
   const handleUnlockCosmetic = async (cosmeticId: string) => {
     playClickSound();
@@ -98,19 +100,29 @@ export default function AchievementsPanel() {
         {!cosmetics.data && !cosmetics.error && <Spinner size="sm" label={t.hud.common.loading} />}
         {(cosmetics.data ?? []).map((c) => {
           const owned = unlockedCosmetics.includes(c.id);
+          const missing = c.prestige_cost - prestigePoints;
+          // why it cannot be bought yet: shown as the tooltip and read out with the button
+          const reason = !owned && missing > 0 ? polish.needPrestige(missing) : null;
           return (
             <button
               type="button"
               key={c.id}
               onClick={() => handleUnlockCosmetic(c.id)}
               disabled={owned || prestigePoints < c.prestige_cost}
-              className="iz-card iz-card-interactive flex items-center justify-between gap-1 px-2 py-1.5 text-left disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-ink-800/70"
+              title={reason ?? c.name}
+              className={`iz-card iz-card-interactive flex items-center justify-between gap-1 px-2 py-1.5 text-left disabled:cursor-not-allowed disabled:hover:bg-ink-800/70 ${
+                owned ? "!border-ok-500/40 disabled:cursor-default" : "disabled:opacity-70"
+              }`}
             >
               <span className="flex min-w-0 items-center gap-1 truncate text-caption font-bold text-ink-100">
                 <Gift className="h-3 w-3 shrink-0 text-ink-300" aria-hidden />
                 {c.name}
               </span>
-              <span className={`iz-chip shrink-0 !px-1.5 !py-0 !text-micro ${owned ? "text-ok-300" : "text-brand-300"}`}>{owned ? t.achievements.owned : c.prestige_cost}</span>
+              <span className={`iz-chip shrink-0 !px-1.5 !py-0 !text-micro ${owned ? "text-ok-300" : reason ? "text-ink-300" : "text-brand-300"}`}>
+                {reason && <Lock className="h-2.5 w-2.5" aria-hidden />}
+                {owned ? t.achievements.owned : c.prestige_cost}
+              </span>
+              {reason && <span className="sr-only">{reason}</span>}
             </button>
           );
         })}

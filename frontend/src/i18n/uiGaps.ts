@@ -20,14 +20,6 @@ export interface UiGapsCopy {
     heading: string;
     paid: (amount: string) => string;
     asProducer: string;
-    remove: string;
-    removeAria: (name: string) => string;
-    confirmPrompt: string;
-    confirm: string;
-    cancel: string;
-    removing: string;
-    removed: (name: string) => string;
-    removeFailed: string;
   };
   observer: { badge: string; hint: string };
   builder: {
@@ -61,14 +53,6 @@ export const uiGapsEn: UiGapsCopy = {
     heading: "Installed hardware",
     paid: (amount) => `${amount} paid`,
     asProducer: "as producer",
-    remove: "Remove",
-    removeAria: (name) => `Remove ${name}`,
-    confirmPrompt: "No refund. Remove?",
-    confirm: "Confirm",
-    cancel: "Cancel",
-    removing: "Removing…",
-    removed: (name) => `${name} removed`,
-    removeFailed: "Could not remove the hardware module",
   },
   observer: {
     badge: "Observer mode — read only",

@@ -34,7 +34,6 @@ export interface FlowStrings {
   incidentsOpen: (n: number) => string;
   // pause menu
   pauseTitle: string;
-  tacticalHold: string;
   resume: string;
   restart: string;
   restartPrompt: string;
@@ -61,7 +60,6 @@ export interface FlowStrings {
   shortcutCycle: string;
   shortcutTabs: string;
   shortcutDock: string;
-  shortcutBuild: string;
   shortcutHelp: string;
   // credits
   creditsDesign: string;
@@ -144,9 +142,9 @@ export const flowEn: FlowStrings = {
   cancel: "Cancel",
   launching: "Launching…",
   launchFailed: "Could not start the run. Is the server reachable?",
-  deploying: (name) => `Deploying ${name}…`,
+  deploying: (name) => `Preparing ${name}`,
   shiftStarted: (day, time) => `Shift started · Day ${clock(day, time)}`,
-  productLine: "Crisis Simulator",
+  productLine: "IT Support & Operations Simulator",
   startOperation: "Start operation",
   startOperationHint: "Sandbox shift",
   scenariosHint: "Black Friday · Chaos · Ransomware",
@@ -165,19 +163,18 @@ export const flowEn: FlowStrings = {
   slaLabel: "SLA",
   cashLabel: "Cash",
   incidentsOpen: (n) => (n === 0 ? "All clear" : `${n} open incident${n === 1 ? "" : "s"}`),
-  pauseTitle: "Simulation paused",
-  tacticalHold: "TACTICAL HOLD",
-  resume: "Resume simulation",
-  restart: "Restart scenario",
-  restartPrompt: "Restart the current scenario?",
-  changeMission: "Change mission / scenario",
-  audioDisplayPrefs: "Audio, display & preferences",
-  cheatSheet: "Runbook cheat sheet & tutorial",
-  exitToTitle: "Exit to main title screen",
-  pauseHint: "Esc resumes. The simulation is held while this menu is open.",
-  runway: "RUNWAY",
-  incidents: "INCIDENTS",
-  openCount: (n) => `${n} OPEN`,
+  pauseTitle: "Paused",
+  resume: "Back to the shift",
+  restart: "Restart this mission",
+  restartPrompt: "Restart from the beginning?",
+  changeMission: "Play something else",
+  audioDisplayPrefs: "Settings",
+  cheatSheet: "Runbook guide",
+  exitToTitle: "Leave to the main menu",
+  pauseHint: "Esc goes back. The clock stays stopped while this is open.",
+  runway: "Cash",
+  incidents: "Incidents",
+  openCount: (n) => `${n} open`,
   muteEverything: "Mute everything (sound effects + music)",
   muteEverythingHint: "Master switch. Individual volumes are kept.",
   motionLabel: "Motion",
@@ -192,7 +189,6 @@ export const flowEn: FlowStrings = {
   shortcutCycle: "Previous / next incident",
   shortcutTabs: "Dock tabs",
   shortcutDock: "Collapse or expand the dock",
-  shortcutBuild: "Build mode",
   shortcutHelp: "Open the SRE Academy (help)",
   creditsDesign: "Design & simulation",
   creditsTech: "Built with",
@@ -249,7 +245,7 @@ export const flowEn: FlowStrings = {
   configValid: "Configuration is valid",
   skipHint: "Press any key to skip",
   stampCertified: "CERTIFIED",
-  newRecord: "NEW RECORD",
+  newRecord: "New record",
   prestigeHeader: "Prestige",
   prestigeEarnedRun: (pts) => `+${pts} prestige this run`,
   nextRankAt: (pts) => `Next rank at ${pts} prestige`,
@@ -262,7 +258,7 @@ export const flowEn: FlowStrings = {
   comparisonLoading: "Loading your history…",
   titleKicker: "An IT operations management game",
   tagline: "Lead your team. Contain the crisis. Keep the city online.",
-  campaignHint: "Campaign",
+  campaignHint: "All games",
   graphicsQuality: "Graphics quality",
   graphicsQualityHint: "Only changes how the office is drawn, never the simulation. Auto measures your frame rate and picks a level.",
   graphicsOptions: { auto: "Auto", low: "Economy", medium: "Medium", high: "High", ultra: "Ultra" },

@@ -9,6 +9,10 @@
 
 ---
 
+## Revisão de 22/12/2026 · Prazos da fila de atendimento
+
+O SLA de chamados usa a amostra de fechados e abertos vencidos. Cada caso precisa respeitar primeira resposta e fechamento. A nota do cliente considera a confirmação individual. O trabalho simultâneo em uma causa é repartido entre os casos atendidos. O [módulo de indicadores](../../backend/app/engine/support/metrics.py) calcula as frações e a produtividade por hora de serviço e trata as amostras vazias. As fórmulas de disponibilidade e orçamento abaixo continuam a reger o clássico.
+
 ## Revisão de 12/12/2026 — Probabilidade e fluxo de caixa
 
 Em `backend/app/engine/simulator.py`, `_current_hazard()` multiplica a dificuldade pelo fator do cenário quando há um cenário ativo. No modo livre, o fator temporal vale `0,65 + 0,50 × min(1, tick / 360)`. Para a dificuldade padrão, vale 0,65 no primeiro instante, 0,90 no tick 180 e 1,15 a partir do tick 360.

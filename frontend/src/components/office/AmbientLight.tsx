@@ -21,15 +21,16 @@ import {
 } from "./officeGeometry";
 import { rackGridPosition } from "./ServerRoom";
 
-// THE LIGHTING LAYERS OF THE OFFICE, all driven by css variables that LightingDriver eases on rAF
-// (see lighting.ts), so none of this re-renders on a lighting change:
-//  - FloorPools: daylight shafts through the glazed back walls, ceiling light pools after dark, desk
-//    lamp pools, the server glow and the LOCALIZED incident pools (EmergencyFx), on the floor beneath
-//    the props
-//  - AmbientLightOverlay: time-of-day tint and darkness over floor and walls (night, late night,
-//    dawn, sunset, overcast), a mild emergency-power dim and the night reflections on the glazing
-//  - EmissiveLayer: drawn AFTER the overlay so monitors, rack LEDs, incident beacons and the vault
-//    alarm cut through the dark
+// THE OFFICE'S LIGHT, as pieces mounted by lightLayers.tsx in their own scene layers (none re-renders on a
+// lighting change; see lighting.ts / lightingBus.ts):
+//  - FloorLightUnderlay: daylight shafts through the glazed back walls and the LOCALIZED incident pools
+//    (EmergencyFx), on the floor beneath the props (underlay layer)
+//  - OfficeSheet: the floor + walls as one flat shape for the opacity-only night shade and tint layers
+//  - InteriorNightGlow + EmissiveContent: drawn ABOVE the shade (glow layer), so ceiling / desk-lamp /
+//    server pools, glazing reflections, monitors, rack LEDs, incident beacons and the vault alarm cut
+//    through the dark locally, never as a screen-wide filter
+//  FloorPools / AmbientLightOverlay / EmissiveLayer are the legacy single-svg versions (kept working for
+//  callers that still mount them inline).
 
 const GRID_MATRIX = `matrix(${TILE_WIDTH / 2} ${TILE_HEIGHT / 2} ${-TILE_WIDTH / 2} ${TILE_HEIGHT / 2} 0 0)`;
 const LAMP_OPACITY = "calc((0.12 + var(--night) * 0.3) * var(--lights))";
@@ -129,6 +130,47 @@ export const FloorPools = memo(function FloorPools() {
   );
 });
 
+// THE FLOOR-LEVEL LIGHT THAT PROPS AND PEOPLE STAND ON (the underlay layer, between the static background
+// and the foreground): daylight shafts and the localized incident pools
+export const FloorLightUnderlay = memo(function FloorLightUnderlay() {
+  return (
+    <g style={{ pointerEvents: "none" }} data-testid="floor-light-underlay">
+      <DaylightShafts />
+      <IncidentFloorPools />
+    </g>
+  );
+});
+
+// NIGHT LIGHT THAT LIFTS THE DARK LOCALLY (the glow layer, above the night shade): soft pools under the
+// ceiling lights, warm pools under every desk lamp (on the desks and the people at them), the server
+// room's cyan wash, the boardroom screen. No global filter: each is a small translucent pool.
+export const InteriorNightGlow = memo(function InteriorNightGlow() {
+  const cx = SERVER_ROOM_ORIGIN.x + SERVER_ROOM_SIZE.width / 2;
+  const cy = SERVER_ROOM_ORIGIN.y + SERVER_ROOM_SIZE.depth / 2;
+  const lamps = useMemo(() => [...DESK_SLOTS, ...RESERVE_SLOTS].map((slot) => deskOrigin(slot)).map((o) => [o.x + 0.5, o.y + 0.35] as const), []);
+  return (
+    <g style={{ pointerEvents: "none" }} data-testid="interior-night-glow">
+      <g style={{ opacity: "calc(var(--interior, 0) * .55)" }}>
+        <CeilingPools />
+      </g>
+      <FloorLightPool x={cx} y={cy} tone="cyan" radiusX={120} radiusY={60} opacity="calc((0.04 + var(--night) * 0.3) * var(--lights))" />
+      <g style={{ opacity: "calc(var(--night, 0) * var(--lights, 1))" }}>
+        {lamps.map(([x, y]) => (
+          <FloorLightPool key={`${x}-${y}`} x={x} y={y} tone="warm" radiusX={38} radiusY={19} opacity={0.42} />
+        ))}
+      </g>
+      <FloorLightPool x={BOARDROOM_ORIGIN.x + 2} y={BOARDROOM_ORIGIN.y + 1.2} tone="blue" radiusX={48} radiusY={24} opacity="calc(var(--night) * 0.3 * var(--lights))" />
+      <GlazingReflections bounds={FLOOR} wallHeight={WALL_HEIGHT} />
+    </g>
+  );
+});
+
+// THE OFFICE FLOOR + WALLS AS ONE FLAT SHAPE (the office half of the opacity-only shade and tint layers)
+export function OfficeSheet({ color }: { color: string }) {
+  const d = floorWallPath(FLOOR, WALL_HEIGHT);
+  return <path d={d} style={{ fill: color }} />;
+}
+
 interface AmbientLightOverlayProps {
   bounds: FloorBounds;
   wallHeight: number;
@@ -160,7 +202,22 @@ function glazingReflections({ minX, minY, maxX, maxY }: FloorBounds, wallHeight:
   return { glints, lamps };
 }
 
-// TIME-OF-DAY TINT AND DARKNESS OVER THE FLOOR AND WALLS. Plain translucent polygons (no filter):
+function GlazingReflections({ bounds, wallHeight }: AmbientLightOverlayProps) {
+  const reflections = useMemo(() => glazingReflections(bounds, wallHeight), [bounds, wallHeight]);
+  return (
+    <g style={{ opacity: "calc(var(--night) * 0.85)" }} data-testid="glazing-reflections">
+      <path d={reflections.glints} fill="#cfe6f2" opacity={0.08} />
+      <g style={{ opacity: "var(--interior, 0)" }}>
+        {reflections.lamps.map((p, i) => (
+          <ellipse key={i} cx={p.x} cy={p.y} rx={9} ry={2.2} fill="#ffe8c4" opacity={0.42} />
+        ))}
+      </g>
+    </g>
+  );
+}
+
+// LEGACY SINGLE-SVG VERSION (kept for callers that still mount it inside the foreground svg; the scene
+// now uses the opacity-only layers in lightLayers.tsx). TIME-OF-DAY TINT AND DARKNESS OVER THE FLOOR AND WALLS. Plain translucent polygons (no filter):
 // night blue (lifted where the ceiling lights are on), a deeper late-night layer, warm sunset and
 // rose dawn tints, an overcast grey. Emergency power only dims the room slightly -- the red light of
 // an incident is local to the failing equipment (EmergencyFx), never a screen tint.
@@ -250,19 +307,28 @@ function RackAndDeskGlows() {
 const VAULT_ALARM = { x: SERVER_ROOM_DOOR.x + 0.4, y: SERVER_ROOM_DOOR.y + 0.1 };
 
 // LIGHTS THAT STAY ON IN THE DARK: rack LEDs, desk monitors, the per-incident beacons and halos, and
-// the vault alarm
-export const EmissiveLayer = memo(function EmissiveLayer() {
-  const scope = useLightScope();
+// the vault alarm. Reads the lighting variables of the enclosing scope (the glow layer).
+export const EmissiveContent = memo(function EmissiveContent() {
   const level = useGameStore(selectDefconLevel);
   const tier = defconLightingTier(level);
   const wanted = tier === "alert" || tier === "warning";
   // keep the alarm mounted just long enough for the 500ms fade-out of the staged exit
   const { mounted } = usePresenceFlag(wanted, 700);
   return (
-    <g ref={scope} style={{ pointerEvents: "none" }}>
+    <g style={{ pointerEvents: "none" }} data-testid="emissive-content">
       <RackAndDeskGlows />
       <IncidentEmitters />
       {mounted && <AlertBeacon x={VAULT_ALARM.x} y={VAULT_ALARM.y} z={WALL_HEIGHT - 0.12} />}
+    </g>
+  );
+});
+
+// legacy: the emissive content as its own lighting scope (for a caller that mounts it inline)
+export const EmissiveLayer = memo(function EmissiveLayer() {
+  const scope = useLightScope();
+  return (
+    <g ref={scope} style={{ pointerEvents: "none" }}>
+      <EmissiveContent />
     </g>
   );
 });

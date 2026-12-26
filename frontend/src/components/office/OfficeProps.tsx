@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { memo, useRef } from "react";
 import { useRedAlert } from "../../hooks/useRedAlert";
 import { useGameStore } from "../../store/useGameStore";
-import { getHourOfDay } from "../../utils/officeClock";
+import { useGraphicsStore } from "../../store/useGraphicsStore";
+import { sceneHour } from "../../utils/officeClock";
 import IsoBox, { IsoCylinder, Slab, quadPoints } from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
 import { project, shade } from "./isoMath";
@@ -30,6 +31,30 @@ export function tint(hex: string, factor: number): string {
   const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v * factor))).toString(16).padStart(2, "0");
   return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
 }
+// OPTIONAL SMALL DECORATION (slice-of-life props, cable spines, extra desk objects) is skipped on the
+// "low" graphics tier so Economy stays lean. A boolean selector: re-renders only when the tier crosses it.
+export function useRichInterior(): boolean {
+  return useGraphicsStore((s) => s.tier !== "low");
+}
+
+// WAYFINDING PLAQUE: a flat sign plate on a vertical face (a wall pier, a door header, the window
+// header band). Text comes from i18n/interiorStrings. `x, y, z` is the plate's top-left corner as the
+// viewer reads it (IsoFaceDecal convention); the width follows the text.
+export function WayfindingPlaque({ x, y, z, axis = "x", text, accent = "#38bdf8", plate = "#2b3038", ink = "#f6f1e7", size = 4 }: { x: number; y: number; z: number; axis?: "x" | "y"; text: string; accent?: string; plate?: string; ink?: string; size?: number }) {
+  const w = Math.round(text.length * size * 0.74 + 11);
+  const h = Math.round(size * 2.1);
+  return (
+    <IsoFaceDecal x={x} y={y} z={z} axis={axis} className="iz-plaque">
+      <rect x={0.8} y={0.8} width={w} height={h} fill="#1d1b26" opacity={0.25} />
+      <rect x={0} y={0} width={w} height={h} fill={plate} />
+      <rect x={1.6} y={h * 0.25} width={1.6} height={h * 0.5} fill={accent} />
+      <text x={5.5} y={h * 0.5 + size * 0.36} fill={ink} style={{ fontSize: size, fontFamily: "'Rajdhani', 'Inter', sans-serif", fontWeight: 700, letterSpacing: "0.14em" }}>
+        {text}
+      </text>
+    </IsoFaceDecal>
+  );
+}
+
 export const FABRIC = { teal: "#3f7f7a", mustard: "#d4a23c", terracotta: "#c8674a", ink: "#2f3a4a", linen: "#d8cdb9", sage: "#8aa27c" };
 export const METAL = { alu: "#b8c0c8", aluDark: "#8a949e", graphite: "#3a404a" };
 
@@ -71,36 +96,56 @@ function Foliage({ kind, cx, cy, scale = 1 }: { kind: PlantKind; cx: number; cy:
       [-4, -10],
       [5, -9],
     ];
+    // each frond: a feathered band of leaflets (a dashed wide stroke reads as pinnae) over a thin rib
+    const frond = (dx: number, dy: number) => `M${cx},${cy + 8 * s} Q${cx + dx * 0.4 * s},${cy + (dy - 4) * s} ${cx + dx * s},${cy + dy * s}`;
+    const back = fronds.slice(0, 5).map(([dx, dy]) => frond(dx, dy)).join("");
+    const front = fronds.slice(5).map(([dx, dy]) => frond(dx, dy)).join("");
     return (
       <g fill="none" strokeLinecap="round">
-        {fronds.map(([dx, dy], i) => (
-          <path
-            key={i}
-            d={`M${cx},${cy + 8 * s} Q${cx + dx * 0.4 * s},${cy + (dy - 4) * s} ${cx + dx * s},${cy + dy * s}`}
-            stroke={i > 4 ? "#6fae63" : i % 2 ? "#3f7a45" : "#4f9152"}
-            strokeWidth={3.2 * s}
-          />
-        ))}
+        <path d={back} stroke="#3f7a45" strokeWidth={4.6 * s} strokeDasharray="1.2 0.6" strokeLinecap="butt" />
+        <path d={front} stroke="#6fae63" strokeWidth={4.2 * s} strokeDasharray="1.2 0.6" strokeLinecap="butt" />
+        <path d={back + front} stroke="#2f5e3a" strokeWidth={0.7 * s} />
       </g>
     );
   }
-  // fiddle-leaf fig: broad rounded leaves stacked up a short trunk
-  const leaves: Array<[number, number, number, string]> = [
-    [-6, 2, -30, "#2f5e3a"],
-    [6, 1, 30, "#2f5e3a"],
-    [-4, -5, -20, "#3f7f4a"],
-    [5, -6, 25, "#3f7f4a"],
-    [0, -1, 0, "#4f9a55"],
-    [-2, -11, -10, "#5aa65c"],
-    [3, -13, 15, "#6bb36a"],
+  // fiddle-leaf fig: broad violin-shaped leaves stacked up a short trunk, one path per tone plus the
+  // pale midribs (fewer nodes than one ellipse per leaf, and they read as leaves, not blobs)
+  const leaves: Array<[number, number, number, number]> = [
+    [-6, 2, -55, 0],
+    [6, 1, 55, 0],
+    [-4, -5, -32, 1],
+    [5, -6, 36, 1],
+    [0, -1, 6, 1],
+    [-2, -11, -16, 2],
+    [3, -13, 20, 2],
   ];
+  const tones = ["#2f5e3a", "#3f7f4a", "#5aa65c"];
+  const paths = ["", "", ""];
+  let ribs = "";
+  const f = (v: number) => v.toFixed(1);
+  for (const [dx, dy, rot, tone] of leaves) {
+    const a = (rot * Math.PI) / 180;
+    const ux = Math.sin(a);
+    const uy = -Math.cos(a);
+    const L = 7 * s;
+    const W = 3.3 * s;
+    const bx = cx + dx * s - ux * L * 0.45;
+    const by = cy + dy * s - uy * L * 0.45;
+    const tx = bx + ux * L;
+    const ty = by + uy * L;
+    const nx = -uy * W;
+    const ny = ux * W;
+    // base -> one shoulder -> tip -> other shoulder: a broad leaf, widest near the tip
+    paths[tone] += `M${f(bx)},${f(by)}C${f(bx + nx * 0.7 + ux * 2)},${f(by + ny * 0.7 + uy * 2)} ${f(tx + nx * 1.1 - ux * 1.5)},${f(ty + ny * 1.1 - uy * 1.5)} ${f(tx)},${f(ty)}C${f(tx - nx * 1.1 - ux * 1.5)},${f(ty - ny * 1.1 - uy * 1.5)} ${f(bx - nx * 0.7 + ux * 2)},${f(by - ny * 0.7 + uy * 2)} ${f(bx)},${f(by)}Z`;
+    ribs += `M${f(bx)},${f(by)}L${f(tx - ux * 1.4)},${f(ty - uy * 1.4)}`;
+  }
   return (
     <g>
       <path d={`M${cx},${cy + 9 * s}L${cx},${cy - 6 * s}`} stroke="#6b4a32" strokeWidth={1.2 * s} />
-      {leaves.map(([dx, dy, rot, fill], i) => (
-        <ellipse key={i} cx={cx + dx * s} cy={cy + dy * s} rx={5.2 * s} ry={3.6 * s} fill={fill} stroke="rgba(29,27,38,0.25)" strokeWidth={0.4} transform={`rotate(${rot} ${cx + dx * s} ${cy + dy * s})`} />
+      {paths.map((d, i) => (
+        <path key={i} d={d} fill={tones[i]} stroke="rgba(29,27,38,0.28)" strokeWidth={0.4} />
       ))}
-      <path d={`M${cx - 3 * s},${cy - 12 * s}q2,-1 4,0`} stroke="#b9e3a4" strokeWidth={0.6} fill="none" opacity={0.7} />
+      <path d={ribs} stroke="#b9e3a4" strokeWidth={0.45} fill="none" opacity={0.55} />
     </g>
   );
 }
@@ -150,7 +195,7 @@ export function WasteBin({ x, y, z = 0 }: PropPosition) {
 // The hands follow the game hour (one tick is one game hour), agreeing with the top bar clock.
 export function WallClock({ x, y, z = 0.6, axis = "x" }: PropPosition & { axis?: "x" | "y" }) {
   const p = project(x, y, z);
-  const hour = useGameStore((s) => getHourOfDay(s.telemetry.tick));
+  const hour = useGameStore((s) => sceneHour(s.telemetry));
   const angles = clockHandAngles(hour);
   // keep the angle growing across 12 o'clock so the hand never whips backwards through a full turn
   const turns = useRef({ last: angles.hour, extra: 0 });
@@ -192,7 +237,9 @@ export function Sofa({ x, y, z = 0, isExecutive = false, occupied = false, fabri
         <Slab key={dx} x={x + dx} y={y + D - 0.1} z={z} w={0.04} d={0.04} h={legZ} color="#8a5a3c" stroke="none" />
       ))}
       {/* back and the far arm */}
-      <IsoBox x={x} y={y} z={z + legZ} w={W} d={0.14} h={0.4} color={body} chamfer />
+      <IsoBox x={x} y={y} z={z + legZ} w={W} d={0.14} h={0.4} color={body} fillRight={isExecutive ? "url(#mat-tufted)" : undefined} chamfer />
+      {/* back cushion splits and the top piping of the back */}
+      <path d={sofaBackSeams(x, y, z + legZ, W, seatTop)} stroke={isExecutive ? "rgba(255,220,180,0.25)" : "rgba(29,27,38,0.22)"} strokeWidth={0.6} fill="none" />
       <IsoBox x={x} y={y} z={z + legZ} w={0.12} d={D} h={0.25} color={body} chamfer />
       <g className="ol-cushion" data-testid="sofa-cushion" data-sunk={occupied ? "" : undefined}>
         <IsoBox x={x + 0.12} y={y + 0.12} z={z + legZ} w={W - 0.24} d={D - 0.12} h={seatTop - z - legZ} color={tint(body, 1.08)} chamfer />
@@ -207,10 +254,23 @@ export function Sofa({ x, y, z = 0, isExecutive = false, occupied = false, fabri
       {pillows.map((c, i) => (
         <IsoBox key={i} x={x + 0.22 + i * 0.5} y={y + 0.13} z={seatTop} w={0.24} d={0.07} h={0.15} color={c} chamfer />
       ))}
-      {/* the near arm last */}
+      {/* the near arm last, with a piping highlight along its top */}
       <IsoBox x={x + W - 0.12} y={y} z={z + legZ} w={0.12} d={D} h={0.25} color={body} chamfer />
+      <polyline points={`${pPt(x + W - 0.11, y + D - 0.01, z + legZ + 0.25)} ${pPt(x + W - 0.11, y + 0.02, z + legZ + 0.25)}`} stroke="rgba(255,255,255,0.28)" strokeWidth={0.7} fill="none" />
     </g>
   );
+}
+
+function sofaBackSeams(x: number, y: number, z: number, W: number, seatTop: number): string {
+  let d = "";
+  for (const f of [1 / 3, 2 / 3]) {
+    const a = project(x + W * f, y + 0.14, z + 0.4);
+    const b = project(x + W * f, y + 0.14, seatTop);
+    d += `M${a.x},${a.y}L${b.x},${b.y}`;
+  }
+  const a = project(x + 0.04, y + 0.14, z + 0.385);
+  const b = project(x + W - 0.04, y + 0.14, z + 0.385);
+  return `${d}M${a.x},${a.y}L${b.x},${b.y}`;
 }
 
 // UPHOLSTERED ARMCHAIR (0.42 square). `facing` is where the sitter looks: "+y" puts the back on the
@@ -234,6 +294,8 @@ export function Armchair({ x, y, z = 0, fabric = FABRIC.mustard, facing = "+y", 
       {backFirst && backBox}
       <IsoBox x={sideArms[0].x} y={sideArms[0].y} z={z + 0.05} w={sideArms[0].w} d={sideArms[0].d} h={0.25} color={color} chamfer />
       <IsoBox x={x + 0.06} y={y + 0.06} z={z + 0.05} w={S - 0.12} d={S - 0.12} h={seat - z - 0.05} color={tint(color, 1.08)} chamfer />
+      {/* welt seam along the front edges of the seat cushion */}
+      <polyline points={`${pPt(x + 0.07, y + S - 0.07, seat - 0.005)} ${pPt(x + S - 0.07, y + S - 0.07, seat - 0.005)} ${pPt(x + S - 0.07, y + 0.07, seat - 0.005)}`} stroke={leather ? "rgba(255,220,180,0.3)" : "rgba(29,27,38,0.25)"} strokeWidth={0.5} fill="none" />
       {!backFirst && backBox}
       <IsoBox x={sideArms[1].x} y={sideArms[1].y} z={z + 0.05} w={sideArms[1].w} d={sideArms[1].d} h={0.25} color={color} chamfer />
     </g>
@@ -637,7 +699,7 @@ export function Bookshelf({ x, y, z = 0, len = 0.9, h = 1.05, axis = "x", wood =
         const pts = axis === "x"
           ? `${pPt(along0 + 0.04, faceFixed, z0)} ${pPt(along0 + len - 0.04, faceFixed, z0)} ${pPt(along0 + len - 0.04, faceFixed, z0 + step - 0.04)} ${pPt(along0 + 0.04, faceFixed, z0 + step - 0.04)}`
           : `${pPt(faceFixed, along0 + 0.04, z0)} ${pPt(faceFixed, along0 + len - 0.04, z0)} ${pPt(faceFixed, along0 + len - 0.04, z0 + step - 0.04)} ${pPt(faceFixed, along0 + 0.04, z0 + step - 0.04)}`;
-        const fill = sparse && i % 2 === 1 ? shade(wood, 0.55) : "url(#mat-books)";
+        const fill = sparse && i % 2 === 1 ? shade(wood, 0.55) : (i + Math.round(x + y)) % 2 ? "url(#mat-books-b)" : "url(#mat-books)";
         return <polygon key={i} points={pts} fill={fill} stroke="rgba(29,27,38,0.45)" strokeWidth={0.5} />;
       })}
     </g>

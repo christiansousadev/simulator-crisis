@@ -87,7 +87,7 @@ export default function PostMortemModal() {
         ))}
       </div>
       <ModalBody className={tab === "report" ? "px-6 py-5" : "hidden"}>
-        {report.markdown.trim() ? <Markdown source={report.markdown} /> : <p className="text-sm text-ink-500">{copy.empty}</p>}
+        {report.markdown.trim() ? <Markdown source={report.markdown} /> : <p className="text-sm text-ink-400">{copy.empty}</p>}
       </ModalBody>
       <ModalBody className={tab === "causal" ? "px-6 py-5" : "hidden"}>
         <CausalChainView chain={report.causalChain ?? null} />

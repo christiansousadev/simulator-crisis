@@ -15,6 +15,14 @@ export interface CameraStrings {
   zoneNoc: string;
   zoneCafe: string;
   people: string;
+  back: string;
+  cinematicStart: string;
+  cinematicStop: string;
+  cinematicOn: string;
+  autoFocus: string;
+  autoFocusHint: string;
+  cameraSection: string;
+  controls: string;
 }
 
 const EN: CameraStrings = {
@@ -30,6 +38,14 @@ const EN: CameraStrings = {
   zoneNoc: "NOC",
   zoneCafe: "CAFE",
   people: "People on the floor",
+  back: "Back to the previous framing (Backspace)",
+  cinematicStart: "Cinematic tour (V)",
+  cinematicStop: "Stop the cinematic tour",
+  cinematicOn: "Cinematic tour — any input takes the camera back",
+  autoFocus: "Glide to new P1 incidents",
+  autoFocusHint: "When the camera has been left alone for 8 s, it glides to a new critical incident. Manual input always wins.",
+  cameraSection: "Camera",
+  controls: "Camera controls",
 };
 
 const PT: CameraStrings = {
@@ -45,6 +61,14 @@ const PT: CameraStrings = {
   zoneNoc: "NOC",
   zoneCafe: "CAFÉ",
   people: "Pessoas no escritório",
+  back: "Voltar ao enquadramento anterior (Backspace)",
+  cinematicStart: "Passeio cinematográfico (V)",
+  cinematicStop: "Encerrar o passeio cinematográfico",
+  cinematicOn: "Passeio cinematográfico — qualquer comando devolve a câmera",
+  autoFocus: "Ir até novos incidentes P1",
+  autoFocusHint: "Quando a câmera fica parada por 8 s, ela desliza até um novo incidente crítico. O comando manual sempre tem prioridade.",
+  cameraSection: "Câmera",
+  controls: "Controles da câmera",
 };
 
 const ES: CameraStrings = {
@@ -60,6 +84,14 @@ const ES: CameraStrings = {
   zoneNoc: "NOC",
   zoneCafe: "CAFÉ",
   people: "Personas en la oficina",
+  back: "Volver al encuadre anterior (Retroceso)",
+  cinematicStart: "Recorrido cinematográfico (V)",
+  cinematicStop: "Detener el recorrido cinematográfico",
+  cinematicOn: "Recorrido cinematográfico — cualquier acción devuelve la cámara",
+  autoFocus: "Ir a nuevos incidentes P1",
+  autoFocusHint: "Si la cámara queda quieta 8 s, se desliza hacia un nuevo incidente crítico. La acción manual siempre tiene prioridad.",
+  cameraSection: "Cámara",
+  controls: "Controles de cámara",
 };
 
 export function cameraStrings(language: Language): CameraStrings {

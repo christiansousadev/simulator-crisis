@@ -3,7 +3,7 @@
 // looks the same after a re-render, a reconnect or a loaded save. Role biases the wardrobe and the
 // posture; explicit colour overrides keep compatibility with callers that already pick colours.
 
-export type CharacterRole = "engineer" | "executive" | "casual" | "manager" | "receptionist" | "visitor";
+export type CharacterRole = "engineer" | "executive" | "casual" | "manager" | "receptionist" | "visitor" | "technician" | "barista";
 export type BodyBuild = "slim" | "average" | "broad" | "heavy";
 export type AgeBand = "young" | "adult" | "senior";
 export type FaceShape = "round" | "oval" | "square" | "long";
@@ -19,10 +19,14 @@ export type HairStyle =
   | "long"
   | "bob"
   | "bald"
-  | "braids";
+  | "braids"
+  | "coily"
+  | "topBun"
+  | "wavy"
+  | "locs";
 export type FacialHair = "none" | "stubble" | "beard" | "mustache" | "goatee";
 export type Eyewear = "none" | "round" | "rect";
-export type TopStyle = "hoodie" | "tee" | "polo" | "shirt" | "blazer" | "jacket" | "sweater" | "cardigan";
+export type TopStyle = "hoodie" | "tee" | "polo" | "shirt" | "blazer" | "jacket" | "sweater" | "cardigan" | "vest";
 export type ShoeStyle = "sneakers" | "oxford" | "boots";
 
 export interface CharacterAppearance {
@@ -66,6 +70,14 @@ export interface CharacterAppearance {
   tempo: number;
   // the gesture library this person reaches for most
   habits: readonly IdleHabit[];
+  // -1 / +1: side the hair is parted or swept toward (0 = none)
+  hairPart: number;
+  // 0.7 (fine) .. 1.15 (bold) eyebrows
+  browWeight: number;
+  // barista / café apron colour
+  apronColor: string | null;
+  // executive pocket square colour
+  pocketSquare: string | null;
 }
 
 export type IdleHabit = "look" | "watch" | "phone" | "stretch" | "scratch" | "glasses" | "sip" | "crossArms" | "handsHips" | "shiftWeight";
@@ -140,6 +152,13 @@ export function mix(a: string, b: string, t: number): string {
   return toHex([pa[0] + (pb[0] - pa[0]) * t, pa[1] + (pb[1] - pa[1]) * t, pa[2] + (pb[2] - pa[2]) * t]);
 }
 
+// OUTLINE COLOUR OF A MATERIAL: a deep, slightly cool version of its own fill (never flat black), so
+// a teal hoodie gets a dark-teal contour and skin a warm brown one (art direction section 5)
+export function inkOf(hex: string, depth = 0.5): string {
+  if (!hex.startsWith("#")) return "#2a2430";
+  return mix(shadeOf(hex, 0.52), "#1d1b26", depth);
+}
+
 // ---- palettes ----------------------------------------------------------------------------------
 
 export const SKIN_TONES = ["#f6d7bd", "#eec4a2", "#e2ad84", "#cf9467", "#b8794c", "#9a6038", "#7a4a2b", "#5c3620"] as const;
@@ -163,7 +182,12 @@ const TOPS_BY_ROLE: Record<CharacterRole, ReadonlyArray<readonly [TopStyle, numb
   manager: [["shirt", 4], ["blazer", 2], ["cardigan", 2], ["polo", 1]],
   receptionist: [["cardigan", 3], ["polo", 2], ["shirt", 2], ["blazer", 1]],
   visitor: [["jacket", 4], ["blazer", 2], ["sweater", 2], ["tee", 1]],
+  technician: [["vest", 5], ["jacket", 2], ["tee", 1]],
+  barista: [["tee", 3], ["shirt", 2], ["polo", 2]],
 };
+
+const HI_VIS = ["#f08a24", "#e8c63a", "#a5cf3e"] as const;
+const UNDER_VEST = ["#2f3a4a", "#4a4f5c", "#3d4656", "#557089"] as const;
 
 const HAIR_STYLES: ReadonlyArray<readonly [HairStyle, number]> = [
   ["short", 5],
@@ -178,10 +202,14 @@ const HAIR_STYLES: ReadonlyArray<readonly [HairStyle, number]> = [
   ["bob", 3],
   ["braids", 2],
   ["bald", 1],
+  ["coily", 2],
+  ["topBun", 2],
+  ["wavy", 3],
+  ["locs", 2],
 ];
 
 // hair styles that read as "longer" never get a beard roll, so the cast mixes naturally
-const LONG_STYLES = new Set<HairStyle>(["bun", "ponytail", "long", "bob", "braids"]);
+const LONG_STYLES = new Set<HairStyle>(["bun", "ponytail", "long", "bob", "braids", "wavy", "topBun"]);
 
 const HABITS: readonly IdleHabit[] = ["look", "watch", "phone", "stretch", "scratch", "sip", "crossArms", "handsHips", "shiftWeight"];
 
@@ -209,17 +237,20 @@ export function characterAppearance(key: string, role: CharacterRole = "casual",
   const top = weighted(rand, TOPS_BY_ROLE[role]);
   const formal = top === "blazer" || top === "shirt";
   const topColor =
-    overrides.topColor && !formal
+    top === "vest"
+      ? pick(rand, HI_VIS)
+      : overrides.topColor && !formal
       ? overrides.topColor
       : top === "blazer"
         ? pick(rand, SUIT_COLORS)
         : top === "shirt"
           ? pick(rand, SHIRT_COLORS)
           : overrides.topColor ?? pick(rand, CASUAL_TOPS);
-  const innerColor = top === "blazer" || top === "cardigan" ? pick(rand, SHIRT_COLORS) : top === "hoodie" ? "#f1efe9" : shadeOf(topColor, 0.12);
+  const innerColor =
+    top === "blazer" || top === "cardigan" ? pick(rand, SHIRT_COLORS) : top === "hoodie" ? "#f1efe9" : top === "vest" ? pick(rand, UNDER_VEST) : shadeOf(topColor, 0.12);
   const tieColor = top === "blazer" && rand() < 0.6 ? pick(rand, ["#a84862", "#3f6fb5", "#2f7f86", "#d4a23c"]) : null;
   const pantsColor = top === "blazer" && rand() < 0.7 ? shadeOf(topColor, 0.05) : pick(rand, PANTS);
-  const shoes: ShoeStyle = formal || role === "executive" ? "oxford" : rand() < 0.75 ? "sneakers" : "boots";
+  const shoes: ShoeStyle = formal || role === "executive" ? "oxford" : role === "technician" ? "boots" : rand() < 0.75 ? "sneakers" : "boots";
   const shoeColor = shoes === "sneakers" ? pick(rand, ["#f1efe9", "#30363f", "#c8674a", "#557089"]) : pick(rand, SHOES_COLORS.filter((c) => c !== "#f1efe9"));
   const habits = [...HABITS].sort(() => rand() - 0.5).slice(0, 4);
   if (wearsGlasses) habits.push("glasses");
@@ -260,5 +291,10 @@ export function characterAppearance(key: string, role: CharacterRole = "casual",
     posture: role === "executive" ? 0.6 + rand() * 0.4 : age === "senior" ? -0.2 + rand() * 0.4 : -0.4 + rand() * 0.9,
     tempo: 0.9 + rand() * 0.22,
     habits,
+    // appended traits draw AFTER every earlier pick, so older traits of a seed never change
+    hairPart: hairStyle === "sidePart" ? (rand() < 0.5 ? -1 : 1) : hairStyle === "short" || hairStyle === "bob" || hairStyle === "wavy" ? (rand() < 0.5 ? -0.6 : 0.6) : 0,
+    browWeight: 0.7 + rand() * 0.45,
+    apronColor: role === "barista" ? pick(rand, ["#3e3530", "#2f3a4a", "#5b8a72", "#8a5a2b"]) : null,
+    pocketSquare: top === "blazer" && rand() < 0.5 ? pick(rand, ["#f4f1ea", "#a84862", "#d4a23c", "#3f6fb5"]) : null,
   };
 }

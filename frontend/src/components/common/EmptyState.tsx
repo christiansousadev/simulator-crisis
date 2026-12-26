@@ -12,7 +12,7 @@ interface EmptyStateProps {
 }
 
 // ONE EMPTY-STATE SHAPE FOR EVERY DOCK PANEL: icon, a short title, an optional one-line hint
-export default memo(function EmptyState({ icon: Icon, title, hint, iconClass = "text-ink-500", children, className = "" }: EmptyStateProps) {
+export default memo(function EmptyState({ icon: Icon, title, hint, iconClass = "text-ink-400", children, className = "" }: EmptyStateProps) {
   return (
     <div className={`flex h-full min-h-[8rem] flex-col items-center justify-center gap-1.5 px-4 py-3 text-center ${className}`}>
       <span className={`iz-icon-tile iz-icon-tile-lg mb-0.5 !rounded-full ${iconClass}`} aria-hidden>

@@ -1,25 +1,28 @@
-import { Crosshair, Eye, Hammer, Map as MapIcon, Maximize, UserRoundSearch, Users, X } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Clapperboard, UserRoundSearch, X } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import { cameraStrings } from "../../i18n/cameraStrings";
-import { FOCUS_ACTOR_EVENT, getActor } from "./characters/actorRegistry";
-import { api } from "../../services/api";
-import { TRANSLATIONS } from "../../i18n/translations";
+import { interiorStrings } from "../../i18n/interiorStrings";
+import { FOCUS_ACTOR_EVENT, LOCATE_ACTOR_EVENT, STOP_FOLLOW_EVENT, getActor, listActors, setFollowedActor } from "./characters/actorRegistry";
+import { useCameraPrefsStore } from "../../store/useCameraPrefsStore";
+import SceneHud from "./hud/SceneHud";
+import CameraToolbar from "./hud/CameraToolbar";
+import { SECTORS, sectorStrings } from "./hud/sectors";
+import "./hud/sceneHud.css";
 import { isReducedMotionNow } from "../../hooks/useReducedMotion";
 import { usePresenceFlag } from "../../hooks/usePresence";
 import { useSceneShake } from "../../hooks/useSceneShake";
 import { useGameStore } from "../../store/useGameStore";
 import { useGraphicsStore } from "../../store/useGraphicsStore";
-import { IncidentSeverity, InfrastructureNodeType } from "../../types/game";
+import { IncidentSeverity } from "../../types/game";
 import { selectDefconLevel } from "../../utils/defcon";
 import { highestSeverity } from "../../utils/severity";
 import ObjectiveHint from "../common/ObjectiveHint";
 import ObjectiveTracker from "../common/ObjectiveTracker";
 import BoardRoom from "./BoardRoom";
 import BreakRoom from "./BreakRoom";
-import BuildModeOverlay from "./BuildModeOverlay";
 import CableTray, { computeNetworkHealth } from "./CableTray";
-import { AmbientLightOverlay, EmissiveLayer, FloorPools } from "./AmbientLight";
+import { SceneOverlays, SceneUnderlay } from "./lightLayers";
 import EngineeringFloor from "./EngineeringFloor";
 import {
   BoardroomRug,
@@ -27,6 +30,7 @@ import {
   EntranceMat,
   FloorSignage,
   HazardBorder,
+  InteriorFloorDetail,
   LightGradients,
   ServerRoomTiles,
   WalkwayGuide,
@@ -35,7 +39,6 @@ import GlassWall, { EastWingPartition } from "./GlassWall";
 import ExecutiveSuite from "./ExecutiveSuite";
 import NocRoom from "./NocRoom";
 import CafeLounge from "./CafeLounge";
-import InfrastructureNodeSprite from "./InfrastructureNodeSprite";
 import LightingDriver from "./LightingDriver";
 import NodeInspector from "./NodeInspector";
 import OperationsWall from "./OperationsWall";
@@ -53,10 +56,14 @@ import SkyLayers from "./SkyLayers";
 import SkylineBackdrop from "./SkylineBackdrop";
 import ExteriorGrounds, { ExteriorForeground } from "./ExteriorGrounds";
 import WanderingEmployee from "./WanderingEmployee";
+import RosterWalkers from "./RosterWalkers";
 import "./scene.css";
 import { cameraForInspector, VIEWBOX } from "./cameraMath";
-import { CameraController, type CameraState } from "./cameraController";
+import { CameraController, type CameraState, type CinematicShot } from "./cameraController";
 import type { ZoomLevel } from "./cameraMath";
+import { runCoverCamera } from "./coverShots";
+import { setOfficeCovered } from "./characters/animationClock";
+import { useSceneCover } from "../../store/useSceneCover";
 import { project } from "./isoMath";
 import { clearOfficeHover, handleOfficeHover, handleOfficeLeave } from "./officeHover";
 import {
@@ -75,7 +82,6 @@ import {
   SERVER_ROOM_ORIGIN,
   SERVER_ROOM_SIZE,
   WALL_HEIGHT,
-  infrastructureSlot,
   pickCrisisServiceId,
 } from "./officeGeometry";
 
@@ -87,14 +93,6 @@ const CORRIDOR_PATROL_WAYPOINTS = [
   { x: 18.0, y: 8.3, action: "walk" as const },
   { x: 14.0, y: 8.55, action: "walk" as const },
 ];
-
-// mirrors app.engine.infrastructure.INFRASTRUCTURE_CATALOG's requires_producer flag
-const REQUIRES_PRODUCER: Record<InfrastructureNodeType, boolean> = {
-  redis_cache: false,
-  kafka_queue: true,
-  db_read_replica: false,
-  nginx_lb: false,
-};
 
 const BOARDROOM_RUG = { originX: BOARDROOM_ORIGIN.x + 0.3, originY: BOARDROOM_ORIGIN.y + 0.4, width: 3.2, depth: 1.7 };
 const BREAKROOM_TILES = { width: 3.6, depth: 2.2 };
@@ -165,6 +163,7 @@ const StaticFloor = memo(function StaticFloor() {
           below the floor, so the whole complex reads as an architectural cutaway model */}
       <PerimeterWalls minX={FLOOR.minX} minY={FLOOR.minY} maxX={FLOOR.maxX} maxY={FLOOR.maxY} height={WALL_HEIGHT} />
       <ParquetFloor />
+      <InteriorFloorDetail />
 
       {/* zone floor materials, conveying room identity through architecture instead of text */}
       <ServerRoomTiles originX={SERVER_ROOM_ORIGIN.x} originY={SERVER_ROOM_ORIGIN.y} width={SERVER_ROOM_SIZE.width} depth={SERVER_ROOM_SIZE.depth} />
@@ -178,6 +177,7 @@ const StaticFloor = memo(function StaticFloor() {
 
 const StaticDecor = memo(function StaticDecor() {
   const t = useTranslation();
+  const plaques = interiorStrings(useGameStore((s) => s.language));
   return (
     <>
       {/* 3D Architectural Zone Signage */}
@@ -192,11 +192,11 @@ const StaticDecor = memo(function StaticDecor() {
       <WalkwayGuide axis="x" fixed={8.4} from={0.5} to={13.5} />
 
       {/* divider between the server vault and the engineering bay, with a walk-through gap */}
-      <GlassWall axis="y" fixed={9.2} from={0.4} to={4.2} doorFrom={1.7} doorTo={2.9} />
+      <GlassWall axis="y" fixed={9.2} from={0.4} to={4.2} doorFrom={1.7} doorTo={2.9} sign={{ text: plaques.plaqueEngineering }} />
 
       {/* boardroom enclosure, open toward the central walkway via a doorway on its right wall */}
       <GlassWall axis="x" fixed={9.0} from={0.4} to={6.9} />
-      <GlassWall axis="y" fixed={6.9} from={9.0} to={13.6} doorFrom={10.6} doorTo={11.3} />
+      <GlassWall axis="y" fixed={6.9} from={9.0} to={13.6} doorFrom={10.6} doorTo={11.3} sign={{ text: plaques.plaqueBoardroom, accent: "#fbbf24" }} />
     </>
   );
 });
@@ -237,6 +237,8 @@ const StaticRooms = memo(function StaticRooms() {
       <ExecutiveSuite />
       <NocRoom />
       <CafeLounge />
+      {/* living office: people in the east wing, painted after its rooms (behaviour/, rosterPlan "east" band) */}
+      <RosterWalkers band="east" />
     </>
   );
 });
@@ -257,8 +259,6 @@ interface RackLayerProps {
 // the camera shell above it never re-renders on a tick.
 const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLayerProps) {
   const services = useGameStore((s) => s.telemetry.services);
-  const infrastructureNodes = useGameStore((s) => s.telemetry.infrastructure_nodes);
-  const building = useGameStore((s) => s.buildModeActive);
   const history = useGameStore((s) => s.serviceHistory);
   const purchasedUpgrades = useGameStore((s) => s.telemetry.purchased_upgrades);
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
@@ -323,18 +323,9 @@ const RackLayer = memo(function RackLayer({ onSelect, onFocusService }: RackLaye
         onHoverService={handleOfficeHover}
         onLeaveService={handleOfficeLeave}
       />
-      {infrastructureNodes.map((node) => (
-        <InfrastructureNodeSprite
-          key={node.id}
-          node={node}
-          services={services}
-          serverRoomOriginX={SERVER_ROOM_ORIGIN.x}
-          serverRoomOriginY={SERVER_ROOM_ORIGIN.y}
-        />
-      ))}
 
       {/* Tactical Radial Action Menu over the selected server rack */}
-      {!building && !focusedServiceId && selectedService && selectedServicePos && (
+      {!focusedServiceId && selectedService && selectedServicePos && (
         <RackRadialMenu
           service={selectedService}
           gridX={selectedServicePos.x}
@@ -364,16 +355,28 @@ function rackWorldPoint(serviceId: string): { x: number; y: number } | null {
 }
 
 const FOCUS_SCALE = 1.7;
+// the contextual P1 glide waits for the camera to have been left alone this long
+const P1_IDLE_MS = 8000;
+
+// a live "chest of this person" source for follow / cinematic (frames the chest, not the feet)
+function actorChest(id: string) {
+  return () => {
+    const live = getActor(id);
+    if (!live) return null;
+    const p = live.position();
+    return project(p.x, p.y, p.z + 0.55);
+  };
+}
 const CRISIS_VAULT_SCALE = 1.5;
 
 // FULL-BLEED 2.5D ISOMETRIC OFFICE FLOOR, THE MAIN GAME VIEW
 export default function IsometricOffice() {
   const t = useTranslation();
+  // support games keep the scene but not the classic SRE objective overlays
+  const supportMode = useGameStore((s) => Boolean(s.telemetry.support));
   const selectedServiceId = useGameStore((s) => s.selectedServiceId);
   const selectService = useGameStore((s) => s.selectService);
   const focusedServiceId = useGameStore((s) => s.selectedIncident?.service_id ?? null);
-  const buildModeActive = useGameStore((s) => s.buildModeActive);
-  const toggleBuildMode = useGameStore((s) => s.toggleBuildMode);
   const featureFreezeActive = useGameStore((s) => s.telemetry.feature_freeze_active);
   // primitives only: the shell must not re-render on a tick
   const crisisServiceId = useGameStore((s) => pickCrisisServiceId(s.telemetry.services, s.telemetry.active_incidents));
@@ -395,13 +398,13 @@ export default function IsometricOffice() {
   const language = useGameStore((s) => s.language);
   const gfxTier = useGraphicsStore((s) => s.tier);
   const cam = cameraStrings(language);
-  const [cameraState, setCameraState] = useState<CameraState>({ level: "operational", following: false });
+  const sectorCopy = sectorStrings(language);
+  const [cameraState, setCameraState] = useState<CameraState>({ level: "operational", following: false, cinematic: false, canGoBack: false });
   const [followName, setFollowName] = useState<string | null>(null);
-  const [armedNodeType, setArmedNodeType] = useState<InfrastructureNodeType | null>(null);
-  const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
 
-  // camera controller: owns the camera state, the wheel / drag / keyboard input and the rAF glide
-  useEffect(() => {
+  // camera controller: owns the camera state, the wheel / drag / keyboard input and the rAF glide.
+  // It frames the office before the first paint, so no frame ever shows the unframed building.
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const sceneHost = sceneHostRef.current;
     const rig = rigRef.current;
@@ -416,9 +419,21 @@ export default function IsometricOffice() {
       onDragStart: clearOfficeHover,
       onStateChange: (state) => {
         setCameraState(state);
-        if (!state.following) setFollowName(null);
+        // the chip names whoever the camera actually follows (derived, never a stale label)
+        const followId = state.following ? controller.getFollowId() : null;
+        setFollowName(followId ? (getActor(followId)?.label ?? null) : null);
+        setFollowedActor(followId);
       },
     });
+    // the cinematic tour and the sector shortcuts resolve people and rooms through the scene
+    controller.actorSource = (id) => (getActor(id) ? actorChest(id) : null);
+    controller.sectorJump = (index) => {
+      const sector = SECTORS[index];
+      if (!sector) return false;
+      controller.flyToWorld(sector.world, controller.getLevels()[sector.level], { remember: true, reason: "keyboard" });
+      return true;
+    };
+    controller.cinematicToggle = () => toggleCinematicRef.current();
     controller.attach();
     controller.setSkyline(skylineElRef.current);
     controllerRef.current = controller;
@@ -439,7 +454,17 @@ export default function IsometricOffice() {
     if (!container) return;
     let hidden = document.hidden;
     let offscreen = false;
-    const sync = () => container.classList.toggle("office-paused", hidden || offscreen);
+    let covered = useSceneCover.getState().covers > 0;
+    const sync = () => {
+      container.classList.toggle("office-paused", hidden || offscreen || covered);
+      container.classList.toggle("office-covered", covered);
+      setOfficeCovered(covered);
+    };
+    const uncover = useSceneCover.subscribe((s) => {
+      if (covered === s.covers > 0) return;
+      covered = s.covers > 0;
+      sync();
+    });
     const onVisibility = () => {
       hidden = document.hidden;
       sync();
@@ -456,16 +481,26 @@ export default function IsometricOffice() {
     sync();
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
+      uncover();
+      setOfficeCovered(false);
       observer?.disconnect();
     };
   }, []);
+
+  // the title screen frames the company itself, then hands the player's own framing back
+  const titleVisible = useGameStore((s) => s.titleScreenVisible);
+  useLayoutEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller || !titleVisible) return;
+    return runCoverCamera(controller, isReducedMotionNow);
+  }, [titleVisible]);
 
   // ---- camera commands ----
 
   // smooth-flies the camera onto a specifically selected service rack
   const handleFocusService = useCallback((serviceId: string) => {
     const target = rackWorldPoint(serviceId);
-    if (target) controllerRef.current?.flyToWorld(target, FOCUS_SCALE);
+    if (target) controllerRef.current?.flyToWorld(target, FOCUS_SCALE, { remember: true, reason: "select" });
   }, []);
 
   // The alert stack also selects the service before opening an incident. Let that
@@ -483,22 +518,67 @@ export default function IsometricOffice() {
     const id = pickCrisisServiceId(telemetry.services, telemetry.active_incidents);
     const rack = id ? rackWorldPoint(id) : null;
     if (rack) {
-      controllerRef.current?.flyToWorld(rack, FOCUS_SCALE);
+      controllerRef.current?.flyToWorld(rack, FOCUS_SCALE, { remember: true });
       return;
     }
     const vault = project(SERVER_ROOM_ORIGIN.x + SERVER_ROOM_SIZE.width / 2, SERVER_ROOM_ORIGIN.y + SERVER_ROOM_SIZE.depth / 2, 0.5);
-    controllerRef.current?.flyToWorld(vault, CRISIS_VAULT_SCALE);
+    controllerRef.current?.flyToWorld(vault, CRISIS_VAULT_SCALE, { remember: true });
   }, []);
 
   // pans to arbitrary world coordinates (the minimap), keeping the player's zoom
   const handlePanToWorld = useCallback((gx: number, gy: number, opts?: { snap?: boolean }) => {
-    controllerRef.current?.panToWorld(project(gx, gy, 0.5), opts);
+    controllerRef.current?.panToWorld(project(gx, gy, 0.5), { ...opts, reason: "minimap" });
   }, []);
 
   const handleResetView = useCallback(() => controllerRef.current?.reset(), []);
   const handleFrameOffice = useCallback(() => controllerRef.current?.frameOffice(), []);
   const handleZoomLevel = useCallback((level: ZoomLevel) => controllerRef.current?.zoomToLevel(level), []);
-  const handleStopFollow = useCallback(() => controllerRef.current?.stopFollow(), []);
+  const handleStopFollow = useCallback(() => {
+    controllerRef.current?.markManual("button");
+    controllerRef.current?.stopFollow();
+  }, []);
+  const handleBack = useCallback(() => controllerRef.current?.goBack(), []);
+  const handleSector = useCallback((index: number) => {
+    const controller = controllerRef.current;
+    const sector = SECTORS[index];
+    if (controller && sector) controller.flyToWorld(sector.world, controller.getLevels()[sector.level], { remember: true });
+  }, []);
+
+  // OPTIONAL CINEMATIC TOUR, only when the player starts it: people at work (seated engineers first),
+  // the data center, the operations center and the east-wing rooms; any manual input ends it.
+  const handleToggleCinematic = useCallback(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    if (controller.isCinematic()) {
+      controller.markManual("button");
+      return;
+    }
+    controller.startCinematic(() => {
+      const people = listActors().filter((a) => a.kind === "engineer" || a.kind?.startsWith("ambient"));
+      const shots: CinematicShot[] = [];
+      const places = SECTORS.filter((s) => s.id === "datacenter" || s.id === "noc" || s.id === "engineering" || s.id === "cafe" || s.id === "executive");
+      // alternate a person and a place, so the tour feels like a walk through the company
+      const n = Math.max(people.length, places.length);
+      for (let i = 0; i < n; i++) {
+        if (people[i]) shots.push({ kind: "actor", id: people[i].id, seconds: 8 });
+        if (places[i]) shots.push({ kind: "point", world: places[i].world, level: places[i].level, seconds: 7 });
+      }
+      return shots;
+    });
+  }, []);
+  const toggleCinematicRef = useRef(handleToggleCinematic);
+  toggleCinematicRef.current = handleToggleCinematic;
+
+  // selecting a rack (click, inspector, alert, keyboard cycling) is player intent: the contextual
+  // P1 glide and the cinematic tour defer to it
+  useEffect(() => {
+    let prev = useGameStore.getState().selectedServiceId;
+    return useGameStore.subscribe((state) => {
+      if (state.selectedServiceId === prev) return;
+      prev = state.selectedServiceId;
+      if (prev) controllerRef.current?.markManual("select");
+    });
+  }, []);
 
   // CONTEXTUAL FOCUS ON A NEW P1: when a critical incident opens and the player has left the camera
   // alone for a while, glide to the affected rack at the operational framing. Manual input wins:
@@ -511,30 +591,46 @@ export default function IsometricOffice() {
         seen.add(incident.id);
         const controller = controllerRef.current;
         if (incident.severity !== "P1_CRITICAL" || !controller) continue;
-        if (state.selectedIncident || controller.isFollowing() || controller.idleMs() < 8000) continue;
+        if (!useCameraPrefsStore.getState().autoFocusP1) continue;
+        // the cinematic tour is passive watching: a P1 ends it and takes the camera to the crisis
+        const touring = controller.isCinematic();
+        if (!touring && (state.selectedIncident || controller.isFollowing() || controller.idleMs() < P1_IDLE_MS)) continue;
+        if (touring) controller.stopCinematic();
         const target = rackWorldPoint(incident.service_id);
-        if (target) controller.flyToWorld(target, Math.max(controller.getTarget().scale, controller.getLevels().operational));
+        if (target) controller.flyToWorld(target, Math.max(controller.getTarget().scale, controller.getLevels().operational), { auto: true, remember: true });
       }
     });
   }, []);
 
-  // double-clicking a person (or a roster card) asks the camera to follow them
+  // double-clicking a person (or "Follow" on a character sheet) asks the camera to follow them;
+  // "Locate" centres them once; "Stop following" from any UI ends it
   useEffect(() => {
     const onFocus = (evt: Event) => {
       const id = (evt as CustomEvent<{ id: string }>).detail?.id;
       const actor = id ? getActor(id) : undefined;
       if (!actor) return;
-      setFollowName(actor.label);
-      controllerRef.current?.follow(() => {
-        const live = getActor(actor.id);
-        if (!live) return null;
-        const p = live.position();
-        // frame the chest, not the feet
-        return project(p.x, p.y, p.z + 0.55);
-      });
+      controllerRef.current?.follow(actorChest(actor.id), "detailed", { id: actor.id });
+    };
+    const onLocate = (evt: Event) => {
+      const id = (evt as CustomEvent<{ id: string }>).detail?.id;
+      const actor = id ? getActor(id) : undefined;
+      const controller = controllerRef.current;
+      if (!actor || !controller) return;
+      const p = actor.position();
+      controller.flyToWorld(project(p.x, p.y, p.z + 0.55), Math.max(controller.getTarget().scale, controller.getLevels().operational), { remember: true, reason: "select" });
+    };
+    const onStop = () => {
+      controllerRef.current?.markManual("button");
+      controllerRef.current?.stopFollow();
     };
     window.addEventListener(FOCUS_ACTOR_EVENT, onFocus);
-    return () => window.removeEventListener(FOCUS_ACTOR_EVENT, onFocus);
+    window.addEventListener(LOCATE_ACTOR_EVENT, onLocate);
+    window.addEventListener(STOP_FOLLOW_EVENT, onStop);
+    return () => {
+      window.removeEventListener(FOCUS_ACTOR_EVENT, onFocus);
+      window.removeEventListener(LOCATE_ACTOR_EVENT, onLocate);
+      window.removeEventListener(STOP_FOLLOW_EVENT, onStop);
+    };
   }, []);
 
   // remembers the framing the player had right before the incident detail modal auto-focused the
@@ -559,52 +655,6 @@ export default function IsometricOffice() {
       preFocusCameraRef.current = null;
     }
   }, [focusedServiceId]);
-
-  // ---- build mode ----
-
-  const handleArmNode = (nodeType: InfrastructureNodeType) => {
-    setArmedNodeType(nodeType);
-    setPendingTargetId(null);
-  };
-  const handleCancelBuild = () => {
-    setArmedNodeType(null);
-    setPendingTargetId(null);
-  };
-
-  // the select handler handed to every rack must keep a stable identity (so the memoized scene
-  // never re-renders because of it), hence it reads the latest build state from a ref
-  const buildRef = useRef({ buildModeActive, armedNodeType, pendingTargetId });
-  buildRef.current = { buildModeActive, armedNodeType, pendingTargetId };
-  const handleServiceSelect = useCallback(
-    async (serviceId: string) => {
-      const { buildModeActive: building, armedNodeType: armed, pendingTargetId: pending } = buildRef.current;
-      const store = useGameStore.getState();
-      if (!building || !armed) {
-        store.selectService(serviceId);
-        return;
-      }
-      const copy = TRANSLATIONS[store.language];
-      const needsProducer = REQUIRES_PRODUCER[armed];
-      if (needsProducer && !pending) {
-        // first click picks the protected consumer, second click picks the decoupled producer
-        setPendingTargetId(serviceId);
-        return;
-      }
-      const targetId = needsProducer ? pending! : serviceId;
-      const producerId = needsProducer ? serviceId : undefined;
-      const shelfCount = store.telemetry.infrastructure_nodes.length;
-      const { x: gridX, y: gridY } = infrastructureSlot(shelfCount);
-      try {
-        await api.placeInfrastructureNode(armed, gridX, gridY, targetId, producerId);
-        store.pushFloatingText(copy.buildMode.placed, "success");
-      } catch (err) {
-        store.pushFloatingText(err instanceof Error && err.message ? err.message : copy.buildMode.placementFailed, "danger");
-      }
-      setArmedNodeType(null);
-      setPendingTargetId(null);
-    },
-    []
-  );
 
   // clicking any empty patch of canvas dismisses the inspector drawer; racks and desks stop this
   // bubble themselves. A drag that just finished is swallowed by the camera controller before it
@@ -646,11 +696,13 @@ export default function IsometricOffice() {
           >
             <ExteriorGrounds />
             <StaticFloor />
-            <FloorPools />
             <EquipmentShadows />
             <StaticDecor />
           </g>
         </svg>
+        {/* lighting underlay (floor light pools) between the static and the animated layers: its
+            channels change by opacity only, so a lighting change rasterizes nothing (lightLayers.tsx) */}
+        <SceneUnderlay />
         <svg ref={sceneSvgRef} data-testid="office-scene-svg" viewBox={`${VIEWBOX.x} ${VIEWBOX.y} ${VIEWBOX.w} ${VIEWBOX.h}`} className="relative z-10 w-full h-full scene-layer" shapeRendering="geometricPrecision" preserveAspectRatio="xMidYMid meet">
           <defs>
             <radialGradient id="groundShadowGradient" cx="50%" cy="50%" r="50%">
@@ -676,167 +728,103 @@ export default function IsometricOffice() {
           >
             <NetworkLayer />
             <StaticProps />
-            <RackLayer onSelect={handleServiceSelect} onFocusService={handleFocusService} />
+            <RackLayer onSelect={selectService} onFocusService={handleFocusService} />
             <StaticRooms />
             <ExteriorForeground />
 
-            {/* day / night / DEFCON lighting: darkness over the floor and walls, then the emissive
-                lights (monitors, rack LEDs, beacons) drawn on top so they cut through it */}
-            <AmbientLightOverlay bounds={FLOOR} wallHeight={WALL_HEIGHT} />
-            <EmissiveLayer />
           </g>
         </svg>
+        {/* day / night / DEFCON shade and the emissive lights (monitors, LEDs, beacons, lamp cones) as
+            their own composited overlays above the scene; they follow the camera rig by themselves */}
+        <SceneOverlays />
         </div>
       </div>
 
-      <div className="scene-controls contents">
-        <OfficeTooltip />
-        {!focusedServiceId && <NodeInspector onFocusService={handleFocusService} />}
-        <ObjectiveHint />
-        <ObjectiveTracker />
-        <TacticalMiniMap
-          onCenterCrisis={handleCenterOnCrisis}
-          onFocusService={handleFocusService}
-          onPanToWorld={handlePanToWorld}
-          onResetView={handleResetView}
-        />
-        <IncidentAlertStack onFocusService={handleAlertFocus} />
-
-        {/* Feature Freeze prominent banner — more visible than the tiny topbar indicator */}
-        {freezeBanner.mounted && (
-          <div
-            role="status"
-            className={`absolute top-3 left-[26rem] right-[22rem] z-40 hidden xl:flex flex-col items-center justify-center gap-1 px-3 py-2 text-center rounded-lg bg-amber-950/90 border border-amber-500/50 backdrop-blur-sm pointer-events-none ${
-              freezeBanner.closing ? "animate-backdrop-out" : "animate-slide-down-in"
-            }`}
-          >
-            <span className="text-amber-400 text-xs font-black uppercase tracking-widest">⚠ {t.officeCore.featureFreezeTitle}</span>
-            <span className="text-amber-100 text-xs">{t.officeCore.featureFreezeDetail}</span>
-          </div>
-        )}
-
-        {/* coherent camera-control panel: centralizar-na-crise, focar-rack and build-mode share one tactical dock */}
-        <div
-          data-camera-ignore
-          title={t.officeCore.cameraHint}
-          className="absolute top-3 left-3 z-30 flex items-center gap-1.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/80 backdrop-blur-md shadow-lg"
-        >
-          {selectedServiceId && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleFocusService(selectedServiceId);
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-sky-500/50 bg-sky-950/60 hover:bg-sky-900/80 text-sky-300 text-xs font-semibold shadow-[0_0_10px_rgba(56,189,248,0.2)] active:scale-95 transition-all"
-              title={t.office.focusService}
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-              {t.office.focusService}
-            </button>
-          )}
-
-          {hasCrisis && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCenterOnCrisis();
-              }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-rose-500/50 bg-rose-950/60 hover:bg-rose-900/80 text-rose-300 text-xs font-semibold shadow-[0_0_10px_rgba(244,63,94,0.2)] active:scale-95 transition-all"
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-              {t.office.centerOnCrisis}
-            </button>
-          )}
-
-          <button
-            data-tour="build-toggle"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleBuildMode();
-              handleCancelBuild();
-            }}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-xs font-semibold active:scale-95 transition-all ${
-              buildModeActive
-                ? "bg-cyan-950/60 border-cyan-500/40 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.25)]"
-                : "bg-slate-900/80 hover:bg-slate-800 border-slate-700/60 text-slate-300"
-            }`}
-          >
-            <Hammer className="w-3.5 h-3.5" />
-            {t.buildMode.toggle}
-          </button>
-        </div>
-
-        {/* framing: three zoom levels defined by on-screen character size, plus "whole office" */}
-        <div
-          data-camera-ignore
-          role="group"
-          aria-label={cam.zoomGroup}
-          data-testid="camera-levels"
-          className="absolute top-14 left-3 z-30 flex items-center gap-0.5 p-1 rounded-lg border border-slate-800/80 bg-slate-950/80 backdrop-blur-md shadow-lg"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {(
-            [
-              ["strategic", MapIcon, cam.strategic],
-              ["operational", Users, cam.operational],
-              ["detailed", Eye, cam.detailed],
-            ] as const
-          ).map(([level, Icon, label]) => (
-            <button
-              key={level}
-              type="button"
-              data-testid={`camera-level-${level}`}
-              aria-pressed={cameraState.level === level}
-              title={label}
-              aria-label={label}
-              onClick={() => handleZoomLevel(level)}
-              className={`p-1.5 rounded transition-colors ${
-                cameraState.level === level ? "bg-sky-500/20 text-sky-200" : "text-slate-400 hover:text-slate-100 hover:bg-slate-800/70"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-            </button>
-          ))}
-          <span className="w-px h-4 bg-slate-700/70 mx-0.5" aria-hidden />
-          <button
-            type="button"
-            data-testid="camera-frame-office"
-            title={cam.frameOffice}
-            aria-label={cam.frameOffice}
-            onClick={handleFrameOffice}
-            className="p-1.5 rounded text-slate-400 hover:text-slate-100 hover:bg-slate-800/70"
-          >
-            <Maximize className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        {cameraState.following && followName && (
-          <div
-            data-camera-ignore
-            role="status"
-            data-testid="camera-follow-chip"
-            className="absolute top-14 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full border border-sky-500/40 bg-slate-950/85 backdrop-blur-md text-xs text-sky-100 shadow-lg animate-slide-down-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <UserRoundSearch className="w-3.5 h-3.5 text-sky-300" />
-            <span className="font-semibold">{cam.following(followName)}</span>
-            <button type="button" onClick={handleStopFollow} title={cam.stopFollow} aria-label={cam.stopFollow} className="p-1 rounded-full hover:bg-slate-800 text-slate-300">
-              <X className="w-3 h-3" />
-            </button>
-          </div>
-        )}
-
-        {buildModeActive && (
-          <div data-camera-ignore onClick={(e) => e.stopPropagation()}>
-            <BuildModeOverlay
-              armedNodeType={armedNodeType}
-              pendingTargetId={pendingTargetId}
-              onArm={handleArmNode}
-              onCancel={handleCancelBuild}
+      <OfficeTooltip />
+      <SceneHud
+        leftTop={
+          <>
+            <CameraToolbar
+              cam={cam}
+              sectors={sectorCopy}
+              state={cameraState}
+              labels={{ focusService: t.office.focusService, centerOnCrisis: t.office.centerOnCrisis, cameraHint: t.officeCore.cameraHint }}
+              selectedServiceId={selectedServiceId}
+              hasCrisis={hasCrisis}
+              onFocusService={handleFocusService}
+              onCenterOnCrisis={handleCenterOnCrisis}
+              onZoomLevel={handleZoomLevel}
+              onFrameOffice={handleFrameOffice}
+              onBack={handleBack}
+              onSector={handleSector}
+              onToggleCinematic={handleToggleCinematic}
             />
-          </div>
-        )}
-      </div>
+            {!focusedServiceId && <NodeInspector onFocusService={handleFocusService} />}
+          </>
+        }
+        leftBottom={supportMode ? null : <ObjectiveHint />}
+        centerTop={
+          <>
+            {/* Feature Freeze banner — more visible than the tiny topbar indicator, in its own region */}
+            {freezeBanner.mounted && (
+              <div
+                role="status"
+                data-testid="feature-freeze-banner"
+                className={`flex max-w-[34rem] flex-col items-center justify-center gap-0.5 px-4 py-2 text-center rounded-lg bg-amber-950/90 border border-amber-500/50 backdrop-blur-sm pointer-events-none ${
+                  freezeBanner.closing ? "animate-backdrop-out" : "animate-slide-down-in"
+                }`}
+              >
+                <span className="text-amber-300 text-xs font-black uppercase tracking-widest">⚠ {t.officeCore.featureFreezeTitle}</span>
+                <span className="text-amber-50 text-xs">{t.officeCore.featureFreezeDetail}</span>
+              </div>
+            )}
+            {cameraState.following && !cameraState.cinematic && followName && (
+              <div
+                data-camera-ignore
+                role="status"
+                data-testid="camera-follow-chip"
+                className="flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full border border-sky-500/40 bg-slate-950/85 backdrop-blur-md text-xs text-sky-100 shadow-lg animate-slide-down-in"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <UserRoundSearch className="w-3.5 h-3.5 text-sky-300" aria-hidden />
+                <span className="font-semibold">{cam.following(followName)}</span>
+                <button type="button" onClick={handleStopFollow} title={cam.stopFollow} aria-label={cam.stopFollow} className="p-1 rounded-full hover:bg-slate-800 text-slate-300">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+            {cameraState.cinematic && (
+              <div
+                data-camera-ignore
+                role="status"
+                data-testid="camera-cinematic-chip"
+                className="flex items-center gap-2 pl-2.5 pr-1 py-1 rounded-full border border-amber-400/40 bg-slate-950/85 backdrop-blur-md text-xs text-amber-100 shadow-lg animate-slide-down-in"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Clapperboard className="w-3.5 h-3.5 text-amber-300" aria-hidden />
+                <span className="font-semibold">{cam.cinematicOn}</span>
+                <button type="button" onClick={handleToggleCinematic} title={cam.cinematicStop} aria-label={cam.cinematicStop} className="p-1 rounded-full hover:bg-slate-800 text-slate-300">
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+          </>
+        }
+        rightTop={
+          <>
+            {!supportMode && <ObjectiveTracker />}
+            {!supportMode && <IncidentAlertStack onFocusService={handleAlertFocus} />}
+          </>
+        }
+        rightBottom={
+          <TacticalMiniMap
+            onCenterCrisis={handleCenterOnCrisis}
+            onFocusService={handleFocusService}
+            onPanToWorld={handlePanToWorld}
+            onResetView={handleResetView}
+          />
+        }
+      />
     </div>
   );
 }

@@ -14,6 +14,9 @@ from app.models.mitigation import MitigationAction
 from app.models.save_slot import SaveSlot
 from app.models.service import Service
 from app.models.session import GameSession
+from app.models.support_career import SupportCareerProfile, SupportCareerReceipt
+from app.models.support_daily import SupportDailyAttempt, SupportDailyOfficial  # noqa: F401
+from app.models.support_record import SupportCommandReceipt, SupportRunRecord
 from app.models.upgrade import PurchasedUpgrade
 
 __all__ = [
@@ -32,4 +35,8 @@ __all__ = [
     "Achievement",
     "UnlockedCosmetic",
     "CareerRecord",
+    "SupportRunRecord",
+    "SupportCommandReceipt",
+    "SupportCareerProfile",
+    "SupportCareerReceipt",
 ]

@@ -1,24 +1,7 @@
-import {
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  ChevronRight,
-  Flame,
-  RotateCcw,
-  ShieldAlert,
-  ShieldCheck,
-  Skull,
-  Stamp,
-  Target,
-  TrendingDown,
-  TrendingUp,
-  Trophy,
-  XCircle,
-  Zap,
-} from "lucide-react";
-import { ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../../i18n/useTranslation";
 import {
+  sentence,
   translateDifficulty,
   translateNextChallenge,
   translateObjective,
@@ -32,30 +15,21 @@ import { useGameStore } from "../../store/useGameStore";
 import { DifficultyId, ScenarioObjective } from "../../types/game";
 import { deriveRunPrestige, findPreviousBest, isNewPersonalRecord, rankProgress } from "../../utils/careerProgress";
 import { DebriefStageId, planDebrief } from "../../utils/debriefTimeline";
-import { gradeForSla, SlaGrade } from "../../utils/grading";
+import { gradeForSla } from "../../utils/grading";
 import { campaign, campaignLabels } from "../../utils/campaign";
 import { launchScenario } from "../../utils/launchFlow";
 import {
   playDefeatSting,
   playStampSound,
   playSuccessSound,
-  playUiConfirmSound,
-  playUiHoverSound,
   playVictoryFanfare,
 } from "../../utils/sound";
-import ConfettiBurst from "../common/ConfettiBurst";
-import Modal from "../common/Modal";
+import CableNav, { CableOption } from "../menu/CableNav";
+import ModeScene from "../menu/scenes/ModeScene";
+import Stage from "../menu/Stage";
 import { useDebriefData } from "../flow/useDebriefData";
 import "../flow/flow.css";
 import { scenarioName } from "../../utils/scenarioName";
-
-// grade colours for the dark panel (the shared GRADE_TONE targets the old white letter paper)
-const GRADE_DARK_TONE: Record<SlaGrade, string> = {
-  S: "text-info-300",
-  A: "text-ok-300",
-  B: "text-warn-300",
-  C: "text-crit-300",
-};
 
 const METRIC_COUNT = 5;
 
@@ -65,16 +39,8 @@ function CountUp({ value, active, skipped, format }: { value: number; active: bo
   return <>{format(skipped ? value : tween)}</>;
 }
 
-function SectionSkeleton({ label }: { label: string }) {
-  return (
-    <div aria-busy="true" className="rounded-xl border border-ink-800 bg-ink-800/20 p-4">
-      <div className="h-3 w-1/3 rounded bg-ink-700/60 animate-pulse" />
-      <div className="mt-3 h-8 rounded bg-ink-700/40 animate-pulse" />
-      <span className="sr-only">{label}</span>
-    </div>
-  );
-}
-
+// THE END OF A CLASSIC GAME: the verdict goes up on the wall, the team stands in the room behind, and
+// the briefing sheet comes back filled in. It is written in stages; any key or click finishes it.
 export default function PostMatchDebriefModal() {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);
@@ -93,6 +59,7 @@ export default function PostMatchDebriefModal() {
   const lifetimeFromTelemetry = useGameStore((s) => s.telemetry.prestige_points);
   const runAchievements = useFlowStore((s) => s.runAchievements);
   const openScenarioSelect = useGameStore((s) => s.openScenarioSelect);
+  const showTitleScreen = useGameStore((s) => s.showTitleScreen);
   const openHallOfFame = useGameStore((s) => s.openHallOfFame);
   const reduced = useReducedMotion();
 
@@ -212,432 +179,121 @@ export default function PostMatchDebriefModal() {
     setLaunching(false);
   };
 
-  const tones = isVictory
-    ? { icon: "bg-ok-500/20 border-ok-400 text-ok-400", chip: "border-ok-500/40 bg-ok-500/10 text-ok-300" }
-    : isScenarioDefeat
-    ? { icon: "bg-warn-500/20 border-warn-400 text-warn-400", chip: "border-warn-500/40 bg-warn-500/10 text-warn-300" }
-    : { icon: "bg-crit-500/20 border-crit-500 text-crit-400", chip: "border-crit-500/40 bg-crit-500/10 text-crit-300" };
-  const bannerBg = isVictory
-    ? "bg-gradient-to-r from-ok-950/80 via-ink-900 to-info-950/60 border-ok-500/40"
-    : isScenarioDefeat
-    ? "bg-gradient-to-r from-warn-950/80 via-ink-900 to-crit-950/60 border-warn-500/40"
-    : "bg-gradient-to-r from-crit-950/80 via-ink-900 to-ink-950 border-crit-600/40";
-
-  const reveal = (id: DebriefStageId, extra = "") => (has(id) ? extra : "invisible");
-  const tileClass = () => (has("metrics") ? "animate-item-in" : "invisible");
-  const tileStyle = (i: number) => ({ animationDelay: `${i * 90}ms` });
-
   const title = isVictory ? t.debrief.titleVictory : isScenarioDefeat ? t.debrief.titleDefeat : t.debrief.titleLiquidation;
-  const resultStamp = isVictory ? t.flow.stampCertified : isScenarioDefeat ? t.debrief.stampBreached : t.debrief.stampLiquidated;
-
-  const metric = (label: string, content: ReactNode, index: number, extra = "") => (
-    <div className={`p-3 rounded-xl border border-ink-800 bg-ink-800/40 flex flex-col ${tileClass()} ${extra}`} style={tileStyle(index)}>
-      <span className="text-[10px] font-semibold text-ink-400 uppercase">{label}</span>
-      <span className="iz-num text-lg leading-tight mt-0.5">{content}</span>
-    </div>
-  );
-
-  const slaTone = finalSla >= 99.9 ? "text-ok-400" : finalSla >= 99.0 ? "text-info-400" : "text-crit-400";
+  const count = (value: number, format: (n: number) => string) => <CountUp value={value} active={has("metrics")} skipped={skipped} format={format} />;
+  const whole = (n: number) => String(Math.round(n));
+  const facts: Array<[string, JSX.Element, boolean?]> = [
+    [t.debrief.survivalDuration, <>{count(tick, (n) => t.flow.ticksUnit(Math.round(n)))} ({daysSurvived}d)</>],
+    [t.debrief.finalSla, count(finalSla, (n) => `${n.toFixed(2)}%`), finalSla < 99],
+    [t.debrief.remainingBudget, count(Math.max(0, finalBudget), (n) => `$${Math.round(n).toLocaleString(language)}`), finalBudget <= 0],
+    [t.debrief.incidentsResolved, <>{count(resolvedIncidents, whole)} / {totalIncidents}</>],
+    [t.debrief.techDebt, count(finalTechDebt, whole)],
+    [t.debrief.reputation, count(finalReputation, whole)],
+  ];
   const rpAfter = runPrestige ? rankProgress(runPrestige.after) : null;
-  const rpBefore = runPrestige ? rankProgress(runPrestige.before) : null;
-  const barBase = rpAfter && rpBefore ? (rpAfter.tier === rpBefore.tier ? rpBefore.fraction : 0) : 0;
-  const barGain = rpAfter ? Math.max(0, rpAfter.fraction - barBase) : 0;
+  const signed = (n: number, digits: number, unit: string) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}${unit}`;
+  const nextIsNew = nextMission && nextMission.scenario_id !== scenarioId;
+  const advice = recommended ? translateNextChallenge(recommended, language) : null;
 
   return (
-    <>
-      {isVictory && has("grade") && !skipped && <ConfettiBurst />}
-      <Modal
-        open
-        title={title}
-        layer="system"
-        size="xl"
-        closeOnBackdrop={false}
-        backdropClass={`transition-[background-color,backdrop-filter] duration-700 ${
-          has("backdrop") ? "bg-ink-950/85 backdrop-blur-md backdrop-saturate-50" : "bg-ink-950/30 backdrop-blur-none backdrop-saturate-100"
-        }`}
-      >
-        {/* any click skips the staged reveal */}
-        <div onPointerDown={() => !done && skipAll()} className="flex flex-col flex-1 min-h-0">
-          <p role="status" className="sr-only">
-            {`${title}. ${scenarioTitle}. SLA ${finalSla.toFixed(2)}%. ${t.debrief.auditGrade} ${grade}.`}
-          </p>
-
-          {/* banner: pinned */}
-          <div className={`p-5 md:p-6 border-b relative shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-4 ${bannerBg}`}>
-            <div className="flex items-center gap-4 min-w-0">
-              <div
-                className={`w-14 h-14 shrink-0 rounded-xl flex items-center justify-center border shadow-lg ${tones.icon}`}
-              >
-                {isVictory ? <Trophy className="w-8 h-8" aria-hidden="true" /> : isScenarioDefeat ? <ShieldAlert className="w-8 h-8" aria-hidden="true" /> : <Skull className="w-8 h-8" aria-hidden="true" />}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full border ${tones.chip}`}>
-                    {title}
-                  </span>
-                  <span className="text-[10px] font-num text-ink-400 border border-ink-700 px-2 py-0.5 rounded-md bg-ink-800">
-                    {translateDifficulty(difficulty, language)}
-                  </span>
-                </div>
-                <h1 className="iz-title text-xl md:text-2xl mt-1 truncate">{scenarioTitle}</h1>
-                <p className="text-xs text-ink-300 mt-0.5">
-                  {isVictory ? t.debrief.subtitleVictory : isScenarioDefeat ? t.debrief.subtitleDefeat : t.debrief.subtitleLiquidation}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 self-start md:self-auto">
-              {/* result stamp: slams in first */}
-              <div
-                aria-hidden="true"
-                className={`flex items-center gap-1.5 rounded-lg border-4 px-3 py-1 ${
-                  isVictory ? "border-ok-500 text-ok-300 bg-ok-950/30" : "border-crit-500 text-crit-400 bg-crit-950/30"
-                } ${has("stamp") ? "animate-stamp-in" : "invisible"}`}
-              >
-                <Stamp className="w-4 h-4" />
-                <span className="iz-label">{resultStamp}</span>
-              </div>
-              {/* grade seal */}
-              <div
-                className={`w-20 h-20 rounded-full border-4 flex flex-col items-center justify-center bg-ink-900/60 ${GRADE_DARK_TONE[grade]} ${
-                  has("grade") ? "animate-stamp-in" : "invisible"
-                }`}
-                style={{ borderColor: "currentColor" }}
-              >
-                <Award className="w-4 h-4" aria-hidden="true" />
-                <span className="font-black text-2xl leading-none">{grade}</span>
-                <span className="text-[8px] uppercase font-bold text-ink-400">{t.debrief.auditGrade}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* body: the single scroll area */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-5 md:p-6 flex flex-col gap-5">
-            <div>
-              <h3 className="iz-label mb-3 flex items-center gap-2">
-                <Zap className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
-                {t.debrief.runSummary}
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
-                {metric(
-                  t.debrief.survivalDuration,
-                  <span className="text-white">
-                    <CountUp value={tick} active={has("metrics")} skipped={skipped} format={(n) => t.flow.ticksUnit(Math.round(n))} />{" "}
-                    <span className="text-xs text-ink-400 font-normal">({daysSurvived}d)</span>
-                  </span>,
-                  0
-                )}
-                {metric(
-                  t.debrief.finalSla,
-                  <span className={slaTone}>
-                    <CountUp value={finalSla} active={has("metrics")} skipped={skipped} format={(n) => `${n.toFixed(2)}%`} />
-                  </span>,
-                  1
-                )}
-                {metric(
-                  t.debrief.remainingBudget,
-                  <span className={finalBudget > 0 ? "text-ink-100" : "text-crit-400"}>
-                    <CountUp value={Math.max(0, finalBudget)} active={has("metrics")} skipped={skipped} format={(n) => `$${Math.round(n).toLocaleString()}`} />
-                  </span>,
-                  2
-                )}
-                {metric(
-                  `${t.debrief.techDebt} / ${t.debrief.reputation}`,
-                  <span className="text-ink-100">
-                    TDI <CountUp value={finalTechDebt} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} /> ·{" "}
-                    <span className="text-xs text-info-400">
-                      <CountUp value={finalReputation} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} />
-                    </span>
-                  </span>,
-                  3
-                )}
-                {metric(
-                  t.debrief.incidentsResolved,
-                  <span className="text-ok-400">
-                    <CountUp value={resolvedIncidents} active={has("metrics")} skipped={skipped} format={(n) => String(Math.round(n))} />
-                    {totalIncidents !== null && <span className="text-xs text-ink-400 font-normal"> / {totalIncidents}</span>}
-                  </span>,
-                  4,
-                  "col-span-2 md:col-span-1"
-                )}
-              </div>
-            </div>
-
-            {objectiveList.length > 0 && (
-              <div className={`rounded-xl border border-ink-800 bg-ink-800/30 p-4 ${reveal("objectives")}`}>
-                <h3 className="iz-label text-ink-300 mb-2.5 flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <Target className="w-3.5 h-3.5 text-warn-400" aria-hidden="true" />
-                    {t.debrief.scenarioObjectives}
-                  </span>
-                  <span className="text-[10px] font-num text-ink-400">
-                    {t.debrief.completedCount(objectiveList.filter((o) => o.done).length, objectiveList.length)}
-                  </span>
-                </h3>
-                <ul className="flex flex-col gap-2">
-                  {objectiveList.map((obj, i) => (
-                    <li
-                      key={obj.id}
-                      style={{ animationDelay: `${i * 140}ms` }}
-                      className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs font-medium ${has("objectives") ? "animate-item-in" : ""} ${
-                        obj.done ? "border-ok-500/30 bg-ok-950/20 text-ok-200" : "border-crit-500/30 bg-crit-950/20 text-crit-300"
-                      }`}
-                    >
-                      <span
-                        className={has("objectives") ? "animate-badge-bump" : ""}
-                        style={{ animationDelay: `${i * 140 + 180}ms` }}
-                      >
-                        {obj.done ? <CheckCircle2 className="w-4 h-4 text-ok-400 shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 text-crit-400 shrink-0" aria-hidden="true" />}
-                      </span>
-                      <span className="flex-1">{translateObjective(obj.id, obj.description, language)}</span>
-                    </li>
-                  ))}
+    <Stage
+      open
+      onClose={done ? showTitleScreen : skipAll}
+      title={title}
+      layer="system"
+      className="m-result m-debrief"
+      dataOutcome={isVictory ? "victory" : "defeat"}
+      heading={
+        <>
+          <p role="status" className="sr-only">{`${title}. ${scenarioTitle}. SLA ${finalSla.toFixed(2)}%. ${t.debrief.auditGrade} ${grade}.`}</p>
+          <h1 className="m-verdict" data-tone={isVictory ? "won" : "lost"}>{title}</h1>
+          <p className="m-subtitle">{scenarioTitle}, {sentence(translateDifficulty(difficulty, language))}</p>
+          <p className="m-subtitle !mt-2">{isVictory ? t.debrief.subtitleVictory : isScenarioDefeat ? t.debrief.subtitleDefeat : t.debrief.subtitleLiquidation}</p>
+        </>
+      }
+      wall={done ? (
+        <CableNav label={title} className="mt-[clamp(0.5rem,3vh,2rem)]">
+          <CableOption primary preselected itemKey="again" testId="play-again" innerRef={playAgainRef} disabled={launching} label={t.debrief.playAgain}
+            onClick={() => void handleLaunch(scenarioId, difficulty)} />
+          {nextIsNew ? (
+            <CableOption itemKey="next" disabled={launching} label={campaignLabels[language][1]} detail={scenarioName(t, nextMission.scenario_id)}
+              onClick={() => void handleLaunch(nextMission.scenario_id, difficulty)} />
+          ) : recommended && advice && (
+            <CableOption itemKey="challenge" disabled={launching} label={t.debrief.acceptChallenge} detail={advice.title}
+              onClick={() => void handleLaunch(recommended.scenario_id, recommended.difficulty)} />
+          )}
+          <CableOption itemKey="other" label={t.debrief.selectAnotherScenario} onClick={openScenarioSelect} />
+          <CableOption itemKey="records" label={t.debrief.viewCareerRecord} onClick={openHallOfFame} />
+          <CableOption itemKey="menu" testId="debrief-menu" label={t.support.result.backToMenu} onClick={showTitleScreen} />
+        </CableNav>
+      ) : <p className="m-note" aria-hidden="true">{t.flow.skipHint}</p>}
+      view={<ModeScene modeId="result" view={[-250, -140, 500, 418]} shift={138} outcome={isVictory ? "victory" : "defeat"} />}
+      sheet={
+        <article className="m-paper m-clip m-report" onPointerDown={() => !done && skipAll()}>
+          <div className="m-report-body">
+            {has("grade") && <div className="m-grade" data-grade={grade}><b>{grade}</b><span>{t.debrief.auditGrade}</span></div>}
+            <section>
+              <h3>{t.debrief.runSummary}</h3>
+              <dl className="m-figures">
+                {facts.map(([label, value, bad]) => <div key={label} data-bad={bad || undefined}><dt>{label}</dt><dd>{value}</dd></div>)}
+              </dl>
+            </section>
+            {objectiveList.length > 0 && has("objectives") && (
+              <section>
+                <h3>{t.debrief.scenarioObjectives}</h3>
+                <ul className="m-tally">
+                  {objectiveList.map((o, i) => <li key={o.id} data-met={o.done} style={{ animationDelay: `${i * 90}ms` }}><span>{translateObjective(o.id, o.description, language)}</span></li>)}
                 </ul>
-              </div>
+              </section>
             )}
-
-            {/* comparison with the previous best */}
-            {!has("record") ? (
-              <div className="invisible h-16" aria-hidden="true" />
-            ) : data.loading ? (
-              <SectionSkeleton label={t.flow.comparisonLoading} />
-            ) : (
-              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
-                <div className="flex items-center justify-between mb-2 gap-2">
-                  <h3 className="iz-label text-ink-300 flex items-center gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
-                    {t.debrief.comparisonHeader}
-                  </h3>
-                  {isNewRecord && (
-                    <span className="flow-record-glint px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-warn-500/20 border border-warn-400 text-warn-300 flex items-center gap-1">
-                      <Flame className="w-3 h-3 text-warn-400" aria-hidden="true" />
-                      {t.flow.newRecord}
-                    </span>
-                  )}
-                </div>
-
-                {previousBest ? (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">
-                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
-                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.slaVsPriorBest}</span>
-                      <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
-                        <span className="font-bold text-white">{finalSla.toFixed(2)}%</span>
-                        <span className="text-ink-500 text-[10px]">vs {previousBest.final_sla_percentage.toFixed(2)}%</span>
-                        {slaDelta !== null && Math.abs(slaDelta) >= 0.005 && (
-                          <span className={`text-[10px] font-bold flex items-center ${slaDelta > 0 ? "text-ok-400" : "text-crit-400"}`}>
-                            {slaDelta > 0 ? <TrendingUp className="w-3 h-3 mr-0.5" aria-hidden="true" /> : <TrendingDown className="w-3 h-3 mr-0.5" aria-hidden="true" />}
-                            {slaDelta > 0 ? `+${slaDelta.toFixed(2)}%` : `${slaDelta.toFixed(2)}%`}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
-                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.survivalVsPriorBest}</span>
-                      <div className="flex items-center gap-1.5 mt-0.5 font-num text-xs">
-                        <span className="font-bold text-white">{daysSurvived}d</span>
-                        <span className="text-ink-500 text-[10px]">vs {previousBest.days_survived}d</span>
-                        {daysSurvived !== previousBest.days_survived && (
-                          <span className={`text-[10px] font-bold ${daysSurvived > previousBest.days_survived ? "text-ok-400" : "text-crit-400"}`}>
-                            {daysSurvived > previousBest.days_survived ? "+" : ""}
-                            {daysSurvived - previousBest.days_survived}d
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="p-2.5 rounded-lg border border-ink-700/60 bg-ink-900/60">
-                      <span className="text-[10px] text-ink-400 uppercase block">{t.debrief.priorOutcome}</span>
-                      <div className="flex items-center gap-1.5 mt-0.5 text-xs font-semibold">
-                        <span className={previousBest.outcome === "victory" ? "text-ok-400" : "text-crit-400"}>
-                          {translateOutcome(previousBest.outcome, language)}
-                        </span>
-                        <span className="text-ink-500 text-[10px]">({translateDifficulty(previousBest.difficulty ?? "standard", language)})</span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-xs text-ink-400 italic py-1">{t.debrief.firstRunRecord}</p>
-                )}
-              </div>
+            {has("record") && (
+              <section aria-busy={data.loading}>
+                <h3>{t.debrief.comparisonHeader}{isNewRecord && !data.loading && <em className="m-stamp">{t.flow.newRecord}</em>}</h3>
+                {data.loading ? <p>{t.flow.comparisonLoading}</p> : previousBest ? (
+                  <table className="m-versus">
+                    <tbody>
+                      <tr><th scope="row">{t.debrief.slaVsPriorBest}</th><td>{finalSla.toFixed(2)}%</td><td>{previousBest.final_sla_percentage.toFixed(2)}%</td>
+                        <td data-up={(slaDelta ?? 0) >= 0}>{slaDelta !== null && Math.abs(slaDelta) >= 0.005 ? signed(slaDelta, 2, "%") : "="}</td></tr>
+                      <tr><th scope="row">{t.debrief.survivalVsPriorBest}</th><td>{daysSurvived}d</td><td>{previousBest.days_survived}d</td>
+                        <td data-up={daysSurvived >= previousBest.days_survived}>{daysSurvived !== previousBest.days_survived ? signed(daysSurvived - previousBest.days_survived, 0, "d") : "="}</td></tr>
+                      <tr><th scope="row">{t.debrief.priorOutcome}</th><td>{sentence(translateOutcome(isVictory ? "victory" : isScenarioDefeat ? "scenario_defeat" : "bankrupted", language))}</td><td>{sentence(translateOutcome(previousBest.outcome, language))}</td><td /></tr>
+                    </tbody>
+                  </table>
+                ) : <p>{t.debrief.firstRunRecord}</p>}
+              </section>
             )}
-
-            {/* career progression: prestige earned this run counts into the rank bar */}
-            {!has("prestige") ? (
-              <div className="invisible h-24" aria-hidden="true" />
-            ) : data.loading ? (
-              <SectionSkeleton label={t.flow.loading} />
-            ) : (
-              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
-                <h3 className="iz-label text-ink-300 mb-2 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <Award className="w-3.5 h-3.5 text-warn-400" aria-hidden="true" />
-                    {t.debrief.careerProgression}
-                  </span>
-                  {data.summary && (
-                    <span className="text-xs font-bold text-warn-400 border border-warn-500/30 bg-warn-950/30 px-2 py-0.5 rounded-full">
-                      {translateOperatorRank(data.summary.operator_rank_key, data.summary.operator_rank, language)}
-                    </span>
-                  )}
-                </h3>
-
+            {has("prestige") && !data.loading && (
+              <section>
+                <h3>{t.debrief.careerProgression}{data.summary && <span>{translateOperatorRank(data.summary.operator_rank_key, data.summary.operator_rank, language)}</span>}</h3>
                 {runPrestige && rpAfter ? (
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between text-xs font-num">
-                      <span className="font-bold text-warn-300">
-                        <CountUp value={runPrestige.earned} active={has("prestige")} skipped={skipped} format={(n) => t.flow.prestigeEarnedRun(Math.round(n))} />
-                      </span>
-                      <span className="text-ink-400">
-                        {runPrestige.after}
-                        {rpAfter.next !== null ? ` / ${rpAfter.next}` : ""} pts
-                      </span>
+                  <>
+                    <p className="flex justify-between gap-4"><strong><CountUp value={runPrestige.earned} active skipped={skipped} format={(n) => t.flow.prestigeEarnedRun(Math.round(n))} /></strong>
+                      <span>{runPrestige.after}{rpAfter.next !== null ? ` / ${rpAfter.next}` : ""}</span></p>
+                    <div role="progressbar" aria-label={t.debrief.careerProgression} aria-valuemin={0} aria-valuemax={rpAfter.next ?? runPrestige.after} aria-valuenow={runPrestige.after} className="m-bar">
+                      <i style={{ transform: `scaleX(${rpAfter.fraction})` }} />
                     </div>
-                    <div
-                      role="progressbar"
-                      aria-valuemin={0}
-                      aria-valuemax={rpAfter.next ?? runPrestige.after}
-                      aria-valuenow={runPrestige.after}
-                      className="relative h-2.5 w-full overflow-hidden rounded-full bg-ink-800"
-                    >
-                      <div className="absolute inset-y-0 left-0 bg-warn-700/80" style={{ width: `${barBase * 100}%` }} />
-                      <div
-                        className="flow-bar-fill absolute inset-y-0 bg-gradient-to-r from-warn-400 to-yellow-300"
-                        style={{ left: `${barBase * 100}%`, width: `${barGain * 100}%`, animationDelay: "250ms" }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-ink-500">{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-ink-400">{t.flow.prestigeUnavailable}</p>
-                )}
-
-                <div className="mt-3 flex flex-wrap items-center gap-4 text-xs font-num text-ink-300">
-                  <span>
-                    <span className="text-ink-500">{t.debrief.totalRunsLabel}</span> <b className="text-white">{data.summary?.total_runs ?? 1}</b>
-                  </span>
-                  <span>
-                    <span className="text-ink-500">{t.debrief.victoriesLabel}</span> <b className="text-ok-400">{data.summary?.victories ?? (isVictory ? 1 : 0)}</b>
-                  </span>
-                  <span>
-                    <span className="text-ink-500">{t.debrief.lifetimePrestigeLabel}</span>{" "}
-                    <b className="text-warn-400">{data.summary?.lifetime_prestige ?? lifetimeFromTelemetry} pts</b>
-                  </span>
-                </div>
-              </div>
+                    <p>{rpAfter.next === null ? t.flow.topRankReached : t.flow.nextRankAt(rpAfter.next)}</p>
+                  </>
+                ) : <p>{t.flow.prestigeUnavailable}</p>}
+                <p>{t.debrief.totalRunsLabel} {data.summary?.total_runs ?? 1}, {t.debrief.victoriesLabel.toLowerCase()} {data.summary?.victories ?? (isVictory ? 1 : 0)}, {t.debrief.lifetimePrestigeLabel.toLowerCase()} {data.summary?.lifetime_prestige ?? lifetimeFromTelemetry}</p>
+              </section>
             )}
-
-            {/* achievements */}
-            {!has("achievements") ? (
-              <div className="invisible h-16" aria-hidden="true" />
-            ) : (
-              <div className="rounded-xl border border-ink-800 bg-ink-800/30 p-4 animate-item-in">
-                <h3 className="iz-label text-ink-300 mb-2 flex items-center justify-between gap-2">
-                  <span>{t.flow.newAchievementsHeader}</span>
-                  {totalAchievements > 0 && <span className="text-[10px] font-num text-ink-400">{t.flow.achievementsProgress(unlockedCount, totalAchievements)}</span>}
-                </h3>
-                {newAchievementNames.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2">
-                    {newAchievementNames.map((name) => (
-                      <li key={name} className="flex items-center gap-1.5 rounded-full border border-warn-500/40 bg-warn-950/30 px-2.5 py-1 text-xs font-semibold text-warn-200">
-                        <Award className="w-3 h-3 text-warn-400" aria-hidden="true" />
-                        {name}
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-xs text-ink-500">{t.flow.noNewAchievements}</p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    playUiConfirmSound();
-                    openHallOfFame();
-                  }}
-                  className="mt-3 text-xs text-info-400 hover:text-info-300 font-bold flex items-center gap-1"
-                >
-                  {t.debrief.viewCareerRecord}
-                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              </div>
+            {has("achievements") && (
+              <section>
+                <h3>{t.flow.newAchievementsHeader}{totalAchievements > 0 && <span>{t.flow.achievementsProgress(unlockedCount, totalAchievements)}</span>}</h3>
+                {newAchievementNames.length > 0 ? <ul className="m-tally">{newAchievementNames.map((name) => <li key={name} data-met="true">{name}</li>)}</ul> : <p>{t.flow.noNewAchievements}</p>}
+              </section>
             )}
-
-            {done && recommended && (() => {
-              const copy = translateNextChallenge(recommended, language);
-              return (
-                <div className="rounded-xl border border-info-500/40 bg-info-950/20 p-4 flex flex-col gap-2 animate-item-in">
-                  <div className="flex items-center justify-between">
-                    <span className="iz-label text-info-400 flex items-center gap-1.5">
-                      <Target className="w-3.5 h-3.5" aria-hidden="true" />
-                      {t.debrief.nextChallengeHeader}
-                    </span>
-                    <span className="text-[10px] font-num border border-info-500/30 px-2 py-0.5 rounded text-info-300 bg-info-900/40">
-                      {translateDifficulty(recommended.difficulty, language)}
-                    </span>
-                  </div>
-                  <h4 className="text-sm font-bold text-white">{copy.title}</h4>
-                  <p className="text-xs text-ink-300 leading-relaxed">{copy.description}</p>
-                  {recommended.target_achievement_name && (
-                    <div className="text-[11px] text-warn-300/90 font-medium">{t.debrief.targetGoal(recommended.target_achievement_name)}</div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-
-          {/* actions: pinned, revealed last */}
-          <div className="px-5 py-4 border-t border-ink-800 bg-ink-900/80 shrink-0 flex flex-wrap items-center justify-between gap-3">
-            {done ? (
-              <>
-                <button
-                  type="button"
-                  onMouseEnter={playUiHoverSound}
-                  onClick={() => {
-                    playUiConfirmSound();
-                    openScenarioSelect();
-                  }}
-                  className="px-4 py-2 rounded-xl border border-ink-700 hover:border-ink-500 bg-ink-800 text-xs font-bold text-ink-300 hover:text-white transition-colors duration-fast"
-                >
-                  {t.debrief.selectAnotherScenario}
-                </button>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {nextMission && nextMission.scenario_id !== scenarioId ? (
-                    <button type="button" disabled={launching}
-                      className="iz-btn iz-btn-secondary !py-2"
-                      onClick={() => handleLaunch(nextMission.scenario_id, difficulty)}>
-                      {campaignLabels[language][1]} · {scenarioName(t, nextMission.scenario_id)}
-                    </button>
-                  ) : recommended && (
-                    <button
-                      type="button"
-                      onMouseEnter={playUiHoverSound}
-                      onClick={() => handleLaunch(recommended.scenario_id, recommended.difficulty)}
-                      disabled={launching}
-                      className="iz-btn iz-btn-secondary !py-2"
-                    >
-                      {t.debrief.acceptChallenge}
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  )}
-                  <button
-                    data-testid="play-again"
-                    ref={playAgainRef}
-                    type="button"
-                    onMouseEnter={playUiHoverSound}
-                    onClick={() => handleLaunch(scenarioId, difficulty)}
-                    disabled={launching}
-                    className="iz-btn iz-btn-primary !px-5 !py-2"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    {t.debrief.playAgain}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <p className="text-[11px] text-ink-500 mx-auto" aria-hidden="true">
-                {t.flow.skipHint}
-              </p>
+            {done && advice && recommended && (
+              <section>
+                <h3>{t.debrief.nextChallengeHeader}<span>{sentence(translateDifficulty(recommended.difficulty, language))}</span></h3>
+                <p><strong>{advice.title}.</strong> {advice.description}</p>
+                {recommended.target_achievement_name && <p>{t.debrief.targetGoal(recommended.target_achievement_name)}</p>}
+              </section>
             )}
           </div>
-        </div>
-      </Modal>
-    </>
+        </article>
+      }
+    />
   );
 }

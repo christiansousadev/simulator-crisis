@@ -1,8 +1,9 @@
 """on-call engineer roster generation for the crisis simulation"""
 
-import random
 import uuid
 from typing import Any, Dict, Optional
+
+from app.core.runtime import current_rng
 
 ENGINEER_NAME_POOL = [
     "Alex Rivera",
@@ -43,7 +44,7 @@ def build_engineer(session_id: str, core_competency: str, assigned_service_id: O
     return {
         "id": f"eng-{uuid.uuid4().hex[:6]}",
         "session_id": session_id,
-        "name": random.choice(ENGINEER_NAME_POOL),
+        "name": current_rng().choice(ENGINEER_NAME_POOL),
         "assigned_service_id": assigned_service_id,
         "core_competency": core_competency,
         "stress_index": 0,

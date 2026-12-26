@@ -3,6 +3,8 @@ import { auditorChatEs } from "./auditorChat";
 import { core } from "./core";
 import { dynamicEs } from "./dynamic";
 import { evolutionEs } from "./evolution";
+import { careerEs } from "./career";
+import { supportEs } from "./support";
 import { flowEs } from "./flow";
 import { gameplayModalsEs } from "./gameplayModals";
 import { hudEs } from "./hud";
@@ -14,6 +16,8 @@ import { uiGapsEs } from "./uiGaps";
 export const translations = {
   ...core,
   evolution: evolutionEs,
+  support: supportEs,
+  career: careerEs,
   flow: flowEs,
   auditorChat: auditorChatEs,
   gameplayModals: gameplayModalsEs,
