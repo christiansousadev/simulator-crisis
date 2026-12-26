@@ -38,4 +38,3 @@
 :root[data-reduce-motion="on"] .time-mark { animation: none !important; }
 :root[data-reduce-motion="on"] .time-strip-fill,
 :root[data-reduce-motion="on"] .crisis-meter-fill { transition: none; }
-

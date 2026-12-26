@@ -1,4 +1,3 @@
-import "./game.css";
 import { effectiveQuality, useDisplay } from "./store/useDisplay";
 import { useEffect, useRef } from "react";
 import AchievementToast from "./components/common/AchievementToast";
@@ -15,7 +14,6 @@ import TitleScreen from "./components/modals/TitleScreen";
 import AcademyModal from "./components/tutorial/AcademyModal";
 import GlossaryModal from "./components/tutorial/GlossaryModal";
 import ServiceMapView from "./components/map/ServiceMapView";
-import IsometricOffice from "./components/office/IsometricOffice";
 import LazyDialogs from "./components/flow/LazyDialogs";
 import LazyModalHost from "./components/flow/LazyModalHost";
 import { HallOfFameModal, PostMatchDebriefModal, preloadGameplayChunks, ScenarioSelectModal } from "./components/flow/lazyModals";
@@ -53,7 +51,7 @@ const TITLE_EXIT_MS = 420;
 // how long the HUD entrance classes stay on the root after the title is dismissed
 const OFFICE_INTRO_MS = 1300;
 
-export default function App() {
+export default function App({ IsometricOffice }: { IsometricOffice: React.ComponentType }) {
   useSimulationSocket();
   useGameAudio();
   useBackgroundMusic();

@@ -152,12 +152,13 @@ export async function replayUntil(
   opts: { skip?: (d: RecordedDecision) => boolean; playerId?: string } = {}
 ) {
   const owner = opts.playerId ? `player_id=${encodeURIComponent(opts.playerId)}&` : "";
-  // setting the speed also resumes a paused clock (game behaviour): pause again before the first
-  // decisions; the loop sleeps a whole tick before advancing and checks again when it wakes
-  await readAndRelease(await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } }));
+  // Speed changes resume the simulation. A slow response at 5x can consume tick zero
+  // before the first triage. Apply that batch while paused and arm the stop first.
   await readAndRelease(await request.post(`${BACKEND_URL}/api/session/pause`));
   const used = decisions.filter((d) => !(opts.skip?.(d) ?? false));
-  let tick = (await state(request)).support.tick;
+  const initial = await state(request);
+  let tick = initial.support.tick;
+  let accelerate = initial.tick_rate_seconds !== 0.2;
   while (tick < until) {
     await applyDecisions(request, used, tick);
     // run freely up to the next tick that has a decision (or the target) and stop exactly there
@@ -165,6 +166,10 @@ export async function replayUntil(
     // the test server stops by itself exactly on the next decision tick (pause_at), so a fast clock
     // never overshoots it
     await readAndRelease(await request.post(`${BACKEND_URL}/api/session/start?${owner}pause_at=${next}`));
+    if (accelerate) {
+      await readAndRelease(await request.post(`${BACKEND_URL}/api/session/speed`, { data: { multiplier: 5 } }));
+      accelerate = false;
+    }
     const reached = await waitTick(request, next);
     await readAndRelease(await request.post(`${BACKEND_URL}/api/session/pause`));
     const live = (await state(request)).support;

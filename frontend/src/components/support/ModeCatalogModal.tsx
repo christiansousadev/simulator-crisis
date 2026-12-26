@@ -6,6 +6,7 @@ import { useFlowStore } from "../../store/useFlowStore";
 import { useGameStore } from "../../store/useGameStore";
 import { useSupportStore } from "../../store/useSupportStore";
 import type { ModeCatalogEntry, SupportDifficulty } from "../../types/support";
+import { getOrCreatePlayerId } from "../../utils/playerId";
 import { playPlugSound, playUiConfirmSound } from "../../utils/sound";
 import { newCommandId } from "../../utils/supportCommands";
 import { launchSupportMode } from "../../utils/supportLaunch";
@@ -43,7 +44,12 @@ export default function ModeCatalogModal() {
   const openCareer = useSupportStore((st) => st.openCareer);
   const openDaily = useSupportStore((st) => st.openDaily);
   const openScenarioSelect = useGameStore((st) => st.openScenarioSelect);
-  const [catalog, setCatalog] = useState<ModeCatalogEntry[] | null>(null);
+  // The local company can change while the catalog is closed. Keep the last list available
+  // during a refresh only when its personal records belong to the current player.
+  const playerId = getOrCreatePlayerId();
+  const [cache, setCache] = useState<{ playerId: string; modes: ModeCatalogEntry[] } | null>(null);
+  const catalog = cache?.playerId === playerId ? cache.modes : null;
+  const [retry, setRetry] = useState(0);
   const [error, setError] = useState(false);
   const [step, setStep] = useState<Step>("mode");
   const [modeId, setModeId] = useState<string | null>(null);
@@ -53,35 +59,44 @@ export default function ModeCatalogModal() {
   const [launchError, setLaunchError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState(false);
-  const requestId = useRef<string>(newCommandId());
+  const requestId = useRef<string | null>(null);
   const firstRef = useRef<HTMLButtonElement>(null);
   const dwell = useRef<ReturnType<typeof setTimeout>>();
   const touched = useRef<string | null>(null);
 
-  const load = useCallback(() => {
-    // a list already read stays on the wall while the records are refreshed
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
     setError(false);
-    api
-      .getModes()
-      .then((c) => setCatalog(c.modes))
-      .catch(() => setError(true));
+    api.getModes()
+      .then(({ modes }) => { if (live) setCache({ playerId, modes }); })
+      .catch(() => { if (live) setError(true); });
+    return () => { live = false; };
+  }, [open, playerId, retry]);
+
+  const resetLaunch = useCallback(() => {
+    requestId.current = null;
+    setBusy(false);
+    setConflict(null);
+    setLaunchError(null);
   }, []);
 
   useEffect(() => {
+    resetLaunch();
     if (!open) return;
     setStep("mode");
     setModeId(null);
-    setConflict(null);
-    setLaunchError(null);
-    requestId.current = newCommandId();
-    load();
-    return () => clearTimeout(dwell.current);
-  }, [open, load]);
+    return () => {
+      requestId.current = null;
+      clearTimeout(dwell.current);
+    };
+  }, [open, playerId, resetLaunch]);
 
-  // keyboard users land on the current entry of each step (the list arrives after the dialog opens)
+  // Return to Start after cancelling a replacement. A background refresh must not steal focus.
+  const ready = open && Boolean(catalog) && !conflict && !busy;
   useEffect(() => {
-    if (open && catalog) firstRef.current?.focus({ preventScroll: step !== "mode" });
-  }, [open, catalog, step]);
+    if (ready) firstRef.current?.focus({ preventScroll: step !== "mode" });
+  }, [ready, step]);
 
   const mode = useMemo(() => catalog?.find((e) => e.mode_id === modeId) ?? null, [catalog, modeId]);
   const grouped = useMemo(() => {
@@ -121,7 +136,11 @@ export default function ModeCatalogModal() {
   };
 
   const start = async (replaceRunId?: string) => {
-    if (!mode || busy) return;
+    if (!open || step !== "briefing" || !mode || busy || replaceRunId !== conflict?.runId || playerId !== getOrCreatePlayerId()) return;
+    // A retry of the same launch reuses its id. Leaving the briefing or confirming a
+    // replacement starts a new intention, so a late conflict cannot change the new choice.
+    const id = requestId.current ?? newCommandId();
+    requestId.current = id;
     setBusy(true);
     setLaunchError(null);
     useFlowStore.setState({ difficulty });
@@ -130,21 +149,27 @@ export default function ModeCatalogModal() {
       difficulty,
       label: s.modes[mode.mode_id]?.title ?? s.catalog.starting,
       replaceRunId: replaceRunId ?? null,
-      requestId: requestId.current,
+      requestId: id,
       events: events && mode.capabilities.includes("events"),
     });
+    if (requestId.current !== id || playerId !== getOrCreatePlayerId()) return;
     setBusy(false);
     if (outcome.kind === "conflict") {
       const title = outcome.modeId ? s.modes[outcome.modeId]?.title ?? outcome.modeId : s.modes.classic.title;
-      // a confirmed replacement is a new intention: it gets its own request id
-      requestId.current = newCommandId();
+      requestId.current = null;
       setConflict({ runId: outcome.runId, label: title, tick: outcome.tick });
     } else if (outcome.kind === "failed") {
       setLaunchError(outcome.message);
     }
   };
 
-  const back = () => (step === "briefing" ? setStep("difficulty") : step === "difficulty" ? setStep("mode") : close());
+  const back = () => {
+    resetLaunch();
+    if (conflict) return;
+    if (step === "briefing") setStep("difficulty");
+    else if (step === "difficulty") setStep("mode");
+    else close();
+  };
 
   const choose = (d: SupportDifficulty) => {
     if (d === difficulty) return;
@@ -187,7 +212,7 @@ export default function ModeCatalogModal() {
       {error && (
         <div role="alert" className="m-note">
           <p>{s.catalog.unavailable}</p>
-          <Key onClick={load} className="mt-3">{s.catalog.retry}</Key>
+          <Key onClick={() => setRetry((n) => n + 1)} className="mt-3">{s.catalog.retry}</Key>
         </div>
       )}
       {catalog && (
@@ -272,6 +297,14 @@ export default function ModeCatalogModal() {
           {table.rows.map((key) => <span key={key} className="m-level-fact" data-empty={!table.text(i, key) || undefined}>{table.text(i, key) || "—"}</span>)}
         </button>
       ))}
+      {/* On a phone, keep all three choices in view and give the selected facts the full width. */}
+      <div className="m-level-summary" aria-live="polite" aria-atomic="true">
+        <p>{s.difficulty[difficulty].blurb}</p>
+        {table.rows.map((key) => {
+          const text = table.text(levels.indexOf(difficulty), key);
+          return text && <span key={key}>{text}</span>;
+        })}
+      </div>
       <Key tone="go" size="lg" data-testid="catalog-next" className="m-levels-go" onClick={() => { playUiConfirmSound(); setStep("briefing"); }}>{s.catalog.next}</Key>
     </div>
   );
@@ -286,11 +319,12 @@ export default function ModeCatalogModal() {
       <p>{copy.defeat}</p>
       {mode.capabilities.includes("events") && (
         <label className="m-order-extra">
-          <input type="checkbox" checked={events} onChange={(e) => setEvents(e.target.checked)} data-testid="catalog-events" />
+          <input type="checkbox" checked={events} disabled={busy || Boolean(conflict)}
+            onChange={(e) => { resetLaunch(); setEvents(e.target.checked); }} data-testid="catalog-events" />
           <span><b>{s.deck.toggle}</b><small>{s.deck.modeHints[mode.mode_id] ?? s.deck.toggleHint}</small></span>
         </label>
       )}
-      {launchError && <p role="alert" className="m-order-error">{launchError}</p>}
+      {!conflict && launchError && <p role="alert" className="m-order-error">{launchError}</p>}
       <Key ref={firstRef} tone="go" size="lg" data-testid="catalog-start" className="w-full" disabled={busy || Boolean(conflict)} onClick={() => { playUiConfirmSound(); void start(); }}>
         {busy ? s.catalog.starting : s.catalog.start}
       </Key>
@@ -318,21 +352,26 @@ export default function ModeCatalogModal() {
         <>
           <ModeScene key={shown} modeId={shown} level={step === "mode" ? undefined : difficulty} shift={step === "briefing" ? 72 : 0} label={shownCopy && "scene" in shownCopy ? shownCopy.scene : shownCopy?.title} />
           <span key={`lights-${shown}`} className="m-lights" aria-hidden="true" />
-          {conflict && (
+        </>
+      }
+      sheet={sheet && (
+        <>
+          {sheet}
+          {open && conflict && (
             <LockoutTag
               titleId="replace-title"
               testId="replace-confirm"
               title={s.catalog.replaceTitle}
               body={s.catalog.replaceBody(conflict.label, conflict.tick)}
-              keep={{ label: s.catalog.keepPlaying, onClick: () => setConflict(null) }}
+              keep={{ label: s.catalog.keepPlaying, onClick: resetLaunch }}
               go={{ label: s.catalog.replaceConfirm, onClick: () => void start(conflict.runId), testId: "replace-confirm-btn", disabled: busy }}
             >
               <OfficialAttemptWarning runId={conflict.runId} />
+              {launchError && <p role="alert">{launchError}</p>}
             </LockoutTag>
           )}
         </>
-      }
-      sheet={sheet || undefined}
+      )}
       board={board || undefined}
     />
   );

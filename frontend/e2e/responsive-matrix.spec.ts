@@ -56,9 +56,8 @@ async function check(page: Page, label: string, cssWidth: number) {
 
 for (const lang of ["pt-BR", "es", "en"] as const) {
   test.describe(lang, () => {
-    test.beforeEach(async ({ request, page }) => {
+    test.beforeEach(async ({ request }) => {
       await resetSession(request, { difficulty: "intern", pause: true });
-      await withCleanLocalStorage(page, lang);
     });
 
     test(`resolutions × browser zoom (${FULL ? "full matrix" : "subset"})`, async ({ browser }) => {
@@ -68,16 +67,16 @@ for (const lang of ["pt-BR", "es", "en"] as const) {
         const width = Math.round(w / z);
         const height = Math.round(h / z);
         const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: z });
-        await context.addInitScript((l) => {
-          localStorage.setItem("incidentzero.language", l);
-          localStorage.setItem("incidentzero.onboarding_seen", "true");
-        }, lang);
-        const page = await context.newPage();
-        await enterOffice(page);
-        await page.evaluate(() => document.fonts.ready);
-        await page.waitForTimeout(300);
-        await test.step(`${w}x${h} @ ${Math.round(z * 100)}% (css ${width}x${height})`, () => check(page, `${lang} ${w}x${h}@${z}`, width));
-        await context.close();
+        try {
+          const page = await context.newPage();
+          await withCleanLocalStorage(page, lang);
+          await enterOffice(page);
+          await page.evaluate(() => document.fonts.ready);
+          await page.waitForTimeout(300);
+          await test.step(`${w}x${h} @ ${Math.round(z * 100)}% (css ${width}x${height})`, () => check(page, `${lang} ${w}x${h}@${z}`, width));
+        } finally {
+          await context.close();
+        }
       }
     });
   });

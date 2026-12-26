@@ -110,7 +110,7 @@ export function getFrameStats(): FrameStats {
     avgFrameMs: avg,
     p95FrameMs: arr[Math.min(n - 1, Math.floor(n * 0.95))],
     p99FrameMs: arr[Math.min(n - 1, Math.floor(n * 0.99))],
-    medianFrameMs: arr[Math.floor(n / 2)],
+    medianFrameMs: (arr[Math.floor((n - 1) / 2)] + arr[Math.floor(n / 2)]) / 2,
     minFps: 1000 / arr[n - 1],
     ...base,
   };

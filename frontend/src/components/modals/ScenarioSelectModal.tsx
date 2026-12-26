@@ -35,6 +35,8 @@ export default function ScenarioSelectModal() {
   const difficulty = useFlowStore((s) => s.difficulty);
   const [rates, setRates] = useState<DifficultyPresetInfo[]>([]);
   const [selected, setSelected] = useState("sandbox");
+  const chapterRef = useRef<HTMLButtonElement>(null);
+  const difficultyRef = useRef<HTMLDivElement>(null);
   const language = useGameStore((s) => s.language);
   const labels = campaignLabels[language];
   const { ordered, next, wins } = campaign(catalog);
@@ -68,6 +70,16 @@ export default function ScenarioSelectModal() {
     };
   }, [open]);
 
+  // A slow catalog can replace the initial sandbox button after it received focus.
+  useEffect(() => {
+    if (open && !loading && document.activeElement === document.body) chapterRef.current?.focus();
+  }, [open, loading]);
+
+  const selectChapter = (id: string, keyboard: boolean, locked = false) => {
+    setSelected(id);
+    if (keyboard && !locked) difficultyRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  };
+
   const handleLaunch = async (scenarioId: string | undefined, label: string) => {
     setLaunching(scenarioId ?? "sandbox");
     await launchScenario({ scenarioId, difficulty, label });
@@ -76,7 +88,6 @@ export default function ScenarioSelectModal() {
 
   const m = menuStrings(language);
   const sandboxName = t.scenarios.sandbox;
-  const launchRef = useRef<HTMLButtonElement>(null);
   const entry = ordered.find((item) => item.scenario_id === selected) ?? null;
   const copy = entry ? missionCopy(entry, language) : null;
   const mission = entry && copy
@@ -104,6 +115,7 @@ export default function ScenarioSelectModal() {
     <Stage
       open={open}
       onClose={closeScenarioSelect}
+      initialFocusRef={chapterRef}
       labelledBy="campaign-title"
       layer="system"
       className="m-campaign"
@@ -118,7 +130,7 @@ export default function ScenarioSelectModal() {
         <div data-testid="campaign-list" aria-busy={loading}>
           {loading && !catalog.length && <p role="status" className="m-note">{t.flow.loading}</p>}
           {!loading && !ordered.length && <p role="alert" className="m-note">{labels[5]}</p>}
-          {/* a click or the arrow keys choose the chapter: crossing the list with the mouse must not */}
+          {/* Only the selected chapter is a Tab stop. Arrows can focus and select any chapter. */}
           <CableNav key={loading ? "loading" : "ready"} label={labels[0]} hover={false} className="m-list"
             onCurrent={(key) => { if (key !== "builder") setSelected(key); }}>
             {ordered.map((item, index) => {
@@ -126,7 +138,9 @@ export default function ScenarioSelectModal() {
               const won = item.best_record?.outcome === "victory";
               return (
                 <CableOption key={item.scenario_id} itemKey={item.scenario_id} testId={`chapter-${item.scenario_id}`} preselected={selected === item.scenario_id}
-                  aria-pressed={selected === item.scenario_id} onClick={() => setSelected(item.scenario_id)}
+                  innerRef={selected === item.scenario_id ? chapterRef : undefined}
+                  tabIndex={selected === item.scenario_id ? 0 : -1}
+                  aria-pressed={selected === item.scenario_id} onClick={(event) => selectChapter(item.scenario_id, event.detail === 0, locked)}
                   title={locked ? polish.lockedHint(missionCopy(item, language).unlock ?? t.scenarios.locked) : undefined}
                   data-locked={locked || undefined}
                   label={
@@ -140,7 +154,9 @@ export default function ScenarioSelectModal() {
               );
             })}
             <div className="m-gap" />
-            <CableOption itemKey="sandbox" testId="chapter-sandbox" preselected={selected === "sandbox"} aria-pressed={selected === "sandbox"} label={sandboxName} onClick={() => setSelected("sandbox")} />
+            <CableOption itemKey="sandbox" testId="chapter-sandbox" label={sandboxName} preselected={selected === "sandbox"}
+              innerRef={selected === "sandbox" ? chapterRef : undefined} tabIndex={selected === "sandbox" ? 0 : -1}
+              aria-pressed={selected === "sandbox"} onClick={(event) => selectChapter("sandbox", event.detail === 0)} />
             <CableOption itemKey="builder" testId="open-builder" label={t.scenarioBuilder.openBuilder} onClick={openScenarioBuilder} />
           </CableNav>
         </div>
@@ -153,7 +169,7 @@ export default function ScenarioSelectModal() {
             <p className="mt-1 leading-snug">{mission.text}</p>
             <ul className="m-tasks mt-2">{mission.goals.map((goal) => <li key={goal}><i aria-hidden="true" /><span>{goal}</span></li>)}</ul>
           </div>
-          <div>
+          <div ref={difficultyRef}>
             <p id="difficulty-heading" className="text-[#9cbcb1]">{labels[3]}</p>
             <Choice labelledBy="difficulty-heading" value={difficulty} onPick={(id) => useFlowStore.setState({ difficulty: id })}
               options={DIFFICULTY_IDS.map((id, index) => {
@@ -168,7 +184,7 @@ export default function ScenarioSelectModal() {
             {!entry && <p className="m-bank-note">{labels[2]}</p>}
             {mission.locked && <p id="mission-lock" className="m-lockline"><Lock size={16} aria-hidden="true" />{mission.locked}</p>}
             <div className="m-go">
-              <Key ref={launchRef} tone="go" size="lg" data-testid="launch-mission" disabled={Boolean(mission.locked) || busy} aria-busy={busy || undefined}
+              <Key tone="go" size="lg" data-testid="launch-mission" disabled={Boolean(mission.locked) || busy} aria-busy={busy || undefined}
                 aria-describedby={mission.locked ? "mission-lock" : undefined}
                 title={mission.locked ?? (busy ? polish.launchInProgress : undefined)}
                 aria-label={mission.locked ? `${t.scenarios.locked}: ${mission.name}` : `${t.scenarios.launch}: ${mission.name}`}

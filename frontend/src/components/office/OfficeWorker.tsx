@@ -200,9 +200,19 @@ function OfficeWorker({
     animRef.current = anim;
     rendererRef.current = renderer;
     let lastGait: "still" | "walk" | "run" = "still";
+    let lastX = NaN;
+    let lastY = NaN;
+    let lastState: string | undefined;
+    let reacting: boolean | undefined;
     const placeRoot = (gx: number, gy: number, zU: number) => {
       const p = project(gx, gy, zU / 56);
-      root.style.transform = `translate(${Math.round(p.x * 100) / 100}px, ${Math.round(p.y * 100) / 100}px)`;
+      // A seated worker can keep typing while the root stays in exactly the same place.
+      const px = Math.round(p.x * 100) / 100;
+      const py = Math.round(p.y * 100) / 100;
+      if (px === lastX && py === lastY) return;
+      lastX = px;
+      lastY = py;
+      root.style.transform = `translate(${px}px, ${py}px)`;
     };
     // far (small on screen) characters update at the tier's farHz; on the frames in between their
     // root keeps sliding along the time-based travel segment so a walker never judders across the room
@@ -244,9 +254,15 @@ function OfficeWorker({
         screenPx: anim.dims.height * k,
         detailMinPx: budget.detailMinPx,
       });
-      rig.setAttribute("data-anim-state", anim.state);
-      if (anim.reacting) rig.setAttribute("data-reaction", "startle");
-      else rig.removeAttribute("data-reaction");
+      if (lastState !== anim.state) {
+        lastState = anim.state;
+        rig.setAttribute("data-anim-state", anim.state);
+      }
+      if (reacting !== anim.reacting) {
+        reacting = anim.reacting;
+        if (reacting) rig.setAttribute("data-reaction", "startle");
+        else rig.removeAttribute("data-reaction");
+      }
       if (anim.gait !== lastGait) {
         lastGait = anim.gait;
         rig.setAttribute("data-gait", lastGait);

@@ -74,6 +74,9 @@ export default function SettingsModal() {
   ] as const;
   const goTo = (key: string) => {
     const bank = document.getElementById(`settings-${key}`);
+    // Enter follows the shortcut into its controls. Skip unselected options in groups.
+    bank?.querySelector<HTMLElement>('input:enabled, button:enabled:not([aria-checked="false"]):not([aria-pressed="false"]), [tabindex="0"]')
+      ?.focus({ preventScroll: true });
     bank?.scrollIntoView?.({ block: "start" });
   };
 
@@ -138,7 +141,7 @@ export default function SettingsModal() {
           </Bank>
 
           <Bank id="settings-keys" title={t.flow.shortcutsSection}>
-            <dl className="m-keys">
+            <dl className="m-keys" tabIndex={0} aria-labelledby="settings-keys-title">
               {shortcuts.map(([keys, action]) => (
                 <div key={keys} className="contents">
                   <dt>{keys.split(" ").filter((k) => k !== "·").map((k) => <kbd key={k}>{k}</kbd>)}</dt>

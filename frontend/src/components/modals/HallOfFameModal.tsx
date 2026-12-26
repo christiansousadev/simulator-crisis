@@ -38,8 +38,6 @@ export const DEFAULT_COSMETICS: CosmeticCatalogEntry[] = [
 // THE TROPHY SHELF. Every finished classic game stands on it as an object: a cup for a victory (its
 // metal is the level), a scorched server for a lost mission, a packed box for a bankruptcy. Choosing
 // one opens its record on the ledge. The second tab is the decor shop.
-const SHELF_PLACES = 10;
-
 export default function HallOfFameModal() {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);
@@ -316,13 +314,14 @@ export default function HallOfFameModal() {
             {!loading && !failed && records.length === 0 && <div className="m-shelf-empty"><p>{t.hallOfFame.empty}</p></div>}
           </div>
           {!loading && !failed && records.length > 0 && (
-            <ol className="m-shelves">
+            <ol className="m-shelves" data-featured={records.length <= 3 || undefined}>
               {records.map((r, i) => (
                 <li key={r.id}>
                   <button type="button" aria-expanded={expandedRecordId === r.id} aria-controls={`hof-details-${r.id}`} onClick={() => toggleExpand(r.id)}>
                     <Trophy kind={kindOf(r)} level={r.difficulty ?? "standard"} />
                     <span className="m-engraved">
                       <strong>{nameOf(r)}</strong>
+                      {records.length <= 3 && <span>{sentence(translateOutcome(r.outcome, language))} · {sentence(translateDifficulty(r.difficulty ?? "standard", language))}</span>}
                       <span>SLA {r.final_sla_percentage.toFixed(2)}%, {t.hallOfFame.daysSurvived(r.days_survived)}</span>
                       <span>{r.prestige_legacy ? "" : `+${shop.cost(r.prestige_earned)}`}{scope === "global" ? ` ${t.hallOfFame.anonymousPlayer(r.player_id.slice(0, 6))}` : ""}</span>
                     </span>
@@ -330,8 +329,6 @@ export default function HallOfFameModal() {
                   </button>
                 </li>
               ))}
-              {/* the cabinet has room for more: bare boards, nothing to read or reach */}
-              {Array.from({ length: Math.max(0, SHELF_PLACES - records.length) }, (_, i) => <li key={`free-${i}`} className="m-vacant" role="presentation" aria-hidden="true" />)}
             </ol>
           )}
           {!loading && !failed && records.length > 0 && !active && <p className="m-bank-note">{m.shelfHint}</p>}

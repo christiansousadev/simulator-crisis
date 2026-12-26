@@ -3,6 +3,7 @@
 //
 //   npm run bench                         # every scenario, 2 runs, real GPU, production bundle
 //   npm run bench -- --scenarios staff-8,night --runs 3 --renderer swiftshader
+//   npm run bench -- --scenarios title,catalog --runs 10 --tier low --warmup 8 --sample 8
 //   npm run bench -- --url http://127.0.0.1:5173 --api http://127.0.0.1:8000   # existing servers
 //
 // It starts its OWN disposable servers (backend/e2e_server.py on a temp SQLite database, and a
@@ -25,6 +26,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
 import { chromium } from "@playwright/test";
+import { median, medianSorted } from "./median.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONTEND = resolve(HERE, "../..");
@@ -38,6 +40,8 @@ const OUT_DIR = resolve(FRONTEND, "../audits/reports/visual-polish-and-living-of
 //         "scene" also pauses traffic and CSS loops (the static cost of the scene itself)
 const BASE = { hires: 8, running: true, speed: 1, zoom: "operational", hour: null, rain: null, chaos: false, upgrades: false, freeze: null };
 export const SCENARIOS = {
+  "title": { ...BASE, hires: 0, running: false, menu: "title" },
+  "catalog": { ...BASE, hires: 0, running: false, menu: "catalog" },
   "initial": { ...BASE, hires: 0 },
   "idle-staff-4": { ...BASE, hires: 4, running: false },
   "staff-4": { ...BASE, hires: 4 },
@@ -201,8 +205,7 @@ async function stage(api, sc) {
 }
 
 // ---- one measured run -------------------------------------------------------------------------------
-async function measure(browser, target, name, sc, opts) {
-  const context = await browser.newContext({ viewport: { width: opts.width, height: opts.height } });
+async function measure(context, target, name, sc, opts) {
   await context.addInitScript(({ tier }) => {
     localStorage.setItem("incidentzero.language", "en");
     localStorage.setItem("incidentzero.onboarding_seen", "true");
@@ -218,10 +221,20 @@ async function measure(browser, target, name, sc, opts) {
   await page.getByTestId("title-primary").waitFor({ state: "visible", timeout: 60_000 });
   const titleReadyMs = Date.now() - t0;
   const t1 = Date.now();
-  await page.getByTestId("title-primary").click();
-  await page.getByTestId("office-scene-svg").waitFor({ state: "visible", timeout: 60_000 });
-  await page.getByTestId("title-screen").waitFor({ state: "detached", timeout: 30_000 }).catch(() => undefined);
-  const officeReadyMs = Date.now() - t1;
+  let officeReadyMs = null;
+  let catalogReadyMs = null;
+  if (sc.menu === "catalog") {
+    await page.getByTestId("new-game").click();
+    // Require both the server's list and the scene, which mounts after the office fades out.
+    await page.getByTestId("mode-help_desk").waitFor({ state: "visible" });
+    await page.getByTestId("mode-catalog").locator(".ms-canvas").waitFor({ state: "visible" });
+    catalogReadyMs = Date.now() - t1;
+  } else if (!sc.menu) {
+    await page.getByTestId("title-primary").click();
+    await page.getByTestId("office-scene-svg").waitFor({ state: "visible", timeout: 60_000 });
+    await page.getByTestId("title-screen").waitFor({ state: "detached", timeout: 30_000 });
+    officeReadyMs = Date.now() - t1;
+  }
   if (sc.support) {
     await page.getByTestId("support-begin").click({ timeout: 10_000 });
     const speed = await post(target.api, "/api/session/speed", { multiplier: sc.speed });
@@ -236,7 +249,7 @@ async function measure(browser, target, name, sc, opts) {
     hook.set({ ...(hour !== null ? { hour } : {}), ...(rain !== null ? { rain } : {}) });
     return "override";
   }, { hour: sc.hour, rain: sc.rain });
-  await page.getByTestId(`camera-level-${sc.zoom}`).click().catch(() => undefined);
+  if (!sc.menu) await page.getByTestId(`camera-level-${sc.zoom}`).click().catch(() => undefined);
 
   await sleep(opts.warmup * 1000);
   if (sc.freeze) {
@@ -299,11 +312,15 @@ async function measure(browser, target, name, sc, opts) {
   }
   const scene = await page.evaluate(() => {
     const stats = window.__IZ_FRAME_STATS__?.() ?? null;
-    const svgNodes = document.querySelectorAll('[data-tour="office-canvas"] svg *').length;
+    const svgNodes = document.querySelectorAll('[data-tour="office-canvas"] svg *, .ms-canvas *').length;
     const vw = innerWidth;
     const vh = innerHeight;
     const people = [...document.querySelectorAll(".cf-person")];
-    const visible = people.filter((p) => { const r = p.getBoundingClientRect(); return r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh && r.width > 0; }).length;
+    const visible = people.filter((p) => {
+      if (p.closest(".office-covered")) return false;
+      const r = p.getBoundingClientRect();
+      return r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh && r.width > 0;
+    }).length;
     const cam = window.__IZ_CAMERA__?.() ?? null;
     const heap = performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null;
     let renderer = "unknown";
@@ -314,7 +331,6 @@ async function measure(browser, target, name, sc, opts) {
     } catch { /* keep unknown */ }
     return { stats, svgNodes, people: people.length, visible, level: cam?.level ?? null, heap, renderer, tier: document.querySelector("[data-gfx-tier]")?.getAttribute("data-gfx-tier") ?? null };
   });
-  await context.close();
   if (sc.support) {
     const { support } = await (await fetch(`${target.api}/api/session/state`)).json();
     if (support?.mode_id !== "help_desk" || !support.tick || support.phase === "finished") {
@@ -335,13 +351,14 @@ async function measure(browser, target, name, sc, opts) {
     lighting: lightingApplied,
     fpsAvg: r1((n * 1000) / total),
     fpsMin: r1(1000 / sorted[n - 1]),
-    frameMedianMs: r1(sorted[Math.floor(n / 2)]),
+    frameMedianMs: r1(medianSorted(sorted)),
     frameP95Ms: r1(sorted[Math.min(n - 1, Math.floor(n * 0.95))]),
     frameP99Ms: r1(sorted[Math.min(n - 1, Math.floor(n * 0.99))]),
     frames: n,
     deferredFrames,
     titleReadyMs,
     officeReadyMs,
+    catalogReadyMs,
     heapMB: r1(scene.heap),
     svgNodes: scene.svgNodes,
     people: scene.people,
@@ -362,8 +379,6 @@ async function measure(browser, target, name, sc, opts) {
 }
 
 // ---- main ---------------------------------------------------------------------------------------------
-const median = (xs) => { const s = xs.filter((x) => typeof x === "number").sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
-
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const target = opts.url && opts.api ? { url: opts.url, api: opts.api } : await startServers(opts);
@@ -375,19 +390,23 @@ async function main() {
   for (const name of opts.scenarios) {
     for (let run = 1; run <= opts.runs; run++) {
       process.stdout.write(`${name} #${run} ... `);
+      const context = await browser.newContext({ viewport: { width: opts.width, height: opts.height } });
       try {
-        const r = await measure(browser, target, name, SCENARIOS[name], opts);
+        const r = await measure(context, target, name, SCENARIOS[name], opts);
         results.push({ ...r, run });
         console.log(`${r.fpsAvg} fps avg, p95 ${r.frameP95Ms} ms, ${r.svgNodes} svg nodes, ${r.peopleVisible}/${r.people} people, ${r.characterHz} Hz/char`);
       } catch (err) {
         console.log(`FAILED: ${err.message}`);
         results.push({ scenario: name, run, error: String(err.message) });
+      } finally {
+        await context.close();
       }
     }
   }
   await browser.close();
 
   const keys = ["fpsAvg", "fpsMin", "frameMedianMs", "frameP95Ms", "frameP99Ms", "heapMB", "svgNodes", "peopleVisible", "characterHz", "walkerHz", "animCostMs", "deferredFrames", "scriptMsPerS", "styleMsPerS", "layoutMsPerS", "titleReadyMs", "officeReadyMs"];
+  if (opts.scenarios.includes("catalog")) keys.push("catalogReadyMs");
   const summary = opts.scenarios.map((name) => {
     const rows = results.filter((r) => r.scenario === name && !r.error);
     const out = { scenario: name, runs: rows.length };
@@ -403,14 +422,14 @@ async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const file = join(OUT_DIR, `bench-${opts.renderer}-${opts.tier}${label}-${stamp}`);
   await writeFile(`${file}.json`, JSON.stringify({ opts, results, summary }, null, 2));
-  const header = `| scenario | FPS avg | FPS min | median ms | p95 ms | p99 ms | heap MB | SVG nodes | people on screen | char Hz | walker Hz | anim ms | deferred frames | script ms/s | style ms/s | layout ms/s | title ms | office ms | tier |`;
+  const header = `| scenario | FPS avg | FPS min | median ms | p95 ms | p99 ms | heap MB | SVG nodes | people on screen | char Hz | walker Hz | anim ms | deferred frames | script ms/s | style ms/s | layout ms/s | title ms | office ms |${keys.includes("catalogReadyMs") ? " catalog ms |" : ""} tier |`;
   const sep = `|${" --- |".repeat(keys.length + 2)}`;
   const lines = summary.map((s) => `| ${s.scenario} | ${keys.map((k) => s[k] ?? "–").join(" | ")} | ${s.tier ?? "–"} |`);
   const md = [`# Benchmark — ${opts.renderer}, tier ${opts.tier}, ${opts.width}×${opts.height}, ${opts.runs} runs (median), warm-up ${opts.warmup}s, sample ${opts.sample}s`, "", `Renderer: \`${summary[0]?.renderer}\``, "", header, sep, ...lines, ""].join("\n");
   await writeFile(`${file}.md`, md);
   console.log(`\n${md}\nwritten ${file}.json / .md`);
   cleanup();
-  process.exit(0);
+  process.exit(results.some((r) => r.error) ? 1 : 0);
 }
 
 main().catch((err) => {

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { api } from "../../services/api";
@@ -33,6 +33,10 @@ export default function SaveMenu() {
   const retry = language === "pt-BR" ? "Tentar de novo" : language === "es" ? "Reintentar" : "Try again";
   const incompatible = language === "pt-BR" ? "Versão incompatível" : language === "es" ? "Versión incompatible" : "Incompatible save";
   const [pending, setPending] = useState<Action | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const listRequest = useRef(0);
   const [busy, setBusy] = useState(false);
   const [look, setLook] = useState(1);
   const [name, setName] = useState("");
@@ -47,8 +51,38 @@ export default function SaveMenu() {
   const canSave = useGameStore((s) => s.telemetry.tick > 0 && s.telemetry.player_id === player
     && !s.telemetry.is_running && s.telemetry.status !== "bankrupted" && s.telemetry.status !== "victory"
     && s.telemetry.support?.variant !== "daily_challenge" && s.telemetry.support?.phase !== "finished");
-  const close = () => { if (!busy) setOpen(false); };
+  // Keep destructive actions opt-in, including after a failed request. Restore focus
+  // after React re-enables the originating button on cancel or a successful save.
+  useLayoutEffect(() => {
+    if (!open || busy) return;
+    if (pending) {
+      if (pending.load || slots?.some((slot) => slot.slot === pending.slot)) cancelRef.current?.focus();
+      else nameRef.current?.focus();
+    } else if (trigger.current) {
+      const origin = trigger.current;
+      trigger.current = null;
+      if (origin.disabled) origin.closest('[role="dialog"]')?.querySelector<HTMLButtonElement>("button:enabled")?.focus();
+      else origin.focus();
+    }
+  }, [open, pending, slots, busy]);
+
+  const ask = (button: HTMLButtonElement, action: Action) => {
+    trigger.current = button;
+    setMessage("");
+    setPending(action);
+  };
+  const close = () => {
+    if (pending) {
+      if (!busy) { setPending(null); setMessage(""); }
+      return;
+    }
+    // Listing slots can be abandoned even if the server hasn't answered yet.
+    listRequest.current++;
+    setOpen(false);
+  };
   const show = async () => {
+    const request = ++listRequest.current;
+    trigger.current = null;
     setOpen(true);
     setSlots(null);
     setPending(null);
@@ -56,12 +90,15 @@ export default function SaveMenu() {
     setBusy(true);
     try {
       await simPause.settled();
-      setSlots(await api.saves());
-    } catch { setMessage(failed); setMessageOk(false); }
-    finally { setBusy(false); }
+      if (request !== listRequest.current) return;
+      const rows = await api.saves();
+      if (request === listRequest.current) setSlots(rows);
+    } catch {
+      if (request === listRequest.current) { setMessage(failed); setMessageOk(false); }
+    } finally { if (request === listRequest.current) setBusy(false); }
   };
   const confirm = async () => {
-    if (!pending || busy || !slots || dailyActive || (!pending.load && !canSave)) return;
+    if (!pending || busy || !slots || dailyActive || (!pending.load && (!canSave || !name.trim()))) return;
     setBusy(true);
     setMessage("");
     try {
@@ -98,7 +135,7 @@ export default function SaveMenu() {
       layer="system"
       wide
       className="m-saves"
-      back={{ label: t.common.close, onClick: close }}
+      back={{ label: pending ? t.support.catalog.back : t.common.close, onClick: close }}
       heading={<h2 id={`${tipId}-title`} className="m-stage-title">{label}</h2>}
       wall={<div aria-busy={busy}>
         {!canSave && <p id={tipId} className="m-note">{tip}</p>}
@@ -109,7 +146,7 @@ export default function SaveMenu() {
         {!slots && !busy && <Key onClick={() => void show()}>{retry}</Key>}
         {slots && <div className="m-rack">{[1, 2, 3].map((slot) => {
           const item = slotOf(slot);
-          const asking = pending?.slot === slot && !dailyActive && (pending.load || canSave);
+          const asking = pending?.slot === slot;
           return <section key={slot} className="m-bay" data-state={item ? (item.incompatible ? "bad" : "full") : "empty"} data-looking={look === slot || undefined}
             data-testid={`save-slot-${slot}`} onPointerEnter={() => setLook(slot)} onFocus={() => setLook(slot)}>
             <div className="m-bay-face">
@@ -132,23 +169,30 @@ export default function SaveMenu() {
                   <br /><time dateTime={item.saved_at}>{when(item)}</time></p>}
               </div>
               <div className="m-bay-keys">
-                <Key size="sm" disabled={!canSave || busy}
-                  title={!canSave ? tip : undefined} aria-describedby={!canSave ? tipId : undefined} onClick={() => {
+                <Key size="sm" disabled={!canSave || busy || !!pending}
+                  title={!canSave ? tip : undefined} aria-describedby={!canSave ? tipId : undefined} onClick={(event) => {
                   const live = useGameStore.getState().telemetry;
                   setName(item?.name ?? (live.support ? t.support.modes[live.support.mode_id]?.title ?? live.support.mode_id : scenarioName(t, live.active_scenario?.scenario_id)));
-                  setPending({ slot, load: false });
+                  ask(event.currentTarget, { slot, load: false });
                 }}>{save}</Key>
-                {item && <Key size="sm" tone="go" disabled={busy || item.incompatible || dailyActive}
+                {item && <Key size="sm" tone="go" disabled={busy || !!pending || item.incompatible || dailyActive}
                   title={dailyActive ? tip : item.incompatible ? polish.incompatibleReason : undefined}
-                  onClick={() => setPending({ slot, load: true })}>{load}</Key>}
+                  onClick={(event) => ask(event.currentTarget, { slot, load: true })}>{load}</Key>}
               </div>
             </div>
-            {asking && <form className="m-bay-ask" data-risk={pending.load || item ? true : undefined} onSubmit={(e) => { e.preventDefault(); void confirm(); }}>
-              <p>{pending.load ? replace : item ? overwrite : nameLabel}</p>
-              {!pending.load && <input required maxLength={48} aria-label={nameLabel} value={name} onChange={(e) => setName(e.target.value)} className="m-field" />}
+            {asking && <form className="m-bay-ask" data-risk={pending.load || item ? true : undefined} aria-labelledby={`${tipId}-question`}
+              onSubmit={(event) => {
+                event.preventDefault();
+                // Enter in the name field may create a new save, never overwrite one.
+                if (item || pending.load) cancelRef.current?.focus();
+                else void confirm();
+              }}>
+              <p id={`${tipId}-question`}>{pending.load ? replace : item ? overwrite : nameLabel}</p>
+              {!pending.load && <input ref={nameRef} required disabled={busy} maxLength={48} aria-label={nameLabel} value={name} onChange={(e) => setName(e.target.value)} className="m-field" />}
               <div>
-                <Key size="sm" tone="paper" onClick={() => setPending(null)} disabled={busy}>{t.flow.cancel}</Key>
-                <Key size="sm" tone={pending.load || item ? "stop" : "go"} type="submit" disabled={busy || (!pending.load && !name.trim())}
+                <Key ref={cancelRef} size="sm" tone="paper" aria-describedby={`${tipId}-question`} onClick={close} disabled={busy}>{t.flow.cancel}</Key>
+                <Key size="sm" tone={pending.load || item ? "stop" : "go"} type={pending.load || item ? "button" : "submit"}
+                  onClick={pending.load || item ? () => void confirm() : undefined} disabled={busy || dailyActive || (!pending.load && (!canSave || !name.trim()))}
                   aria-busy={busy} data-testid="confirm-checkpoint">{pending.load ? load : save}</Key>
               </div>
             </form>}

@@ -139,6 +139,9 @@ test("a ticket goes from triage to confirmation and stale decisions are refused"
 });
 
 test("abandon, result, history and back to the classic game", async ({ page, request }) => {
+  // Two complete launches plus the result and history dialogs took 45s on a busy laptop.
+  // Keep the individual UI expectations on their normal, shorter deadline.
+  test.setTimeout(90_000);
   await withCleanLocalStorage(page);
   await page.goto("/");
   await page.getByTestId("new-game").click();

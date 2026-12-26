@@ -1,9 +1,25 @@
 import { FormEvent, useState } from "react";
 import { accessText } from "../services/access";
+import { useGameStore } from "../store/useGameStore";
 import Key from "./menu/Key";
 import "./menu/menu.css";
 import Wordmark from "./menu/Wordmark";
 import IsometricOffice from "./office/IsometricOffice";
+import { RACK_ORDER } from "./office/ServerRoom";
+
+// The sign-in backdrop uses the fixed rack layout without a live subscription.
+// Signing in reloads the page and the real server snapshot replaces the backdrop.
+export function prepareBackdrop() {
+  useGameStore.setState(({ telemetry }) => ({
+    telemetry: {
+      ...telemetry,
+      services: RACK_ORDER.map((id, i) => ({
+        id, name: id, session_id: "cover", status: "healthy", tier: i < 3 ? "critical" : "standard",
+        latency_ms: 32, error_rate: 0, dependencies: [],
+      })),
+    },
+  }));
+}
 
 // THE FRONT DOOR of a hosted game: the same reception wall as the title, with the access reader on it.
 export default function AccessScreen() {

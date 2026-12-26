@@ -49,7 +49,7 @@ interface ModalProps {
 }
 
 const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  ':is(a[href], button, input, select, textarea, [tabindex]):not(:disabled, [tabindex^="-"], [type="hidden"])';
 
 // SHARED DIALOG SHELL: portal, backdrop, enter AND exit animation, focus trap with restore, and a
 // slot in the Escape stack (the top-most dialog closes first). Header, footer and body are up to
@@ -93,7 +93,7 @@ export default function Modal({
   useEffect(() => {
     if (!open) return;
     returnFocusTo.current = document.activeElement as HTMLElement | null;
-    const raf = requestAnimationFrame(() => {
+    const focusInitial = () => {
       const panel = panelRef.current;
       // A dialog can receive keyboard focus before its opening frame runs.
       // Keep the user's current selection if they already navigated within it.
@@ -103,17 +103,22 @@ export default function Modal({
         ?? (stage ? panel.querySelector<HTMLElement>("[data-preselected], [data-menu-item]:not([disabled])") : null)
         ?? panel.querySelector<HTMLElement>(FOCUSABLE) ?? panel;
       target.focus({ preventScroll: true });
-    });
+    };
+    // A confirmation can open on Enter. Give the safe answer focus before any further key.
+    const raf = material === "tag" ? undefined : requestAnimationFrame(focusInitial);
+    if (material === "tag") focusInitial();
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf !== undefined) cancelAnimationFrame(raf);
       const el = returnFocusTo.current;
       if (el && document.contains(el)) el.focus({ preventScroll: true });
     };
-  }, [open, initialFocusRef, stage]);
+  }, [open, initialFocusRef, stage, material]);
 
   if (!mounted) return null;
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // React events from a nested portal also bubble through its parent dialog.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     if (e.key === "Escape" && onClose) {
       e.stopPropagation();
       onClose();
@@ -122,7 +127,9 @@ export default function Modal({
     if (e.key !== "Tab" || docked) return;
     const panel = panelRef.current;
     if (!panel) return;
-    const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+    const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) =>
+      el.tabIndex >= 0 && !el.closest("[inert]") && el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible"
+    );
     if (items.length === 0) {
       e.preventDefault();
       panel.focus();
@@ -130,7 +137,10 @@ export default function Modal({
     }
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (document.activeElement === panel) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    } else if (e.shiftKey && document.activeElement === first) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {
@@ -166,7 +176,7 @@ export default function Modal({
         aria-label={labelledBy ? undefined : title}
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className={stage ? `m-stage ${panelClass}` : `${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} ${material === "paper" ? "m-paper m-clip m-window" : material === "tag" ? "" : material === "board" ? "m-directory" : "iz-dialog"} flex flex-col outline-none ${material === "paper" ? "" : "overflow-hidden"} ${
+        className={stage ? `m-stage ${panelClass}` : `${docked ? "pointer-events-auto h-full" : "max-h-[90vh]"} w-full ${docked ? "" : SIZE[size]} ${material === "paper" ? "m-paper m-clip m-window" : material === "tag" ? "m-lock-window" : material === "board" ? "m-directory" : "iz-dialog"} flex flex-col outline-none ${material === "paper" ? "" : "overflow-hidden"} ${
           closing ? "animate-modal-out" : "animate-modal-in"
         } ${panelClass}`}
       >

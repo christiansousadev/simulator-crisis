@@ -13,6 +13,8 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test("clicking the body of an incident card opens its briefing, repeatedly", async ({ page, request }) => {
+  // Budget for the initial office load and two full open/close cycles.
+  test.setTimeout(60_000);
   const incident = await request.post(`${BACKEND_URL}/api/tutorial/incident`);
   expect(incident.ok()).toBeTruthy();
   await enterOffice(page);
@@ -32,7 +34,8 @@ test("clicking the body of an incident card opens its briefing, repeatedly", asy
     const box = await card.boundingBox();
     if (!box) throw new Error("incident card has no layout box");
     await card.click({ position: { x: box.width * 0.5, y: box.height * 0.4 } });
-    await expect(page.getByRole("dialog")).toBeVisible();
+    // A lazy-loading placeholder is also a dialog. Escape must target the real briefing.
+    await expect(page.getByRole("dialog").locator("#incident-detail-title")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
   }

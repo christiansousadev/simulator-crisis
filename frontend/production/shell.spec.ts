@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 import { BACKEND_URL } from "../playwright.config";
 import { sampleActorMotion } from "../e2e/animationContract";
 
+test("the compiled spectator route opens independently of the game", async ({ page }) => {
+  await page.goto("/live-ops");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("IncidentZero");
+  await expect(page.getByTestId("title-screen")).toHaveCount(0);
+  await expect(page.getByTestId("office-scene-svg")).toHaveCount(0);
+});
+
 test("compiled PWA connects, updates its worker and reopens the shell offline", async ({ page, context, request }) => {
   await page.addInitScript(() => {
     localStorage.setItem("incidentzero.language", "en");

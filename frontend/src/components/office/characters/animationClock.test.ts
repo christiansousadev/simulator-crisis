@@ -41,6 +41,14 @@ describe("animation clock cadence", () => {
   beforeEach(() => __resetClockForTests());
   afterEach(() => __resetClockForTests());
 
+  it("averages the central pair of frame times for an even sample", () => {
+    tickClock(1000); // first frame uses 16.7 ms
+    tickClock(1020);
+    expect(getFrameStats().medianFrameMs).toBeCloseTo(18.35);
+    tickClock(1030);
+    expect(getFrameStats().medianFrameMs).toBeCloseTo(16.7);
+  });
+
   for (const display of DISPLAYS) {
     for (const requested of REQUESTED) {
       const expected = Math.min(display, requested);

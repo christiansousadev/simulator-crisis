@@ -16,6 +16,9 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test("the ping-pong ball only animates while the employee is actually at the table", async ({ page }) => {
+  // Loading the office comes before two independent 15-second observation windows.
+  // Neither the arrival nor the departure deadline should consume the other's budget.
+  test.setTimeout(60_000);
   await enterOffice(page);
 
   const ball = page.locator(".animate-ball-volley");
