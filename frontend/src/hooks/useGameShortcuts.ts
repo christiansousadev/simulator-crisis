@@ -82,9 +82,6 @@ function runAction(action: ShortcutAction) {
       if (next) store.selectService(next);
       return;
     }
-    case "toggle-build-mode":
-      store.toggleBuildMode();
-      return;
     case "dock-tab":
       store.setDockTab(action.tab);
       return;

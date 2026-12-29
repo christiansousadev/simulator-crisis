@@ -2,7 +2,6 @@ import asyncio
 import hashlib
 import json
 import logging
-import random
 import threading
 import uuid
 from collections import deque
@@ -15,10 +14,14 @@ from fastapi import WebSocket
 from sqlalchemy.orm import Session as OrmSession
 
 from app.core.database import SessionLocal
+from app.core.runtime import current_rng
 from app.engine import achievements, cosmetics, dilemmas, formulas, infrastructure, staff, upgrades, war_room
 from app.engine.event_generator import build_audit_entry, build_incident, cause_category_for_root_cause
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.scenarios.custom_scenario import CustomScenario
+from app.engine.support import receipt_store, records
+from app.engine.support.constants import SUPPORT_TICK_SECONDS
+from app.engine.support.run import SupportRun
 from app.models.achievement import Achievement
 from app.models.archived_ledger import ArchivedAuditLedger
 from app.models.audit import AuditLog
@@ -31,6 +34,21 @@ from app.models.infrastructure import InfrastructureNode
 from app.models.service import Service
 from app.models.session import CURRENT_SCHEMA_VERSION, GameSession
 from app.models.upgrade import PurchasedUpgrade
+
+
+def _support_tick_seconds() -> float:
+    """Real seconds of a support tick at 1x (6 s). The test server may shorten it for long captures."""
+    from app.core.config import settings
+
+    override = settings.SUPPORT_TICK_SECONDS_OVERRIDE.strip()
+    if override and settings.ENVIRONMENT != "production":
+        try:
+            value = float(override)
+        except ValueError:
+            value = 0.0
+        if 0.1 <= value <= SUPPORT_TICK_SECONDS:
+            return value
+    return SUPPORT_TICK_SECONDS
 
 DEFAULT_PLAYER_ID = "local-player"
 
@@ -119,7 +137,7 @@ def _atomic_action(fn):
         backup = {k: v for k, v in vars(self).items() if k not in excluded}
         history = {k: list(backup.pop(k)) for k in ("audit_logs", "financial_ledger")}
         backup = deepcopy(backup, {id(self): self})
-        rng = random.getstate()
+        rng = current_rng().getstate()
         try:
             with self._write_unit() as db:
                 result = fn(self, *args, **kwargs)
@@ -128,11 +146,11 @@ def _atomic_action(fn):
                     self._merge_snapshot(db, *self._build_snapshot_kwargs()[:-1])
                 return result
         except Exception:
-            if self._loop_task and fn.__name__ == "reset":
+            if self._loop_task and (fn.__name__ in ("reset", "start_support_mode") or self._loop_task.cancelling()):
                 self.pause()
                 backup["is_running"] = False
             vars(self).update(backup, **history)
-            random.setstate(rng)
+            current_rng().setstate(rng)
             raise
     return run
 
@@ -214,7 +232,7 @@ class SimulationEngine:
         self.feature_freeze_active: bool = False
 
         # cab dilemma engine
-        self.next_dilemma_tick: int = random.randint(
+        self.next_dilemma_tick: int = current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
         self.active_dilemma: Optional[Dict[str, Any]] = None
@@ -226,6 +244,12 @@ class SimulationEngine:
         # staff on-call roster, empty until explicitly hired
         self.engineers: List[Dict[str, Any]] = []
 
+        # IT support game in progress (audit B01). None = classic operation. The
+        # classic tick never runs while a support game owns the session, and vice versa.
+        self.support: Optional[SupportRun] = None
+        # last POST /api/modes/start request served: {"request_id", "hash", "run_id"}
+        self._support_start: Optional[Dict[str, Any]] = None
+
         # scenario orchestration, none for the default sandbox
         self.active_scenario: Optional[Any] = None
         self._scenario_hazard_multiplier: float = 1.0
@@ -234,7 +258,7 @@ class SimulationEngine:
             if scenario_cls:
                 self.active_scenario = scenario_cls(self)
 
-        # build-mode infrastructure nodes, empty until explicitly placed
+        # Older runs may restore infrastructure modules and their effects.
         self.infrastructure_nodes: List[Dict[str, Any]] = []
 
         # achievements and career progression: rehydrated from prior runs, never wiped by reset()
@@ -393,6 +417,38 @@ class SimulationEngine:
                 row.next_dilemma_tick if row.next_dilemma_tick is not None else row.current_tick + self.next_dilemma_tick
             )
             runtime = json.loads(row.runtime_json or "{}")
+            # validate the support block before anything else is replaced; a broken block makes
+            # the whole snapshot non-resumable (the save stays recoverable, see saves._decode)
+            support_block = runtime.get("support")
+            if support_block is not None:
+                try:
+                    self.support = SupportRun.from_dict(support_block)
+                    if self.support.data["variant"] == "daily_challenge":
+                        # Older snapshots do not contain the kind. The durable reservation is
+                        # authoritative across restarts, including after the UTC date changes.
+                        from app.engine.support import daily_store
+
+                        attempt = daily_store.attempt(db, self.support.run_id)
+                        if attempt is not None:
+                            self.support.data["daily_kind"] = attempt["kind"]
+                except (ValueError, KeyError, TypeError, IndexError) as exc:
+                    if restore_db is not None:
+                        raise ValueError("Incompatible support block") from exc
+                    self._log_audit_event(
+                        event_type="SNAPSHOT_VERSION_MISMATCH",
+                        actor="PLATFORM",
+                        details={"found_version": "support", "expected_version": "support-1"},
+                        compliance_flag=False,
+                    )
+                    self._quarantine_incompatible_snapshot(db)
+                    self.audit_logs.clear()
+                    self.support = None
+                    self.run_id = uuid.uuid4().hex
+                    self.player_id = DEFAULT_PLAYER_ID
+                    return False
+            else:
+                self.support = None
+            self._support_start = runtime.get("support_start")
             self.interview_revision = runtime.get("interview_revision", "")
             self.throttle_last_tick = runtime.get("throttle_last_tick", {})
             self.stakeholder_feed = runtime.get("stakeholder_feed", [])
@@ -444,7 +500,7 @@ class SimulationEngine:
             if row.random_state_json:
                 try:
                     version, internal_state, gauss_next = json.loads(row.random_state_json)
-                    random.setstate((version, tuple(internal_state), gauss_next))
+                    current_rng().setstate((version, tuple(internal_state), gauss_next))
                 except (ValueError, TypeError, IndexError):
                     # keep whatever fresh, os-seeded state random already has rather than crash
                     # on a corrupt/foreign blob
@@ -773,6 +829,9 @@ class SimulationEngine:
                 "stakeholder_feed": self.stakeholder_feed,
                 "scenario_hazard_multiplier": self._scenario_hazard_multiplier,
                 "tick_rate_seconds": self.tick_rate_seconds,
+                # absent/None = classic operation (B01: the block has its own version)
+                "support": self.support.to_dict() if self.support else None,
+                "support_start": self._support_start,
             }),
             "player_name": self.player_name,
             "budget": self.budget,
@@ -790,7 +849,7 @@ class SimulationEngine:
             "mitigation_cooldowns_json": json.dumps(self.mitigation_last_fired_tick),
             "temporary_hazard_effects_json": json.dumps(self._temporary_hazard_effects),
             "quiet_ticks": self.quiet_ticks,
-            "random_state_json": json.dumps(random.getstate()),
+            "random_state_json": json.dumps(current_rng().getstate()),
             "sla_window_json": json.dumps(list(self._sla_window)),
             "error_budget_history_json": json.dumps(self._error_budget_history),
         }
@@ -1098,28 +1157,6 @@ class SimulationEngine:
             )
             self._persist_session_scalars(db)
 
-    def _persist_infrastructure_node(self, node: Dict[str, Any]):
-        """RECORD A PLACED INFRASTRUCTURE NODE AS A NEW LEDGER ROW"""
-        with self._write_unit() as db:
-            db.add(
-                InfrastructureNode(
-                    id=node["id"],
-                    session_id=self.session_id,
-                    node_type=node["node_type"],
-                    grid_x=node["grid_x"],
-                    grid_y=node["grid_y"],
-                    status=node["status"],
-                    config_json=node["config_json"],
-                )
-            )
-
-    def _delete_infrastructure_node(self, node_id: str):
-        """PERMANENTLY REMOVE A PLACED INFRASTRUCTURE NODE ROW"""
-        with self._write_unit() as db:
-            existing = db.get(InfrastructureNode, node_id)
-            if existing:
-                db.delete(existing)
-
     def _persist_achievement(self, achievement_id: str):
         """RECORD AN UNLOCKED ACHIEVEMENT AS A NEW LEDGER ROW"""
         with self._write_unit() as db:
@@ -1182,6 +1219,16 @@ class SimulationEngine:
         for payload in queued:
             await self._broadcast_json(payload)
 
+    def _displayed_services(self) -> List[Dict[str, Any]]:
+        """Support games may only RECOLOUR a rack (e.g. M02's confirmed diagnosis); the classic
+        service state itself is never changed by them."""
+        if self.support is None:
+            return self.services
+        overrides = (self.support.mode.public_state(self.support) or {}).get("service_status") or {}
+        if not overrides:
+            return self.services
+        return [{**s, "status": overrides.get(s["id"], s["status"])} for s in self.services]
+
     def public_incident(self, inc: Dict[str, Any]) -> Dict[str, Any]:
         """THE WIRE-SAFE VIEW OF ONE INCIDENT: NO ANSWER KEY (log_lines, root_cause_line_id), AND THE
         ROOT CAUSE NARRATIVE WITHHELD UNTIL ITS INVESTIGATION IS SOLVED"""
@@ -1204,7 +1251,9 @@ class SimulationEngine:
         """COMPOSE SERIALIZABLE STATE PAYLOAD"""
         return {
             "type": "TICK_BROADCAST",
-            "fresh_session": self.fresh_session and not self.audit_logs,
+            "fresh_session": self.fresh_session and not self.audit_logs and self.support is None,
+            "game_mode": "support" if self.support else "classic",
+            "support": self.support.public_view() if self.support else None,
             "session_id": self.session_id,
             "player_id": self.player_id,
             "run_id": self.run_id,
@@ -1228,7 +1277,7 @@ class SimulationEngine:
             "status": self.status,
             "is_running": self.is_running,
             "tick_rate_seconds": self.tick_rate_seconds,
-            "services": self.services,
+            "services": self._displayed_services(),
             "active_incidents": self.public_incidents(),
             "recent_audits": self.audit_logs[-15:],
             "purchased_upgrades": sorted(self.purchased_upgrade_ids),
@@ -1269,6 +1318,8 @@ class SimulationEngine:
         if self.status in ("bankrupted", "victory"):
             # terminal states require an explicit reset before resuming
             return
+        if self.support is not None and self.support.finished:
+            return
         if not self.is_running:
             self.fresh_session = False
             self.loop_failed = False
@@ -1301,7 +1352,22 @@ class SimulationEngine:
         The prior session's governance ledger is archived BEFORE the cascade delete in
         _persist_bootstrap, and a SESSION_ARCHIVED_AND_PURGED event is appended to the fresh
         ledger afterwards, so a manual restart never silently erases audit history."""
+        self._reset_state(scenario_id, player_id, difficulty, custom_config)
+        self._persist_bootstrap()
+        self.start()
+
+    def _reset_state(
+        self, scenario_id: Optional[str] = None, player_id: Optional[str] = None,
+        difficulty: Optional[str] = None, custom_config: Optional[Dict[str, Any]] = None,
+    ):
+        """Replace the in-memory run (classic reset or the base of a new support game)."""
         self.pause()
+        if self.support is not None and self.support.data["variant"] == "daily_challenge":
+            # Replacing a daily attempt consumes its original reservation. Settle in the same
+            # transaction as the replacement, before switching the player's profile.
+            if not self.support.finished:
+                self.support.finish(outcome="abandoned")
+            self._record_support_result()
         # The outgoing tick may be waiting in a snapshot worker. Capture its final
         # counters inside this reset transaction before replacing them in memory.
         self._persist_session_scalars(self._action_db)
@@ -1341,7 +1407,7 @@ class SimulationEngine:
         self.error_budget_burn_rate = 0.0
         self.feature_freeze_active = False
 
-        self.next_dilemma_tick = random.randint(
+        self.next_dilemma_tick = current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
         self.active_dilemma = None
@@ -1372,17 +1438,28 @@ class SimulationEngine:
 
         self._pending_broadcasts = []
         self._recovered_from_snapshot = False
-
-        self._persist_bootstrap()
-        self.start()
+        # a classic reset always leaves support mode (B01)
+        self.support = None
+        self._support_start = None
 
     async def _run_loop(self):
         """PRIMARY TICK ADVANCEMENT AND STATE PROPAGATION LOOP"""
+        me = asyncio.current_task()
+        owned = self._loop_task is me
         try:
-            while self.is_running:
-                await asyncio.sleep(self.tick_rate_seconds)
-                self.current_tick += 1
-                self._update_simulation_tick()
+            # a loop that stopped itself (finished run, pause_at) never keeps running next to a new one
+            while self.is_running and (not owned or self._loop_task is me):
+                # support ticks are five virtual minutes: 6 s at 1x, 3 s at 2x, 1.2 s at 5x
+                await asyncio.sleep(self.tick_rate_seconds * (_support_tick_seconds() if self.support else 1.0))
+                # paused (or replaced) while sleeping: a support game started paused must not take a
+                # phantom tick from the loop that was running before it
+                if not self.is_running or (owned and self._loop_task is not me):
+                    break
+                if self.support is not None:
+                    self._advance_support()
+                else:
+                    self.current_tick += 1
+                    self._update_simulation_tick()
                 # kwargs are materialized here, synchronously, on the main thread -- only the
                 # resulting plain-value copies (never self.services/self.incidents/self.engineers
                 # themselves) are handed to the background thread, so a concurrent request handler
@@ -1671,7 +1748,7 @@ class SimulationEngine:
             # the only place this probability is capped -- after every multiplier above has been
             # folded in, never before (see cascading_failure_probability's docstring)
             failure_probability = formulas.clamp_probability(failure_probability)
-            if random.random() < failure_probability:
+            if current_rng().random() < failure_probability:
                 if "predictive_anomaly_detection" in self.purchased_upgrade_ids:
                     self._queue_pre_alert(srv)
                 else:
@@ -1690,10 +1767,10 @@ class SimulationEngine:
         # 0 = nothing published on the status page yet (see war_room.STATUS_STAGES)
         incident["status_page_rank"] = 0
         srv["status"] = "down" if incident["severity"] == "P1_CRITICAL" else "degraded"
-        srv["latency_ms"] = random.randint(850, 2400)
+        srv["latency_ms"] = current_rng().randint(850, 2400)
         if self._infrastructure_nodes_for(srv["id"], "redis_cache"):
             srv["latency_ms"] = int(srv["latency_ms"] * infrastructure.REDIS_LATENCY_DAMPENER)
-        srv["error_rate"] = round(random.uniform(0.15, 0.85), 4)
+        srv["error_rate"] = round(current_rng().uniform(0.15, 0.85), 4)
 
         self.incidents.append(incident)
         # persisted immediately (not just on the next periodic snapshot) so a crash in the
@@ -1965,7 +2042,7 @@ class SimulationEngine:
         )
 
         self.active_dilemma = None
-        self.next_dilemma_tick = self.current_tick + random.randint(
+        self.next_dilemma_tick = self.current_tick + current_rng().randint(
             formulas.CAB_DILEMMA_MIN_INTERVAL_TICKS, formulas.CAB_DILEMMA_MAX_INTERVAL_TICKS
         )
 
@@ -2007,9 +2084,7 @@ class SimulationEngine:
             return {"success": False, "error": "Insufficient budget runway"}
         if core_competency not in staff.CORE_COMPETENCIES:
             return {"success": False, "error": "Unknown core competency"}
-        # mirrors place_infrastructure_node's target_service_id check: a client-supplied service
-        # id must resolve to a real service before it's accepted and paid for, rather than being
-        # stored verbatim (an unassigned engineer, assigned_service_id=None, is still permitted)
+        # Verify the assigned service before charging. Engineers can also start unassigned.
         if assigned_service_id is not None and not any(s["id"] == assigned_service_id for s in self.services):
             return {"success": False, "error": "Assigned service not found"}
         engineer = staff.build_engineer(self.session_id, core_competency, assigned_service_id, self.current_tick)
@@ -2431,7 +2506,7 @@ class SimulationEngine:
 
         if fully_resolved:
             srv["status"] = "healthy"
-            srv["latency_ms"] = random.randint(25, 60)
+            srv["latency_ms"] = current_rng().randint(25, 60)
             srv["error_rate"] = 0.0001
         else:
             # partial fit: nudges the service toward health without fully clearing it, proportional
@@ -2546,60 +2621,6 @@ class SimulationEngine:
         )
         return {"success": True, "upgrade_id": upgrade_id, "budget": self.budget}
 
-    # --- build-mode infrastructure -----------------------------------------
-
-    @_atomic_action
-    def place_infrastructure_node(
-        self, node_type: str, grid_x: float, grid_y: float, target_service_id: str, producer_service_id: Optional[str] = None
-    ) -> Dict[str, Any]:
-        """PLACE A NEW HARDWARE MODULE ON THE SERVER ROOM BUILD-MODE GRID"""
-        catalog_entry = infrastructure.find_infrastructure_type(node_type)
-        if not catalog_entry:
-            return {"success": False, "error": "Unknown infrastructure node type"}
-        if not any(s["id"] == target_service_id for s in self.services):
-            return {"success": False, "error": "Target service not found"}
-        if catalog_entry["requires_producer"]:
-            if not producer_service_id or not any(s["id"] == producer_service_id for s in self.services):
-                return {"success": False, "error": "Producer service required for this node type"}
-        if self.budget < catalog_entry["cost"]:
-            return {"success": False, "error": "Insufficient budget runway"}
-
-        node = {
-            "id": f"infra-{uuid.uuid4().hex[:8]}",
-            "session_id": self.session_id,
-            "node_type": node_type,
-            "grid_x": grid_x,
-            "grid_y": grid_y,
-            "status": "active",
-            "config_json": json.dumps({"target_service_id": target_service_id, "producer_service_id": producer_service_id}),
-        }
-        self.infrastructure_nodes.append(node)
-        self._persist_infrastructure_node(node)
-        self._apply_financial_event(
-            category="infrastructure_purchase",
-            amount=-catalog_entry["cost"],
-            reference=node["id"],
-            audit_event_type="INFRASTRUCTURE_NODE_PLACED",
-            audit_details={"node_id": node["id"], "node_type": node_type, "target_service_id": target_service_id, "cost": catalog_entry["cost"]},
-        )
-        return {"success": True, "node": node, "budget": self.budget}
-
-    @_atomic_action
-    def remove_infrastructure_node(self, node_id: str) -> Dict[str, Any]:
-        """REMOVE A PLACED INFRASTRUCTURE NODE, NO REFUND"""
-        node = next((n for n in self.infrastructure_nodes if n["id"] == node_id), None)
-        if not node:
-            return {"success": False, "error": "Infrastructure node not found"}
-        self.infrastructure_nodes = [n for n in self.infrastructure_nodes if n["id"] != node_id]
-        self._delete_infrastructure_node(node_id)
-        self._log_audit_event(
-            event_type="INFRASTRUCTURE_NODE_REMOVED",
-            actor="VP_OF_INFRA",
-            details={"node_id": node_id, "node_type": node["node_type"]},
-            compliance_flag=True,
-        )
-        return {"success": True}
-
     # --- achievements and career progression --------------------------------
 
     def _evaluate_achievements(self):
@@ -2645,6 +2666,144 @@ class SimulationEngine:
             compliance_flag=True,
         )
         return {"success": True, "cosmetic_id": cosmetic_id, "prestige_points": self.prestige_points}
+
+    # --- support games (audit B01) ------------------------------
+
+    @_atomic_action
+    def start_support_mode(
+        self, *, mode_id: str, difficulty: str, player_id: str, seed: int, variant: str = "standalone",
+        mission_id: Optional[str] = None, challenge_id: Optional[str] = None,
+        params_override: Optional[Dict[str, Any]] = None, start_request: Optional[Dict[str, Any]] = None,
+    ) -> SupportRun:
+        """Close the current run and open a support game, paused at tick 0."""
+        self._reset_state(None, player_id, difficulty, None)
+        self.current_tick = 0
+        self._support_pause_at = None
+        self.support = SupportRun.create(
+            mode_id, run_id=self.run_id, difficulty=difficulty, seed=seed, player_id=self.player_id,
+            variant=variant, mission_id=mission_id, challenge_id=challenge_id, params_override=params_override,
+        )
+        self._support_start = dict(start_request, run_id=self.run_id) if start_request else None
+        self._persist_bootstrap()
+        if variant == "daily_challenge":
+            from app.engine.support import daily as daily_rules
+            from app.engine.support import daily_store
+
+            edition = daily_rules.edition_from_id(challenge_id or "")
+            if edition is None:
+                raise ValueError("Unknown daily edition")
+            self.support.data["daily_kind"] = daily_store.reserve(self._action_db, self.player_id, edition, self.run_id)
+        self._log_audit_event(
+            event_type="SUPPORT_RUN_STARTED",
+            actor="SUPPORT_DESK",
+            details={"run_id": self.run_id, "mode_id": mode_id, "difficulty": difficulty, "variant": variant,
+                     "rules_version": self.support.data["rules_version"]},
+            compliance_flag=True,
+        )
+        return self.support
+
+    @_atomic_action
+    def support_command(self, *, command_id: str, run_id: str, expected_revision: int, action: str,
+                        payload: Dict[str, Any]) -> Dict[str, Any]:
+        """One player decision, committed together with its receipt (or not at all)."""
+        if self.support is None:
+            from app.engine.support.run import SupportError
+
+            raise SupportError("run_not_active")
+        receipt = receipt_store.execute(
+            self._action_db, self.support,
+            command_id=command_id, run_id=run_id, expected_revision=expected_revision, action=action, payload=payload
+        )
+        if self.support.finished:
+            self.is_running = False
+            self.pause()
+            self._record_support_result()
+        return receipt
+
+    def _advance_support(self) -> None:
+        """One support tick. The classic mechanics (traffic, finances, failures) stay frozen."""
+        support = self.support
+        support.advance()
+        self.current_tick = support.tick
+        if support.finished:
+            self.is_running = False
+            self._record_support_result()
+        elif getattr(self, "_support_pause_at", None) is not None and support.tick >= self._support_pause_at:
+            # test servers only (see /api/session/start?pause_at): stop exactly on the requested tick
+            self._support_pause_at = None
+            self.is_running = False
+
+    def _record_support_result(self) -> None:
+        """Write the run's result once (idempotent by run_id, e.g. when a slot replays the end)."""
+        from app.models.support_record import SupportRunRecord
+
+        support = self.support
+        result = support.data["result"] or {}
+        with self._write_unit() as db:
+            stored = db.get(SupportRunRecord, support.run_id)
+            if support.data["mode_id"] == "survival" and result.get("outcome") == "defeat":
+                if stored is None:
+                    result["summary"]["previous_best"] = records.previous_survival_best(db, support.data)
+                elif stored.outcome == "defeat":
+                    # A restored checkpoint must keep its original comparison, even after later games.
+                    result["summary"]["previous_best"] = json.loads(stored.result_json)["summary"].get("previous_best")
+            if stored is not None:
+                return
+            m = result.get("metrics", {})
+            db.add(SupportRunRecord(
+                id=support.run_id,
+                player_id=self.player_id,
+                mode_id=support.data["mode_id"],
+                variant=support.data["variant"],
+                difficulty=support.data["difficulty"],
+                rules_version=support.data["rules_version"],
+                seed=support.data["seed"],
+                mission_id=support.data.get("mission_id"),
+                challenge_id=support.data.get("challenge_id"),
+                outcome=result.get("outcome", "defeat"),
+                finished_tick=result.get("finished_tick", support.tick),
+                closed=m.get("closed", 0),
+                sla=(m.get("sla") or {}).get("value"),
+                csat=(m.get("csat") or {}).get("value"),
+                score=records.score(result),
+                result_json=json.dumps(result),
+                decisions_json=json.dumps(support.data["decisions"][-2000:]),
+            ))
+            if support.data["variant"] == "daily_challenge" and support.data.get("challenge_id"):
+                # M12: the attempt's result once, with the extra goal and the points computed here
+                from app.engine.support import daily as daily_rules
+                from app.engine.support import daily_store
+
+                edition = daily_rules.edition_from_id(support.data["challenge_id"])
+                if edition is not None:
+                    daily_store.settle(db, support.run_id, edition, result, support.data["tickets"])
+            if support.data["variant"] == "career" and support.data.get("mission_id"):
+                # M11: one receipt per original attempt, committed with the result or not at all
+                from app.engine.support import career_store
+
+                receipt = career_store.settle_run(db, self.player_id, {
+                    "run_id": support.run_id, "mission_id": support.data["mission_id"],
+                    "mode_id": support.data["mode_id"], "difficulty": support.data["difficulty"],
+                    "outcome": result.get("outcome", "defeat"), "result": result,
+                })
+                if receipt is not None:
+                    self._log_audit_event(
+                        event_type="SUPPORT_CAREER_SETTLED",
+                        actor="SUPPORT_DESK",
+                        details={"run_id": support.run_id, "xp_awarded": receipt["xp_awarded"],
+                                 "rank_after": receipt["rank_after"], "promoted": receipt["promoted"],
+                                 "rules_version": receipt["rules_version"]},
+                        compliance_flag=receipt["promoted"],
+                        db=db,
+                    )
+            self._log_audit_event(
+                event_type="SUPPORT_RUN_FINISHED",
+                actor="SUPPORT_DESK",
+                details={"run_id": support.run_id, "outcome": result.get("outcome"), "tick": support.tick},
+                compliance_flag=result.get("outcome") == "victory",
+                db=db,
+            )
+            self._persist_session_scalars(db)
 
     # --- custom scenario sandbox --------------------------------------------
 

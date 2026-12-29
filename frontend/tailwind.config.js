@@ -2,7 +2,7 @@
 
 // UI DESIGN TOKENS (Phase 9). Every HUD/menu colour is a CSS variable defined once in index.css
 // (`--ink-900: 25 28 43`), exposed here as a scale so opacity modifiers (`bg-ink-900/80`) still work.
-//   ink   warm navy-ink neutrals (panels, text)    ok    healthy teal
+//   ink   petrol-ink neutrals (panels, text)    ok    healthy teal
 //   warn  warning amber                             crit  critical coral
 //   info  info sky (selection, focus, links)        brand sunflower call-to-action
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
@@ -26,16 +26,16 @@ export default {
         brand: scale("brand"),
       },
       borderRadius: {
-        // panels 12px, controls 10px, chips 8px (art direction: 10-14px)
-        panel: "0.75rem",
-        control: "0.625rem",
-        chip: "0.5rem",
+        // panels 6px, controls 5px, chips 4px: built things, not bubbles
+        panel: "0.375rem",
+        control: "0.3125rem",
+        chip: "0.25rem",
       },
       boxShadow: {
-        // warm-ink glass: a 1px inner top highlight plus a soft drop
-        glass: "inset 0 1px 0 rgb(255 247 235 / 0.07), 0 12px 32px -12px rgb(6 7 14 / 0.75)",
-        pop: "inset 0 1px 0 rgb(255 247 235 / 0.09), 0 18px 48px -14px rgb(6 7 14 / 0.85), 0 0 0 1px rgb(var(--ink-600) / 0.55)",
-        lift: "0 6px 18px -6px rgb(6 7 14 / 0.7)",
+        // panel edge: a 1px inner top highlight plus a soft drop
+        glass: "inset 0 1px 0 rgb(255 247 235 / 0.07), 0 12px 32px -12px rgb(4 12 12 / 0.75)",
+        pop: "inset 0 1px 0 rgb(255 247 235 / 0.09), 0 18px 48px -14px rgb(4 12 12 / 0.85), 0 0 0 1px rgb(var(--ink-600) / 0.55)",
+        lift: "0 6px 18px -6px rgb(4 12 12 / 0.7)",
       },
       // custom breakpoint gating the topbar kpi labels, narrower than the default xl (1280px)
       screens: {
@@ -69,9 +69,9 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        heading: ["Rajdhani", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-        // HUD/menu display face (titles, big numerals): Inter heavy, tight tracking
-        display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        heading: ["Gabarito", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        // menu and title face: the lettering of the reception sign (see components/menu/menu.css)
+        display: ["Gabarito", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       keyframes: {
         // one-shot resource-counter feedback: the number lifts and settles when it changes

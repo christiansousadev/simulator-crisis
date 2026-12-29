@@ -1,5 +1,6 @@
-// stable per-browser player identity, used only to scope the local career/leaderboard
-// records; it does not isolate the live shared simulation across concurrent clients
+import { session } from "../services/access";
+
+// The hosted default profile follows the account across browsers.
 
 const PLAYER_ID_STORAGE_KEY = "incidentzero.player_id";
 
@@ -10,6 +11,7 @@ function generateId(): string {
 
 // GET THE PERSISTED PLAYER ID, GENERATING AND STORING A NEW ONE ON FIRST RUN
 export function getOrCreatePlayerId(): string {
+  if (session) return session.account;
   try {
     const existing = localStorage.getItem(PLAYER_ID_STORAGE_KEY);
     if (existing) return existing;
@@ -26,6 +28,7 @@ export interface Company { id: string; name: string }
 
 export function companies(): Company[] {
   const id = getOrCreatePlayerId();
+  if (session) return [{ id, name: session.account }];
   let rows: Company[] = [];
   try {
     const parsed = JSON.parse(localStorage.getItem(PROFILES) ?? "[]");

@@ -29,20 +29,15 @@ export const IncidentReplayModal = lazy(loadIncidentReplay);
 export const IncidentDetailModal = lazy(loadIncidentDetail);
 export const LogTriageTerminal = lazy(loadLogTriage);
 
-// warm order: what the title screen can open first, then what a run opens
+// Warm only the paths into a shift. The editor, reports and replay stay in the
+// PWA precache until requested, without evaluating the Markdown renderer on the title.
 const WARM_ORDER = [
-  loadIncidentDetail,
-  loadLogTriage,
   loadScenarioSelect,
   loadSettings,
   loadScenarioBriefing,
   loadPauseMenu,
   loadHallOfFame,
   loadCredits,
-  loadScenarioBuilder,
-  loadDebrief,
-  loadPostMortem,
-  loadIncidentReplay,
 ];
 
 let warmed = false;

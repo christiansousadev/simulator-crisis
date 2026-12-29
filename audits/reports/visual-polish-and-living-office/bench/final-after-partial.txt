@@ -1,0 +1,11 @@
+# Final 'after' run (auto tier, real GPU, warm-up 25 s, sample 8 s) — stopped by the host for low memory during staff-max #1
+
+initial #1 ... 53 fps avg, p95 33.4 ms, 9041 svg nodes, 8/8 people, 13.2 Hz/char
+initial #2 ... 54.2 fps avg, p95 33.3 ms, 9045 svg nodes, 8/8 people, 13.5 Hz/char
+idle-staff-4 #1 ... 46.6 fps avg, p95 33.4 ms, 10362 svg nodes, 15/15 people, 22.4 Hz/char
+idle-staff-4 #2 ... 47.4 fps avg, p95 33.4 ms, 10074 svg nodes, 15/15 people, 21 Hz/char
+staff-4 #1 ... 52.4 fps avg, p95 33.4 ms, 9981 svg nodes, 14/14 people, 14 Hz/char
+staff-4 #2 ... 51.7 fps avg, p95 33.4 ms, 9946 svg nodes, 14/14 people, 14.9 Hz/char
+staff-8 #1 ... 49.2 fps avg, p95 33.4 ms, 10578 svg nodes, 18/18 people, 13.3 Hz/char
+staff-8 #2 ... 47.1 fps avg, p95 50 ms, 10572 svg nodes, 18/18 people, 13.2 Hz/char
+staff-max #1 ... 

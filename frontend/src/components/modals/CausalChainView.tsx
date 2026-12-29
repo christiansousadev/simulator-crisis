@@ -38,19 +38,19 @@ export default memo(function CausalChainView({ chain }: { chain: CausalChain | n
           {category ? category.name : copy.notConfirmed}
         </Node>
         <Fragment>
-          <li aria-hidden className="flex items-center text-ink-500">
+          <li aria-hidden className="flex items-center text-ink-400">
             <ArrowRight className="h-4 w-4" />
           </li>
           <Node label={copy.nodeService} tone="border-crit-500/40 bg-crit-500/5 text-crit-100">
             {nameOf(chain.service_id)}
           </Node>
-          <li aria-hidden className="flex items-center text-ink-500">
+          <li aria-hidden className="flex items-center text-ink-400">
             <ArrowRight className="h-4 w-4" />
           </li>
           <Node label={copy.nodeDownstream} tone="border-orange-500/40 bg-orange-500/5 text-orange-100">
             {chain.downstream_service_ids.length > 0 ? chain.downstream_service_ids.map(nameOf).join(" → ") : copy.noDownstream}
           </Node>
-          <li aria-hidden className="flex items-center text-ink-500">
+          <li aria-hidden className="flex items-center text-ink-400">
             <ArrowRight className="h-4 w-4" />
           </li>
           <Node label={copy.nodeImpact} tone="border-ink-600 bg-ink-800/50 text-ink-200">

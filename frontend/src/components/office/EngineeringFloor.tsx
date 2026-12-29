@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import { memo } from "react";
 import { useGameStore } from "../../store/useGameStore";
 import { Service } from "../../types/game";
-import { getHourOfDay } from "../../utils/officeClock";
+import { sceneHour } from "../../utils/officeClock";
 import EngineerDesk, { ChairBackrest, ChairSeat, DeskAssembly, DeskChairBack, DeskPedestal, deskSeed } from "./EngineerDesk";
 import HuddleSpace from "./HuddleSpace";
 import { BeanBag, Credenza, FABRIC, GroundShadow, OfficePlant } from "./OfficeProps";
@@ -28,7 +28,7 @@ interface EngineeringFloorProps {
 // engineer on a service). it is bare until somebody takes it, its screens light once they sit down
 const ReserveDesk = memo(function ReserveDesk({ x, y, index }: { x: number; y: number; index: number }) {
   const occupied = useRosterStage((s) => s.walkers.some((w) => w.seated && w.nodeId === reserveSeatNodeId(index)));
-  const lampOn = useGameStore((s) => isLampHour(getHourOfDay(s.telemetry.tick)));
+  const lampOn = useGameStore((s) => isLampHour(sceneHour(s.telemetry)));
   const ergonomic = useGameStore((s) => s.telemetry.purchased_upgrades.includes("ergonomic_chairs"));
   return (
     <g data-reserve-desk={index}>

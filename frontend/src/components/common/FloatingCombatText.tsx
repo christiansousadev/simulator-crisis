@@ -81,7 +81,7 @@ const Toast = memo(function Toast({
       data-testid="floating-text"
       data-tone={item.tone}
       onClick={() => onDismiss(item.id)}
-      aria-label={`${item.text} (${dismissLabel})`}
+      aria-label={`${item.text}${(item.count ?? 1) > 1 ? ` ×${item.count}` : ""} (${dismissLabel})`}
       className={`iz-pop pointer-events-auto flex max-w-full items-center gap-2.5 !border-l-[3px] !border-l-current py-1.5 pl-1.5 pr-3.5 text-left ${
         item.text.length > LONG_TEXT_CHARS ? "text-xs" : "text-[13px]"
       } font-bold ${TONE_STYLES[item.tone]} ${leaving ? "animate-item-out" : "animate-slide-up-in"}`}
@@ -90,6 +90,11 @@ const Toast = memo(function Toast({
         <Icon className="h-3.5 w-3.5" aria-hidden />
       </span>
       <span className="min-w-0 break-words text-ink-50">{item.text}</span>
+      {(item.count ?? 1) > 1 && (
+        <span data-testid="floating-text-count" className="shrink-0 rounded-full bg-ink-50/15 px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums text-ink-50">
+          ×{item.count}
+        </span>
+      )}
     </button>
   );
 });

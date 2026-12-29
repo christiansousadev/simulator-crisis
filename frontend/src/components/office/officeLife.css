@@ -211,24 +211,6 @@
   stroke-width: 2.4;
 }
 
-/* ---- build mode ---- */
-@keyframes ol-drop-in {
-  0% { transform: translateY(-28px); opacity: 0; }
-  55% { transform: translateY(0); opacity: 1; }
-  72% { transform: translateY(-3px); }
-  100% { transform: translateY(0); opacity: 1; }
-}
-.ol-drop-in {
-  animation: ol-drop-in 0.6s ease-in backwards;
-}
-@keyframes ol-ghost-pulse {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.75; }
-}
-.ol-ghost {
-  animation: ol-ghost-pulse 1.4s ease-in-out infinite;
-}
-
 /* ---- ambient props ---- */
 /* the vault door slides on a 4-frame track, whole pixels at a time */
 .ol-door-slide {
@@ -239,14 +221,6 @@
 }
 .ol-walk-slide {
   transition: transform 1.8s ease-in-out;
-}
-
-@keyframes ol-dash-7 {
-  from { stroke-dashoffset: 7; }
-  to { stroke-dashoffset: 0; }
-}
-.ol-dash-7 {
-  animation: ol-dash-7 0.6s linear infinite;
 }
 
 /* ---- downed rack: top-of-cabinet sparks and the dense smoke plume ---- */
@@ -511,6 +485,15 @@
   animation-delay: var(--chip-delay, 0ms);
 }
 
+@keyframes ol-sign-contract {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.ol-contract-ink {
+  stroke-dasharray: 1;
+  animation: ol-sign-contract 820ms 260ms ease-in-out both;
+}
+
 
 /* ======================================================================================
    GRAPHICS TIERS (store/useGraphicsStore). The office container carries data-gfx-tier. Looping
@@ -523,9 +506,6 @@
 }
 [data-gfx-tier="medium"] .ol-dash-18,
 [data-gfx-tier="medium"] .ol-dash-12,
-[data-gfx-tier="medium"] .ol-dash-7 {
-  animation-timing-function: steps(6, jump-none);
-}
 [data-gfx-tier="low"] .ol-blade-led,
 [data-gfx-tier="low"] .ol-led-healthy,
 [data-gfx-tier="low"] .ol-screensaver,
@@ -534,7 +514,6 @@
 [data-gfx-tier="low"] .ol-bar,
 [data-gfx-tier="low"] .ol-dash-18,
 [data-gfx-tier="low"] .ol-dash-12,
-[data-gfx-tier="low"] .ol-dash-7,
 [data-gfx-tier="low"] .ol-pixel-steam,
 [data-gfx-tier="low"] .cf-steam {
   animation: none !important;

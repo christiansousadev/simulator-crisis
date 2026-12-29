@@ -32,3 +32,18 @@ describe("SettingsModal graphics quality", () => {
     expect(screen.getByRole("radio", { name: "Ultra" })).toHaveAttribute("aria-checked", "true");
   });
 });
+
+describe("SettingsModal camera preferences", () => {
+  it("toggles and persists the contextual P1 glide", async () => {
+    const { useCameraPrefsStore } = await import("../../store/useCameraPrefsStore");
+    useCameraPrefsStore.getState().setAutoFocusP1(true);
+    useGameStore.setState({ settingsOpen: true, language: "en" });
+    render(<SettingsModal />);
+    const toggle = screen.getByRole("checkbox", { name: "Glide to new P1 incidents" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    expect(useCameraPrefsStore.getState().autoFocusP1).toBe(false);
+    expect(localStorage.getItem("incidentzero.camera_auto_focus")).toBe("false");
+    useCameraPrefsStore.getState().setAutoFocusP1(true);
+  });
+});

@@ -66,7 +66,7 @@ class _FixedRng:
 
 def test_should_push_after_only_for_successful_mutating_api_commands():
     assert should_push_after("POST", "/api/incidents/inc-1/acknowledge", 200)
-    assert should_push_after("DELETE", "/api/infrastructure/nodes/n1", 200)
+    assert not should_push_after("DELETE", "/api/infrastructure/nodes/n1", 404)
     assert should_push_after("POST", "/api/audits/postmortem/inc-1/interview/apply-verdict", 200)
     assert not should_push_after("POST", "/api/mitigations/execute", 400)
     assert not should_push_after("POST", "/api/incidents/inc-1/triage", 404)

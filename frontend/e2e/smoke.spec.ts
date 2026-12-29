@@ -29,9 +29,8 @@ test("title screen loads and its primary action drops into a rendered office wit
 test("title screen is keyboard navigable and does not swallow Enter", async ({ page }) => {
   await page.goto("/");
   await expect(titlePrimaryButton(page)).toBeFocused();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("ArrowDown");
+  // Continue/Start -> New game -> Career -> Daily challenge -> Saved games -> Hall of fame -> Settings
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: /Settings/i })).toBeVisible();
   await page.keyboard.press("Escape");

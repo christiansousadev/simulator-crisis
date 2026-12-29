@@ -14,11 +14,13 @@ import {
   WaterCooler,
 } from "./OfficeProps";
 import { ChairSeat } from "./EngineerDesk";
+import { ContractVisit } from "./ContractScene";
 import { IsoCylinder } from "./IsoBox";
 import { project } from "./isoMath";
-import { COUNTER_TOP_Z, SEAT_Z } from "./officeGeometry";
+import { COUNTER_TOP_Z, SEAT_Z, SOFA_SEAT_Z } from "./officeGeometry";
 import OfficeWorker from "./OfficeWorker";
 import { useRosterStage } from "./rosterStage";
+import { supportReceptionVisitors } from "./supportEvents";
 
 // how long the receptionist beams after a new hire checks in
 const GREETING_MS = 2600;
@@ -26,6 +28,23 @@ const GREETING_MS = 2600;
 interface ReceptionLobbyProps {
   originX: number;
   originY: number;
+}
+
+function WaitingVisitor({ originX, originY, slot }: ReceptionLobbyProps & { slot: number }) {
+  const t = useTranslation();
+  const support = useGameStore((s) => s.telemetry.support?.mode_id === "help_desk" ? s.telemetry.support : null);
+  const visitor = supportReceptionVisitors(support).find((person) => person.seat === slot);
+  if (!visitor) return null;
+  const title = t.support.deck.card[visitor.code].title;
+  return (
+    <OfficeWorker
+      x={originX + 2.81} y={originY + 0.61 + slot} z={SOFA_SEAT_Z + 0.02}
+      seedKey={visitor.key} actor="support-visitor" role="visitor" seated
+      heading={slot === 0 ? "sw" : "ne"} activity={slot === 0 ? "wait" : "listen"}
+      name={visitor.name ?? title} workerStatusText={title} badge={visitor.code === "new_hires"}
+      lookAt={{ x: originX + 0.78, y: originY - 0.1 }}
+    />
+  );
 }
 
 // CORPORATE ENTRANCE LOBBY: RECEPTION COUNTER, SECURITY TURNSTILES AND A VISITOR WAITING LOUNGE
@@ -84,8 +103,11 @@ export default function ReceptionLobby({ originX, originY }: ReceptionLobbyProps
       {/* visitor waiting lounge: two facing armchairs around a low table with magazines */}
       <Rug x={originX + 2.45} y={originY + 0.3} w={1.15} d={1.65} field="#d8cdb9" border="#b8a68c" />
       <LobbyArmchair x={originX + 2.6} y={originY + 0.4} facing="+y" />
+      <WaitingVisitor originX={originX} originY={originY} slot={0} />
       <GlassCoffeeTable x={originX + 2.95} y={originY + 0.85} />
       <LobbyArmchair x={originX + 2.6} y={originY + 1.4} facing="-y" />
+      <WaitingVisitor originX={originX} originY={originY} slot={1} />
+      <ContractVisit originX={originX} originY={originY} />
     </g>
   );
 }

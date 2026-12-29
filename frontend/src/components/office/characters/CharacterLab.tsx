@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import OfficeWorker, { type WorkerMood } from "../OfficeWorker";
+import { ACTIVITIES } from "./animator";
 import { project } from "../isoMath";
 import { DESK_KEYBOARD_OFFSET, DESK_TOP_Z, SEAT_OFFSET, SEAT_Z } from "../officeGeometry";
 import type { Heading } from "../waypointGraph";
@@ -86,6 +87,38 @@ function Walker({ y, run, mood, seed }: { y: number; run?: boolean; mood?: Worke
   );
 }
 
+// sits down at a desk, types, gets up, walks to the window and back: every seat transition
+function SitCycler({ deskX, deskY }: { deskX: number; deskY: number }) {
+  const [phase, setPhase] = useState(0);
+  const seat = { x: deskX + SEAT_OFFSET.x, y: deskY + SEAT_OFFSET.y };
+  const steps = [
+    { ...seat, z: 0, seated: false, ms: 1200, hold: 300 },
+    { ...seat, z: SEAT_Z, seated: true, ms: 220, hold: 4200 },
+    { ...seat, z: 0, seated: false, ms: 650, hold: 150 },
+    { x: seat.x + 1.6, y: seat.y + 0.4, z: 0, seated: false, ms: 1300, hold: 1600 },
+  ];
+  const s = steps[phase];
+  useEffect(() => {
+    const timer = setTimeout(() => setPhase((p) => (p + 1) % steps.length), s.ms + s.hold);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+  return (
+    <OfficeWorker
+      x={s.x}
+      y={s.y}
+      z={s.z}
+      seated={s.seated}
+      typing={s.seated}
+      transitionMs={s.ms}
+      heading={phase === 3 ? "se" : "ne"}
+      role="engineer"
+      seedKey="lab-sit-cycler"
+      actor="lab-sit-cycler"
+    />
+  );
+}
+
 const TURNTABLE: Heading[] = ["se", "sw", "nw", "ne"];
 
 export default function CharacterLab() {
@@ -146,6 +179,29 @@ export default function CharacterLab() {
             holdsMug={"mug" in p ? p.mug : false}
           />
         ))}
+        <Desk x={deskX + 4} y={deskY} />
+        <SitCycler deskX={deskX + 4} deskY={deskY} />
+        <Chair x={deskX + 4} y={deskY} back />
+        {/* every contextual activity, two rows, each looking at a point in front of them */}
+        {ACTIVITIES.map((activity, i) => {
+          const x = 2.6 + (i % 7) * 1.15;
+          const y = 8.0 + Math.floor(i / 7) * 1.3;
+          return (
+            <OfficeWorker
+              key={activity}
+              x={x}
+              y={y}
+              heading="sw"
+              role={i % 3 === 0 ? "manager" : "engineer"}
+              seedKey={`lab-act-${activity}`}
+              activity={activity}
+              lookAt={{ x: x + 0.4, y: y + 0.9 }}
+              carriesLaptop={activity === "inspect" || activity === "diagnose"}
+              holdsMug={activity === "drink"}
+              name={activity}
+            />
+          );
+        })}
         {/* turntable: one person turning through the four headings */}
         <OfficeWorker x={4} y={6.4} heading={TURNTABLE[heading]} role="engineer" seedKey={`lab-turn-${tick % 6}`} mood="idle" />
         <OfficeWorker x={5.2} y={6.4} heading={TURNTABLE[(heading + 2) % 4]} role="casual" seedKey={`lab-turn-b-${tick % 6}`} mood="happy" />

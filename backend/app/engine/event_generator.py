@@ -1,9 +1,9 @@
 """randomized incident and audit content generation for the crisis simulation"""
 
-import random
 import uuid
 from typing import Any, Dict, Optional
 
+from app.core.runtime import current_rng
 from app.engine.log_generator import generate_incident_log_stream
 
 ROOT_CAUSE_POOL = [
@@ -59,12 +59,12 @@ def generate_audit_id() -> str:
 
 def pick_root_cause() -> str:
     """SELECT A RANDOM ROOT CAUSE NARRATIVE"""
-    return random.choice(ROOT_CAUSE_POOL)
+    return current_rng().choice(ROOT_CAUSE_POOL)
 
 
 def pick_incident_title(service_name: str) -> str:
     """SELECT A RANDOM INCIDENT TITLE FROM THE TEMPLATE POOL"""
-    template = random.choice(INCIDENT_TITLE_TEMPLATES)
+    template = current_rng().choice(INCIDENT_TITLE_TEMPLATES)
     return template.format(service_name=service_name)
 
 

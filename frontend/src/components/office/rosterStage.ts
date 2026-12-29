@@ -1,6 +1,7 @@
 import { seedOf } from "./workerRig";
 import { create } from "zustand";
 import { WalkerBand, WalkerPlace, bandOf } from "./rosterPlan";
+import { Rect, walkBlockers } from "./officeGeometry";
 import {
   GraphNode,
   Heading,
@@ -30,8 +31,17 @@ export function hopEasing(firstOfRoute: boolean, lastOfRoute: boolean): WalkEasi
   return "linear";
 }
 
+// hired engineers (the roster) and the ambient cast of the living office (executives, operators,
+// visitors...). Ambient people are never staff: they only ever come from behaviour/cast.ts.
+export type ActorKind = "engineer" | "ambient";
+export type StagePlace = WalkerPlace | "ambient";
+
 export interface WalkerView {
   id: string;
+  // undefined = a hired engineer (older call sites build views without it)
+  kind?: ActorKind;
+  // the ambient role (executive, operator, ...); undefined for engineers
+  role?: string;
   // the node this sprite is at, or walking towards
   nodeId: string;
   x: number;
@@ -46,18 +56,36 @@ export interface WalkerView {
   seated: boolean;
   // which painter layer renders the sprite (see bandOf)
   band: WalkerBand;
-  place: WalkerPlace | "entering";
-  destination?: WalkerPlace;
+  place: StagePlace | "entering";
+  destination?: StagePlace;
   mug: boolean;
 }
 
 export interface WalkerTarget {
   id: string;
   nodeId: string;
-  place: WalkerPlace;
+  place: StagePlace;
   mug: boolean;
   // a brand-new hire walks in through reception; anyone else already on the books just stands at the target
   fresh: boolean;
+  kind?: ActorKind;
+  role?: string;
+  // walking pace multiplier (personality, a busy office); 1 = normal
+  speed?: number;
+  // run (incident response, an emergency meeting)
+  hurry?: boolean;
+  // right of way at doorways and corridor points: responders > crisis movers > everyone else
+  priority?: number;
+}
+
+// what the behaviour system needs to know about a walker
+export interface WalkerStatus {
+  nodeId: string;
+  x: number;
+  y: number;
+  seated: boolean;
+  // standing (or sitting) still at the node it was sent to
+  settled: boolean;
 }
 
 interface Step {
@@ -77,6 +105,11 @@ interface Runtime {
   clearAt: number;
   // true until the first hop after a standstill has started (that hop eases in)
   fromRest: boolean;
+  priority: number;
+  // the node the current hop started from (head-on passing check)
+  fromNodeId: string;
+  // when the walker started waiting for the current hop (never blocked forever)
+  waitingSince: number;
 }
 
 // Incident responders hurry: same graph, roughly double the pace
@@ -93,6 +126,13 @@ export const CHECK_IN_PAUSE_MS = 1100;
 export const HANDOFF_MS = 90;
 // a freshly mounted sprite needs a painted frame at its start spot before its first hop can slide
 const FIRST_HOP_DELAY_MS = 160;
+// nobody waits for a free corridor point longer than this: they squeeze past instead
+export const MAX_YIELD_MS = 2400;
+// personal space: a walker passing a corridor point next to someone standing still sidesteps
+export const PERSONAL_SPACE = 0.42;
+const MAX_SIDESTEP = 0.3;
+// the gap kept behind somebody entering a corridor point (door, counter)
+const NODE_GAP_MS = 370;
 
 interface StageState {
   walkers: WalkerView[];
@@ -107,7 +147,8 @@ export const useRosterStage = create<StageState>(() => ({ walkers: [], serverRoo
 const SERVER_NODES = new Set<string>([NODE.serverRoomDoor, NODE.serverRoomFront]);
 const isServerNode = (id: string) => SERVER_NODES.has(id) || id.startsWith("rack-front-");
 
-function restingHeading(nodeId: string, facing: "left" | "right"): Heading {
+function restingHeading(nodeId: string, facing: "left" | "right", node?: GraphNode): Heading {
+  if (node?.heading) return node.heading;
   if (nodeId.startsWith("rack-front-") || nodeId === NODE.loungeCoffee) return "ne";
   return frontHeading(facing);
 }
@@ -115,6 +156,19 @@ function restingHeading(nodeId: string, facing: "left" | "right"): Heading {
 interface StageSink {
   publish: (walkers: WalkerView[], serverRoomOccupied: boolean) => void;
   checkIn: () => void;
+}
+
+let blockerCache: Rect[] | null = null;
+function insideFurniture(x: number, y: number): boolean {
+  blockerCache ??= walkBlockers();
+  return blockerCache.some((r) => x > r.x0 - 0.05 && x < r.x1 + 0.05 && y > r.y0 - 0.05 && y < r.y1 + 0.05);
+}
+function segmentClear(ax: number, ay: number, bx: number, by: number): boolean {
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    if (insideFurniture(ax + (bx - ax) * t, ay + (by - ay) * t)) return false;
+  }
+  return true;
 }
 
 const defaultSink: StageSink = {
@@ -156,6 +210,9 @@ export class RosterChoreographer {
           busyUntil: 0,
           clearAt: 0,
           fromRest: true,
+          priority: target.priority ?? 0,
+          fromNodeId: startNode.id,
+          waitingSince: 0,
         };
         this.runtimes.set(target.id, rt);
         if (entering) this.planRoute(rt, target, { viaReception: true, startDelayMs: FIRST_HOP_DELAY_MS + arrivals++ * (CHECK_IN_PAUSE_MS + 380) });
@@ -173,6 +230,7 @@ export class RosterChoreographer {
         existing.view = this.viewAt(target, node, target.place);
         continue;
       }
+      existing.priority = target.priority ?? 0;
       if (existing.targetNodeId === target.nodeId) {
         if (!existing.timer && (existing.view.mug !== target.mug || existing.view.place !== target.place)) {
           existing.view = this.viewAt(target, node, target.place);
@@ -185,6 +243,19 @@ export class RosterChoreographer {
     this.publishAll();
   }
 
+  // WHERE A WALKER IS AND WHETHER IT HAS ARRIVED (the behaviour system polls this)
+  status(id: string): WalkerStatus | undefined {
+    const rt = this.runtimes.get(id);
+    if (!rt) return undefined;
+    return {
+      nodeId: rt.view.nodeId,
+      x: rt.view.x,
+      y: rt.view.y,
+      seated: rt.view.seated,
+      settled: rt.timer === null && rt.queue.length === 0 && rt.view.nodeId === rt.targetNodeId,
+    };
+  }
+
   dispose(): void {
     for (const rt of this.runtimes.values()) if (rt.timer) clearTimeout(rt.timer);
     this.runtimes.clear();
@@ -195,13 +266,15 @@ export class RosterChoreographer {
     const facing = node.face ?? "right";
     return {
       id: target.id,
+      kind: target.kind ?? "engineer",
+      role: target.role,
       nodeId: node.id,
       x: node.x,
       y: node.y,
       z: node.z ?? 0,
       hopMs: 0,
       facing,
-      heading: restingHeading(node.id, facing),
+      heading: restingHeading(node.id, facing, node),
       easing: "linear",
       seated: Boolean(node.seat) && place !== "entering",
       band: bandOf(node.x, node.y),
@@ -215,6 +288,7 @@ export class RosterChoreographer {
   private planRoute(rt: Runtime, target: WalkerTarget, opts: { viaReception: boolean; startDelayMs: number }): void {
     if (rt.timer) clearTimeout(rt.timer);
     rt.timer = null;
+    rt.waitingSince = 0;
 
     const legs: GraphNode[][] = [];
     const checkInAt = opts.viaReception ? this.graph.nodes.get(NODE.receptionFront) : undefined;
@@ -283,37 +357,55 @@ export class RosterChoreographer {
     }
     const from = rt.view;
     const urgent = rosterUrgent && target.place === "server" && from.place !== "entering";
-    const speed = (urgent ? RUN_SPEED_TILES_PER_S : WALK_SPEED_TILES_PER_S) * (0.94 + seedOf(target.id) % 13 / 100);
+    const pace = urgent || target.hurry ? RUN_SPEED_TILES_PER_S : WALK_SPEED_TILES_PER_S;
+    const speed = pace * (0.94 + seedOf(target.id) % 13 / 100) * (target.speed ?? 1);
     // sitting down and getting up take a deliberate beat, however short the hop is
     const seatTransition = from.seated || Boolean(step.node.seat) || from.nodeId.startsWith("seat-");
-    const hopMs = Math.max(hopDurationMs(from, step.node, speed), seatTransition ? SEAT_TRANSITION_MS : 0);
-    const eta = Date.now() + hopMs;
-    for (const other of this.runtimes.values()) {
-      if (other === rt || other.view.nodeId !== step.node.id || other.clearAt <= eta) continue;
-      rt.fromRest = true;
-      rt.timer = setTimeout(() => this.hop(rt, target), other.clearAt - eta);
-      return;
+    const now = Date.now();
+    // the last hop (the destination itself) and seats are exact; corridor points may sidestep
+    const intermediate = rt.queue.length > 1 && !step.node.seat && step.pauseMs === 0;
+    const point = intermediate ? this.sidestep(rt, from, step.node, rt.queue[1]?.node) : step.node;
+    const hopMs = Math.max(hopDurationMs(from, point, speed), seatTransition ? SEAT_TRANSITION_MS : 0);
+    const eta = now + hopMs;
+    // TIME-SLOT RESERVATION OF CORRIDOR POINTS: wait for whoever entered the point just before, or
+    // for a walker with right of way heading into it, but never longer than MAX_YIELD_MS in total
+    if (rt.waitingSince === 0) rt.waitingSince = now;
+    if (now - rt.waitingSince < MAX_YIELD_MS) {
+      for (const other of this.runtimes.values()) {
+        if (other === rt || other.priority < rt.priority) continue;
+        let clearAt = 0;
+        if (other.view.nodeId === step.node.id && other.clearAt > eta) clearAt = other.clearAt;
+        else if (other.priority > rt.priority && other.timer && other.queue[0]?.node.id === step.node.id) {
+          clearAt = Math.max(other.busyUntil, now) + NODE_GAP_MS;
+        }
+        if (clearAt <= eta) continue;
+        rt.fromRest = true;
+        rt.timer = setTimeout(() => this.hop(rt, target), Math.min(clearAt - eta, MAX_YIELD_MS));
+        return;
+      }
     }
+    rt.waitingSince = 0;
     rt.queue.shift();
-    const facing = facingForMove(from, step.node, from.facing);
+    const facing = facingForMove(from, point, from.facing);
     // the route stops after this hop when nothing follows or when it pauses here (a check-in)
     const stopsHere = rt.queue.length === 0 || step.pauseMs > 0;
+    rt.fromNodeId = from.nodeId;
     rt.view = {
       ...from,
       nodeId: step.node.id,
-      x: step.node.x,
-      y: step.node.y,
+      x: point.x,
+      y: point.y,
       z: 0,
       hopMs,
       facing,
-      heading: headingForMove(from, step.node, facing, from.heading),
+      heading: headingForMove(from, point, facing, from.heading),
       easing: hopEasing(rt.fromRest, stopsHere),
       seated: false,
       band: bandOf(step.node.x, step.node.y),
     };
     rt.fromRest = stopsHere;
     rt.busyUntil = eta;
-    rt.clearAt = eta + step.pauseMs + 370;
+    rt.clearAt = eta + step.pauseMs + NODE_GAP_MS;
     this.publishAll();
 
     rt.timer = setTimeout(() => {
@@ -335,6 +427,41 @@ export class RosterChoreographer {
     }, hopMs);
   }
 
+  // PERSONAL SPACE: passing a corridor point next to somebody standing still, or meeting somebody
+  // head-on along the same edge, shifts this walker's point sideways (away from them, keeping right)
+  // by up to MAX_SIDESTEP, unless that would clip furniture. The node itself stays the same.
+  private sidestep(rt: Runtime, from: WalkerView, node: GraphNode, next: GraphNode | undefined): { x: number; y: number } {
+    const dx = node.x - from.x;
+    const dy = node.y - from.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-6) return node;
+    // right-hand normal of the travel direction
+    const nx = -dy / len;
+    const ny = dx / len;
+    let shift = 0;
+    const now = Date.now();
+    for (const other of this.runtimes.values()) {
+      if (other === rt) continue;
+      const still = other.timer === null || other.busyUntil <= now;
+      const ox = other.view.x - node.x;
+      const oy = other.view.y - node.y;
+      const dist = Math.hypot(ox, oy);
+      if (still && dist < PERSONAL_SPACE) {
+        const side = ox * nx + oy * ny >= 0 ? -1 : 1;
+        shift += side * (PERSONAL_SPACE - dist);
+      } else if (!still && other.view.nodeId === from.nodeId && other.fromNodeId === node.id) {
+        // head-on along the same edge: both keep right
+        shift += 0.14;
+      }
+    }
+    shift = Math.max(-MAX_SIDESTEP, Math.min(MAX_SIDESTEP, shift));
+    if (Math.abs(shift) < 0.02) return node;
+    const p = { x: node.x + nx * shift, y: node.y + ny * shift };
+    if (insideFurniture(p.x, p.y) || !segmentClear(from.x, from.y, p.x, p.y)) return node;
+    if (next && !segmentClear(p.x, p.y, next.x, next.y)) return node;
+    return p;
+  }
+
   // ARRIVED: SIT DOWN OR STAND, AND TURN TO FACE WHATEVER THE SPOT IS FOR
   private settle(rt: Runtime, target: WalkerTarget): void {
     const node = this.graph.nodes.get(rt.targetNodeId);
@@ -344,8 +471,10 @@ export class RosterChoreographer {
       ...rt.view,
       seated: Boolean(node?.seat),
       facing,
-      heading: restingHeading(rt.targetNodeId, facing),
+      heading: restingHeading(rt.targetNodeId, facing, node),
       place: target.place,
+      x: node?.x ?? rt.view.x,
+      y: node?.y ?? rt.view.y,
       mug: target.mug,
       z: node?.z ?? 0,
       hopMs: 0,

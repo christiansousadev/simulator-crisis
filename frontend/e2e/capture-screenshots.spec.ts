@@ -32,6 +32,17 @@ test.describe("Capture UI Screenshots", () => {
       test.setTimeout(240_000);
       page.setDefaultTimeout(12_000);
       await resetSession(request, { difficulty: "intern", pause: true });
+      const playerId = `gallery-${lang}`;
+      await page.addInitScript((owner) => localStorage.setItem("incidentzero.player_id", owner), playerId);
+      await setupLang(page, lang);
+      await page.setViewportSize({ width: 1600, height: 1000 });
+
+      // 0. Title Screen: a company with nobody on the books yet
+      await page.goto("/");
+      await page.getByTestId("title-primary").waitFor();
+      await page.waitForTimeout(1400);
+      await shot("title-screen");
+
       // a living office: two engineers on the books, hired onto their own specialty's service. They
       // walk in through reception and sit down at their desks (the hop timers run while paused).
       for (const [competency, serviceId] of STAFF) {
@@ -40,18 +51,11 @@ test.describe("Capture UI Screenshots", () => {
         });
         expect(hired.ok()).toBeTruthy();
       }
-      const playerId = `gallery-${lang}`;
-      await page.addInitScript((owner) => localStorage.setItem("incidentzero.player_id", owner), playerId);
-      await setupLang(page, lang);
-      await page.setViewportSize({ width: 1600, height: 1000 });
-
-      // 0. Title Screen
       await page.goto("/");
       await page.getByTestId("title-primary").waitFor();
-      await page.waitForTimeout(1400);
-      await shot("title-screen");
 
       await page.getByTestId("new-game").click();
+      await page.getByTestId("mode-classic").click();
       await expect(page.locator('[data-testid^="chapter-"]')).toHaveCount(7);
       await page.getByTestId("difficulty-intern").click();
       await expect(page.getByTestId("launch-mission")).toBeEnabled();
@@ -219,7 +223,7 @@ test.describe("Capture UI Screenshots", () => {
       await slot.getByRole("textbox").fill(lang === "en" ? "Morning shift" : "Plantão da manhã");
       await page.getByTestId("confirm-checkpoint").click();
       await expect(slot.getByRole("button", { name: /^Load$|^Carregar$/ })).toBeEnabled();
-      await page.waitForTimeout(500);
+      await expect(page.locator(".achievement-toast")).toHaveCount(0, { timeout: 15_000 });
       await shot("saved-games");
       await page.keyboard.press("Escape");
       await slot.waitFor({ state: "detached" });

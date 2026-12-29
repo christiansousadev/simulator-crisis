@@ -17,5 +17,4 @@ export const officeLifeEs = {
     close: "CERRAR",
     noOpenIncident: "No hay incidente abierto en este servicio",
   },
-  buildGhost: { nextSlot: "SIGUIENTE HUECO" },
 } satisfies OfficeLifeCopy;

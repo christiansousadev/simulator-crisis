@@ -206,7 +206,8 @@ function TacticalMiniMap({ onCenterCrisis, onFocusService, onPanToWorld, onReset
     <aside
       aria-label={t.officeCore.radarLabel}
       data-camera-ignore
-      className="absolute bottom-12 right-3 z-30 flex flex-col items-end pointer-events-auto"
+      data-testid="tactical-minimap"
+      className="relative flex flex-col items-end pointer-events-auto"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center gap-1.5 mb-1">

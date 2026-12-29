@@ -1,0 +1,139 @@
+# Living office - sample behaviour timeline
+# Source: frontend/src/components/office/behaviour/lifeSim.test.ts (headless simulation, fake timers, seed 7)
+# Scenario: 8 engineers + 1 new hire at 00:30, eng-04 resting 01:40-06:40, NOC operational,
+#           P3 on srv-search 01:00-02:00 (attentive), P1 on srv-payment 03:00-05:30 (critical), relief afterwards.
+# Ambient cast ids start with ambient-; they are never staff.
+
+=== TIMELINE (P1, 8 engineers) ===
+00:00  ambient-exec-ceo (executive) is in exec
+00:00  ambient-noc-1 (operator) is in noc
+00:00  ambient-barista (barista) is in cafe
+00:00  ambient-exec-cfo (executive) is in exec
+00:00  ambient-patron-1 (patron) is in cafe
+00:00  ambient-patron-2 (patron) is in cafe
+00:20  ambient-visitor-20 (visitor) arrives through reception lobby
+00:21  exec-metrics starts: ambient-exec-ceo + ambient-exec-cfo
+00:27  barista-chat starts: ambient-noc-1 + ambient-barista
+00:30  eng-new walks in through reception (new hire)
+00:31  lounge-chat starts: ambient-patron-1 + ambient-patron-2
+00:32  standup starts: eng-05 + eng-03 + eng-08 + eng-02
+00:43  eng-new reaches the lounge (no free desk yet)
+00:43  welcome starts: eng-new + eng-04
+00:45  ambient-technician-45 (technician) arrives through reception vault
+00:48  barista-chat ends (done)
+00:51  exec-metrics ends (done)
+00:54  greet starts: ambient-exec-ceo + ambient-visitor-20
+01:00  office goes attentive (was calm)
+01:00  eng-04 stops welcome (duty: working -> pinned)
+01:00  eng-04 is now pinned
+01:00  welcome ends (a participant left)
+01:02  lounge-chat ends (done)
+01:09  standup ends (done)
+01:20  greet ends (done)
+01:25  desk-help starts: eng-05 + eng-01
+01:38  lounge-chat starts: ambient-patron-2 + ambient-patron-1
+01:40  eng-04 is now resting
+01:40  lounge-chat starts: eng-04 + eng-new
+01:44  ambient-technician-45 stops maintenance (left the building)
+01:44  ambient-technician-45 left the building
+01:53  desk-help starts: eng-02 + eng-03
+01:56  desk-help ends (done)
+01:57  desk-help starts: eng-08 + eng-07
+02:00  office goes calm (was attentive)
+02:02  desk-help starts: eng-05 + ambient-exec-cfo
+02:08  visitor-meeting ends (done)
+02:10  lounge-chat ends (done)
+02:14  desk-help starts: eng-01 + eng-06
+02:15  desk-help ends (done)
+02:17  desk-help ends (done)
+02:24  lounge-chat ends (done)
+02:24  ambient-visitor-20 stops visit (left the building)
+02:24  ambient-visitor-20 left the building
+02:24  ambient-visitor-144 (visitor) arrives through reception lobby
+02:28  greet starts: ambient-exec-ceo + ambient-visitor-144
+02:41  desk-help ends (done)
+02:42  ambient-technician-162 (technician) arrives through reception vault
+02:51  board-game starts: ambient-patron-2 + ambient-patron-1
+02:51  desk-help ends (done)
+02:55  chat starts: eng-04 + eng-02
+02:56  greet ends (done)
+03:00  office goes critical (was calm)
+03:00  eng-02 stops coffee-chat (duty: working -> pinned)
+03:00  eng-02 is now pinned
+03:00  chat ends (a participant was called away)
+03:01  ambient-patron-1 stops board-game (the alarm)
+03:01  board-game ends (a participant left)
+03:01  ambient-patron-2 stops board-game (the alarm)
+03:01  ambient-exec-ceo stops host-visitor (the alarm)
+03:01  ambient-technician-162 stops maintenance (the alarm)
+03:01  visitor-meeting ends (a participant was called away)
+03:01  ambient-visitor-144 stops visit (the alarm)
+03:02  eng-04 stops coffee-chat (the alarm)
+03:04  eng-02 is dispatched to the rack
+03:08  war-room starts: eng-05 + eng-03 + eng-08 + eng-07
+03:09  ambient-visitor-144 stops leave (left the building)
+03:09  ambient-visitor-144 left the building
+03:20  ambient-technician-162 stops leave (left the building)
+03:20  ambient-technician-162 left the building
+03:44  war-room ends (done)
+04:24  war-room starts: eng-05 + eng-03 + eng-08 + eng-07
+05:03  war-room ends (done)
+05:30  office goes relief (was critical)
+05:30  eng-02 is now working
+05:30  ambient-visitor-330 (visitor) arrives through reception lobby
+05:30  ambient-technician-330 (technician) arrives through reception vault
+05:32  celebrate starts: eng-07 + eng-01 + eng-03
+05:35  greet starts: ambient-exec-cfo + ambient-visitor-330
+05:51  celebrate ends (done)
+06:04  greet ends (done)
+06:12  lounge-chat starts: ambient-patron-1 + ambient-patron-2
+06:15  office goes calm (was relief)
+06:18  standup starts: eng-05 + eng-08 + eng-02 + eng-07
+06:23  barista-chat starts: ambient-noc-1 + ambient-barista
+06:23  board-game starts: eng-04 + eng-new
+06:29  ambient-technician-330 stops maintenance (left the building)
+06:29  ambient-technician-330 left the building
+06:36  lounge-chat ends (done)
+06:40  eng-04 stops board-game (duty: resting -> working)
+06:40  eng-04 is now working
+06:40  desk-help starts: eng-06 + eng-04
+06:40  board-game ends (a participant was called away)
+06:40  barista-chat ends (done)
+06:47  standup ends (done)
+06:55  visitor-meeting ends (done)
+07:12  desk-help ends (done)
+07:12  ambient-visitor-330 stops visit (left the building)
+07:12  ambient-visitor-330 left the building
+07:12  ambient-visitor-432 (visitor) arrives through reception lobby
+07:16  greet starts: ambient-exec-ceo + ambient-visitor-432
+07:18  lounge-chat starts: ambient-patron-2 + ambient-patron-1
+07:33  desk-help starts: eng-05 + eng-02
+07:42  greet ends (done)
+07:45  desk-help starts: eng-07 + eng-06
+07:49  lounge-chat ends (done)
+07:50  desk-help starts: eng-03 + eng-01
+07:56  board-game starts: eng-new + ambient-patron-1
+07:59  desk-help ends (done)
+08:05  desk-help ends (done)
+08:12  desk-help starts: eng-05 + ambient-exec-cfo
+08:16  desk-help ends (done)
+08:28  ambient-technician-508 (technician) arrives through reception vault
+08:29  visitor-meeting ends (done)
+08:36  chat starts: eng-02 + eng-07
+08:39  board-game ends (done)
+08:47  ambient-visitor-432 stops visit (left the building)
+08:47  ambient-visitor-432 left the building
+08:48  standup starts: eng-04 + eng-03 + eng-08 + eng-01
+08:52  board-game starts: ambient-patron-2 + ambient-patron-1
+08:56  desk-help ends (done)
+09:01  chat ends (done)
+09:20  board-game ends (done)
+09:20  desk-help starts: eng-05 + ambient-exec-ceo
+09:23  standup ends (done)
+09:28  ambient-technician-508 stops maintenance (left the building)
+09:28  ambient-technician-508 left the building
+09:41  ambient-visitor-581 (visitor) arrives through reception lobby
+09:44  greet starts: ambient-exec-cfo + ambient-visitor-581
+09:57  desk-help ends (done)
+09:59  board-game starts: ambient-patron-1 + ambient-patron-2
+=== END TIMELINE ===

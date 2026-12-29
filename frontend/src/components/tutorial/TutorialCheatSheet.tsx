@@ -16,7 +16,7 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
         <table className="w-full min-w-[420px] border-separate border-spacing-1 text-center text-xs">
           <thead>
             <tr>
-              <th scope="col" className="px-2 py-1 text-left text-[10px] font-bold uppercase tracking-wide text-ink-500">
+              <th scope="col" className="px-2 py-1 text-left text-[10px] font-bold uppercase tracking-wide text-ink-400">
                 {copy.runbookHeader}
               </th>
               {CAUSE_ORDER.map((cause) => (
@@ -64,7 +64,7 @@ export default function TutorialCheatSheet({ className = "" }: { className?: str
           {copy.legendPartial}
         </span>
       </div>
-      <p className="mt-2 text-[11px] italic text-ink-500">{copy.tip}</p>
+      <p className="mt-2 text-[11px] italic text-ink-400">{copy.tip}</p>
     </section>
   );
 }

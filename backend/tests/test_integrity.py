@@ -265,7 +265,7 @@ def test_concurrent_incident_limit_applies_to_every_addition_and_pre_alert():
     engine = _fresh_engine()
     for srv in engine.services[:3]:
         engine._trigger_service_failure(srv)
-    with patch("app.engine.simulator.random.random", return_value=0):
+    with patch("random.random", return_value=0):
         engine._evaluate_random_failures()
     assert len(engine.incidents) == MAX_CONCURRENT_INCIDENTS
     engine._queue_pre_alert(engine.services[-1])

@@ -1,3 +1,4 @@
+import { storageKey } from "../services/access";
 import { create } from "zustand";
 import { detectBrowserLanguage, Language, loadStoredLanguage, persistLanguage } from "../i18n/language";
 import { loadLanguage } from "../i18n/loadLanguage";
@@ -10,6 +11,7 @@ import { countDependents } from "../utils/incidentImpact";
 import { KpiId } from "../utils/kpiBands";
 import { KpiEvent, KpiEventInput, mergeKpiEvent } from "../utils/kpiEvents";
 import { consumeLocalSpend } from "../utils/localSpendClaims";
+import { isStaleSupport } from "../utils/supportRevision";
 
 // the most recent language the user asked for (guards async dictionary loads against out-of-order resolves)
 let languageRequest: Language | null = null;
@@ -162,7 +164,7 @@ let achievementToastSeq = 0;
 function shouldShowOnboardingOnBoot(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "true";
+    return localStorage.getItem(storageKey(ONBOARDING_STORAGE_KEY)) !== "true";
   } catch {
     return false;
   }
@@ -174,6 +176,8 @@ export interface FloatingText {
   id: string;
   text: string;
   tone: FloatingTextTone;
+  // how many identical callouts this one stands for (shown as "×N")
+  count?: number;
 }
 
 let floatingTextSeq = 0;
@@ -271,7 +275,6 @@ interface GameStore {
   settingsOpen: boolean;
   scenarioSelectOpen: boolean;
   scenarioBuilderOpen: boolean;
-  buildModeActive: boolean;
   serviceHistory: Record<string, number[]>;
   metricsHistory: MetricsSample[];
   // labelled chips that fly off a kpi meter (kept apart from floatingTexts on purpose)
@@ -344,7 +347,6 @@ interface GameStore {
   closeScenarioSelect: () => void;
   openScenarioBuilder: () => void;
   closeScenarioBuilder: () => void;
-  toggleBuildMode: () => void;
   setAchievementToast: (toast: Omit<AchievementToastData, "id"> | null) => void;
   dismissAchievementToast: () => void;
   openTriageTerminal: (incidentId: string) => void;
@@ -386,7 +388,6 @@ export const useGameStore = create<GameStore>((set) => ({
   settingsOpen: false,
   scenarioSelectOpen: false,
   scenarioBuilderOpen: false,
-  buildModeActive: false,
   serviceHistory: {},
   metricsHistory: [],
   kpiEvents: [],
@@ -419,6 +420,7 @@ export const useGameStore = create<GameStore>((set) => ({
   },
   setTelemetry: (telemetry) =>
     set((state) => {
+      if (isStaleSupport(state.telemetry.support, telemetry.support)) return state;
       // defend against a stale/older backend process (or a truncated frame) omitting a newer
       // field: fall back to the safe initial defaults instead of crashing on undefined.length
       telemetry = { ...INITIAL_TELEMETRY, ...telemetry };
@@ -785,12 +787,15 @@ export const useGameStore = create<GameStore>((set) => ({
   closeIncidentDetail: () => set({ selectedIncident: null }),
   openPostMortem: (incidentId, markdown, causalChain = null) => set({ postMortem: { incidentId, markdown, causalChain } }),
   closePostMortem: () => set({ postMortem: null }),
+  // an identical callout already on screen (four "-$4,500 regulatory fine" in a row) becomes one toast
+  // with a counter, moved to the newest slot with a fresh timer, instead of a stack of duplicates
   pushFloatingText: (text, tone) =>
-    set((state) => ({
-      floatingTexts: [...state.floatingTexts, { id: `ft-${floatingTextSeq++}`, text, tone }].slice(
-        -FLOATING_TEXT_LIMIT
-      ),
-    })),
+    set((state) => {
+      const same = state.floatingTexts.find((f) => f.text === text && f.tone === tone);
+      const rest = same ? state.floatingTexts.filter((f) => f !== same) : state.floatingTexts;
+      const item: FloatingText = { id: `ft-${floatingTextSeq++}`, text, tone, ...(same ? { count: (same.count ?? 1) + 1 } : {}) };
+      return { floatingTexts: [...rest, item].slice(-FLOATING_TEXT_LIMIT) };
+    }),
   dismissFloatingText: (id) =>
     set((state) => ({ floatingTexts: state.floatingTexts.filter((t) => t.id !== id) })),
   triggerRunAnimation: (serviceId, kind) => {
@@ -856,7 +861,7 @@ export const useGameStore = create<GameStore>((set) => ({
     }),
   closeOnboarding: () => {
     try {
-      localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+      localStorage.setItem(storageKey(ONBOARDING_STORAGE_KEY), "true");
     } catch {
       // best-effort only; worst case the tutorial reappears next session
     }
@@ -876,7 +881,6 @@ export const useGameStore = create<GameStore>((set) => ({
   closeScenarioSelect: () => set({ scenarioSelectOpen: false }),
   openScenarioBuilder: () => set({ scenarioBuilderOpen: true }),
   closeScenarioBuilder: () => set({ scenarioBuilderOpen: false }),
-  toggleBuildMode: () => set((state) => ({ buildModeActive: !state.buildModeActive })),
   setAchievementToast: (toast) =>
     set({ achievementToast: toast ? { ...toast, id: `ach-toast-${achievementToastSeq++}` } : null }),
   dismissAchievementToast: () => set({ achievementToast: null }),

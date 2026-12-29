@@ -14,7 +14,7 @@ config = context.config
 # the current DATABASE_URL env var at the moment migrations run, even if some other module
 # already imported and froze the singleton against a different value earlier in the process
 # (e.g. a test suite that points different fixtures at different sqlite files)
-config.set_main_option("sqlalchemy.url", Settings().DATABASE_URL)
+config.set_main_option("sqlalchemy.url", config.attributes.get("database_url") or Settings().DATABASE_URL)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

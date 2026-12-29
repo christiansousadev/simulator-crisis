@@ -1,0 +1,23 @@
+/* menu scenes: a handful of small loops, each tied to something real in the room (an LED, a clock, a
+   ticket arriving). They stop with the scene, under reduced motion (index.css) and in Economy. */
+.ms-canvas { display: block; width: 100%; height: 100%; }
+.ms-led { animation: ms-led 2.6s steps(1) infinite; }
+.ms-led-1 { animation-duration: 1.7s; }
+.ms-led-2 { animation-duration: 3.4s; animation-delay: -1s; }
+.ms-led-3 { animation-duration: 2.1s; animation-delay: -0.6s; }
+@keyframes ms-led { 0%, 62% { opacity: 1; } 63%, 78% { opacity: 0.25; } 79% { opacity: 1; } }
+.ms-alarm { animation: ms-alarm 1.5s ease-in-out infinite; }
+@keyframes ms-alarm { 0%, 100% { opacity: 0.35; } 45% { opacity: 1; } }
+/* a new card drops into the queue on the wall */
+.ms-ticket { animation: ms-ticket 6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite backwards; }
+@keyframes ms-ticket { 0% { transform: translateX(-26px); opacity: 0; } 7%, 92% { transform: none; opacity: 1; } 100% { transform: translateX(8px); opacity: 0; } }
+.ms-sweep { animation: ms-spin 60s steps(60) infinite; }
+.ms-sweep-fast { animation: ms-spin 8s linear infinite; }
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+.ms-trace { stroke-dasharray: 60; animation: ms-trace 3.2s linear infinite; }
+@keyframes ms-trace { from { stroke-dashoffset: 60; } to { stroke-dashoffset: -60; } }
+.ms-pulse { animation: ms-pulse 1.8s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ms-pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(2.6); opacity: 0; } }
+.ms-steam { animation: ms-steam 3s ease-in-out infinite; }
+@keyframes ms-steam { 0% { transform: translateY(2px); opacity: 0; } 40% { opacity: 0.7; } 100% { transform: translateY(-7px); opacity: 0; } }
+html[data-quality="eco"] :is(.ms-steam, .ms-trace) { animation: none; }

@@ -48,8 +48,11 @@ export default function NodeInspector({ onFocusService }: NodeInspectorProps) {
     <div
       data-camera-ignore
       aria-hidden={!open}
-      className={`absolute inset-y-0 left-0 z-30 w-60 sm:w-64 bg-slate-900/85 backdrop-blur-xl border-r border-slate-700/60 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
-        open ? "translate-x-0" : "-translate-x-full pointer-events-none"
+      data-testid="node-inspector"
+      // lives in the scene HUD's left column, under the camera toolbar: it can grow and scroll but
+      // never covers the toolbar or the hint below it (SceneHud.tsx)
+      className={`relative min-h-0 w-60 sm:w-64 max-h-full overflow-hidden rounded-xl bg-slate-900/90 backdrop-blur-xl border border-slate-700/60 shadow-2xl flex flex-col ${
+        open ? "animate-panel-in" : "hidden"
       }`}
       onClick={(e) => e.stopPropagation()}
     >

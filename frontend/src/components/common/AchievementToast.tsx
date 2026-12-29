@@ -1,5 +1,5 @@
 import { Trophy } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePresence } from "../../hooks/usePresence";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
@@ -15,22 +15,33 @@ export default function AchievementToast() {
   const toast = useGameStore((s) => s.achievementToast);
   const dismiss = useGameStore((s) => s.dismissAchievementToast);
   const { data, mounted, closing } = usePresence(toast, EXIT_MS);
+  // the reward stays up while the player is reading it (pointer over it or keyboard focus on it);
+  // the countdown restarts once they move on
+  const [held, setHeld] = useState(false);
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || held) return;
     const timer = setTimeout(dismiss, AUTO_DISMISS_MS);
     return () => clearTimeout(timer);
-  }, [toast, dismiss]);
+  }, [toast, dismiss, held]);
+
+  useEffect(() => {
+    if (!toast) setHeld(false);
+  }, [toast]);
 
   if (!mounted || !data) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-28 z-toast flex justify-center px-4">
+    <div className="achievement-toast pointer-events-none fixed inset-x-0 top-28 z-toast flex justify-center px-4">
       <button
         type="button"
         role="status"
         aria-live="polite"
         onClick={dismiss}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(false)}
         className={`iz-pop pointer-events-auto relative flex items-center gap-3.5 overflow-hidden !rounded-2xl !border-brand-400/70 py-3 pl-3 pr-5 text-left ${
           closing ? "animate-item-out" : "animate-pop-in"
         }`}

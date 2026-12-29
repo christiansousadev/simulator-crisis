@@ -1,5 +1,6 @@
-import { memo, useCallback, type ReactNode } from "react";
-import { useLightScope, useSceneAmbience } from "./lightingBus";
+import { memo, useCallback, type CSSProperties, type ReactNode } from "react";
+import type { LightLayer } from "./lighting";
+import { getLayerOpacity, useLightLayer, useLightScope, useSceneAmbience } from "./lightingBus";
 
 interface SkylineBackdropProps {
   onElement?: (el: HTMLDivElement | null) => void;
@@ -14,8 +15,10 @@ interface SkylineBackdropProps {
 //    left face and a shaded right face
 //  - haze bands between the layers and at the bottom, so the city dissolves into the same atmosphere
 //    the exterior grounds fade into
-// Colours come from lighting variables (--city-far / --city-mid / --city-near / --haze), so the city
-// follows dawn, noon, sunset, night and overcast without re-rendering. City windows are grouped into
+// PERFORMANCE: the detailed mid layer (hundreds of facade paths and patterns) is STATIC, in its daylight
+// colours. Dusk and night are two flat silhouette layers over it whose OPACITY alone follows the clock
+// (compositor-only: a lighting change never re-rasterizes the city). Only cheap layers read lighting
+// variables: the far silhouettes (--city-far), the lit windows (--city) and the haze bands (--haze). City windows are grouped into
 // buckets that switch on at different --city levels (evening on, most off in the small hours) plus a
 // few sets that flick on and off on slow independent timers. Contrast and saturation stay below the
 // interior's on purpose: the backdrop must never compete with the people in the office.
@@ -113,6 +116,8 @@ const FLICKER_SETS = 3;
 const TONES = ["#f4d3a1", "#d3dfe6", "#e9b679"] as const;
 
 interface CityArt {
+  // every mid building's silhouette (masses + roof plant), for the dusk / night layers
+  silhouette: string;
   far: string;
   farAntennas: string;
   buildings: Building[];
@@ -222,7 +227,17 @@ function buildCity(): CityArt {
       beacons.push([top.cx - top.a / 2 + top.b / 2, top.gy - top.a / 4 - top.b / 4 - top.h - bld.antenna]);
     }
   }
-  return { far, farAntennas, buildings, lit, litFar, flicker, beacons };
+  let silhouette = "";
+  for (const bld of buildings) {
+    for (const m of bld.masses) silhouette += massFaces(m).outline;
+    const top = bld.masses[bld.masses.length - 1];
+    const cx = top.cx - top.a / 2 + top.b / 2;
+    const cy = top.gy - top.h - top.a / 4 - top.b / 4;
+    if (bld.tank) silhouette += `M${r1(cx - 7)} ${r1(cy)}v-17l7 -6l7 6v17z`;
+    if (bld.plant) silhouette += `M${r1(cx - 10)} ${r1(cy + 2)}h9v-5h-9zM${r1(cx + 3)} ${r1(cy)}h7v-7h-7z`;
+    if (bld.antenna > 0) silhouette += `M${r1(cx - 0.7)} ${r1(cy)}v${-r1(bld.antenna)}h1.4v${r1(bld.antenna)}z`;
+  }
+  return { silhouette, far, farAntennas, buildings, lit, litFar, flicker, beacons };
 }
 
 const STYLE_TINT: Record<Style, { fill: string; opacity: number }> = {
@@ -243,21 +258,26 @@ const FACADE: Record<Style, string> = {
   slab: "band",
 };
 
+// the daylight colour of the mid layer (lighting.ts PALETTE.midDay); dusk / night are overlay layers
+const MID = "#768692";
+const MID_FILL: CSSProperties = { fill: MID };
+const MID_STROKE: CSSProperties = { stroke: MID };
+
 function MassArt({ m, style }: { m: Mass; style: Style }) {
   const f = massFaces(m);
   const tint = STYLE_TINT[style];
   const facade = FACADE[style];
   return (
     <g>
-      <path d={f.left} style={{ fill: "var(--city-mid)" }} />
-      <path d={f.right} style={{ fill: "var(--city-mid)" }} />
+      <path d={f.left} style={MID_FILL} />
+      <path d={f.right} style={MID_FILL} />
       <path d={`${f.left}${f.right}`} fill={tint.fill} opacity={tint.opacity} />
       <path d={f.left} fill={`url(#iz-${facade}-l)`} />
       <path d={f.right} fill={`url(#iz-${facade}-r)`} />
       {style === "glass" && <path d={`${f.left}${f.right}`} fill="url(#iz-glass-sheen)" />}
       {/* key light from the upper left: right faces in shade, tops catch the sky */}
       <path d={f.right} fill="#0b1020" opacity={0.26} />
-      <path d={f.top} style={{ fill: "var(--city-mid)" }} />
+      <path d={f.top} style={MID_FILL} />
       <path d={f.top} fill="#f4efe6" opacity={0.16} />
     </g>
   );
@@ -274,9 +294,9 @@ function RoofDetails({ bld }: { bld: Building }) {
     parts.push(
       <g key="tank">
         <path d={`M${cx - 6} ${cy}v-7m12 7v-7m-10 -1h8`} stroke="#2a2f3a" strokeWidth={1} opacity={0.7} />
-        <path d={`M${cx - 6} ${cy - 7}v-10h12v10z`} style={{ fill: "var(--city-mid)" }} />
+        <path d={`M${cx - 6} ${cy - 7}v-10h12v10z`} style={MID_FILL} />
         <path d={`M${cx - 6} ${cy - 7}v-10h12v10z`} fill="#8a5a3c" opacity={0.35} />
-        <path d={`M${cx - 7} ${cy - 17}l7 -6l7 6z`} style={{ fill: "var(--city-mid)" }} />
+        <path d={`M${cx - 7} ${cy - 17}l7 -6l7 6z`} style={MID_FILL} />
         <path d={`M${cx - 7} ${cy - 17}l7 -6l7 6z`} fill="#0b1020" opacity={0.2} />
       </g>
     );
@@ -284,7 +304,7 @@ function RoofDetails({ bld }: { bld: Building }) {
   if (bld.plant) {
     parts.push(
       <g key="plant">
-        <path d={`M${cx - 10} ${cy + 2}h9v-5h-9z M${cx + 3} ${cy}h7v-7h-7z`} style={{ fill: "var(--city-mid)" }} />
+        <path d={`M${cx - 10} ${cy + 2}h9v-5h-9z M${cx + 3} ${cy}h7v-7h-7z`} style={MID_FILL} />
         <path d={`M${cx - 10} ${cy + 2}h9v-5h-9z M${cx + 3} ${cy}h7v-7h-7z`} fill="#f4efe6" opacity={0.12} />
       </g>
     );
@@ -294,7 +314,7 @@ function RoofDetails({ bld }: { bld: Building }) {
       <path
         key="antenna"
         d={`M${cx} ${cy}v${-bld.antenna}M${cx - 4} ${cy - bld.antenna * 0.55}h8`}
-        style={{ stroke: "var(--city-mid)" }}
+        style={MID_STROKE}
         strokeWidth={1.4}
       />
     );
@@ -310,19 +330,52 @@ function RoofDetails({ bld }: { bld: Building }) {
 // static city art: generated once at module load, deterministic, memoised in a component with no props
 const CITY = buildCity();
 
-const CityArtLayer = memo(function CityArtLayer() {
+function CityDefs() {
   return (
-    <svg viewBox={`0 0 ${VB_W} ${VB_H}`} preserveAspectRatio="xMidYMid slice" className="iz-city-svg">
+    <defs>
+      <linearGradient id="iz-haze-far" x2="0" y2="1">
+        <stop offset="0" style={{ stopColor: "var(--haze)" }} stopOpacity={0} />
+        <stop offset="1" style={{ stopColor: "var(--haze)" }} stopOpacity={0.8} />
+      </linearGradient>
+      <linearGradient id="iz-haze-ground" x2="0" y2="1">
+        <stop offset="0" style={{ stopColor: "var(--haze)" }} stopOpacity={0} />
+        <stop offset=".42" style={{ stopColor: "var(--haze)" }} stopOpacity={0.82} />
+        <stop offset="1" style={{ stopColor: "var(--haze)" }} stopOpacity={1} />
+      </linearGradient>
+    </defs>
+  );
+}
+
+const SVG_PROPS = { viewBox: `0 0 ${VB_W} ${VB_H}`, preserveAspectRatio: "xMidYMid slice", className: "iz-city-svg" } as const;
+
+// far towers, the aerial-perspective haze over them and the elevated expressway: a dozen simple paths
+// reading --city-far / --haze (cheap to re-rasterize)
+const CityFarLayer = memo(function CityFarLayer() {
+  return (
+    <svg {...SVG_PROPS} data-layer="city-far">
+      <CityDefs />
+      <path d={CITY.far} style={{ fill: "var(--city-far)" }} />
+      <path d={CITY.farAntennas} style={{ fill: "var(--city-far)" }} />
+      <g className="iz-lit-far">
+        {CITY.litFar.map((d, b) => (
+          <path key={b} d={d} fill={TONES[0]} style={{ opacity: `clamp(0, (var(--city) - ${BUCKET_T[b]}) * 10, 1)` }} />
+        ))}
+      </g>
+      <rect y={FAR_GROUND - 190} width={VB_W} height={210} fill="url(#iz-haze-far)" />
+      <rect y={FAR_GROUND + 20} width={VB_W} height={VB_H} style={{ fill: "var(--haze)" }} opacity={0.75} />
+      <path d={Array.from({ length: 20 }, (_, i) => `M${i * 88 + 10} ${ROAD_Y + 4}h7v${70}h-7z`).join("")} style={{ fill: "var(--city-far)" }} />
+      <path d={`M-20 ${ROAD_Y - 2}H${VB_W + 20}v7H-20z`} style={{ fill: "var(--city-near)" }} />
+      <path d={`M-20 ${ROAD_Y - 2}H${VB_W + 20}`} stroke="#f4efe6" strokeOpacity={0.22} strokeWidth={1} />
+      <path d={`M-20 ${ROAD_Y - 5}H${VB_W + 20}`} stroke="#0b1020" strokeOpacity={0.25} strokeWidth={1} strokeDasharray="2 4" />
+    </svg>
+  );
+});
+
+// the detailed mid layer: STATIC, daylight colours, no lighting variable
+const CityMidLayer = memo(function CityMidLayer() {
+  return (
+    <svg {...SVG_PROPS} data-layer="city-mid">
       <defs>
-        <linearGradient id="iz-haze-far" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--haze)" }} stopOpacity={0} />
-          <stop offset="1" style={{ stopColor: "var(--haze)" }} stopOpacity={0.8} />
-        </linearGradient>
-        <linearGradient id="iz-haze-ground" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--haze)" }} stopOpacity={0} />
-          <stop offset=".42" style={{ stopColor: "var(--haze)" }} stopOpacity={0.82} />
-          <stop offset="1" style={{ stopColor: "var(--haze)" }} stopOpacity={1} />
-        </linearGradient>
         <linearGradient id="iz-glass-sheen" x1="0" y1="0" x2=".6" y2="1">
           <stop stopColor="#e8f2f6" stopOpacity={0.26} />
           <stop offset=".5" stopColor="#e8f2f6" stopOpacity={0.04} />
@@ -348,30 +401,6 @@ const CityArtLayer = memo(function CityArtLayer() {
           );
         })}
       </defs>
-
-      {/* far towers + aerial perspective */}
-      <path d={CITY.far} style={{ fill: "var(--city-far)" }} />
-      <path d={CITY.farAntennas} style={{ fill: "var(--city-far)" }} />
-      <g className="iz-lit-far">
-        {CITY.litFar.map((d, b) => (
-          <path key={b} d={d} fill={TONES[0]} style={{ opacity: `clamp(0, (var(--city) - ${BUCKET_T[b]}) * 10, 1)` }} />
-        ))}
-      </g>
-      <rect y={FAR_GROUND - 190} width={VB_W} height={210} fill="url(#iz-haze-far)" />
-      <rect y={FAR_GROUND + 20} width={VB_W} height={VB_H} style={{ fill: "var(--haze)" }} opacity={0.75} />
-
-      {/* elevated expressway: a deck on piers running across the view (grid axis 1,-1 is screen-horizontal) */}
-      <g>
-        <path
-          d={Array.from({ length: 20 }, (_, i) => `M${i * 88 + 10} ${ROAD_Y + 4}h7v${70}h-7z`).join("")}
-          style={{ fill: "var(--city-far)" }}
-        />
-        <path d={`M-20 ${ROAD_Y - 2}H${VB_W + 20}v7H-20z`} style={{ fill: "var(--city-mid)" }} />
-        <path d={`M-20 ${ROAD_Y - 2}H${VB_W + 20}`} stroke="#f4efe6" strokeOpacity={0.22} strokeWidth={1} />
-        <path d={`M-20 ${ROAD_Y - 5}H${VB_W + 20}`} stroke="#0b1020" strokeOpacity={0.25} strokeWidth={1} strokeDasharray="2 4" />
-      </g>
-
-      {/* mid layer */}
       {CITY.buildings.map((bld, i) => (
         <g key={i}>
           {bld.masses.map((m, j) => (
@@ -380,41 +409,75 @@ const CityArtLayer = memo(function CityArtLayer() {
           <RoofDetails bld={bld} />
         </g>
       ))}
+    </svg>
+  );
+});
 
-      {/* lit windows by bucket and tone; a few sets flick on and off on their own slow timers */}
+// a flat silhouette of the mid layer in one colour; only its opacity follows the clock
+function CityTintLayer({ layer, color, fillOpacity }: { layer: LightLayer; color: string; fillOpacity: number }) {
+  const ref = useLightLayer(layer);
+  return (
+    <svg {...SVG_PROPS} ref={ref} data-layer={layer} className="iz-city-svg iz-light-layer" style={{ opacity: getLayerOpacity(layer) }}>
+      <path d={CITY.silhouette} fill={color} fillOpacity={fillOpacity} />
+    </svg>
+  );
+}
+
+// lit windows by bucket and tone (a few sets flick on and off on their own slow timers), aviation lights
+// on the tallest roofs: sparse, reads --city / --night
+const CityWindowsLayer = memo(function CityWindowsLayer() {
+  return (
+    <svg {...SVG_PROPS} data-layer="city-windows">
       <g>
         {CITY.lit.map((buckets, tone) =>
           buckets.map((d, b) =>
-            d ? (
-              <path
-                key={`${tone}-${b}`}
-                d={d}
-                fill={TONES[tone]}
-                style={{ opacity: `calc(clamp(0, (var(--city) - ${BUCKET_T[b]}) * 10, 1) * 0.78)` }}
-              />
-            ) : null
+            d ? <path key={`${tone}-${b}`} d={d} fill={TONES[tone]} style={{ opacity: `calc(clamp(0, (var(--city) - ${BUCKET_T[b]}) * 10, 1) * 0.82)` }} /> : null
           )
         )}
         {CITY.flicker.map((d, i) => (
           <g key={i} className={`iz-flicker iz-flicker-${i}`}>
-            <path d={d} fill={TONES[i % TONES.length]} style={{ opacity: "calc(clamp(0, (var(--city) - .2) * 4, 1) * 0.78)" }} />
+            <path d={d} fill={TONES[i % TONES.length]} style={{ opacity: "calc(clamp(0, (var(--city) - .2) * 4, 1) * 0.82)" }} />
           </g>
         ))}
       </g>
-
-      {/* aviation lights on the tallest roofs */}
       <g style={{ opacity: "calc(.2 + .8 * var(--night))" }}>
         {CITY.beacons.map(([x, y], i) => (
           <circle key={i} cx={x} cy={y} r={1.6} fill="#e8705a" className="iz-aviation" style={{ animationDelay: `${(i * 0.37) % 1.6}s` }} />
         ))}
       </g>
-
-      {/* the city dissolves into the ground haze the exterior grounds fade into */}
-      <rect y={560} width={VB_W} height={VB_H - 560} fill="url(#iz-haze-ground)" />
-      {/* overall aerial perspective: keeps the backdrop lower in contrast than the interior */}
-      <rect width={VB_W} height={VB_H} style={{ fill: "var(--haze)" }} opacity={0.16} />
-      <rect width={VB_W} height={VB_H} style={{ fill: "var(--haze)", opacity: "calc(var(--overcast) * 0.3)" }} />
     </svg>
+  );
+});
+
+// the city dissolves into the ground haze the exterior grounds fade into; aerial perspective keeps the
+// backdrop lower in contrast than the interior; overcast and rain thicken it (shorter visibility)
+const CityHazeLayer = memo(function CityHazeLayer() {
+  return (
+    <svg {...SVG_PROPS} data-layer="city-haze">
+      <defs>
+        <linearGradient id="iz-haze-ground2" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--haze)" }} stopOpacity={0} />
+          <stop offset=".42" style={{ stopColor: "var(--haze)" }} stopOpacity={0.82} />
+          <stop offset="1" style={{ stopColor: "var(--haze)" }} stopOpacity={1} />
+        </linearGradient>
+      </defs>
+      <rect y={560} width={VB_W} height={VB_H - 560} fill="url(#iz-haze-ground2)" />
+      <rect width={VB_W} height={VB_H} style={{ fill: "var(--haze)" }} opacity={0.16} />
+      <rect width={VB_W} height={VB_H} style={{ fill: "var(--haze)", opacity: "calc(var(--overcast) * 0.34 + var(--rain, 0) * 0.16)" }} />
+    </svg>
+  );
+});
+
+const CityArtLayer = memo(function CityArtLayer() {
+  return (
+    <>
+      <CityFarLayer />
+      <CityMidLayer />
+      <CityTintLayer layer="cityDusk" color="#745c68" fillOpacity={1} />
+      <CityTintLayer layer="cityNight" color="#182030" fillOpacity={0.93} />
+      <CityWindowsLayer />
+      <CityHazeLayer />
+    </>
   );
 });
 

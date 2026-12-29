@@ -5,7 +5,9 @@ import IsoBox, { IsoCylinder, Slab, facePoints, quadPoints } from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
 import { project } from "./isoMath";
 import { useLightScope } from "./lightingBus";
-import { Armchair, BarStool, BeanBag, EspressoMachine, FABRIC, FloorFinish, GlassCoffeeTable, METAL, NightGlow, OfficePlant, Rug, Sofa } from "./OfficeProps";
+import { useInteriorStrings } from "../../i18n/interiorStrings";
+import { GridFloor } from "./FloorDecals";
+import { Armchair, BarStool, BeanBag, EspressoMachine, FABRIC, GlassCoffeeTable, METAL, NightGlow, OfficePlant, Rug, Sofa, useRichInterior } from "./OfficeProps";
 import { CAFE_ORIGIN, COUNTER_TOP_Z, EAST_WING_X, FLOOR, WALL_HEIGHT } from "./officeGeometry";
 
 const O = CAFE_ORIGIN;
@@ -46,6 +48,7 @@ function EspressoBar({ pro, golden }: { pro: boolean; golden: boolean }) {
             <rect x={36} y={8.4 + i * 3.6} width={10} height={0.5} fill="#e9e2d6" opacity={0.4} />
           </g>
         ))}
+        <path d="M40 2.6h5v2.4a2.5 1.6 0 0 1 -5 0zM45 3.4h1a.8 .8 0 0 1 0 1.6h-1M41.6 1.8q-.6 -.7 0 -1.4M43.4 1.8q-.6 -.7 0 -1.4M30 4.3l.9 -.9a.6 .6 0 0 1 .9 .9l-.9 .9 -.9 -.9a.6 .6 0 0 1 .9 -.9" fill="none" stroke="#f6f1e7" strokeWidth={0.35} opacity={0.8} />
       </IsoFaceDecal>
       {/* service counter */}
       <IsoBox x={x} y={y} z={0.03} w={w} d={d} h={C - 0.06} color="#c8674a" fillRight="#c56a4c" />
@@ -118,11 +121,39 @@ function GameTable() {
   );
 }
 
+// MACRAME HANGING PLANTER: a cord from the ceiling, a terracotta bowl and trailing pothos vines
+function HangingPlanter({ x, y }: { x: number; y: number }) {
+  const top = project(x, y, WALL_HEIGHT - 0.08);
+  const pot = project(x, y, 1.25);
+  return (
+    <g>
+      <path d={`M${top.x},${top.y}L${pot.x},${pot.y - 4}M${pot.x - 4},${pot.y}L${pot.x},${pot.y - 4}L${pot.x + 4},${pot.y}`} stroke="#d8cdb9" strokeWidth={0.6} fill="none" />
+      <path d={`M${pot.x - 4.5},${pot.y}h9a4.5 3.4 0 0 1 -9 0z`} fill="#c8674a" stroke="rgba(29,27,38,0.5)" strokeWidth={0.4} />
+      <path d={`M${pot.x - 3},${pot.y + 1}q-3,7 -1,14M${pot.x + 2},${pot.y + 2}q3,6 1,11M${pot.x - 0.5},${pot.y + 2}q1,9 -0.5,17`} stroke="#4f9a55" strokeWidth={2.2} strokeDasharray="1.6 1" fill="none" />
+    </g>
+  );
+}
+
+// THE OFFICE DOG asleep on its cushion: a curled body, a tucked head, an ear and a tail
+function SleepingDog({ x, y }: { x: number; y: number }) {
+  const c = project(x, y, 0.02);
+  return (
+    <g data-testid="cafe-dog">
+      <ellipse cx={c.x} cy={c.y} rx={11} ry={5.2} fill={FABRIC.sage} stroke="rgba(29,27,38,0.45)" strokeWidth={0.5} />
+      <path d={`M${c.x - 6},${c.y - 1}c0,-5 11,-6 12,-1c1,3 -2,4 -6,4c-4,0 -6,-1 -6,-3z`} fill="#c99a6b" stroke="rgba(29,27,38,0.5)" strokeWidth={0.4} />
+      <path d={`M${c.x + 3},${c.y - 2}c2,-3 6,-2 5,1c-1,2 -4,2 -5,-1z`} fill="#b5845a" stroke="rgba(29,27,38,0.5)" strokeWidth={0.4} />
+      <path d={`M${c.x + 5},${c.y - 3}l1.5,2.5M${c.x - 6},${c.y}q-3,1 -2,3`} stroke="#6e4630" strokeWidth={0.8} strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
 // CAFE & REST AREA (east wing, south): a terrazzo floor, an espresso bar with stools, pendant lamps,
 // a lounge on a rug, a board-game table and plants. Grows with the company: the espresso upgrade
 // brings the twin-group machine and a grinder, a bigger team brings bean bags and then the arcade.
 function CafeLounge() {
   const scope = useLightScope();
+  const t = useInteriorStrings();
+  const rich = useRichInterior();
   const pro = useGameStore((s) => s.telemetry.purchased_upgrades.includes("espresso_machine"));
   const golden = useGameStore((s) => s.telemetry.unlocked_cosmetics?.includes("golden_coffee_machine") ?? false);
   const team = useGameStore((s) => Math.min(8, s.telemetry.engineers.length));
@@ -130,8 +161,11 @@ function CafeLounge() {
   const L = CAFE_LAYOUT;
   return (
     <g ref={scope} pointerEvents="none" data-testid="cafe-lounge" data-team={team}>
-      <FloorFinish x={EAST_WING_X + 0.04} y={y0} w={FLOOR.maxX - EAST_WING_X - 0.04} d={FLOOR.maxY - y0} tile={0.45} a="#dcd2c2" b="#d3c8b6" line="rgba(120,90,50,0.14)" />
-      <GlassWall axis="x" fixed={y0} from={EAST_WING_X + 0.02} to={FLOOR.maxX} height={1.05} doorFrom={EAST_WING_X + 0.55} doorTo={EAST_WING_X + 1.45} />
+      {/* encaustic cement tiles, and the warm wash of the pendants over the bar all day long */}
+      <GridFloor x={EAST_WING_X + 0.04} y={y0} w={FLOOR.maxX - EAST_WING_X - 0.04} d={FLOOR.maxY - y0} fill="url(#fl-cafe)" />
+      <ellipse cx={project(L.bar.x + 1.2, L.bar.y + 0.9, 0.02).x} cy={project(L.bar.x + 1.2, L.bar.y + 0.9, 0.02).y} rx={95} ry={36} fill="url(#lightPool-warm)" opacity={0.3} />
+      <ellipse cx={project(L.lounge.x + 0.9, L.lounge.y + 0.8, 0.02).x} cy={project(L.lounge.x + 0.9, L.lounge.y + 0.8, 0.02).y} rx={70} ry={28} fill="url(#lightPool-amber)" opacity={0.1} />
+      <GlassWall axis="x" fixed={y0} from={EAST_WING_X + 0.02} to={FLOOR.maxX} height={1.05} doorFrom={EAST_WING_X + 0.55} doorTo={EAST_WING_X + 1.45} sign={{ text: t.plaqueCafe, accent: "#d4a23c" }} />
 
       {team >= CAFE_ARCADE_AT && <Arcade x={L.arcade.x} y={L.arcade.y} />}
       <OfficePlant x={FLOOR.maxX - 0.45} y={O.y - 0.15} kind="palm" />
@@ -156,6 +190,13 @@ function CafeLounge() {
         </g>
       )}
       <GameTable />
+      {rich && (
+        <>
+          <SleepingDog x={O.x + 1.9} y={O.y + 3.35} />
+          <HangingPlanter x={FLOOR.maxX - 0.35} y={O.y + 1.0} />
+          <HangingPlanter x={EAST_WING_X + 0.35} y={O.y + 2.6} />
+        </>
+      )}
       <OfficePlant x={EAST_WING_X + 0.12} y={O.y + 1.2} kind="fiddle" />
       <OfficePlant x={FLOOR.maxX - 0.45} y={FLOOR.maxY - 0.5} kind="snake" />
     </g>

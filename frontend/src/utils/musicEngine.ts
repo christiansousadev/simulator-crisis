@@ -349,7 +349,8 @@ function scheduleVoice(
   env.gain.exponentialRampToValueAtTime(SILENT, t0 + duration);
   o.connect(env);
   env.connect(dest);
-  trackSource(o, [env]);
+  // music voices are not one-shots: they never count against (or get refused by) the effect voice cap
+  trackSource(o, [env], false);
   o.start(t0);
   o.stop(t0 + duration + 0.05);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { TRANSLATIONS } from "../i18n/translations";
+import { hosted, identify, session } from "../services/access";
 import { WS_URL } from "../services/api";
 import { useGameStore } from "../store/useGameStore";
 import { DilemmaOffer, TelemetryState } from "../types/game";
@@ -83,7 +84,14 @@ export function useSimulationSocket() {
         }
       };
 
-      socket.onclose = () => {
+      socket.onclose = async (event) => {
+        if (hosted && !cancelled) {
+          const binding = session?.binding;
+          if (event.code === 4001 || (await identify() && session?.binding !== binding)) {
+            location.reload();
+            return;
+          }
+        }
         setConnected(false);
         if (!cancelled) {
           // schedule reconnection attempt

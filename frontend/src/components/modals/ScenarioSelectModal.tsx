@@ -1,16 +1,7 @@
-import {
-  AlertTriangle,
-  Beaker,
-  Flame,
-  Globe2,
-  Lock,
-  LucideIcon,
-  Shield,
-  ShieldAlert,
-  Target,
-  Zap,
-} from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Lock } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
+import { sentence, translateDifficulty } from "../../i18n/dynamicContent";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useFlowStore } from "../../store/useFlowStore";
 import { campaign, campaignLabels, missionCopy } from "../../utils/campaign";
@@ -18,23 +9,24 @@ import { api } from "../../services/api";
 import { useGameStore } from "../../store/useGameStore";
 import { CareerRecord, DifficultyId, DifficultyPresetInfo, ScenarioCatalogEntry } from "../../types/game";
 import { launchScenario } from "../../utils/launchFlow";
-import { playUiConfirmSound, playUiHoverSound } from "../../utils/sound";
-import Modal, { ModalBody, ModalFooter, ModalHeader } from "../common/Modal";
-import Spinner from "../common/Spinner";
+import { useConfirmReplacement } from "./useConfirmReplacement";
+import CableNav, { CableOption } from "../menu/CableNav";
+import { Choice } from "../menu/Controls";
+import Key from "../menu/Key";
+import ModeScene from "../menu/scenes/ModeScene";
+import Stage from "../menu/Stage";
+import { menuStrings } from "../../i18n/menuStrings";
 
 const DIFFICULTY_IDS: DifficultyId[] = ["intern", "standard", "chaos"];
 
-const SCENARIO_ICONS: Partial<Record<string, LucideIcon>> = {
-  black_friday_rush: Zap,
-  ransomware_infiltration: ShieldAlert,
-  chaos_engineering_drill: AlertTriangle,
-};
-
+// THE CLASSIC CAMPAIGN: the chapters run down the wall in order, the network operations room is the
+// view, and the ledge under it carries the mission, its pace and the start key.
 export default function ScenarioSelectModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.scenarioSelectOpen);
   const closeScenarioSelect = useGameStore((s) => s.closeScenarioSelect);
   const openScenarioBuilder = useGameStore((s) => s.openScenarioBuilder);
+  const { guard, confirmation } = useConfirmReplacement();
 
   const [catalog, setCatalog] = useState<ScenarioCatalogEntry[]>([]);
   const [sandboxBest, setSandboxBest] = useState<CareerRecord | null>(null);
@@ -43,9 +35,12 @@ export default function ScenarioSelectModal() {
   const difficulty = useFlowStore((s) => s.difficulty);
   const [rates, setRates] = useState<DifficultyPresetInfo[]>([]);
   const [selected, setSelected] = useState("sandbox");
+  const chapterRef = useRef<HTMLButtonElement>(null);
+  const difficultyRef = useRef<HTMLDivElement>(null);
   const language = useGameStore((s) => s.language);
   const labels = campaignLabels[language];
   const { ordered, next, wins } = campaign(catalog);
+  const polish = screenPolishStrings(language);
 
   useEffect(() => {
     if (!open) return;
@@ -56,6 +51,8 @@ export default function ScenarioSelectModal() {
     Promise.all([api.getScenarioCatalog().catch(() => []), api.getCareerRecords("recorded_at", "sandbox").catch(() => [])])
       .then(([entries, sandboxRecords]) => {
         if (cancelled) return;
+        // in one step with the list, so the chapters mount once and keep the player's focus
+        setLoading(false);
         setCatalog(entries);
         setSelected(campaign(entries).next?.scenario_id ?? "sandbox");
         if (sandboxRecords && sandboxRecords.length > 0) {
@@ -66,9 +63,6 @@ export default function ScenarioSelectModal() {
           }, sandboxRecords[0]);
           setSandboxBest(best);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -76,264 +70,132 @@ export default function ScenarioSelectModal() {
     };
   }, [open]);
 
+  // A slow catalog can replace the initial sandbox button after it received focus.
+  useEffect(() => {
+    if (open && !loading && document.activeElement === document.body) chapterRef.current?.focus();
+  }, [open, loading]);
+
+  const selectChapter = (id: string, keyboard: boolean, locked = false) => {
+    setSelected(id);
+    if (keyboard && !locked) difficultyRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  };
+
   const handleLaunch = async (scenarioId: string | undefined, label: string) => {
     setLaunching(scenarioId ?? "sandbox");
     await launchScenario({ scenarioId, difficulty, label });
     setLaunching(null);
   };
 
+  const m = menuStrings(language);
   const sandboxName = t.scenarios.sandbox;
+  const entry = ordered.find((item) => item.scenario_id === selected) ?? null;
+  const copy = entry ? missionCopy(entry, language) : null;
+  const mission = entry && copy
+    ? {
+        id: entry.scenario_id as string | undefined,
+        name: t.scenarios.names[entry.scenario_id] ?? entry.display_name,
+        text: copy.description,
+        goals: copy.objectives,
+        length: t.flow.durationLabel(entry.duration_ticks, Math.ceil(entry.duration_ticks / 24)),
+        locked: entry.unlocked === false ? copy.unlock ?? t.scenarios.locked : null,
+        best: entry.best_record ? { sla: entry.best_record.final_sla_percentage, level: entry.best_record.difficulty } : null,
+      }
+    : {
+        id: undefined,
+        name: sandboxName,
+        text: t.scenarios.sandboxDescription,
+        goals: t.flow.sandboxObjectives,
+        length: t.flow.durationLabel(720, 30),
+        locked: null,
+        best: sandboxBest ? { sla: sandboxBest.final_sla_percentage, level: sandboxBest.difficulty ?? "standard" } : null,
+      };
+  const busy = launching !== null;
 
   return (
-    <Modal open={open} onClose={closeScenarioSelect} title={t.scenarios.selectModeTitle} size="xl" layer="system">
-      <ModalHeader
-        title={t.scenarios.selectModeTitle}
-        onClose={closeScenarioSelect}
-        closeLabel={t.common.close}
-        icon={<span className="iz-icon-tile text-brand-400"><Shield className="w-4 h-4" aria-hidden="true" /></span>}
-      />
-
-      <ModalBody className="p-5">
-        <div className="flex items-center justify-between mb-3">
-          <h3 id="difficulty-heading" className="iz-label !text-ink-200">{labels[3]}</h3>
-          <span className="text-xs text-ink-400">{t.difficulty.budgetDim} · {t.difficulty.incidentRateDim}</span>
-        </div>
-        <div role="radiogroup" aria-labelledby="difficulty-heading" className="grid grid-cols-3 gap-2.5 mb-4">
-          {DIFFICULTY_IDS.map((id, index) => {
-            const cfg = rates.find((item) => item.id === id);
-            return <button key={id} type="button" role="radio" data-testid={`difficulty-${id}`} aria-checked={difficulty === id}
-              onMouseEnter={playUiHoverSound}
-              onClick={() => { playUiConfirmSound(); useFlowStore.setState({ difficulty: id }); }}
-              className={`level level-${id}`}>
-              <span className="flex items-center justify-between gap-1 flex-wrap text-sm font-bold">
-                {t.difficulty[id]}
-                <span className="flex gap-1">{[0, 1, 2].map((i) => <Flame key={i} size={15} className={i <= index ? "" : "opacity-20"} fill="currentColor" />)}</span>
-              </span>
-              <span className="block mt-1.5 text-ink-300 text-xs font-semibold tabular-nums">
-                {cfg ? `$${cfg.starting_budget / 1000}k · ${cfg.hazard_multiplier.toFixed(1)}×` : labels[6 + index]}
-              </span>
-            </button>;
-          })}
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4">
-          <div className="space-y-1.5" data-testid="campaign-list">
-            <div className="flex items-center justify-between py-1">
-              <span className="iz-label !text-ink-200">{labels[0]}</span>
-              <span className="iz-chip text-brand-300 tabular-nums">{labels[4]} {wins} / {ordered.length}</span>
-            </div>
-            {ordered.map((entry, index) => <button type="button" key={entry.scenario_id} onClick={() => setSelected(entry.scenario_id)}
-              aria-pressed={selected === entry.scenario_id} className="chapter" data-testid={`chapter-${entry.scenario_id}`}>
-              <span className="chapter-num" aria-hidden={entry.unlocked === false || undefined}>{index + 1}</span>
-              <span className="flex-1">{t.scenarios.names[entry.scenario_id] ?? entry.display_name}</span>
-              {entry.unlocked === false ? <Lock size={14} className="text-warn-300"/> : entry.best_record?.outcome === "victory" ?
-                <span className="text-ok-300">✓</span> : entry === next ? <Target size={15} aria-label={labels[1]} /> : null}
-            </button>)}
-            {!loading && !ordered.length && <p role="alert" className="text-sm text-warn-300">{labels[5]}</p>}
-            <button className="chapter" type="button" aria-pressed={selected === "sandbox"} onClick={() => setSelected("sandbox")} data-testid="chapter-sandbox">
-              <span className="chapter-num !text-ok-300"><Globe2 size={14} aria-hidden="true" /></span>{sandboxName}
-            </button>
-          </div>
-          {selected === "sandbox" && <ScenarioCard
-            name={sandboxName}
-            description={t.scenarios.sandboxDescription}
-            durationLabel={t.flow.durationLabel(720, 30)}
-            objectives={t.flow.sandboxObjectives}
-            specialConditions={[labels[2]]}
-            icon={Globe2}
-            unlocked
-            unlockRequirement={null}
-            bestRecord={
-              sandboxBest
-                ? {
-                    sla: sandboxBest.final_sla_percentage,
-                    outcome: sandboxBest.outcome,
-                    difficulty: (sandboxBest.difficulty ?? "standard").toUpperCase(),
+    <Stage
+      open={open}
+      onClose={closeScenarioSelect}
+      initialFocusRef={chapterRef}
+      labelledBy="campaign-title"
+      layer="system"
+      className="m-campaign"
+      back={{ label: t.common.close, onClick: closeScenarioSelect }}
+      heading={
+        <>
+          <h2 id="campaign-title" className="m-stage-title">{labels[0]}</h2>
+          <p className="m-subtitle">{labels[4]}: {wins}/{ordered.length}</p>
+        </>
+      }
+      wall={
+        <div data-testid="campaign-list" aria-busy={loading}>
+          {loading && !catalog.length && <p role="status" className="m-note">{t.flow.loading}</p>}
+          {!loading && !ordered.length && <p role="alert" className="m-note">{labels[5]}</p>}
+          {/* Only the selected chapter is a Tab stop. Arrows can focus and select any chapter. */}
+          <CableNav key={loading ? "loading" : "ready"} label={labels[0]} hover={false} className="m-list"
+            onCurrent={(key) => { if (key !== "builder") setSelected(key); }}>
+            {ordered.map((item, index) => {
+              const locked = item.unlocked === false;
+              const won = item.best_record?.outcome === "victory";
+              return (
+                <CableOption key={item.scenario_id} itemKey={item.scenario_id} testId={`chapter-${item.scenario_id}`} preselected={selected === item.scenario_id}
+                  innerRef={selected === item.scenario_id ? chapterRef : undefined}
+                  tabIndex={selected === item.scenario_id ? 0 : -1}
+                  aria-pressed={selected === item.scenario_id} onClick={(event) => selectChapter(item.scenario_id, event.detail === 0, locked)}
+                  title={locked ? polish.lockedHint(missionCopy(item, language).unlock ?? t.scenarios.locked) : undefined}
+                  data-locked={locked || undefined}
+                  label={
+                    <span className="m-chapter">
+                      {index + 1}. {t.scenarios.names[item.scenario_id] ?? item.display_name}
+                      {locked ? <Lock size={16} aria-label={t.scenarios.locked} role="img" />
+                        : won ? <Check size={19} strokeWidth={3} className="text-[#6df0b2]" aria-label={polish.completed} role="img" /> : null}
+                    </span>
                   }
-                : null
-            }
-            launching={launching === "sandbox"}
-            busy={launching !== null}
-            onLaunch={() => handleLaunch(undefined, sandboxName)}
-          />}
-
-          {ordered.filter((entry) => entry.scenario_id === selected).map((entry) => {
-            const name = t.scenarios.names[entry.scenario_id] ?? entry.display_name;
-            const { description, objectives, unlock } = missionCopy(entry, language);
-            return (
-              <ScenarioCard
-                key={entry.scenario_id}
-                name={name}
-                description={description}
-                durationLabel={t.flow.durationLabel(entry.duration_ticks, Math.ceil(entry.duration_ticks / 24))}
-                objectives={objectives}
-                specialConditions={[]}
-                icon={SCENARIO_ICONS[entry.scenario_id] ?? Zap}
-                unlocked={entry.unlocked !== false}
-                unlockRequirement={unlock}
-                bestRecord={
-                  entry.best_record
-                    ? {
-                        sla: entry.best_record.final_sla_percentage,
-                        outcome: entry.best_record.outcome,
-                        difficulty: entry.best_record.difficulty.toUpperCase(),
-                      }
-                    : null
-                }
-                launching={launching === entry.scenario_id}
-                busy={launching !== null}
-                onLaunch={() => handleLaunch(entry.scenario_id, name)}
-              />
-            );
-          })}
-
-          {loading && catalog.length === 0 && (
-            <>
-              <div aria-hidden="true" className="h-56 iz-card animate-pulse" />
-              <div className="col-span-full flex justify-center">
-                <Spinner label={t.flow.loading} />
-              </div>
-            </>
-          )}
+                  detail={!locked && item === next ? labels[1] : undefined} />
+              );
+            })}
+            <div className="m-gap" />
+            <CableOption itemKey="sandbox" testId="chapter-sandbox" label={sandboxName} preselected={selected === "sandbox"}
+              innerRef={selected === "sandbox" ? chapterRef : undefined} tabIndex={selected === "sandbox" ? 0 : -1}
+              aria-pressed={selected === "sandbox"} onClick={(event) => selectChapter("sandbox", event.detail === 0)} />
+            <CableOption itemKey="builder" testId="open-builder" label={t.scenarioBuilder.openBuilder} onClick={openScenarioBuilder} />
+          </CableNav>
         </div>
-      </ModalBody>
-
-      <ModalFooter className="justify-between">
-        <button
-          type="button"
-          onClick={openScenarioBuilder}
-          className="iz-btn iz-btn-ghost border-dashed !border-ink-600/70"
-        >
-          <Beaker className="w-3.5 h-3.5" aria-hidden="true" />
-          {t.scenarioBuilder.openBuilder}
-        </button>
-
-        <span className="text-[11px] text-ink-400">
-          {t.flow.activeDifficulty}: <strong className="text-ink-300 font-bold uppercase">{t.difficulty[difficulty]}</strong>
-        </span>
-      </ModalFooter>
-    </Modal>
-  );
-}
-
-interface ScenarioCardProps {
-  name: string;
-  description: string;
-  durationLabel: string;
-  objectives: string[];
-  specialConditions: string[];
-  icon: LucideIcon;
-  unlocked: boolean;
-  unlockRequirement: string | null;
-  bestRecord: { sla: number; outcome: string; difficulty: string } | null;
-  launching: boolean;
-  // any launch in flight: every card's button waits
-  busy: boolean;
-  onLaunch: () => void;
-}
-
-function ScenarioCard({
-  name,
-  description,
-  durationLabel,
-  objectives,
-  specialConditions,
-  icon: Icon,
-  unlocked,
-  unlockRequirement,
-  bestRecord,
-  launching,
-  busy,
-  onLaunch,
-}: ScenarioCardProps) {
-  const t = useTranslation();
-  return (
-    <div
-      className={`mission-detail rounded-[14px] border p-5 flex flex-col gap-3.5 transition-colors duration-base ${
-        unlocked ? "border-ink-600/60" : "border-ink-700/60 opacity-80"
-      }`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2.5">
-          <span className={`iz-icon-tile iz-icon-tile-lg ${unlocked ? "text-brand-400" : "text-ink-500"}`}>
-            <Icon className="w-5 h-5" aria-hidden="true" />
-          </span>
-          <div>
-            <h3 className="iz-title text-lg leading-tight">{name}</h3>
-            <span className="text-[11px] font-semibold text-ink-400 tabular-nums">{durationLabel}</span>
+      }
+      view={<><ModeScene modeId="classic" level={difficulty} />{mission.locked && <div className="m-dark" />}</>}
+      board={
+        <div className="m-mission">
+          <div key={selected} className="m-swap">
+            <h3>{mission.name}</h3>
+            <p className="mt-1 leading-snug">{mission.text}</p>
+            <ul className="m-tasks mt-2">{mission.goals.map((goal) => <li key={goal}><i aria-hidden="true" /><span>{goal}</span></li>)}</ul>
+          </div>
+          <div ref={difficultyRef}>
+            <p id="difficulty-heading" className="text-[#9cbcb1]">{labels[3]}</p>
+            <Choice labelledBy="difficulty-heading" value={difficulty} onPick={(id) => useFlowStore.setState({ difficulty: id })}
+              options={DIFFICULTY_IDS.map((id, index) => {
+                const cfg = rates.find((item) => item.id === id);
+                return { id, label: t.difficulty[id], testId: `difficulty-${id}`, detail: cfg ? `$${cfg.starting_budget / 1000}k` : labels[6 + index] };
+              })} />
+            <dl className="m-lines">
+              <div><dt>{m.length}</dt><dd>{mission.length}</dd></div>
+              {rates.length > 0 && <div><dt>{t.difficulty.incidentRateDim}</dt><dd>{rates.find((r) => r.id === difficulty)?.hazard_multiplier.toFixed(1)}×</dd></div>}
+              <div><dt>{m.record}</dt><dd>{mission.best ? `SLA ${mission.best.sla.toFixed(2)}% (${sentence(translateDifficulty(mission.best.level, language))})` : m.notPlayed}</dd></div>
+            </dl>
+            {!entry && <p className="m-bank-note">{labels[2]}</p>}
+            {mission.locked && <p id="mission-lock" className="m-lockline"><Lock size={16} aria-hidden="true" />{mission.locked}</p>}
+            <div className="m-go">
+              <Key tone="go" size="lg" data-testid="launch-mission" disabled={Boolean(mission.locked) || busy} aria-busy={busy || undefined}
+                aria-describedby={mission.locked ? "mission-lock" : undefined}
+                title={mission.locked ?? (busy ? polish.launchInProgress : undefined)}
+                aria-label={mission.locked ? `${t.scenarios.locked}: ${mission.name}` : `${t.scenarios.launch}: ${mission.name}`}
+                onClick={() => guard(() => void handleLaunch(mission.id, mission.name))}>
+                {busy ? t.flow.launching : t.scenarios.launch}
+              </Key>
+            </div>
           </div>
         </div>
-
-        {!unlocked ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border border-warn-500/30 bg-warn-950/30 text-warn-400 flex items-center gap-1">
-            <Lock className="w-3 h-3" aria-hidden="true" />
-            {t.scenarios.locked}
-          </span>
-        ) : bestRecord ? (
-          <span
-            className={`px-2 py-0.5 rounded-full text-[9px] font-num font-bold border ${
-              bestRecord.outcome === "victory"
-                ? "border-ok-500/30 bg-ok-950/30 text-ok-300"
-                : "border-ink-700 bg-ink-800 text-ink-400"
-            }`}
-          >
-            {t.flow.bestLabel(bestRecord.sla, bestRecord.difficulty)}
-          </span>
-        ) : null}
-      </div>
-
-      <p className="text-xs text-ink-300 leading-relaxed">{description}</p>
-
-      {objectives.length > 0 && (
-        <div className="iz-well p-3 flex flex-col gap-1.5">
-          <span className="iz-label flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-info-400" aria-hidden="true" />
-            {t.scenarios.objectives}
-          </span>
-          <ul className="flex flex-col gap-1 text-xs text-ink-200">
-            {objectives.map((obj) => (
-              <li key={obj} className="flex items-start gap-1.5">
-                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-info-400 shrink-0" />
-                <span>{obj}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {specialConditions.length > 0 && (
-        <div className="iz-well p-3 flex flex-col gap-1.5">
-          <span className="iz-label !text-warn-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-3 h-3 text-warn-400" aria-hidden="true" />
-            {t.scenarios.specialConditions}
-          </span>
-          <ul className="flex flex-col gap-1 text-[11px] text-ink-300">
-            {specialConditions.map((cond) => (
-              <li key={cond} className="flex items-start gap-1.5">
-                <span aria-hidden="true" className="w-1 h-1 mt-1.5 rounded-full bg-warn-400 shrink-0" />
-                <span>{cond}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {!unlocked && unlockRequirement && (
-        <div className="text-[10px] text-warn-300/90 border border-warn-500/20 bg-warn-950/20 p-2 rounded-lg flex items-center gap-1.5">
-          <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
-          <span>{unlockRequirement}</span>
-        </div>
-      )}
-
-      <button data-testid="launch-mission"
-        type="button"
-        onClick={onLaunch}
-        onMouseEnter={playUiHoverSound}
-        disabled={!unlocked || busy}
-        aria-label={unlocked ? `${t.scenarios.launch}: ${name}` : `${t.scenarios.locked}: ${name}`}
-        className={`iz-btn mt-auto !py-2.5 !text-sm ${unlocked ? "iz-btn-primary" : "iz-btn-secondary"}`}
-      >
-        {unlocked ? (launching ? t.flow.launching : t.scenarios.launch) : t.scenarios.locked}
-      </button>
-    </div>
+      }
+      sheet={confirmation || undefined}
+    />
   );
 }

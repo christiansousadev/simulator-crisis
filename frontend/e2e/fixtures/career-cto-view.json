@@ -1,0 +1,705 @@
+{
+ "started": true,
+ "player_id": "career-971c8e130f",
+ "rank_id": "cto",
+ "rank_index": 9,
+ "xp": 1150,
+ "milestones": [
+  {
+   "kind": "rank",
+   "rank_id": "intern",
+   "run_id": null
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "help_desk_win",
+   "mission_id": "career_technician",
+   "run_id": "20ae5702837448b4afca65bbcc6142de"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "support_technician",
+   "run_id": "20ae5702837448b4afca65bbcc6142de"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "help_desk_fcr5",
+   "mission_id": "career_n1",
+   "run_id": "62e726cafbe9406b82cc5c8d78471430"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "analyst_n1",
+   "run_id": "62e726cafbe9406b82cc5c8d78471430"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "field_first_visits3",
+   "mission_id": "career_n2",
+   "run_id": "d2265597ac8a4d41b65779fb9fac1e20"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "analyst_n2",
+   "run_id": "d2265597ac8a4d41b65779fb9fac1e20"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "investigation_first_hypothesis",
+   "mission_id": "career_n3",
+   "run_id": "cbac0c349e4a425980351eac2348bfbd"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "analyst_n3",
+   "run_id": "cbac0c349e4a425980351eac2348bfbd"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "isp_north_fiber",
+   "mission_id": "career_network",
+   "run_id": "a4dc3ea674ca4d018314322e3f953d7c"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "network_specialist",
+   "run_id": "a4dc3ea674ca4d018314322e3f953d7c"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "night_handover",
+   "mission_id": "career_coordinator",
+   "run_id": "68edf5165410460fb653a56ff0798870"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "time_attack_win",
+   "mission_id": "career_coordinator",
+   "run_id": "94e48717a55246a8a54f0afe008cf9f7"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "it_coordinator",
+   "run_id": "94e48717a55246a8a54f0afe008cf9f7"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "it_management_cash",
+   "mission_id": "career_manager",
+   "run_id": "8f642d6533a44aff9ab37de5ab560b8f"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "it_manager",
+   "run_id": "8f642d6533a44aff9ab37de5ab560b8f"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "company_win",
+   "mission_id": "career_director",
+   "run_id": "3139711fb0494e6b88eee80efea8d242"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "crisis_room_win",
+   "mission_id": "career_director",
+   "run_id": "1204c6f9a02546ea9f3286051eaabe99"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "technology_director",
+   "run_id": "1204c6f9a02546ea9f3286051eaabe99"
+  },
+  {
+   "kind": "requirement",
+   "requirement_id": "survival_retreat",
+   "mission_id": "career_cto",
+   "run_id": "6afa8be978d04017a07306619b7055e5"
+  },
+  {
+   "kind": "rank",
+   "rank_id": "cto",
+   "run_id": "6afa8be978d04017a07306619b7055e5"
+  }
+ ],
+ "rewards": [
+  "badge_provisional",
+  "triage_guide",
+  "badge_technician",
+  "service_history",
+  "service_insignia",
+  "quality_sheet",
+  "toolcase_finish",
+  "diagnosis_badge",
+  "incident_compare",
+  "network_emblem",
+  "regional_timeline",
+  "coordination_id",
+  "shift_history",
+  "management_badge",
+  "monthly_compare",
+  "executive_emblem",
+  "client_gallery",
+  "final_badge",
+  "retrospective"
+ ],
+ "progress": [],
+ "intro_pending": true,
+ "next_mission": null,
+ "complete": true,
+ "ladder": [
+  {
+   "rank_id": "intern",
+   "xp": 0,
+   "mission_id": null,
+   "rewards": [
+    "badge_provisional",
+    "triage_guide"
+   ],
+   "stage": "initial"
+  },
+  {
+   "rank_id": "support_technician",
+   "xp": 100,
+   "mission_id": "career_technician",
+   "rewards": [
+    "badge_technician",
+    "service_history"
+   ],
+   "stage": "initial"
+  },
+  {
+   "rank_id": "analyst_n1",
+   "xp": 200,
+   "mission_id": "career_n1",
+   "rewards": [
+    "service_insignia",
+    "quality_sheet"
+   ],
+   "stage": "initial"
+  },
+  {
+   "rank_id": "analyst_n2",
+   "xp": 300,
+   "mission_id": "career_n2",
+   "rewards": [
+    "toolcase_finish"
+   ],
+   "stage": "initial"
+  },
+  {
+   "rank_id": "analyst_n3",
+   "xp": 400,
+   "mission_id": "career_n3",
+   "rewards": [
+    "diagnosis_badge",
+    "incident_compare"
+   ],
+   "stage": "initial"
+  },
+  {
+   "rank_id": "network_specialist",
+   "xp": 500,
+   "mission_id": "career_network",
+   "rewards": [
+    "network_emblem",
+    "regional_timeline"
+   ],
+   "stage": "complete"
+  },
+  {
+   "rank_id": "it_coordinator",
+   "xp": 700,
+   "mission_id": "career_coordinator",
+   "rewards": [
+    "coordination_id",
+    "shift_history"
+   ],
+   "stage": "complete"
+  },
+  {
+   "rank_id": "it_manager",
+   "xp": 800,
+   "mission_id": "career_manager",
+   "rewards": [
+    "management_badge",
+    "monthly_compare"
+   ],
+   "stage": "complete"
+  },
+  {
+   "rank_id": "technology_director",
+   "xp": 1000,
+   "mission_id": "career_director",
+   "rewards": [
+    "executive_emblem",
+    "client_gallery"
+   ],
+   "stage": "complete"
+  },
+  {
+   "rank_id": "cto",
+   "xp": 1100,
+   "mission_id": "career_cto",
+   "rewards": [
+    "final_badge",
+    "retrospective"
+   ],
+   "stage": "complete"
+  }
+ ],
+ "victory_xp": {
+  "intern": 100,
+  "standard": 125,
+  "chaos": 150
+ },
+ "learning_xp": 20,
+ "learning_paid": [],
+ "pending_receipt": {
+  "run_id": "6afa8be978d04017a07306619b7055e5",
+  "mission_id": "career_cto",
+  "mode_id": "survival",
+  "difficulty": "intern",
+  "outcome": "victory",
+  "xp_before": 1050,
+  "xp_awarded": 100,
+  "xp_after": 1150,
+  "rank_before": "technology_director",
+  "rank_after": "cto",
+  "promoted": true,
+  "rewards": [
+   "final_badge",
+   "retrospective"
+  ],
+  "conditions": [
+   {
+    "requirement_id": "survival_retreat",
+    "measure": "voluntary_retreat_after_two_shifts",
+    "minimum": 1,
+    "value": 1,
+    "victory": true,
+    "met": true
+   }
+  ],
+  "reason": null,
+  "rules_version": "career-1",
+  "acknowledged": false,
+  "recorded_at": "2026-12-22T15:26:31.268156"
+ },
+ "history": {
+  "page": 1,
+  "page_size": 10,
+  "total": 11,
+  "items": [
+   {
+    "run_id": "6afa8be978d04017a07306619b7055e5",
+    "mission_id": "career_cto",
+    "mode_id": "survival",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 1050,
+    "xp_awarded": 100,
+    "xp_after": 1150,
+    "rank_before": "technology_director",
+    "rank_after": "cto",
+    "promoted": true,
+    "rewards": [
+     "final_badge",
+     "retrospective"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "survival_retreat",
+      "measure": "voluntary_retreat_after_two_shifts",
+      "minimum": 1,
+      "value": 1,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:31.268156"
+   },
+   {
+    "run_id": "1204c6f9a02546ea9f3286051eaabe99",
+    "mission_id": "career_director",
+    "mode_id": "crisis_room",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 950,
+    "xp_awarded": 100,
+    "xp_after": 1050,
+    "rank_before": "it_manager",
+    "rank_after": "technology_director",
+    "promoted": true,
+    "rewards": [
+     "executive_emblem",
+     "client_gallery"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "crisis_room_win",
+      "measure": null,
+      "minimum": 0,
+      "value": null,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:31.211716"
+   },
+   {
+    "run_id": "3139711fb0494e6b88eee80efea8d242",
+    "mission_id": "career_director",
+    "mode_id": "managed_services",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 850,
+    "xp_awarded": 100,
+    "xp_after": 950,
+    "rank_before": "it_manager",
+    "rank_after": "it_manager",
+    "promoted": false,
+    "rewards": [],
+    "conditions": [
+     {
+      "requirement_id": "company_win",
+      "measure": null,
+      "minimum": 0,
+      "value": null,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": "condition_missing",
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.985100"
+   },
+   {
+    "run_id": "8f642d6533a44aff9ab37de5ab560b8f",
+    "mission_id": "career_manager",
+    "mode_id": "it_management",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 750,
+    "xp_awarded": 100,
+    "xp_after": 850,
+    "rank_before": "it_coordinator",
+    "rank_after": "it_manager",
+    "promoted": true,
+    "rewards": [
+     "management_badge",
+     "monthly_compare"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "it_management_cash",
+      "measure": "positive_cash",
+      "minimum": 1,
+      "value": 1,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.465786"
+   },
+   {
+    "run_id": "94e48717a55246a8a54f0afe008cf9f7",
+    "mission_id": "career_coordinator",
+    "mode_id": "time_attack",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 650,
+    "xp_awarded": 100,
+    "xp_after": 750,
+    "rank_before": "network_specialist",
+    "rank_after": "it_coordinator",
+    "promoted": true,
+    "rewards": [
+     "coordination_id",
+     "shift_history"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "time_attack_win",
+      "measure": null,
+      "minimum": 0,
+      "value": null,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.305627"
+   },
+   {
+    "run_id": "68edf5165410460fb653a56ff0798870",
+    "mission_id": "career_coordinator",
+    "mode_id": "night_shift",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 550,
+    "xp_awarded": 100,
+    "xp_after": 650,
+    "rank_before": "network_specialist",
+    "rank_after": "network_specialist",
+    "promoted": false,
+    "rewards": [],
+    "conditions": [
+     {
+      "requirement_id": "night_handover",
+      "measure": "valid_handover",
+      "minimum": 1,
+      "value": 1,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": "condition_missing",
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.269345"
+   },
+   {
+    "run_id": "a4dc3ea674ca4d018314322e3f953d7c",
+    "mission_id": "career_network",
+    "mode_id": "isp_support",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 450,
+    "xp_awarded": 100,
+    "xp_after": 550,
+    "rank_before": "analyst_n3",
+    "rank_after": "network_specialist",
+    "promoted": true,
+    "rewards": [
+     "network_emblem",
+     "regional_timeline"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "isp_north_fiber",
+      "measure": "north_fiber_restored",
+      "minimum": 1,
+      "value": 1,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.226647"
+   },
+   {
+    "run_id": "cbac0c349e4a425980351eac2348bfbd",
+    "mission_id": "career_n3",
+    "mode_id": "technical_investigation",
+    "difficulty": "chaos",
+    "outcome": "victory",
+    "xp_before": 300,
+    "xp_awarded": 150,
+    "xp_after": 450,
+    "rank_before": "analyst_n2",
+    "rank_after": "analyst_n3",
+    "promoted": true,
+    "rewards": [
+     "diagnosis_badge",
+     "incident_compare"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "investigation_first_hypothesis",
+      "measure": "first_try_hypotheses",
+      "minimum": 1,
+      "value": 4,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.179482"
+   },
+   {
+    "run_id": "d2265597ac8a4d41b65779fb9fac1e20",
+    "mission_id": "career_n2",
+    "mode_id": "field_support",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 200,
+    "xp_awarded": 100,
+    "xp_after": 300,
+    "rank_before": "analyst_n1",
+    "rank_after": "analyst_n2",
+    "promoted": true,
+    "rewards": [
+     "toolcase_finish"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "field_first_visits3",
+      "measure": "first_time_visits",
+      "minimum": 3,
+      "value": 8,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.141827"
+   },
+   {
+    "run_id": "62e726cafbe9406b82cc5c8d78471430",
+    "mission_id": "career_n1",
+    "mode_id": "help_desk",
+    "difficulty": "intern",
+    "outcome": "victory",
+    "xp_before": 100,
+    "xp_awarded": 100,
+    "xp_after": 200,
+    "rank_before": "support_technician",
+    "rank_after": "analyst_n1",
+    "promoted": true,
+    "rewards": [
+     "service_insignia",
+     "quality_sheet"
+    ],
+    "conditions": [
+     {
+      "requirement_id": "help_desk_fcr5",
+      "measure": "first_contact_closures",
+      "minimum": 5,
+      "value": 10,
+      "victory": true,
+      "met": true
+     }
+    ],
+    "reason": null,
+    "rules_version": "career-1",
+    "acknowledged": false,
+    "recorded_at": "2026-12-22T15:26:30.106959"
+   }
+  ]
+ },
+ "rules_version": "career-1",
+ "retrospective": {
+  "attempts": 11,
+  "victories": 11,
+  "xp": 1150,
+  "started_at": "2026-12-22T15:26:30.073000",
+  "finished_at": "2026-12-22T15:26:31.268156",
+  "promotions": [
+   {
+    "rank_id": "support_technician",
+    "mode_id": "help_desk",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.073000"
+   },
+   {
+    "rank_id": "analyst_n1",
+    "mode_id": "help_desk",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.106959"
+   },
+   {
+    "rank_id": "analyst_n2",
+    "mode_id": "field_support",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.141827"
+   },
+   {
+    "rank_id": "analyst_n3",
+    "mode_id": "technical_investigation",
+    "difficulty": "chaos",
+    "recorded_at": "2026-12-22T15:26:30.179482"
+   },
+   {
+    "rank_id": "network_specialist",
+    "mode_id": "isp_support",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.226647"
+   },
+   {
+    "rank_id": "it_coordinator",
+    "mode_id": "time_attack",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.305627"
+   },
+   {
+    "rank_id": "it_manager",
+    "mode_id": "it_management",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:30.465786"
+   },
+   {
+    "rank_id": "technology_director",
+    "mode_id": "crisis_room",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:31.211716"
+   },
+   {
+    "rank_id": "cto",
+    "mode_id": "survival",
+    "difficulty": "intern",
+    "recorded_at": "2026-12-22T15:26:31.268156"
+   }
+  ],
+  "by_mode": {
+   "help_desk": {
+    "attempts": 2,
+    "victories": 2
+   },
+   "field_support": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "technical_investigation": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "isp_support": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "night_shift": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "time_attack": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "it_management": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "managed_services": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "crisis_room": {
+    "attempts": 1,
+    "victories": 1
+   },
+   "survival": {
+    "attempts": 1,
+    "victories": 1
+   }
+  }
+ }
+}

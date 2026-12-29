@@ -69,7 +69,8 @@ describe("office scene roster and transitions", () => {
   beforeEach(() => {
     vi.useFakeTimers(FAKE_TIMERS_WITH_CLOCK);
     rosterChoreographer.dispose();
-    useGameStore.setState({ runAnimations: [], reducedMotionPref: "off" });
+    // a shift in progress: the borrowed day team only exists while the title is up
+    useGameStore.setState({ titleScreenVisible: false, runAnimations: [], reducedMotionPref: "off" });
   });
   afterEach(() => {
     // unmount before disposing: dispose publishes an empty roster to the walkers still on screen

@@ -13,24 +13,28 @@ import {
   DifficultyPresetInfo,
   Engineer,
   Incident,
-  InfrastructureCatalogEntry,
-  InfrastructureNode,
   LogLine,
   SaveSlot,
   ScenarioCatalogEntry,
   TelemetryState,
   Upgrade,
 } from "../types/game";
+import type { DailyView, CareerView, CommandReceipt, ModeCatalog, SupportDifficulty, SupportRecord, SupportState } from "../types/support";
 import { getOrCreatePlayerId } from "../utils/playerId";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
-export const WS_URL = import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry";
+import { hosted, session } from "./access";
+
+const base = hosted ? `/play/${session?.binding ?? "locked"}` : "";
+const API_URL = hosted ? base : import.meta.env.VITE_API_URL || "http://localhost:8000";
+export const WS_URL = hosted ? `wss://${location.host}${base}/ws/telemetry` : import.meta.env.VITE_WS_URL || "ws://localhost:8000/ws/telemetry";
 
 // carries the http status (and Retry-After when the browser may read it) so callers can tell a
 // missing llm key (503) or a rate limit (429) from a plain failure; still an Error with the backend's message
 export class ApiError extends Error {
   status: number;
   retryAfterSeconds: number | null;
+  code: string | null = null;
+  params: Record<string, unknown> = {};
   constructor(message: string, status: number, retryAfterSeconds: number | null = null) {
     super(message);
     this.name = "ApiError";
@@ -44,14 +48,22 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
+  if (hosted && response.status === 401) location.reload();
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     const retryAfter = Number(response.headers?.get?.("Retry-After"));
-    throw new ApiError(
-      typeof body.detail === "string" && body.detail ? body.detail : `Request failed: ${response.status}`,
+    const coded = body.detail && typeof body.detail === "object" && typeof body.detail.code === "string" ? body.detail : null;
+    const error = new ApiError(
+      typeof body.detail === "string" && body.detail ? body.detail : coded ? coded.code : `Request failed: ${response.status}`,
       response.status,
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null
     );
+    // support routes answer with a stable, localizable code (see i18n/supportStrings errors)
+    if (coded) {
+      error.code = coded.code;
+      error.params = coded.params ?? {};
+    }
+    throw error;
   }
   return response.json() as Promise<T>;
 }
@@ -88,7 +100,65 @@ export interface ApplyVerdictResponse {
   applied_amount?: number;
 }
 
+export interface StartModeBody {
+  request_id: string;
+  mode_id: string;
+  difficulty: SupportDifficulty;
+  variant?: "standalone" | "career" | "daily_challenge";
+  mission_id?: string;
+  challenge_id?: string;
+  seed?: number;
+  replace_run_id?: string;
+  options?: { events?: boolean };
+}
+
+export interface CommandEnvelope {
+  command_id: string;
+  run_id: string;
+  expected_revision: number;
+  action: string;
+  payload: Record<string, unknown>;
+}
+
 export const api = {
+  // ---- support games (B01) ----
+  getModes: () => request<ModeCatalog>(`/api/modes?player_id=${encodeURIComponent(getOrCreatePlayerId())}`),
+  startMode: (body: StartModeBody) =>
+    request<{ run_id: string; replayed: boolean; state: TelemetryState }>("/api/modes/start", {
+      method: "POST",
+      body: JSON.stringify({ ...body, player_id: getOrCreatePlayerId() }),
+    }),
+  supportCommand: (envelope: CommandEnvelope) =>
+    request<{ receipt: CommandReceipt; support: SupportState }>("/api/support/commands", {
+      method: "POST",
+      body: JSON.stringify(envelope),
+    }),
+  // ---- daily challenge (M12) ----
+  daily: () => request<DailyView>(`/api/support/daily?player_id=${encodeURIComponent(getOrCreatePlayerId())}`),
+  // ---- IT career (M11) ----
+  getCareer: (page = 1) =>
+    request<CareerView>(`/api/support/career?player_id=${encodeURIComponent(getOrCreatePlayerId())}&page=${page}`),
+  beginCareer: () =>
+    request<CareerView>("/api/support/career/begin", {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId() }),
+    }),
+  careerIntroSeen: (rankId: string) =>
+    request<{ ok: boolean }>("/api/support/career/intro", {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId(), rank_id: rankId }),
+    }),
+  ackCareerReceipt: (runId: string) =>
+    request<{ ok: boolean }>(`/api/support/career/receipts/${encodeURIComponent(runId)}/ack`, {
+      method: "POST",
+      body: JSON.stringify({ player_id: getOrCreatePlayerId() }),
+    }),
+  supportRecords: (modeId?: string) => {
+    const params = new URLSearchParams({ player_id: getOrCreatePlayerId() });
+    if (modeId) params.set("mode_id", modeId);
+    return request<SupportRecord[]>(`/api/support/records?${params.toString()}`);
+  },
+
   health: () => request<{ status: string; engine_active: boolean; current_tick: number }>("/api/health"),
 
   // full telemetry snapshot, same shape as a websocket TICK_BROADCAST frame -- used to keep the
@@ -200,29 +270,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(config),
     }),
-
-  getInfrastructureCatalog: () => request<InfrastructureCatalogEntry[]>("/api/infrastructure/catalog"),
-
-  placeInfrastructureNode: (
-    nodeType: string,
-    gridX: number,
-    gridY: number,
-    targetServiceId: string,
-    producerServiceId?: string
-  ) =>
-    request<{ success: boolean; node: InfrastructureNode; budget: number }>("/api/infrastructure/nodes", {
-      method: "POST",
-      body: JSON.stringify({
-        node_type: nodeType,
-        grid_x: gridX,
-        grid_y: gridY,
-        target_service_id: targetServiceId,
-        producer_service_id: producerServiceId ?? null,
-      }),
-    }),
-
-  removeInfrastructureNode: (nodeId: string) =>
-    request<{ success: boolean }>(`/api/infrastructure/nodes/${nodeId}`, { method: "DELETE" }),
 
   getIncidentLogs: (incidentId: string) => request<{ lines: LogLine[] }>(`/api/incidents/${incidentId}/logs`),
 

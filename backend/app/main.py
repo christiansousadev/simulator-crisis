@@ -17,9 +17,11 @@ from app.engine.simulator import SimulationEngine
 ALEMBIC_INI_PATH = Path(__file__).resolve().parents[1] / "alembic.ini"
 
 
-def run_database_migrations():
+def run_database_migrations(url: str | None = None):
     """APPLY EVERY PENDING ALEMBIC MIGRATION SO THE SCHEMA ALWAYS MATCHES THE CURRENT MODELS"""
     alembic_cfg = Config(str(ALEMBIC_INI_PATH))
+    if url:
+        alembic_cfg.attributes["database_url"] = url
     try:
         command.upgrade(alembic_cfg, "head")
     except OperationalError as exc:
@@ -49,7 +51,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="IncidentZero: SRE & IT Governance Simulator API",
+    title="IncidentZero — IT Support & Operations Simulator API",
     version=get_app_version(),
     description="Real-time crisis management simulation engine and audit telemetry pipeline",
     lifespan=lifespan,

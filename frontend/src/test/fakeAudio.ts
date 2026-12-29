@@ -87,6 +87,9 @@ class FakeCompressor extends FakeNode {
 class FakeDelay extends FakeNode {
   delayTime = new FakeParam(0);
 }
+class FakePanner extends FakeNode {
+  pan = new FakeParam(0);
+}
 class FakeBufferSource extends FakeNode {
   buffer: unknown = null;
   loop = false;
@@ -101,6 +104,7 @@ export class FakeAudioContext {
   nodes: FakeNode[] = [];
   gains: FakeGain[] = [];
   oscillators: FakeOsc[] = [];
+  panners: FakePanner[] = [];
   closed = false;
 
   constructor() {
@@ -137,6 +141,11 @@ export class FakeAudioContext {
   }
   createDelay() {
     return this.track(new FakeDelay()) as unknown as DelayNode;
+  }
+  createStereoPanner() {
+    const p = this.track(new FakePanner());
+    this.panners.push(p);
+    return p as unknown as StereoPannerNode;
   }
   createBufferSource() {
     return this.track(new FakeBufferSource()) as unknown as AudioBufferSourceNode;

@@ -222,11 +222,11 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
     },
   },
   {
-    id: "buildMode",
+    id: "serverRoom",
     module: 4,
     kind: "info",
-    targets: ['[data-tour="build-toggle"]'],
-    placement: "auto",
+    targets: [],
+    placement: "center",
     onEnter: (env) => {
       env.closeTriageTerminal();
       env.closeIncidentDetail();

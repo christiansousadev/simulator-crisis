@@ -4,7 +4,7 @@
 
 import { seedOf } from "./workerRig";
 import type { Engineer, Incident } from "../../types/game";
-import { DESK_ORDER, RESERVE_SLOTS } from "./officeGeometry";
+import { DESK_ORDER, EAST_WING_X, RESERVE_SLOTS } from "./officeGeometry";
 import {
   NODE,
   OFFICE_GRAPH,
@@ -116,10 +116,13 @@ export function planTargets(
 
 // the rendering host an engineer sprite is painted by. the scene paints back-to-front by layer, so a
 // walking sprite belongs to the layer whose furniture is just behind it: three bands inside the
-// engineering floor (split by world y, between the desk rows) and one inside the lounge
-export type WalkerBand = "w0" | "w1" | "w2" | "lounge";
+// engineering floor (split by world y, between the desk rows), one inside the lounge and one painted
+// after the east wing's rooms (IsometricOffice mounts it right after CafeLounge)
+export type WalkerBand = "w0" | "w1" | "w2" | "lounge" | "east";
+export const WALKER_BANDS: readonly WalkerBand[] = ["w0", "w1", "w2", "lounge", "east"];
 
 export function bandOf(x: number, y: number): WalkerBand {
+  if (x >= EAST_WING_X - 0.05) return "east";
   if (y >= 9.0 && x >= 8.2 && x <= 12.0) return "lounge";
   if (y < 2.9) return "w0";
   if (y < 5.3) return "w1";

@@ -15,7 +15,6 @@ export type ShortcutAction =
   | { type: "toggle-run" }
   | { type: "set-speed"; speed: 1 | 2 | 5 }
   | { type: "cycle-incident"; direction: 1 | -1 }
-  | { type: "toggle-build-mode" }
   | { type: "dock-tab"; tab: DockTabId }
   | { type: "toggle-dock" }
   | { type: "open-help" };
@@ -81,7 +80,6 @@ export function routeShortcut(input: ShortcutInput): ShortcutAction {
   // layouts where "?" needs AltGr (which arrives as a modifier and is never hijacked above)
   if (key === "?" || lower === "h") return { type: "open-help" };
 
-  if (lower === "b") return { type: "toggle-build-mode" };
   if (lower === "d") return { type: "toggle-dock" };
   const tab = DOCK_KEYS[lower];
   if (tab) return { type: "dock-tab", tab };

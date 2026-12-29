@@ -73,7 +73,7 @@ export const evolutionEs = {
       { title: "Bautismo de Fuego", summary: "Detecta una alerta, reconócela antes de la multa de MTTA y lee la tarjeta del incidente." },
       { title: "El Detective de Producción", summary: "Lee los logs del terminal CRT, encuentra la causa raíz, combina el runbook con ella y mira el costo." },
       { title: "El Guardián del Presupuesto", summary: "SLA, presupuesto de error, congelamiento de funcionalidades, dilemas del CAB y la status page pública." },
-      { title: "Ingeniería de Resiliencia", summary: "Pon al especialista correcto en el rack correcto y refuerza la topología en el Modo Build." },
+      { title: "Ingeniería de Resiliencia", summary: "Pon al especialista correcto en el rack correcto y invierte en mejoras de fiabilidad." },
     ],
     start: "Empezar",
     replay: "Repetir",

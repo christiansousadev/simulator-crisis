@@ -41,7 +41,7 @@ lint:
 # run both test suites with coverage -- the same checks CI runs
 test:
 	cd backend && $(PY) -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=74
-	cd frontend && npx tsc --noEmit && npm run test:coverage -- --maxWorkers=4 --minWorkers=1 \
+	cd frontend && npx tsc --noEmit && npm run test:coverage -- --maxWorkers=4 \
 		--coverage.thresholds.lines=57 --coverage.thresholds.statements=57 \
 		--coverage.thresholds.functions=47 --coverage.thresholds.branches=78
 

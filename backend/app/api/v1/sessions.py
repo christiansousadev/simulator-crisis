@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Literal, Optional
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.config import settings
 from app.core.version import get_app_version
 from app.engine.scenarios import SCENARIO_REGISTRY
 from app.engine.simulator import DEFAULT_PLAYER_ID, DIFFICULTY_PRESETS
@@ -22,8 +23,7 @@ class SessionResetRequest(BaseModel):
     # bounded to the same shape frontend/src/utils/playerId.ts actually generates
     # (crypto.randomUUID(), or its "player-<ms>-<hex>" fallback) and to the DB column width
     # (models.career.CareerRecord.player_id is String(64)) -- this is a sanity/storage-abuse
-    # guard, not an identity check: nothing here proves the caller owns this id (there is no
-    # auth layer), so career/leaderboard records remain attributable only on trust
+    # guard. Hosted authentication selects the account database before profile handling.
     player_id: Optional[str] = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     difficulty: Optional[Literal["intern", "standard", "chaos"]] = None
 
@@ -101,10 +101,16 @@ async def get_state(request: Request) -> Dict[str, Any]:
 async def start_simulation(
     request: Request,
     player_id: Optional[str] = Query(None, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
+    pause_at: Optional[int] = Query(None, ge=1, le=10_000_000),
 ) -> Dict[str, Any]:
     """RESUME SIMULATION TICK ADVANCEMENT"""
     engine = request.app.state.engine
-    if player_id and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
+    # browser tests replaying a recorded support game stop exactly on the next decision tick; outside
+    # production only (the game itself never uses it). A start without pause_at (the page resuming the
+    # clock) keeps a stop already requested by the test.
+    if pause_at is not None and settings.ENVIRONMENT != "production":
+        engine._support_pause_at = pause_at
+    if player_id and engine.support is None and engine.player_id == DEFAULT_PLAYER_ID and engine.current_tick == 0 and not engine.is_running:
         engine.player_id = player_id
         engine._load_career_progress()
         engine._persist_snapshot()

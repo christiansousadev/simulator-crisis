@@ -203,7 +203,12 @@ export function useIncidentLights(): IncidentLight[] {
     return () => pending.forEach((t) => clearTimeout(t));
   }, []);
 
-  return useMemo(() => [...current, ...leaving], [current, leaving]);
+  // Effects clear expired entries after paint. A new alert wins on this render too.
+  return useMemo(() => {
+    if (!leaving.length) return current;
+    const activeIds = new Set(current.map((light) => light.serviceId));
+    return [...current, ...leaving.filter((light) => !activeIds.has(light.serviceId))];
+  }, [current, leaving]);
 }
 
 const TONE_COLOR: Record<IncidentTone, string> = { red: "#ef4444", amber: "#f59e0b", yellow: "#facc15" };

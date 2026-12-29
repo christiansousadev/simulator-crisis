@@ -71,4 +71,52 @@ describe("master chain and datacenter ambience", () => {
     expect(ctx.oscillators.length).toBeGreaterThan(0);
     expect(ctx.oscillators.every((o) => o.stopped)).toBe(true);
   });
+
+  it("runs on the ambience bus, so the music slider no longer silences it", async () => {
+    const sound = await loadSound();
+    const engine = await import("./audioEngine");
+    sound.unlockAudio();
+    sound.startDatacenterAmbience();
+    const nodes = engine.getGraphNodes() as unknown as { buses: Record<string, unknown> };
+    const ctx = FakeAudioContext.instances[0];
+    const level = ctx.gains.find((g) => g.connections.includes(nodes.buses.ambience));
+    expect(level).toBeDefined();
+    expect(ctx.gains.some((g) => g !== nodes.buses.music && g.connections.includes(nodes.buses.music))).toBe(false);
+  });
+
+  it("schedules office life only while the floor is active", async () => {
+    vi.useFakeTimers();
+    const sound = await loadSound();
+    const ambient = await import("./ambientEngine");
+    sound.unlockAudio();
+    sound.setAmbienceActivity(0);
+    sound.startDatacenterAmbience();
+    vi.advanceTimersByTime(120_000);
+    expect(ambient.getAmbienceDebug().events.chatter).toBe(0);
+    expect(ambient.getAmbienceDebug().events.coffee).toBe(0);
+    sound.setAmbienceActivity(1);
+    vi.advanceTimersByTime(120_000);
+    const events = ambient.getAmbienceDebug().events;
+    expect(events.chatter).toBeGreaterThan(5);
+    expect(events.equipmentBeep).toBeGreaterThan(0);
+    // street traffic keeps passing regardless of the floor
+    expect(events.car).toBeGreaterThan(0);
+  });
+
+  it("fades rain in with the weather and drips only while it rains", async () => {
+    vi.useFakeTimers();
+    const sound = await loadSound();
+    const ambient = await import("./ambientEngine");
+    sound.unlockAudio();
+    sound.startDatacenterAmbience();
+    vi.advanceTimersByTime(30_000);
+    expect(ambient.getAmbienceDebug().events.drip).toBe(0);
+    const ctx = FakeAudioContext.instances[0];
+    const before = new Set(ctx.gains.flatMap((g) => (g.gain as FakeParam).calls));
+    sound.setAmbienceRain(1);
+    const rainTargets = ctx.gains.flatMap((g) => (g.gain as FakeParam).calls).filter((c) => !before.has(c) && c.type === "target" && c.args[0] > 0);
+    expect(rainTargets.length).toBeGreaterThanOrEqual(2);
+    vi.advanceTimersByTime(30_000);
+    expect(ambient.getAmbienceDebug().events.drip).toBeGreaterThan(3);
+  });
 });

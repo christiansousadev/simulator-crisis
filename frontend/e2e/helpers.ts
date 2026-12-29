@@ -1,5 +1,13 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import path from "node:path";
 import { BACKEND_URL } from "../playwright.config";
+
+// Resolve at capture time so Playwright isolates each run, project and retry.
+export function evidenceDir(id: string): string {
+  return process.env.EVIDENCE_OUTPUT_DIR
+    ? path.resolve(process.env.EVIDENCE_OUTPUT_DIR, id)
+    : test.info().outputPath("evidence", id);
+}
 
 // resets the live backend session to a known, deterministic state via its own REST API -- the
 // same session/reset + /pause + /speed calls used to stage every manual verification this suite
@@ -33,7 +41,7 @@ export async function getSessionState(request: APIRequestContext): Promise<Recor
 
 // Selected language + a fresh onboarding-seen flag, so every spec starts from the same title screen
 // regardless of what a previous manual session left in this browser's localStorage
-export async function withCleanLocalStorage(page: Page, language: "en" | "pt-BR" = "en"): Promise<void> {
+export async function withCleanLocalStorage(page: Page, language: "en" | "pt-BR" | "es" = "en"): Promise<void> {
   await page.addInitScript((locale) => {
     try {
       localStorage.setItem("incidentzero.language", locale);
@@ -54,7 +62,10 @@ export function titlePrimaryButton(page: Page) {
 // gone (it plays a short exit, during which it ignores pointer events) and for the office HUD
 export async function enterOffice(page: Page): Promise<void> {
   await page.goto("/");
-  await titlePrimaryButton(page).click();
+  // by test id: the accessible name changes with the language (pt-BR / es specs use this too)
+  await page.getByTestId("title-primary").click();
   await page.getByTestId("title-screen").waitFor({ state: "detached" });
   await page.locator('[data-tour="office-canvas"]').waitFor({ state: "visible" });
+  // the set slides back from behind the title wall: a click before it settles lands beside its target
+  await expect.poll(() => page.locator(".scene-stage").evaluate((el) => getComputedStyle(el).translate)).toMatch(/^(none|0px)$/);
 }

@@ -1,0 +1,542 @@
+{
+ "mode_id": "crisis_room",
+ "difficulty": "standard",
+ "seed": 808,
+ "outcome": "victory",
+ "final_tick": 56,
+ "score": {
+  "restored_on_time": 3,
+  "first_updates_on_time": 3,
+  "closed_in_sla": 8,
+  "confidence": 90,
+  "total": 560,
+  "restore_minutes": 115
+ },
+ "decisions": [
+  {
+   "tick": 0,
+   "action": "crisis_assign_lead",
+   "payload": {
+    "incident_id": "INV-01",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-001",
+    "category_id": "access",
+    "priority": "P1"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-001",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-001",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-001",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-002",
+    "category_id": "access",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-002",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-002",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-002",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 0,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "investigating"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-003",
+    "category_id": "access",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-003",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-003",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-003",
+    "incident_id": "INV-01"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-001",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-001"
+   }
+  },
+  {
+   "tick": 1,
+   "action": "collect_evidence",
+   "payload": {
+    "ticket_id": "T-001",
+    "source_id": "metrics"
+   }
+  },
+  {
+   "tick": 2,
+   "action": "submit_hypothesis",
+   "payload": {
+    "incident_id": "INV-01",
+    "cause_id": "auth_config_regression",
+    "evidence_ids": [
+     "CLUE-T-001-scope",
+     "OBS-001"
+    ]
+   }
+  },
+  {
+   "tick": 2,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "identified"
+   }
+  },
+  {
+   "tick": 2,
+   "action": "apply_runbook",
+   "payload": {
+    "incident_id": "INV-01",
+    "agent_id": "A-05",
+    "runbook_id": "restore_previous_config"
+   }
+  },
+  {
+   "tick": 2,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-01",
+    "template_id": "mitigating"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "crisis_assign_lead",
+   "payload": {
+    "incident_id": "INV-02",
+    "agent_id": "A-04"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-004",
+    "category_id": "sales",
+    "priority": "P1"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-004",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-004",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-004",
+    "incident_id": "INV-02"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-005",
+    "category_id": "sales",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-005",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-005",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-005",
+    "incident_id": "INV-02"
+   }
+  },
+  {
+   "tick": 4,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-02",
+    "template_id": "investigating"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-006",
+    "category_id": "sales",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-006",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-006",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-006",
+    "incident_id": "INV-02"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-004",
+    "agent_id": "A-04"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-004"
+   }
+  },
+  {
+   "tick": 5,
+   "action": "collect_evidence",
+   "payload": {
+    "ticket_id": "T-004",
+    "source_id": "metrics"
+   }
+  },
+  {
+   "tick": 6,
+   "action": "submit_hypothesis",
+   "payload": {
+    "incident_id": "INV-02",
+    "cause_id": "payment_capacity",
+    "evidence_ids": [
+     "CLUE-T-004-scope",
+     "OBS-002"
+    ]
+   }
+  },
+  {
+   "tick": 6,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-02",
+    "template_id": "identified"
+   }
+  },
+  {
+   "tick": 6,
+   "action": "apply_runbook",
+   "payload": {
+    "incident_id": "INV-02",
+    "agent_id": "A-05",
+    "runbook_id": "scale_replicas"
+   }
+  },
+  {
+   "tick": 6,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-02",
+    "template_id": "mitigating"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "crisis_assign_lead",
+   "payload": {
+    "incident_id": "INV-03",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "category_id": "network",
+    "priority": "P1"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-007",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-007",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-007",
+    "incident_id": "INV-03"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-008",
+    "category_id": "network",
+    "priority": "P2"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-008",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-008",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-008",
+    "incident_id": "INV-03"
+   }
+  },
+  {
+   "tick": 48,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-03",
+    "template_id": "investigating"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "triage_ticket",
+   "payload": {
+    "ticket_id": "T-009",
+    "category_id": "network",
+    "priority": "P3"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "publish_update",
+   "payload": {
+    "ticket_id": "T-009",
+    "template_id": "acknowledge"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "ask_user",
+   "payload": {
+    "ticket_id": "T-009",
+    "question_id": "scope"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "link_incident",
+   "payload": {
+    "ticket_id": "T-009",
+    "incident_id": "INV-03"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "assign_ticket",
+   "payload": {
+    "ticket_id": "T-007",
+    "agent_id": "A-03"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "start_work",
+   "payload": {
+    "ticket_id": "T-007"
+   }
+  },
+  {
+   "tick": 49,
+   "action": "collect_evidence",
+   "payload": {
+    "ticket_id": "T-007",
+    "source_id": "metrics"
+   }
+  },
+  {
+   "tick": 50,
+   "action": "submit_hypothesis",
+   "payload": {
+    "incident_id": "INV-03",
+    "cause_id": "search_dependency_slow",
+    "evidence_ids": [
+     "CLUE-T-007-scope",
+     "OBS-003"
+    ]
+   }
+  },
+  {
+   "tick": 50,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-03",
+    "template_id": "identified"
+   }
+  },
+  {
+   "tick": 50,
+   "action": "apply_runbook",
+   "payload": {
+    "incident_id": "INV-03",
+    "agent_id": "A-05",
+    "runbook_id": "isolate_search"
+   }
+  },
+  {
+   "tick": 50,
+   "action": "publish_update",
+   "payload": {
+    "incident_id": "INV-03",
+    "template_id": "mitigating"
+   }
+  }
+ ]
+}

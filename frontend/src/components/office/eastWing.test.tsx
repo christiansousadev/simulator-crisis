@@ -122,3 +122,28 @@ describe("east wing partition", () => {
     expect(blocked(EAST_WING_X, EAST_WING_DOOR.to + 0.5)).toBe(true);
   });
 });
+
+describe("interior finishing (phase 11)", () => {
+  it("translates every interior label in all three languages", async () => {
+    const { interiorStrings } = await import("../../i18n/interiorStrings");
+    const en = interiorStrings("en");
+    for (const lang of ["pt-BR", "es"] as const) {
+      const other = interiorStrings(lang);
+      expect(Object.keys(other).sort()).toEqual(Object.keys(en).sort());
+      for (const value of Object.values(other)) expect(value.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("signs the café door and keeps slice-of-life props off the economy tier", async () => {
+    const { useGraphicsStore } = await import("../../store/useGraphicsStore");
+    const prev = useGraphicsStore.getState().tier;
+    act(() => useGraphicsStore.setState({ tier: "high" }));
+    const { container, queryByTestId, unmount } = inSvg(<CafeLounge />);
+    expect(container.querySelector(".iz-plaque")?.textContent).toContain("CAFÉ");
+    expect(queryByTestId("cafe-dog")).not.toBeNull();
+    unmount();
+    act(() => useGraphicsStore.setState({ tier: "low" }));
+    expect(inSvg(<CafeLounge />).queryByTestId("cafe-dog")).toBeNull();
+    act(() => useGraphicsStore.setState({ tier: prev }));
+  });
+});

@@ -39,7 +39,7 @@ describe("useNextObjectiveKey", () => {
     expect(result.current).toBe("hireEngineer");
   });
 
-  it("suggests buying an upgrade once staffed and affordable, before build mode or achievements", () => {
+  it("suggests buying an upgrade once staffed and affordable, before achievements", () => {
     setTelemetry({
       engineers: [{} as TelemetryState["engineers"][number]],
       purchased_upgrades: [],
@@ -66,7 +66,6 @@ describe("useNextObjectiveKey", () => {
       active_incidents: [],
       engineers: [{} as TelemetryState["engineers"][number]],
       purchased_upgrades: ["apm_tracing"],
-      infrastructure_nodes: [{} as TelemetryState["infrastructure_nodes"][number]],
       achievements_unlocked: ["first_blood"],
       tick: 100,
     });

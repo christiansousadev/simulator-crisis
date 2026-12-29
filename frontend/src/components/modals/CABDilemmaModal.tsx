@@ -251,7 +251,7 @@ export default function CABDilemmaModal() {
               <span className="iz-label">{copy.deadline}</span>
               <span role="timer" className={`text-xs font-bold tabular-nums transition-colors duration-slow ${TONE_TEXT[tone]}`}>
                 {deciding && expired ? copy.resolving : copy.secondsLeft(seconds)}
-                <span className="ml-2 font-normal text-ink-500">{copy.ticksLeft(ticksLeft)}</span>
+                <span className="ml-2 font-normal text-ink-400">{copy.ticksLeft(ticksLeft)}</span>
               </span>
             </div>
             <div className="h-2 rounded-full bg-ink-800 overflow-hidden" aria-hidden="true">
@@ -342,7 +342,7 @@ export default function CABDilemmaModal() {
           <ModalFooter className="flex-col !items-stretch gap-2">
             <div className="flex items-baseline justify-between gap-3">
               <span className="iz-label">{copy.previewHeading}</span>
-              <span className="text-[10px] text-ink-500 truncate">{phase === "deciding" ? (previewChoice ? previewChoice.label : copy.previewHint) : copy.mustDecide}</span>
+              <span className="text-[10px] text-ink-400 truncate">{phase === "deciding" ? (previewChoice ? previewChoice.label : copy.previewHint) : copy.mustDecide}</span>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {DELTA_KEYS.map((key) => {
@@ -350,11 +350,12 @@ export default function CABDilemmaModal() {
                 const now = current[key];
                 return (
                   <div key={key} className="rounded-md border border-ink-800 bg-ink-950/60 px-2 py-1.5 min-w-0">
-                    <span className="iz-label block truncate !text-[9.5px]">{impactLabels[key]}</span>
-                    <span className="block text-xs font-bold font-num text-ink-200 tabular-nums truncate">
+                    <span className="iz-label block !text-[10px]">{impactLabels[key]}</span>
+                    {/* wraps after the arrow instead of cutting "$1,090,942 → $1,09…" */}
+                    <span className="block text-xs font-bold font-num text-ink-200 tabular-nums break-words [overflow-wrap:anywhere]">
                       {key === "budget" ? `$${Math.round(now).toLocaleString()}` : Math.round(now)}
                       {projected && delta !== 0 && (
-                        <span className="text-ink-500">
+                        <span className="text-ink-400">
                           {" → "}
                           {key === "budget" ? `$${Math.round(projected[key]).toLocaleString()}` : Math.round(projected[key])}
                         </span>

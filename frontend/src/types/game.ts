@@ -205,16 +205,8 @@ export interface ActiveScenario {
   objectives: ScenarioObjective[];
 }
 
-// build-mode infrastructure, mirrors app.engine.infrastructure.INFRASTRUCTURE_CATALOG
+// Infrastructure records loaded from older games.
 export type InfrastructureNodeType = "redis_cache" | "kafka_queue" | "db_read_replica" | "nginx_lb";
-
-export interface InfrastructureCatalogEntry {
-  node_type: InfrastructureNodeType;
-  name: string;
-  description: string;
-  cost: number;
-  requires_producer: boolean;
-}
 
 export interface InfrastructureNode {
   id: string;
@@ -275,7 +267,16 @@ export interface SaveSlot {
   tick: number;
   scenario_id: string | null;
   difficulty: DifficultyId;
-  budget: number;
+  // null for a support game (no cash in US$)
+  budget: number | null;
+  // support games (B01): what the slot holds
+  game_mode?: "classic" | "support";
+  mode_id?: string;
+  shift_index?: number;
+  shift_tick?: number;
+  end_tick?: number;
+  clock_minute?: number;
+  pending_objectives?: string[];
 }
 
 export interface TelemetryState {
@@ -320,6 +321,9 @@ export interface TelemetryState {
   stakeholder_feed?: StakeholderMessage[];
   // service_id -> tick the emergency throttle was last fired
   throttle_cooldowns?: Record<string, number>;
+  // "support" while an IT support game owns the session (audit B01)
+  game_mode?: "classic" | "support";
+  support?: import("./support").SupportState | null;
 }
 
 // mirrors backend audits._build_causal_chain: the teaching view of why an incident happened

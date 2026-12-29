@@ -141,7 +141,7 @@ const IncidentCard = memo(function IncidentCard({ item, service, dependents, cur
               </span>
             )}
             {/* technical id, kept as a secondary footnote */}
-            <span className="truncate font-num text-micro text-ink-500">#{inc.id}</span>
+            <span className="truncate font-num text-micro text-ink-400">#{inc.id}</span>
           </div>
           {!ghost && !readOnly && <IncidentActionButton incident={inc} />}
         </div>

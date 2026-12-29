@@ -30,7 +30,8 @@ function setServices(services: Service[]) {
 
 beforeEach(() => {
   rosterChoreographer.dispose();
-  useGameStore.setState({ runAnimations: [], triageIncidentId: null });
+  // a shift in progress: the borrowed day team only exists while the title is up
+  useGameStore.setState({ titleScreenVisible: false, runAnimations: [], triageIncidentId: null });
   setServices([svc("srv-auth")]);
 });
 

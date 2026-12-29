@@ -1,0 +1,813 @@
+{
+"mode_id": "isp_support",
+"difficulty": "standard",
+"seed": 606,
+"outcome": "victory",
+"final_tick": 96,
+"decisions": [
+{
+"tick": 0,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-001",
+"category_id": "network",
+"priority": "P3"
+}
+},
+{
+"tick": 0,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-001",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 0,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-001",
+"question_id": "other_device"
+}
+},
+{
+"tick": 1,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-001"
+}
+},
+{
+"tick": 1,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-001",
+"solution_id": "guide_wifi"
+}
+},
+{
+"tick": 9,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-002",
+"category_id": "access",
+"priority": "P3"
+}
+},
+{
+"tick": 9,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-002",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 9,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-002",
+"question_id": "identity"
+}
+},
+{
+"tick": 10,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-002",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 10,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-002"
+}
+},
+{
+"tick": 10,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-002",
+"solution_id": "fix_registration"
+}
+},
+{
+"tick": 12,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-003",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 12,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-003",
+"question_id": "error_message"
+}
+},
+{
+"tick": 12,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-004",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 12,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-004",
+"question_id": "error_message"
+}
+},
+{
+"tick": 12,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-005",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 12,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-005",
+"question_id": "error_message"
+}
+},
+{
+"tick": 12,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-006",
+"category_id": "network",
+"priority": "P2"
+}
+},
+{
+"tick": 12,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-006",
+"question_id": "error_message"
+}
+},
+{
+"tick": 12,
+"action": "inspect_segment",
+"payload": {
+"segment_id": "north_pop",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 13,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-007",
+"category_id": "network",
+"priority": "P3"
+}
+},
+{
+"tick": 13,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-007",
+"question_id": "error_message"
+}
+},
+{
+"tick": 13,
+"action": "declare_outage",
+"payload": {
+"segment_id": "north_pop",
+"evidence_id": "RD-001"
+}
+},
+{
+"tick": 13,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-003",
+"incident_id": "OUT-01"
+}
+},
+{
+"tick": 13,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-004",
+"incident_id": "OUT-01"
+}
+},
+{
+"tick": 13,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-005",
+"incident_id": "OUT-01"
+}
+},
+{
+"tick": 13,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-006",
+"incident_id": "OUT-01"
+}
+},
+{
+"tick": 13,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-007",
+"incident_id": "OUT-01"
+}
+},
+{
+"tick": 13,
+"action": "dispatch_repair",
+"payload": {
+"incident_id": "OUT-01",
+"crew_id": "F-01"
+}
+},
+{
+"tick": 18,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-008",
+"category_id": "erp",
+"priority": "P4"
+}
+},
+{
+"tick": 18,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-008",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 18,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-008",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 19,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-007",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 19,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-007"
+}
+},
+{
+"tick": 19,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-007",
+"solution_id": "guide_power_check"
+}
+},
+{
+"tick": 19,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-008",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 19,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-008"
+}
+},
+{
+"tick": 19,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-008",
+"solution_id": "explain_invoice"
+}
+},
+{
+"tick": 27,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-009",
+"category_id": "network",
+"priority": "P3"
+}
+},
+{
+"tick": 27,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-009",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 27,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-009",
+"question_id": "other_device"
+}
+},
+{
+"tick": 28,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-009",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 28,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-009"
+}
+},
+{
+"tick": 28,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-009",
+"solution_id": "guide_wifi"
+}
+},
+{
+"tick": 36,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-010",
+"category_id": "access",
+"priority": "P3"
+}
+},
+{
+"tick": 36,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-010",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 36,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-010",
+"question_id": "identity"
+}
+},
+{
+"tick": 37,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-010",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 37,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-010"
+}
+},
+{
+"tick": 37,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-010",
+"solution_id": "fix_registration"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-011",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-011",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-012",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-012",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-013",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-013",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-014",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-014",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-015",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-015",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-016",
+"category_id": "network",
+"priority": "P1"
+}
+},
+{
+"tick": 42,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-016",
+"question_id": "error_message"
+}
+},
+{
+"tick": 42,
+"action": "inspect_segment",
+"payload": {
+"segment_id": "transit",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 42,
+"action": "inspect_segment",
+"payload": {
+"segment_id": "center_pop",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 43,
+"action": "declare_outage",
+"payload": {
+"segment_id": "transit",
+"evidence_id": "RD-002"
+}
+},
+{
+"tick": 43,
+"action": "inspect_segment",
+"payload": {
+"segment_id": "north_pop",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 43,
+"action": "inspect_segment",
+"payload": {
+"segment_id": "south_pop",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-011",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-012",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-013",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-014",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-015",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 43,
+"action": "link_incident",
+"payload": {
+"ticket_id": "T-016",
+"incident_id": "OUT-02"
+}
+},
+{
+"tick": 44,
+"action": "request_recovery",
+"payload": {
+"incident_id": "OUT-02",
+"method": "failover",
+"agent_id": "A-04"
+}
+},
+{
+"tick": 45,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-017",
+"category_id": "erp",
+"priority": "P4"
+}
+},
+{
+"tick": 45,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-017",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 45,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-017",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 46,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-017",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 46,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-017"
+}
+},
+{
+"tick": 46,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-017",
+"solution_id": "explain_invoice"
+}
+},
+{
+"tick": 54,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-018",
+"category_id": "network",
+"priority": "P3"
+}
+},
+{
+"tick": 54,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-018",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 54,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-018",
+"question_id": "other_device"
+}
+},
+{
+"tick": 55,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-018",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 55,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-018"
+}
+},
+{
+"tick": 55,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-018",
+"solution_id": "guide_wifi"
+}
+},
+{
+"tick": 63,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-019",
+"category_id": "access",
+"priority": "P3"
+}
+},
+{
+"tick": 63,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-019",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 63,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-019",
+"question_id": "identity"
+}
+},
+{
+"tick": 64,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-019",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 64,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-019"
+}
+},
+{
+"tick": 64,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-019",
+"solution_id": "fix_registration"
+}
+},
+{
+"tick": 72,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-020",
+"category_id": "erp",
+"priority": "P4"
+}
+},
+{
+"tick": 72,
+"action": "publish_update",
+"payload": {
+"ticket_id": "T-020",
+"template_id": "acknowledge"
+}
+},
+{
+"tick": 72,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-020",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 73,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-020",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 73,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-020"
+}
+},
+{
+"tick": 73,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-020",
+"solution_id": "explain_invoice"
+}
+}
+],
+"impact": 18020
+}

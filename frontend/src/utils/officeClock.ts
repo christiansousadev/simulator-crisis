@@ -68,3 +68,9 @@ export function getTwilight(hour: number): number {
   const d = getDaylight(hour);
   return Math.max(0, 1 - Math.abs(2 * d - 1)) ** 1.5;
 }
+
+// THE SCENE'S HOUR OF DAY. Classic: one hour per tick from 08:00. Support games run their own
+// five-minute clock (and M04 a night shift), so the lighting follows support.clock_minute instead.
+export function sceneHour(telemetry: { tick: number; support?: { clock_minute: number } | null }): number {
+  return telemetry.support ? telemetry.support.clock_minute / 60 : getHourOfDay(telemetry.tick);
+}

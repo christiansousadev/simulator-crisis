@@ -1,0 +1,227 @@
+{
+  "opts": {
+    "scenarios": [
+      "staff-8"
+    ],
+    "runs": 1,
+    "warmup": 10,
+    "sample": 8,
+    "renderer": "gpu",
+    "tier": "auto",
+    "width": 1600,
+    "height": 1000,
+    "url": null,
+    "api": null,
+    "label": "profile",
+    "profile": true
+  },
+  "results": [
+    {
+      "scenario": "staff-8",
+      "staged": {
+        "hired": 8,
+        "bought": 0
+      },
+      "lighting": "default",
+      "fpsAvg": 20.1,
+      "fpsMin": 7.5,
+      "frameMedianMs": 50,
+      "frameP95Ms": 100,
+      "frameP99Ms": 116.7,
+      "frames": 161,
+      "titleReadyMs": 859,
+      "officeReadyMs": 3055,
+      "heapMB": 68.9,
+      "svgNodes": 10829,
+      "people": 21,
+      "peopleVisible": 21,
+      "characterHz": 18.5,
+      "characterHzMin": 15.7,
+      "animCostMs": 11.5,
+      "scriptMsPerS": 250.5,
+      "styleMsPerS": 179.5,
+      "layoutMsPerS": 32.4,
+      "taskMsPerS": 738.9,
+      "zoom": "operational",
+      "tier": "low",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "hotspots": [
+        {
+          "fn": "(program) @ :0",
+          "ms": 4102,
+          "pct": 49.1
+        },
+        {
+          "fn": "(idle) @ :0",
+          "ms": 2130,
+          "pct": 25.5
+        },
+        {
+          "fn": "setAttribute @ :0",
+          "ms": 448,
+          "pct": 5.4
+        },
+        {
+          "fn": "getAttribute @ :0",
+          "ms": 200,
+          "pct": 2.4
+        },
+        {
+          "fn": "draw @ index-DoMI-dPt.js:19356",
+          "ms": 118,
+          "pct": 1.4
+        },
+        {
+          "fn": "setAttr @ index-DoMI-dPt.js:19239",
+          "ms": 111,
+          "pct": 1.3
+        },
+        {
+          "fn": "(garbage collector) @ :0",
+          "ms": 111,
+          "pct": 1.3
+        },
+        {
+          "fn": "closedCurve @ index-DoMI-dPt.js:8930",
+          "ms": 109,
+          "pct": 1.3
+        },
+        {
+          "fn": "limbEnd @ index-DoMI-dPt.js:8970",
+          "ms": 96,
+          "pct": 1.1
+        },
+        {
+          "fn": "segments @ index-DoMI-dPt.js:8910",
+          "ms": 72,
+          "pct": 0.9
+        },
+        {
+          "fn": "paint @ index-DoMI-dPt.js:20077",
+          "ms": 62,
+          "pct": 0.7
+        },
+        {
+          "fn": "cap @ index-DoMI-dPt.js:8961",
+          "ms": 50,
+          "pct": 0.6
+        },
+        {
+          "fn": "shoePath @ index-DoMI-dPt.js:9106",
+          "ms": 46,
+          "pct": 0.6
+        },
+        {
+          "fn": "smoothClosedPath @ index-DoMI-dPt.js:8789",
+          "ms": 37,
+          "pct": 0.4
+        },
+        {
+          "fn": "update @ index-DoMI-dPt.js:17669",
+          "ms": 29,
+          "pct": 0.3
+        },
+        {
+          "fn": "placeRoot @ index-DoMI-dPt.js:20055",
+          "ms": 29,
+          "pct": 0.3
+        },
+        {
+          "fn": "headOutline @ index-DoMI-dPt.js:9167",
+          "ms": 26,
+          "pct": 0.3
+        },
+        {
+          "fn": "composeTarget @ index-DoMI-dPt.js:18112",
+          "ms": 23,
+          "pct": 0.3
+        },
+        {
+          "fn": "solveSkeleton @ index-DoMI-dPt.js:8669",
+          "ms": 21,
+          "pct": 0.2
+        },
+        {
+          "fn": "CreditCounter2 @ index-DoMI-dPt.js:13357",
+          "ms": 18,
+          "pct": 0.2
+        },
+        {
+          "fn": "hairVolumePath @ index-DoMI-dPt.js:9271",
+          "ms": 15,
+          "pct": 0.2
+        },
+        {
+          "fn": "handPath @ index-DoMI-dPt.js:9076",
+          "ms": 12,
+          "pct": 0.1
+        },
+        {
+          "fn": "advanceGait @ index-DoMI-dPt.js:17849",
+          "ms": 11,
+          "pct": 0.1
+        },
+        {
+          "fn": "solve @ index-DoMI-dPt.js:19154",
+          "ms": 10,
+          "pct": 0.1
+        },
+        {
+          "fn": "hairCapPath @ index-DoMI-dPt.js:9224",
+          "ms": 9,
+          "pct": 0.1
+        },
+        {
+          "fn": "tickClock @ index-DoMI-dPt.js:17207",
+          "ms": 9,
+          "pct": 0.1
+        },
+        {
+          "fn": "smoothOpenPath @ index-DoMI-dPt.js:8803",
+          "ms": 9,
+          "pct": 0.1
+        },
+        {
+          "fn": "ellipseArc @ index-DoMI-dPt.js:8829",
+          "ms": 9,
+          "pct": 0.1
+        },
+        {
+          "fn": "Ej @ vendor-react-W9KdhMnj.js:4461",
+          "ms": 9,
+          "pct": 0.1
+        },
+        {
+          "fn": "createBiquadFilter @ :0",
+          "ms": 9,
+          "pct": 0.1
+        }
+      ],
+      "run": 1
+    }
+  ],
+  "summary": [
+    {
+      "scenario": "staff-8",
+      "runs": 1,
+      "fpsAvg": 20.1,
+      "fpsMin": 7.5,
+      "frameMedianMs": 50,
+      "frameP95Ms": 100,
+      "frameP99Ms": 116.7,
+      "heapMB": 68.9,
+      "svgNodes": 10829,
+      "peopleVisible": 21,
+      "characterHz": 18.5,
+      "animCostMs": 11.5,
+      "scriptMsPerS": 250.5,
+      "styleMsPerS": 179.5,
+      "layoutMsPerS": 32.4,
+      "titleReadyMs": 859,
+      "officeReadyMs": 3055,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x00009A68) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "tier": "low",
+      "lighting": "default"
+    }
+  ]
+}

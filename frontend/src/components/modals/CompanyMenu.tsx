@@ -1,10 +1,12 @@
-import { Building2, ChevronDown, Check } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { screenPolishStrings } from "../../i18n/screenPolishStrings";
 import { useTranslation } from "../../i18n/useTranslation";
 import { useGameStore } from "../../store/useGameStore";
 import { addCompany, companies, selectCompany } from "../../utils/playerId";
-import Modal, { ModalBody, ModalHeader } from "../common/Modal";
+import Modal from "../common/Modal";
+import Key, { BackKey } from "../menu/Key";
 
+// THE BUILDING DIRECTORY: every company of this browser has its plate in the lobby.
 export default function CompanyMenu({ player, onSelect }: { player: string; onSelect: (id: string) => void }) {
   const language = useGameStore((s) => s.language);
   const t = useTranslation();
@@ -12,39 +14,49 @@ export default function CompanyMenu({ player, onSelect }: { player: string; onSe
   const [name, setName] = useState("");
   const [error, setError] = useState(false);
   const rows = companies();
+  const polish = screenPolishStrings(language);
+  const reasonId = useId();
   const [title, hint, label, create, message] = {
-    en: ["Local companies", "Each company has its own career and saves in this browser. All companies share one live operation.", "Company name", "Create", "Enter a unique name and enable local storage."],
-    "pt-BR": ["Empresas locais", "Cada empresa tem carreira e partidas salvas próprias neste navegador. Todas compartilham uma operação ativa.", "Nome da empresa", "Criar", "Use um nome diferente e habilite o armazenamento local."],
-    es: ["Empresas locales", "Cada empresa tiene una carrera y partidas guardadas en este navegador. Todas comparten una operación activa.", "Nombre de la empresa", "Crear", "Usa un nombre diferente y activa el almacenamiento local."],
+    en: ["Local companies", "Each company keeps its own career and saves in this browser. They share one live game.", "Company name", "Create", "That name is taken or this browser is blocking storage. Try another name or allow storage."],
+    "pt-BR": ["Empresas locais", "Cada empresa guarda a própria carreira e as próprias partidas neste navegador. Todas dividem uma partida ativa.", "Nome da empresa", "Criar", "Esse nome já existe ou o navegador bloqueia o armazenamento. Tente outro nome ou libere o armazenamento."],
+    es: ["Empresas locales", "Cada empresa guarda su propia carrera y sus partidas en este navegador. Todas comparten una partida activa.", "Nombre de la empresa", "Crear", "Ese nombre ya existe o el navegador bloquea el almacenamiento. Prueba otro nombre o permite el almacenamiento."],
   }[language];
-  const choose = (id: string) => { onSelect(id); setOpen(false); };
+  const close = () => setOpen(false);
+  const choose = (id: string) => { onSelect(id); close(); };
   return <>
-    <button type="button" aria-label={title} data-testid="local-companies" className="menu-choice flex items-center px-4 py-3 text-sm gap-2 rounded-full"
+    <button type="button" aria-label={title} data-testid="local-companies" className="m-plate min-w-0"
       onClick={() => { setOpen(true); setName(""); setError(false); }}>
-      <Building2 size={16} className="text-brand-300" />
-      <span className="hidden sm:block max-w-[18vw] truncate">{rows.find((row) => row.id === player)?.name}</span>
-      <ChevronDown size={14} />
+      <span className="truncate">{rows.find((row) => row.id === player)?.name}</span>
     </button>
-    <Modal open={open} onClose={() => setOpen(false)} title={title} layer="system" size="md">
-      <ModalHeader title={title} closeLabel={t.common.close} onClose={() => setOpen(false)} />
-      <ModalBody className="p-5 space-y-3">
-        <p className="text-sm text-ink-300">{hint}</p>
-        {rows.map((item) => <button key={item.id} className="chapter" aria-pressed={item.id === player} type="button"
-          onClick={() => selectCompany(rows, item.id) ? choose(item.id) : setError(true)}>
-          <Building2 size={16} />{item.name}{item.id === player && <Check size={16} className="ml-auto" />}
-        </button>)}
-        <form className="flex gap-2" onSubmit={(event) => {
-          event.preventDefault();
-          const created = addCompany(name);
-          if (created) choose(created.id);
-          else setError(true);
-        }}>
-          <input maxLength={32} aria-label={label} placeholder={label} value={name} required onChange={(e) => setName(e.target.value)}
-            className="iz-well min-w-0 flex-1 px-3 text-sm text-ink-50" />
-          <button type="submit" disabled={!name.trim()} className="iz-btn iz-btn-primary px-4 py-3 text-sm">{create}</button>
-        </form>
-        {error && <p role="alert" className="text-sm text-warn-300">{message}</p>}
-      </ModalBody>
+    <Modal open={open} onClose={close} labelledBy={`${reasonId}-title`} layer="system" size="md" material="board">
+      <header>
+        <BackKey onClick={close}>{t.common.close}</BackKey>
+        <h2 id={`${reasonId}-title`}>{title}</h2>
+        <p>{hint}</p>
+      </header>
+      <ul>
+        {rows.map((item) => (
+          <li key={item.id}>
+            <button className="m-plate" aria-pressed={item.id === player} type="button"
+              onClick={() => selectCompany(rows, item.id) ? choose(item.id) : setError(true)}>
+              <span className="truncate">{item.name}</span>
+            </button>
+            <span aria-hidden="true" className="m-led" data-state={item.id === player ? "up" : "off"} />
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(event) => {
+        event.preventDefault();
+        const created = addCompany(name);
+        if (created) choose(created.id);
+        else setError(true);
+      }}>
+        <input maxLength={32} aria-label={label} placeholder={label} value={name} required onChange={(e) => setName(e.target.value)} className="m-field" />
+        <Key type="submit" tone="go" disabled={!name.trim()} aria-describedby={!name.trim() ? reasonId : undefined}
+          title={!name.trim() ? polish.companyNameRequired : undefined}>{create}</Key>
+      </form>
+      {!name.trim() && <p id={reasonId} className="sr-only">{polish.companyNameRequired}</p>}
+      {error && <p role="alert" className="m-warn">{message}</p>}
     </Modal>
   </>;
 }

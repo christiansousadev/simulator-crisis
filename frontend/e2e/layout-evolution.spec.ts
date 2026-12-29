@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { BACKEND_URL } from "../playwright.config";
 import { enterOffice, resetSession, withCleanLocalStorage } from "./helpers";
+import { probeTopbarMeters } from "./layoutProbe";
 
 test.beforeEach(async ({ page, request, locale }) => {
   await resetSession(request, { difficulty: "intern", pause: true });
-  await withCleanLocalStorage(page, locale === "pt-BR" ? "pt-BR" : "en");
+  await withCleanLocalStorage(page, locale === "pt-BR" ? "pt-BR" : locale?.startsWith("es") ? "es" : "en");
 });
 
 async function checkHeader(page: Page) {
@@ -21,6 +22,30 @@ async function checkHeader(page: Page) {
   for (const group of layout.groups) expect(group.overflow, JSON.stringify(layout.groups)).toBeLessThanOrEqual(0);
   for (let i = 1; i < layout.groups.length; i++) expect(layout.groups[i].left).toBeGreaterThanOrEqual(layout.groups[i - 1].right - 0.5);
   await expect(page.locator('[data-tour="topbar-kpis"]')).toBeVisible();
+  // INNER ELEMENTS (audit 4.5): the outer groups used to pass while the error-budget percentage and
+  // label spilled 2–12 px into the cash counter. Every icon, label, value, bar and badge of every
+  // meter must stay inside its meter, never touch another meter's parts, and never be clipped.
+  const meters = await probeTopbarMeters(page);
+  expect(meters.meters).toBeGreaterThanOrEqual(3);
+  expect(meters.leaks, JSON.stringify(meters.leaks)).toEqual([]);
+  expect(meters.overlaps, JSON.stringify(meters.overlaps)).toEqual([]);
+  expect(meters.clipped, JSON.stringify(meters.clipped)).toEqual([]);
+}
+
+// toggles the feature freeze in the live store (the badge replaces the bar in the same slot)
+async function setFreeze(page: Page, frozen: boolean) {
+  await page.evaluate((f) => {
+    const store = (window as unknown as { __GAME_STORE__: { getState: () => { telemetry: object }; setState: (s: object) => void } }).__GAME_STORE__;
+    store.setState({ telemetry: { ...store.getState().telemetry, feature_freeze_active: f, error_budget_remaining_ratio: f ? 0 : 1, sla_percentage: f ? 61.5 : 100 } });
+  }, frozen);
+  await expect(page.locator('[data-part="freeze-badge"]')).toHaveCount(frozen ? 1 : 0);
+  // Measure the settled header after React commits the new badge and starts its feedback.
+  await page.locator("header").evaluate(async (header) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const feedback = header.getAnimations({ subtree: true })
+      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+    await Promise.all(feedback.map((animation) => animation.finished.catch(() => undefined)));
+  });
 }
 
 // the HUD must keep every critical meter on screen at common laptop sizes: nothing may overflow its
@@ -107,20 +132,25 @@ test("the rack radial menu offers a quick acknowledge and an emergency throttle"
     .toBe("acknowledged");
 });
 // Test live resizing through every change of HUD density, including the expanded meters.
-for (const locale of ["pt-BR", "en-US"]) {
+for (const locale of ["pt-BR", "en-US", "es-ES"]) {
   test.describe(locale, () => {
     test.use({ locale });
     test("header stays readable at desktop breakpoints", async ({ page }) => {
+      test.setTimeout(150_000);
       await page.goto("/");
       await page.getByTestId("title-primary").click();
       await page.getByTestId("title-screen").waitFor({ state: "detached" });
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator("header")).toContainText(locale === "pt-BR" ? "Dia 1" : "Day 1");
-      for (const width of [1280, 1366, 1400, 1440, 1536, 1600, 1720, 1800, 1920, 2160, 1440]) {
+      await expect(page.locator("header")).toContainText(locale === "pt-BR" ? "Dia 1" : locale === "es-ES" ? "Día 1" : "Day 1");
+      for (const width of [1280, 1366, 1400, 1440, 1536, 1600, 1720, 1800, 1920, 2160, 2560, 1440]) {
         await test.step(String(width) + "px", async () => {
           await page.setViewportSize({ width, height: 900 });
           await expect(page.locator("header [data-kpi]")).toHaveCount(width >= 2160 ? 6 : 3);
-          await checkHeader(page);
+          for (const frozen of [false, true]) {
+            await setFreeze(page, frozen);
+            await checkHeader(page);
+          }
+          await setFreeze(page, false);
         });
       }
     });

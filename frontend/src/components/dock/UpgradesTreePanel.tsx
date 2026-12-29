@@ -61,7 +61,16 @@ const UpgradeCard = memo(function UpgradeCard({ upg, budget, purchasedUpgrades, 
       onClick={() => onPurchase(upg)}
       disabled={disabled}
       aria-busy={pending}
-      title={owned ? copy.description : t.hud.upgrades.buyTitle(copy.name, price)}
+      // the tooltip says why a locked / unaffordable card cannot be bought, not just its price
+      title={
+        owned
+          ? copy.description
+          : !prereqMet
+          ? t.hud.upgrades.requires(prereqName ?? "")
+          : !affordable
+          ? t.hud.upgrades.shortBy(`$${(upg.cost - budget).toLocaleString()}`)
+          : t.hud.upgrades.buyTitle(copy.name, price)
+      }
       className={`iz-card group relative w-full overflow-hidden p-2.5 text-left transition-[background-color,border-color,box-shadow,transform] duration-base disabled:cursor-not-allowed ${
         owned
           ? "!border-ok-500/50 !bg-ok-950/35"

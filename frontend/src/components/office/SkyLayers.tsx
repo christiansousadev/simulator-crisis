@@ -11,7 +11,8 @@ const CLOUDS: ReadonlyArray<readonly [number, number, number, number, number]> =
 ];
 
 // THE SKY BEHIND THE SKYLINE. A static daytime gradient (scene.css, on the office container's
-// ::before) under cross-fading dawn / sunset / overcast / night / late-night layers, a sun and a moon
+// ::before) under cross-fading morning / afternoon / dawn / sunset / overcast / night / late-night
+// layers (each its own compositor layer: the clock only changes their opacities), a sun and a moon
 // that travel along their arcs and slow-drifting clouds. Every layer reads the lighting variables
 // written on this wrapper (lightingBus scope), so the sky eases with the clock without re-rendering;
 // the layers only change opacity / position, and the clouds move with compositor-only transforms.
@@ -19,6 +20,8 @@ function SkyLayers() {
   const scope = useLightScope();
   return (
     <div ref={scope} className="iz-sky" aria-hidden="true">
+      <div className="iz-sky-layer iz-sky-morning" />
+      <div className="iz-sky-layer iz-sky-afternoon" />
       <div className="iz-sky-layer iz-sky-dawn" />
       <div className="iz-sky-layer iz-sky-dusk" />
       <div className="iz-sky-layer iz-sky-overcast" />

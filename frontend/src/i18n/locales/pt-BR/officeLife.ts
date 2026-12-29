@@ -17,5 +17,4 @@ export const officeLifePt = {
     close: "FECHAR",
     noOpenIncident: "Nenhum incidente aberto neste serviço",
   },
-  buildGhost: { nextSlot: "PRÓXIMA VAGA" },
 } satisfies OfficeLifeCopy;

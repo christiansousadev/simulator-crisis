@@ -1,13 +1,16 @@
 # Security Policy
 
-IncidentZero is a portfolio/demo project — a single-operator crisis simulation game, not
-production infrastructure. It intentionally documents its own security posture in detail rather
-than glossing over it; the authoritative source is
-[`audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md`, § 5](./audits/docs/01_SYSTEM_ARCHITECTURE_AND_DATA_FLOW.md#5-security--isolation-boundaries).
+Reviewed on 18 December 2026.
 
-_Reviewed on December 12, 2026. This review covers the local application and test configuration._
+## Invite-only hosting
 
-## Deployment boundaries
+Use [compose.hosted.yml](./compose.hosted.yml) by itself. Only Caddy exposes ports. The hosted entrypoint requires an exact HTTPS origin and provisioned accounts. Each account gets its own engine, random state, database and report directory. A client-provided profile ID is scoped inside that account.
+
+The operator generates random 256-bit access keys and stores their SHA-256 digests. Keys are reusable bearer secrets. Use the [rotation and recovery procedure](./docs/HOSPEDAGEM.md) if one leaks. One server-side login per account lasts up to eight hours. A Secure, HttpOnly, SameSite=Strict host cookie selects the login. An additional per-login path segment binds old tabs to their original session. Writes and WebSocket upgrades require the configured origin. Logout, expiry and replacement invalidate the login and disconnect telemetry.
+
+This profile targets a small invited group on a single worker. Use a separate browser profile on shared devices. Restrict proxy logs, backups and access to the Docker host. Provisioning, capacity tests, monitoring and encrypted off-host backups are operator responsibilities. The external AI provider is disabled in this deployment.
+
+## Local launchers and default Compose
 
 - The application is designed for a single operator on a trusted host. REST and WebSocket endpoints have no authentication. Keep the API private.
 - The launchers and Compose ports bind locally. Browser requests and WebSockets accept localhost and loopback origins. `CORS_ORIGINS` extends that list with comma-separated origins. Origin checks do not identify the caller. Clients outside a browser can call the API directly.
@@ -28,8 +31,6 @@ _Reviewed on December 12, 2026. This review covers the local application and tes
 - **Client-supplied `player_id`** scopes career/leaderboard records with no ownership proof
   beyond format/length validation — sufficient to stop garbage input, not identity spoofing on
   the global Hall of Fame. See `frontend/src/utils/playerId.ts`.
-
-If you're deploying this beyond local/demo use, address the items above first — isolating operators and authenticating every state-changing request are the two with the most impact.
 
 ## Reporting a vulnerability
 

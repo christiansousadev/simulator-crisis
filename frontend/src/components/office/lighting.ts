@@ -37,6 +37,9 @@ export interface LightTargets {
   dusk: number;
   noon: number;
   late: number;
+  // the crisp, cool low sun of the morning and the warm golden light of the afternoon
+  morning: number;
+  afternoon: number;
   // office ceiling lights (on through the evening, dimmed to a skeleton set in the small hours)
   interior: number;
   // share of the city's windows that are lit
@@ -96,6 +99,8 @@ const AMBIENT_KEYS = [
   "dusk",
   "noon",
   "late",
+  "morning",
+  "afternoon",
   "interior",
   "city",
   "overcast",
@@ -170,6 +175,8 @@ export function computeLightTargets(hour: number, level: DefconLevel, weather: W
   const dawn = bump(h, 4.6, 5.9, 6.3, 7.6);
   const dusk = bump(h, 16.6, 18.1, 18.6, 19.9);
   const noon = bump(h, 10.6, 12, 13.2, 14.6);
+  const morning = bump(h, 6.6, 7.8, 9.4, 11);
+  const afternoon = bump(h, 13.6, 14.9, 16.3, 17.6);
   const sun = sunPosition(h);
   const moon = moonPosition(h);
   const overcast = clamp01(weather.overcast);
@@ -200,6 +207,8 @@ export function computeLightTargets(hour: number, level: DefconLevel, weather: W
     dusk,
     noon,
     late,
+    morning,
+    afternoon,
     interior,
     city,
     overcast,
@@ -484,5 +493,113 @@ export function lightVars(s: LightState): Record<string, string> {
     "--sweep": fmt(s.sweep),
     "--lights": fmt(s.lights),
     "--emit": fmt(emit),
+    "--veh-lights": fmt(vehicleLightLevel(s)),
+    "--morning": fmt(s.morning),
+    "--afternoon": fmt(s.afternoon),
   };
+}
+
+// ---- COMPOSITOR LAYERS ---------------------------------------------------------------------------
+// The day / night look is carried by a few flat overlay layers (lightLayers.tsx) whose CONTENT never
+// changes: a lighting change only writes their `opacity`, which the compositor applies without
+// rasterizing anything. The big scene layers underneath (floor, props, city block, skyline) carry no
+// lighting variables at all, so a dusk transition no longer re-rasterizes them several times a second.
+
+export type LightLayer = "shadeExterior" | "shadeOffice" | "tint" | "cityDusk" | "cityNight";
+
+export const LIGHT_LAYERS: readonly LightLayer[] = ["shadeExterior", "shadeOffice", "tint", "cityDusk", "cityNight"];
+
+// warm and cool tints of the seven phases, composited into ONE layer: [rgb, strength]
+const TINTS = {
+  dawn: [[228, 150, 166], 0.12],
+  morning: [[192, 218, 246], 0.07],
+  noon: [[255, 243, 220], 0.05],
+  afternoon: [[255, 204, 132], 0.09],
+  dusk: [[240, 136, 72], 0.15],
+  late: [[34, 78, 104], 0.1],
+  overcast: [[74, 88, 102], 0.15],
+} as const;
+
+export interface TintLook {
+  // rgb() of the composited tint, quantized so it rarely changes (it is the only colour a layer repaints)
+  color: string;
+  alpha: number;
+}
+
+// N translucent layers of colour C_i at alpha a_i over a base composite to ONE layer of colour C and
+// alpha A (a chain of lerps is itself a lerp): A = 1 - prod(1 - a_i), C = sum(a_i C_i prod_{j>i}(1 - a_j)) / A
+export function tintLook(s: LightState): TintLook {
+  const parts: Array<[readonly number[], number]> = [
+    [TINTS.dawn[0], s.dawn * TINTS.dawn[1]],
+    [TINTS.morning[0], s.morning * TINTS.morning[1]],
+    [TINTS.noon[0], s.noon * TINTS.noon[1]],
+    [TINTS.afternoon[0], s.afternoon * TINTS.afternoon[1]],
+    [TINTS.dusk[0], s.dusk * TINTS.dusk[1]],
+    [TINTS.late[0], s.late * TINTS.late[1]],
+    [TINTS.overcast[0], s.overcast * TINTS.overcast[1] * (1 - 0.5 * s.night)],
+  ];
+  let keep = 1;
+  const acc = [0, 0, 0];
+  for (const [rgb, a] of parts) {
+    const k = clamp01(a);
+    for (let i = 0; i < 3; i++) acc[i] = acc[i] * (1 - k) + rgb[i] * k;
+    keep *= 1 - k;
+  }
+  const alpha = 1 - keep;
+  if (alpha < 0.002) return { color: "rgb(255,243,220)", alpha: 0 };
+  const q = (v: number) => Math.min(255, Math.round(v / alpha / 8) * 8);
+  return { color: `rgb(${q(acc[0])},${q(acc[1])},${q(acc[2])})`, alpha };
+}
+
+// how dark the night layer over the exterior / the office gets. The office is lifted by its own
+// ceiling lights (a skeleton set late at night) and dims a little under emergency power.
+export function layerOpacities(s: LightState): Record<LightLayer, number> {
+  const interior = s.interior * s.lights;
+  const warm = Math.max(s.dusk, s.dawn * 0.7);
+  return {
+    shadeExterior: clamp01(s.night * 0.62 + s.late * 0.1),
+    shadeOffice: clamp01(s.night * (0.58 - interior * 0.17) + s.late * 0.09 + s.alertDark * 0.06 + (1 - s.lights) * 0.14),
+    tint: tintLook(s).alpha,
+    cityDusk: clamp01(warm * (1 - 0.4 * s.night)),
+    cityNight: clamp01(s.night),
+  };
+}
+
+// headlights and tail lights: on after dusk and whenever it rains
+export function vehicleLightLevel(s: LightState): number {
+  return clamp01(Math.max((s.night - 0.2) * 3, s.rain * 0.7, s.overcast * (s.night + 0.2)));
+}
+
+// ---- SUN SHADOWS ---------------------------------------------------------------------------------
+// The exterior's cast shadows point away from the sun: long toward +x in the morning (sun behind the
+// west glazing), short at noon, long toward +y toward sunset. Quantized into a few steps so the static
+// ground layer is re-drawn a handful of times per in-game day, never per frame.
+
+export interface SunShadow {
+  // step id; -1 = no cast shadows (night, or the sun too low / too overcast)
+  step: number;
+  // unit direction of the shadow on the ground (grid units) and its length per unit of height
+  dx: number;
+  dy: number;
+  reach: number;
+  alpha: number;
+}
+
+export const SUN_STEPS = 7;
+export const NO_SUN_SHADOW: SunShadow = { step: -1, dx: 0.7, dy: 0.7, reach: 0.6, alpha: 0 };
+
+export function sunShadowAt(s: Pick<LightState, "sunX" | "sunY" | "sunUp" | "overcast" | "night">): SunShadow {
+  const strength = s.sunUp * (1 - 0.75 * s.overcast) * (1 - s.night);
+  if (strength < 0.2) return NO_SUN_SHADOW;
+  const t = clamp01((s.sunX - 8) / 82);
+  const bin = Math.round(t * (SUN_STEPS - 1));
+  const tq = bin / (SUN_STEPS - 1);
+  const elevation = Math.sin(Math.PI * tq);
+  const deg = 14 + 56 * elevation;
+  const reach = Math.min(2.6, Math.max(0.35, 1 / Math.tan((deg * Math.PI) / 180)));
+  const ux = 1 - 0.85 * tq;
+  const uy = 0.15 + 0.85 * tq;
+  const n = Math.hypot(ux, uy);
+  const level = strength > 0.6 ? 2 : 1;
+  return { step: bin * 3 + level, dx: ux / n, dy: uy / n, reach, alpha: level === 2 ? 1 : 0.55 };
 }

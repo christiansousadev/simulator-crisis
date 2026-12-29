@@ -257,7 +257,9 @@ Em uma especificação temporária separada, abri o escritório com o mesmo esta
 | B03 · Histórico e comparação | `src/components/modals/HallOfFameModal.tsx:115–117,191–197` troca data global por dias e mostra somente três desafios no filtro. `api/v1/career.py:225–230` repete o subconjunto. `PostMatchDebriefModal.tsx:177–180` soma um dia ao contador e busca dois eventos ausentes do catálogo como alternativa ao registro. | Gerar filtros pelo catálogo, distinguir dia atual de dias completos, usar eventos reais e testar registros de todos os modos, inclusive custom, com duração idêntica e datas diferentes. |
 | B04 · Documentação e galeria | Migrações, retomada, 503 da entrevista, toque, ícones e contagens de teste estão descritos de formas diferentes. `.env.example:24–27` ainda prevê 503 sem chave. As capturas de contenção e debrief não exibem todas as informações anunciadas. | Atualizar as duas línguas e as especificações na mesma mudança. Gerar contagens a partir dos artefatos e verificar as telas pelo conteúdo visível. Ver [inventário](DOCUMENTOS.md). |
 
-## Plano de correção e testes de aceite
+## Critérios de aceite registrados em 12/12/2026
+
+Esta tabela preserva os critérios do parecer inicial. A [revalidação](VALIDACAO.md) registra os resultados das correções.
 
 | Ordem | Frente sugerida | Critério para avançar |
 |---|---|---|

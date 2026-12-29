@@ -1,0 +1,166 @@
+{
+"mode_id": "academy_triage",
+"final_tick": 8,
+"decisions": [
+{
+"tick": 0,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-001",
+"category_id": "printing",
+"priority": "P4"
+}
+},
+{
+"tick": 0,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-001",
+"question_id": "workaround"
+}
+},
+{
+"tick": 1,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-002",
+"category_id": "sales",
+"priority": "P2"
+}
+},
+{
+"tick": 1,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-002",
+"question_id": "scope"
+}
+},
+{
+"tick": 1,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-001"
+}
+},
+{
+"tick": 1,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-001",
+"solution_id": "redirect_print_queue"
+}
+},
+{
+"tick": 2,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-003",
+"category_id": "erp",
+"priority": "P3"
+}
+},
+{
+"tick": 2,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-003",
+"question_id": "recent_change"
+}
+},
+{
+"tick": 2,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-002",
+"agent_id": "A-02"
+}
+},
+{
+"tick": 2,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-002"
+}
+},
+{
+"tick": 2,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-002",
+"solution_id": "recover_terminal_session"
+}
+},
+{
+"tick": 3,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-003",
+"agent_id": "A-03"
+}
+},
+{
+"tick": 3,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-003"
+}
+},
+{
+"tick": 3,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-003",
+"solution_id": "sync_erp_profile"
+}
+},
+{
+"tick": 4,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-004",
+"category_id": "access",
+"priority": "P4"
+}
+},
+{
+"tick": 4,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-004",
+"question_id": "identity"
+}
+},
+{
+"tick": 5,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-004",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 5,
+"action": "start_work",
+"payload": {
+"ticket_id": "T-004"
+}
+},
+{
+"tick": 5,
+"action": "apply_solution",
+"payload": {
+"ticket_id": "T-004",
+"solution_id": "access_recovery"
+}
+}
+]
+}

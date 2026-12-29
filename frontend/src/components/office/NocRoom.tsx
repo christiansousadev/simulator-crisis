@@ -6,7 +6,9 @@ import IsoBox, { IsoCylinder, Slab, facePoints, quadPoints } from "./IsoBox";
 import IsoFaceDecal from "./IsoFaceDecal";
 import { project } from "./isoMath";
 import { useLightScope } from "./lightingBus";
-import { FABRIC, FloorFinish, METAL, NightGlow, OfficePlant } from "./OfficeProps";
+import { useInteriorStrings } from "../../i18n/interiorStrings";
+import { GridFloor } from "./FloorDecals";
+import { FABRIC, FloorFinish, METAL, NightGlow, OfficePlant, useRichInterior } from "./OfficeProps";
 import { DESK_TOP_Z, EAST_WING_X, FLOOR, NOC_ORIGIN, NOC_SIZE, SEAT_OFFSET } from "./officeGeometry";
 
 const O = NOC_ORIGIN;
@@ -78,6 +80,7 @@ function OperatorConsole({ screens }: { screens: string[] }) {
               </g>
             ))}
             <Slab x={kb.x - 0.15} y={kb.y - 0.04} z={T} w={0.3} d={0.08} h={0.01} color="#2b3038" />
+            {i !== 1 && <IsoCylinder x={kb.x + 0.24} y={kb.y - 0.1} z={T} r={0.028} h={0.055} color={i ? "#c8674a" : "#f4efe6"} gloss={false} />}
           </g>
         );
       })}
@@ -88,7 +91,7 @@ function OperatorConsole({ screens }: { screens: string[] }) {
 // VIDEO WALL: a grid of thin-bezel panels. Under construction only the empty mounting frame and a
 // couple of panels still in their wrapping; operational fills two rows of live service tiles;
 // full adds the top ticker row, a world map and the anomaly radar.
-function VideoWall({ stage, tiles }: { stage: NocStage; tiles: Array<{ name: string; status: keyof typeof STATUS }> }) {
+function VideoWall({ stage, tiles, live }: { stage: NocStage; tiles: Array<{ name: string; status: keyof typeof STATUS }>; live: string }) {
   const { x, y, w, d } = NOC_LAYOUT.videoWall;
   const cols = 4;
   const rows = stage === "full" ? 3 : 2;
@@ -110,7 +113,14 @@ function VideoWall({ stage, tiles }: { stage: NocStage; tiles: Array<{ name: str
           <Slab x={x} y={y + 0.04} z={z0 + cellH * 3} w={w} d={0.05} h={0.04} color={METAL.alu} />
         </>
       ) : (
-        <IsoBox x={x} y={y} z={0.03} w={w} d={d} h={z0 + cellH * rows + 0.04 - 0.03} color="#3a404a" fillRight="#262b33" />
+        <>
+          <IsoBox x={x} y={y} z={0.03} w={w} d={d} h={z0 + cellH * rows + 0.04 - 0.03} color="#3a404a" fillRight="#262b33" />
+          {/* on-air tag in the bottom bezel: the room is always watching */}
+          <IsoFaceDecal x={x + w - 0.62} y={face + 0.004} z={z0 - 0.02} axis="x">
+            <circle cx={2.4} cy={2.4} r={1.3} fill="#ef4444" className="animate-blink" />
+            <text x={4.8} y={3.6} fill="#fca5a5" style={{ fontSize: 3, fontFamily: "monospace", fontWeight: 800, letterSpacing: "0.12em" }}>{live}</text>
+          </IsoFaceDecal>
+        </>
       )}
       {stage === "construction" ? (
         <g data-testid="noc-wall-bare">
@@ -146,6 +156,7 @@ function VideoWall({ stage, tiles }: { stage: NocStage; tiles: Array<{ name: str
               </g>
             );
           })}
+          {stage === "full" && <WorldClocks x={x + 1.1} y={face} z={z0 + cellH * 3 + 0.06} />}
           {stage === "full" && (
             <g data-testid="noc-wall-full">
               <polygon points={facePoints("x", face + 0.003, x + 0.03, w - 0.06, z0 + 2 * cellH + 0.02, cellH - 0.04)} fill="#0c1a24" />
@@ -162,6 +173,40 @@ function VideoWall({ stage, tiles }: { stage: NocStage; tiles: Array<{ name: str
           )}
         </g>
       )}
+    </g>
+  );
+}
+
+// THREE WORLD CLOCKS on a slim bar over the video wall (local, a US and a European office): the
+// hour hands are fixed offsets, it is the row of clocks that says "follow-the-sun operations"
+function WorldClocks({ x, y, z }: { x: number; y: number; z: number }) {
+  // hands: each clock a different hour, minutes together (offices one or more whole hours apart)
+  const hands = [7, 28, 49]
+    .map((u, i) => {
+      const a = ((i * 5 + 2) / 12) * Math.PI * 2;
+      return `M${u} 5l${(Math.sin(a) * 2.2).toFixed(1)} ${(-Math.cos(a) * 2.2).toFixed(1)}M${u} 5v-3`;
+    })
+    .join("");
+  return (
+    <IsoFaceDecal x={x} y={y + 0.004} z={z + 0.18} axis="x">
+      <rect x={0} y={0} width={56} height={10} rx={1} fill="#262b33" />
+      {[7, 28, 49].map((u) => (
+        <circle key={u} cx={u} cy={5} r={3.8} fill="#f6f1e7" stroke="#8a949e" strokeWidth={0.5} />
+      ))}
+      <path d={hands} stroke="#1d1b26" strokeWidth={0.6} strokeLinecap="round" />
+    </IsoFaceDecal>
+  );
+}
+
+// DOME CAMERA under the ceiling line in the room's far corner, a red recording LED
+function DomeCamera({ x, y }: { x: number; y: number }) {
+  const top = project(x, y, 2.05);
+  const dome = project(x, y, 1.86);
+  return (
+    <g>
+      <path d={`M${top.x},${top.y}L${dome.x},${dome.y - 3}`} stroke="#8a949e" strokeWidth={1.2} />
+      <path d={`M${dome.x - 4},${dome.y - 3}h8a4 4 0 0 1 -8 0z`} fill="#2b3038" stroke="rgba(29,27,38,0.6)" strokeWidth={0.4} />
+      <circle cx={dome.x + 1.5} cy={dome.y - 1} r={0.8} fill="#ef4444" />
     </g>
   );
 }
@@ -234,6 +279,8 @@ function CrisisTable({ alert }: { alert: boolean }) {
 // radar, the crisis table, ambient lighting and plants.
 function NocRoom() {
   const scope = useLightScope();
+  const t = useInteriorStrings();
+  const rich = useRichInterior();
   const stage = useGameStore((s) => nocStage(s.telemetry.purchased_upgrades));
   // a primitive signature: the room re-renders when a status or the fleet changes, not every tick
   const signature = useGameStore((s) => s.telemetry.services.map((sv) => `${sv.name}:${sv.status}`).join("|"));
@@ -255,12 +302,21 @@ function NocRoom() {
   const y0 = NOC_LAYOUT.wallGlassY;
   return (
     <g ref={scope} pointerEvents="none" data-testid="noc-room" data-stage={stage}>
-      {/* dark technical carpet tiles */}
-      <FloorFinish x={EAST_WING_X + 0.04} y={y0} w={FLOOR.maxX - EAST_WING_X - 0.04} d={NOC_SIZE.depth + 0.6} tile={0.5} a={stage === "construction" ? "#9a958c" : "#4a515c"} b={stage === "construction" ? "#a29d94" : "#454c57"} line="rgba(0,0,0,0.12)" />
+      {/* dark quarter-turn carpet tiles once fitted out; bare screed while it is a building site */}
+      {stage === "construction" ? (
+        <FloorFinish x={EAST_WING_X + 0.04} y={y0} w={FLOOR.maxX - EAST_WING_X - 0.04} d={NOC_SIZE.depth + 0.6} tile={0.5} a="#9a958c" b="#a29d94" line="rgba(0,0,0,0.12)" />
+      ) : (
+        <GridFloor x={EAST_WING_X + 0.04} y={y0} w={FLOOR.maxX - EAST_WING_X - 0.04} d={NOC_SIZE.depth + 0.6} fill="url(#fl-noc)" />
+      )}
       {/* glass wall to the executive suite, with its door near the partition */}
-      <GlassWall axis="x" fixed={y0} from={EAST_WING_X + 0.02} to={FLOOR.maxX} height={1.05} doorFrom={EAST_WING_X + 0.55} doorTo={EAST_WING_X + 1.45} doorLeaf />
+      <GlassWall axis="x" fixed={y0} from={EAST_WING_X + 0.02} to={FLOOR.maxX} height={1.05} doorFrom={EAST_WING_X + 0.55} doorTo={EAST_WING_X + 1.45} doorLeaf sign={{ text: t.plaqueNoc, accent: "#38bdf8" }} />
 
-      <VideoWall stage={stage} tiles={tiles} />
+      {/* the video wall spills its light onto the carpet in front of it, red while a service is down */}
+      {stage !== "construction" && (
+        <ellipse cx={project(c.x, O.y + 1.2, 0.02).x} cy={project(c.x, O.y + 1.2, 0.02).y} rx={120} ry={42} fill={alert ? "url(#lightPool-red)" : "url(#lightPool-blue)"} opacity={0.42} />
+      )}
+      <VideoWall stage={stage} tiles={tiles} live={t.live} />
+      {rich && stage !== "construction" && <DomeCamera x={FLOOR.maxX - 0.2} y={y0 + 0.25} />}
       {stage === "construction" ? (
         <FitOutSite />
       ) : (

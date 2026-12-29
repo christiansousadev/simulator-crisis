@@ -27,11 +27,12 @@ export default memo(function CreditCounter({ budget }: CreditCounterProps) {
 
   return (
     <MeterShell kpi="budget" icon={DollarSign} iconClass={tone.text} label={t.topbar.runway} band={band} tour="cash-counter">
-      <span className={`iz-num text-[1.0625rem] leading-none transition-colors duration-slow ${tone.text}`}>
+      <span data-part="value" className={`iz-num tabular-nums whitespace-nowrap text-[1.0625rem] leading-none transition-colors duration-slow ${tone.text}`}>
         ${Math.round(displayBudget).toLocaleString(undefined, { maximumFractionDigits: 0 })}
       </span>
       <span
-        className={`hidden min-w-[4.25rem] text-caption font-semibold tabular-nums min-[1536px]:inline ${rate < 0 ? "text-ink-400" : "text-ok-400"}`}
+        data-part="burn"
+        className={`hidden min-w-[4.25rem] whitespace-nowrap text-caption font-semibold tabular-nums min-[1536px]:inline ${rate < 0 ? "text-ink-400" : "text-ok-400"}`}
         title={rate !== 0 ? t.hud.topbar.burnTitle(formatBurnRate(rate, "")) : undefined}
       >
         {rate !== 0 ? formatBurnRate(rate, t.hud.topbar.burnSuffix) : ""}

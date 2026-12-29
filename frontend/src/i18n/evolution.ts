@@ -177,7 +177,7 @@ export const evolutionEn: EvolutionCopy = {
       { title: "Baptism by Fire", summary: "Spot an alert, acknowledge it before the MTTA fine kicks in, and read the incident card." },
       { title: "The Production Detective", summary: "Read the CRT logs, find the root cause, match the runbook to it and see what it cost." },
       { title: "The Budget Guardian", summary: "SLA, error budget, feature freeze, CAB dilemmas and the public status page." },
-      { title: "Resilience Engineering", summary: "Put the right specialist on the right rack and harden the topology in Build Mode." },
+      { title: "Resilience Engineering", summary: "Put the right specialist on the right rack and invest in reliability upgrades." },
     ],
     start: "Start",
     replay: "Replay",

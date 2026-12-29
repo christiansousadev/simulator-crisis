@@ -1,18 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "../../services/api";
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useGameStore } from "../../store/useGameStore";
 import { InfrastructureNode } from "../../types/game";
 import InstalledHardware from "./InstalledHardware";
-
-vi.mock("../../services/api", () => ({
-  api: { removeInfrastructureNode: vi.fn(), getState: vi.fn() },
-}));
-vi.mock("../../utils/sound", () => ({
-  playClickSound: vi.fn(),
-  playErrorSound: vi.fn(),
-  playUiBackSound: vi.fn(),
-}));
 
 const node: InfrastructureNode = {
   id: "infra-1",
@@ -32,72 +22,17 @@ function setNodes(nodes: InfrastructureNode[]) {
   });
 }
 
-const lastToast = () => {
-  const toasts = useGameStore.getState().floatingTexts;
-  return toasts[toasts.length - 1];
-};
-
-beforeEach(() => {
-  vi.mocked(api.removeInfrastructureNode).mockReset();
-  setNodes([node]);
-});
+beforeEach(() => setNodes([node]));
 
 describe("InstalledHardware", () => {
-  it("renders nothing for a service without placed hardware", () => {
+  it("renders nothing for a service without installed hardware", () => {
     const { container } = render(<InstalledHardware serviceId="srv-payment" />);
     expect(container.firstChild).toBeNull();
   });
 
-  it("lists the node with its type and the cost paid", () => {
+  it("shows legacy modules without any control to edit them", () => {
     render(<InstalledHardware serviceId="srv-auth" />);
-    expect(screen.getByText("Redis Cache Cluster")).toBeInTheDocument();
-    expect(screen.getByText(`$${(12_000).toLocaleString()} paid`)).toBeInTheDocument();
-  });
-
-  it("asks before removing and does not call the api until confirmed", () => {
-    render(<InstalledHardware serviceId="srv-auth" />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Redis Cache Cluster" }));
-    expect(screen.getByText("No refund. Remove?")).toBeInTheDocument();
-    expect(api.removeInfrastructureNode).not.toHaveBeenCalled();
-    // focus starts on Cancel so a stray Enter cannot destroy hardware
-    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
-  });
-
-  it("Cancel and Escape dismiss the question", () => {
-    render(<InstalledHardware serviceId="srv-auth" />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Redis Cache Cluster" }));
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByText("No refund. Remove?")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remove Redis Cache Cluster" }));
-    fireEvent.keyDown(screen.getByRole("button", { name: "Cancel" }), { key: "Escape" });
-    expect(screen.queryByText("No refund. Remove?")).toBeNull();
-    expect(api.removeInfrastructureNode).not.toHaveBeenCalled();
-  });
-
-  it("confirm removes the node and raises a success toast", async () => {
-    vi.mocked(api.removeInfrastructureNode).mockResolvedValue({ success: true });
-    render(<InstalledHardware serviceId="srv-auth" />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Redis Cache Cluster" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    });
-    expect(api.removeInfrastructureNode).toHaveBeenCalledWith("infra-1");
-    await waitFor(() => expect(lastToast()?.text).toBe("Redis Cache Cluster removed"));
-    expect(lastToast()?.tone).toBe("success");
-    // the next telemetry frame drops the node from the list
-    act(() => setNodes([]));
-    expect(screen.queryByTestId("installed-hardware")).toBeNull();
-  });
-
-  it("shows the backend error message verbatim when removal fails", async () => {
-    vi.mocked(api.removeInfrastructureNode).mockRejectedValue(new Error("Infrastructure node not found"));
-    render(<InstalledHardware serviceId="srv-auth" />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Redis Cache Cluster" }));
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    });
-    await waitFor(() => expect(lastToast()?.text).toBe("Infrastructure node not found"));
-    expect(lastToast()?.tone).toBe("danger");
+    expect(screen.getByText("Redis Cache Cluster")).toBeVisible();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

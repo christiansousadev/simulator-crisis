@@ -13,6 +13,8 @@ import {
   DESK_SLOTS,
   GridPoint,
   RACK_ORDER,
+  LIVING_POINTS,
+  LivingPointId,
   RESERVE_SLOTS,
   SEAT_OFFSET,
   SEAT_Z,
@@ -31,6 +33,8 @@ export interface GraphNode {
   seat?: boolean;
   // which way a sprite faces once it stops here (toward its monitor / the rack / the counter)
   face?: "left" | "right";
+  // the full isometric heading to rest in at this node (overrides `face` for the resting pose)
+  heading?: Heading;
 }
 
 interface GraphEdge {
@@ -76,6 +80,13 @@ export const NODE = {
   loungeSofaB: "lounge-sofa-b",
 } as const;
 
+// LIVING OFFICE NODES (behaviour system): every officeGeometry.LIVING_POINTS entry becomes a node
+// with id `live-<name>` (e.g. live-huddleBoard, live-cafeStool2)
+export const liveNodeId = (point: LivingPointId) => `live-${point}`;
+export const LIVE: { readonly [K in LivingPointId]: string } = Object.fromEntries(
+  (Object.keys(LIVING_POINTS) as LivingPointId[]).map((k) => [k, liveNodeId(k)])
+) as { [K in LivingPointId]: string };
+
 export const seatNodeId = (serviceId: string) => `seat-${serviceId}`;
 export const reserveSeatNodeId = (index: number) => `seat-reserve-${index}`;
 export const rackStandNodeId = (serviceId: string) => `rack-front-${serviceId}`;
@@ -106,14 +117,20 @@ function buildOfficeLayoutGraph(): { nodes: GraphNode[]; edges: Array<[string, s
   add({ id: "mid-spine", x: SPINE_X, y: MID_ROAD_Y });
   add({ id: "a3-spine", x: SPINE_X, y: AISLE_RESERVE_Y });
   add({ id: NODE.hallBay, x: SPINE_X, y: HALL_Y });
-  link("a1-spine", "a2-spine");
+  // the spine passes the huddle space (a corridor point beside the whiteboard)
+  add(livePoint("huddleWest"));
+  link("a1-spine", LIVE.huddleWest);
+  link(LIVE.huddleWest, "a2-spine");
   link("a2-spine", "mid-spine");
   link("mid-spine", "a3-spine");
   link("a3-spine", NODE.hallBay);
 
   // assigned desks: row 1 (first three slots) is reached from aisle 1, row 2 from aisle 2
   let prevAisle1 = "a1-spine";
-  let prevAisle2 = "a2-spine";
+  // the second-row aisle passes the huddle space's gate first
+  add(livePoint("huddleGate"));
+  link("a2-spine", LIVE.huddleGate);
+  let prevAisle2: string = LIVE.huddleGate;
   DESK_ORDER.forEach((serviceId, i) => {
     const o = deskOrigin(DESK_SLOTS[i]);
     const cx = o.x + SEAT_OFFSET.x;
@@ -171,11 +188,13 @@ function buildOfficeLayoutGraph(): { nodes: GraphNode[]; edges: Array<[string, s
   add({ id: NODE.loungeSofaA, x: 9.6, y: b.y + 1.78, z: 0.2, seat: true, face: "left" });
   add({ id: NODE.loungeSofaB, x: 10.0, y: b.y + 1.78, z: 0.2, seat: true, face: "left" });
   link(NODE.hallBay, NODE.loungeDoor);
-  link(NODE.loungeDoor, NODE.loungeMid);
+  // the doorway is split at the east end of the ping-pong table, so passers-by can sidestep a player
+  add(livePoint("loungeGap"));
+  link(NODE.loungeDoor, LIVE.loungeGap);
+  link(LIVE.loungeGap, NODE.loungeMid);
   link(NODE.loungeMid, NODE.loungeCoffee);
   link(NODE.loungeMid, NODE.loungeTable);
-  link(NODE.loungeMid, NODE.loungeSofaA);
-  link(NODE.loungeMid, NODE.loungeSofaB);
+  // (the sofa is linked in addLivingOffice: it is sat on from the front, not over its backrest)
 
   // the vault: down the mid-floor road to the real sliding door, then along the aisle in front of the racks
   add({ id: "mid-door", x: SERVER_ROOM_DOOR.x, y: MID_ROAD_Y });
@@ -197,7 +216,136 @@ function buildOfficeLayoutGraph(): { nodes: GraphNode[]; edges: Array<[string, s
     }
   }
 
+  addLivingOffice(add, link);
   return { nodes, edges };
+}
+
+function livePoint(name: LivingPointId): GraphNode {
+  const p = LIVING_POINTS[name] as { x: number; y: number; z?: number; seat?: boolean; heading?: Heading };
+  const node: GraphNode = { id: liveNodeId(name), x: p.x, y: p.y };
+  if (p.z !== undefined) node.z = p.z;
+  if (p.seat) node.seat = true;
+  if (p.heading) {
+    node.heading = p.heading;
+    node.face = p.heading[1] === "w" ? "left" : "right";
+  }
+  return node;
+}
+
+// THE LIVING-OFFICE EXTENSION: the hall runs on east through the partition doorway into the east
+// wing (a corridor along its west side reaches the executive suite, the NOC and the cafe), and every
+// place people meet, sit or work becomes a leaf off a corridor point
+function addLivingOffice(add: (node: GraphNode) => void, link: (a: string, b: string) => void): void {
+  const L = LIVE;
+  const leaf = (from: string, name: LivingPointId) => {
+    add(livePoint(name));
+    link(from, L[name]);
+  };
+  for (const name of [
+    "hallMid", "eastHall", "eastDoor", "nocWest", "wingNorth", "execDoor", "execHub", "wingSouth", "cafeDoor", "cafeHub",
+    "openMid", "pingpongWestFront", "lobbyMid", "execFloor", "execNorth", "execSouth", "execSofaFront", "nocMid", "nocAisle",
+    "nocEast", "nocSouth", "loungeEast", "loungeSofaFront", "loungeSofaFrontEast", "nocFront0", "nocFront1", "nocFront2", "eastSofaFront", "cafeStoolFront0", "cafeStoolFront1", "cafeStoolFront2",
+    "cafeStoolFront3", "cafeFloor", "cafeSofaFrontA", "cafeSofaFrontB", "cafeSouth", "cafeSouthEast", "cafeGameWestFront",
+    "cafeGameSouthFront",
+  ] as LivingPointId[]) {
+    add(livePoint(name));
+  }
+  // hall -> east wing doorway -> the wing's west corridor
+  link(NODE.hallEast, L.hallMid);
+  link(L.hallMid, L.eastHall);
+  link(L.eastHall, L.eastDoor);
+  link(L.eastDoor, L.nocWest);
+  link(L.nocWest, L.wingNorth);
+  link(L.wingNorth, L.execDoor);
+  link(L.execDoor, L.execHub);
+  link(L.nocWest, L.wingSouth);
+  link(L.wingSouth, L.cafeDoor);
+  link(L.cafeDoor, L.cafeHub);
+
+  // the huddle space: presenter by the whiteboard (from the spine), the team in front of it (from the gate)
+  leaf(L.huddleWest, "huddleBoard");
+  leaf(L.huddleGate, "huddleA");
+  leaf(L.huddleGate, "huddleB");
+  leaf(L.huddleGate, "huddleC");
+
+  // open area east of the bay: the sofa and the window
+  link(L.hallMid, L.openMid);
+  link(L.openMid, L.eastSofaFront);
+  leaf(L.eastSofaFront, "eastSofaA");
+  leaf(L.eastSofaFront, "eastSofaB");
+  leaf(L.openMid, "openWindow");
+
+  // breakroom: the sofa from the front (around its east arm), a second person at the coffee
+  // machine, both ends of the ping-pong table
+  link(NODE.loungeMid, L.loungeEast);
+  link(L.loungeEast, L.loungeSofaFrontEast);
+  link(L.loungeSofaFrontEast, L.loungeSofaFront);
+  link(L.loungeSofaFront, NODE.loungeSofaA);
+  link(L.loungeSofaFront, NODE.loungeSofaB);
+  leaf(NODE.loungeMid, "loungeChat");
+  link(NODE.loungeTable, L.pingpongWestFront);
+  leaf(L.pingpongWestFront, "pingpongWest");
+  leaf(L.loungeGap, "pingpongEast");
+
+  // vault monitoring panel, past the last rack stand
+  const lastStand = RACK_ORDER.map((id, i) => ({ id, x: rackOrigin(i).x })).sort((a, b) => b.x - a.x)[0];
+  leaf(rackStandNodeId(lastStand.id), "vaultPanel");
+
+  // lobby: a visitor waits beside the cooler, the host greets them from the entrance side
+  link(NODE.entrance, L.lobbyMid);
+  link(NODE.receptionFront, L.lobbyMid);
+  leaf(L.lobbyMid, "lobbyWait");
+  leaf(L.lobbyMid, "lobbyHost");
+
+  // executive suite
+  link(L.execHub, L.execFloor);
+  link(L.execFloor, L.execNorth);
+  link(L.execHub, L.execSouth);
+  leaf(L.execNorth, "execWindow");
+  leaf(L.execNorth, "execTalkA");
+  leaf(L.execFloor, "execTalkB");
+  leaf(L.execFloor, "execHost");
+  leaf(L.execSouth, "execGuest");
+  link(L.execSouth, L.execSofaFront);
+  leaf(L.execSofaFront, "execSofa");
+
+  // network operations centre: the operators' arc, the video-wall watch spots and the crisis table
+  link(L.nocWest, L.nocMid);
+  link(L.nocMid, L.nocAisle);
+  link(L.nocAisle, L.nocEast);
+  ([0, 1, 2] as const).forEach((i) => {
+    const front = L[`nocFront${i}` as LivingPointId];
+    link(L.nocAisle, front);
+    leaf(front, `nocSeat${i}` as LivingPointId);
+  });
+  leaf(L.nocMid, "nocWatchA");
+  leaf(L.nocEast, "nocWatchB");
+  link(L.nocAisle, L.nocSouth);
+  leaf(L.nocSouth, "nocTableA");
+  leaf(L.nocEast, "nocTableB");
+  leaf(L.nocAisle, "nocTableC");
+
+  // cafe: the stools along the bar, the sofa, the bean bags and the board-game table
+  link(L.cafeHub, L.cafeStoolFront0);
+  link(L.cafeStoolFront0, L.cafeStoolFront1);
+  link(L.cafeStoolFront1, L.cafeStoolFront2);
+  link(L.cafeStoolFront2, L.cafeStoolFront3);
+  ([0, 1, 2, 3] as const).forEach((i) => leaf(L[`cafeStoolFront${i}` as LivingPointId], `cafeStool${i}` as LivingPointId));
+  link(L.cafeHub, L.cafeFloor);
+  link(L.cafeFloor, L.cafeSofaFrontA);
+  link(L.cafeSofaFrontA, L.cafeSofaFrontB);
+  leaf(L.cafeSofaFrontA, "cafeSofaA");
+  leaf(L.cafeSofaFrontB, "cafeSofaB");
+  link(L.cafeFloor, L.cafeSouth);
+  link(L.cafeSouth, L.cafeSouthEast);
+  leaf(L.cafeSouth, "cafeBeanbagA");
+  leaf(L.cafeSouthEast, "cafeBeanbagB");
+  link(L.cafeHub, L.cafeGameWestFront);
+  leaf(L.cafeGameWestFront, "cafeGameWest");
+  link(L.cafeSouth, L.cafeGameSouthFront);
+  leaf(L.cafeGameSouthFront, "cafeGameSouth");
+  // the barista's post is a static node (the barista never walks)
+  add(livePoint("cafeBarista"));
 }
 
 const LAYOUT = buildOfficeLayoutGraph();

@@ -1,0 +1,88 @@
+{
+"mode_id": "academy_visit",
+"final_tick": 14,
+"decisions": [
+{
+"tick": 0,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-001",
+"category_id": "workstation",
+"priority": "P3"
+}
+},
+{
+"tick": 0,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-001",
+"question_id": "error_message"
+}
+},
+{
+"tick": 1,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 1,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-001",
+"agent_id": "A-01",
+"part_id": "video_cable"
+}
+},
+{
+"tick": 2,
+"action": "triage_ticket",
+"payload": {
+"ticket_id": "T-002",
+"category_id": "printing",
+"priority": "P3"
+}
+},
+{
+"tick": 2,
+"action": "ask_user",
+"payload": {
+"ticket_id": "T-002",
+"question_id": "error_message"
+}
+},
+{
+"tick": 5,
+"action": "order_part",
+"payload": {
+"part_id": "video_cable"
+}
+},
+{
+"tick": 7,
+"action": "assign_ticket",
+"payload": {
+"ticket_id": "T-002",
+"agent_id": "A-01"
+}
+},
+{
+"tick": 7,
+"action": "dispatch_visit",
+"payload": {
+"ticket_id": "T-002",
+"agent_id": "A-01",
+"part_id": "cartridge"
+}
+},
+{
+"tick": 12,
+"action": "order_part",
+"payload": {
+"part_id": "cartridge"
+}
+}
+]
+}

@@ -55,7 +55,8 @@ export default memo(function DefconMeter() {
       </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="iz-label !leading-none">{t.defcon.label}</span>
-        <span className="hidden truncate text-caption font-bold leading-none hd:block">{levelLabel(t, level)}</span>
+        {/* long level names ("COLAPSO IMINENTE") wrap onto a second balanced line instead of "COLAPSO …" */}
+        <span data-part="level" className="hidden text-caption font-bold !leading-[0.8rem] [text-wrap:balance] hd:block">{levelLabel(t, level)}</span>
       </span>
     </div>
   );

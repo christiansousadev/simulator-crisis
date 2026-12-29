@@ -1,0 +1,298 @@
+/* The desk sits below a window into the room whose sound and motion it controls. */
+.m-settings {
+  --desk: #0d2232;
+  --desk-face: #173649;
+  --desk-light: #f2f5ef;
+  --desk-note: #b6cdd8;
+  --desk-line: #385769;
+  --desk-level: #76d7ce;
+  --desk-accent: #ffcb4f;
+  --desk-window: clamp(5.25rem, 16dvh, 11rem);
+}
+.m-stage.m-settings .m-view {
+  display: block;
+  position: relative;
+  background: var(--desk);
+  padding: 0;
+}
+.m-settings.m-has-sheet .m-view-scene {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: min(100%, 75rem);
+  height: var(--desk-window);
+  pointer-events: none;
+}
+.m-settings .m-view-scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--desk), rgb(13 34 50 / 92%) 22%, transparent 72%),
+    linear-gradient(0deg, var(--desk), transparent 38%);
+}
+.m-settings .m-console {
+  container: controls / inline-size;
+  inset: 0;
+  width: auto;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  color: var(--desk-light);
+  box-shadow: none;
+  scrollbar-color: #709cac var(--desk);
+  scroll-behavior: auto;
+}
+.m-settings .m-bank {
+  margin: 0;
+  padding: clamp(1.5rem, 4vh, 3rem) max(clamp(1.75rem, 4vw, 4rem), (100% - 60rem) / 2);
+  background: var(--desk);
+}
+.m-settings .m-bank + .m-bank { border-top: 1px solid var(--desk-line); }
+.m-settings .m-bank > h3 {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.6rem, 3.7vh, 2.5rem);
+  letter-spacing: -.025em;
+  color: var(--desk-light);
+}
+.m-settings .m-bank-name, .m-settings .m-rocker { color: var(--desk-light); font-size: 1.16rem; }
+.m-settings .m-bank-note, .m-settings .m-fader p {
+  margin: 0;
+  color: var(--desk-note);
+  font: 500 .9rem/1.45 Inter, sans-serif;
+}
+.m-settings .m-bank > .m-bank-note { margin-top: .7rem; max-width: 72ch; }
+.m-settings .m-bank-note strong { color: var(--desk-level); }
+
+/* Mixer. The master covers all five channels. Native sliders also draw the
+   level strips, keeping their position in sync with pointer and key changes. */
+.m-settings #settings-audio {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-block: 0 clamp(1.25rem, 3vh, 2.25rem);
+  background: linear-gradient(transparent var(--desk-window), var(--desk) var(--desk-window));
+}
+.m-settings #settings-audio > h3 {
+  min-height: var(--desk-window);
+  align-items: center;
+  margin: 0;
+  font-size: clamp(2.1rem, 5.5vh, 3.75rem);
+}
+.m-settings .mix-mute {
+  padding-block: .45rem clamp(.75rem, 1.7vh, 1.25rem);
+  border-bottom: 1px solid var(--desk-line);
+}
+.m-settings .mix-mute p { pointer-events: none; }
+.m-settings .mix-desk { flex: auto; }
+.m-settings .m-fader {
+  --signal: var(--desk-level);
+  --channel: #061622;
+  --grip: linear-gradient(90deg, #bcd1d8, #fafffb 45%, #253b49 45% 55%, #fafffb 55%, #afc8d3);
+  --thumb-w: 1.2rem;
+  --thumb-h: 1.95rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: .75rem 0;
+}
+.m-settings .m-fader:first-child { --signal: var(--desk-accent); grid-column: 1 / -1; }
+.m-settings .m-fader[data-dimmed] { --signal: #90acba; }
+.m-settings .m-fader > div { display: contents; }
+.m-settings .m-fader label {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font: 600 1.14rem/1.2 var(--m-face);
+  color: var(--desk-light);
+  cursor: pointer;
+}
+.m-settings .m-fader label svg { color: var(--signal); }
+.m-settings .m-fader output { color: var(--signal); font-size: 1.3rem; line-height: 1.15; }
+.m-settings .m-fader input, .m-settings .m-fader p { grid-column: 1 / -1; }
+.m-settings .m-fader input {
+  --track: linear-gradient(90deg, var(--signal) var(--at), var(--channel) var(--at));
+  min-width: 0;
+  height: 2.65rem;
+  background: repeating-linear-gradient(90deg, var(--desk-line) 0 1px, transparent 1px 5%) center 90% / calc(100% - 1rem) 4px no-repeat;
+}
+.m-settings .m-fader input::-webkit-slider-runnable-track {
+  height: .5rem;
+  background: var(--track);
+  border-radius: 2px;
+}
+.m-settings .m-fader input::-moz-range-track {
+  height: .5rem;
+  background: var(--track);
+  border-radius: 2px;
+}
+.m-settings .m-fader input::-webkit-slider-thumb {
+  height: var(--thumb-h);
+  width: var(--thumb-w);
+  margin-top: calc((.5rem - var(--thumb-h)) / 2);
+  background: var(--grip);
+  box-shadow: inset 0 -3px 0 #77929e, 0 2px 4px #061622;
+}
+.m-settings .m-fader input::-moz-range-thumb {
+  height: var(--thumb-h);
+  width: var(--thumb-w);
+  background: var(--grip);
+  box-shadow: inset 0 -3px 0 #77929e, 0 2px 4px #061622;
+}
+.m-settings .mix-reset {
+  --face: #26495f;
+  --lip: #081824;
+  align-self: flex-end;
+  min-height: 2.7rem;
+  margin-top: clamp(.85rem, 2vh, 1.5rem);
+}
+
+/* The wide desk has five upright throws. Give each channel the same travel
+   regardless of translation length and preserve a 5% step on its meter. */
+@container controls (min-width: 43rem) {
+  .m-settings .mix-desk {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(clamp(9rem, 22vh, 18rem), 1fr) auto auto;
+  }
+  .m-settings .m-fader:first-child {
+    grid-template-columns: auto minmax(5rem, 1fr) 4rem;
+    gap: 0 1.4rem;
+    padding-block: clamp(.85rem, 2.3vh, 1.65rem);
+  }
+  .m-settings .m-fader:first-child p { grid-column: 1; margin-top: .2rem; }
+  .m-settings .m-fader:first-child input { grid-area: 1 / 2 / 3 / 3; }
+  .m-settings .m-fader:first-child output { grid-area: 1 / 3 / 3 / 4; justify-self: end; }
+  .m-settings .m-fader:not(:first-child) {
+    --thumb-w: 3rem;
+    --thumb-h: 1.65rem;
+    --grip: linear-gradient(#dbe8ec, #faffff 36%, #698898 40%, #233945 43% 53%, #d6e2e7 55%, #9bb3bf);
+    grid-row: 2 / span 4;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    justify-items: center;
+    align-items: start;
+    padding: clamp(.9rem, 2.6vh, 2rem) .65rem;
+    background: var(--desk-face);
+    box-shadow: inset 0 1px 0 var(--desk-line), inset 0 -3px 0 var(--channel);
+  }
+  .m-settings .m-fader:nth-child(n+3) { border-left: 1px solid var(--desk-line); }
+  .m-settings .m-fader:not(:first-child):is(:focus-within, :hover) { background: #22485d; }
+  .m-settings .m-fader:not(:first-child) label {
+    flex-direction: column;
+    padding-bottom: clamp(.65rem, 2vh, 1.3rem);
+  }
+  .m-settings .m-fader:not(:first-child) input {
+    --track: linear-gradient(90deg, transparent calc(50% - 4px), var(--channel) 0 calc(50% + 4px), transparent 0);
+    --span: calc(100% - var(--thumb-h));
+    grid-row: 2;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 5rem;
+    height: 100%;
+    min-height: 0;
+    padding: 0 1rem;
+    background:
+      repeating-linear-gradient(to top, var(--desk-face) 0 2px, transparent 2px 5%) right center / .55rem var(--span) no-repeat,
+      linear-gradient(to top, var(--signal) var(--at), var(--channel) var(--at)) right center / .55rem var(--span) no-repeat,
+      repeating-linear-gradient(to top, #81a5b7 0 1px, transparent 1px 10%) left center / .7rem var(--span) no-repeat;
+  }
+  .m-settings .m-fader:not(:first-child) input::-webkit-slider-runnable-track {
+    width: 100%;
+    height: 100%;
+    box-shadow: none;
+  }
+  .m-settings .m-fader:not(:first-child) input::-webkit-slider-thumb { margin: 0; }
+  .m-settings .m-fader:not(:first-child) input::-moz-range-track { width: 100%; height: 100%; }
+  .m-settings .m-fader:not(:first-child) output {
+    grid-row: 3;
+    margin: .55rem 0 .3rem;
+    font-size: clamp(1.45rem, 3vh, 2rem);
+  }
+  .m-settings .m-fader:not(:first-child) p { text-align: center; font-size: .85rem; }
+}
+
+/* Settings outside the mixer */
+.m-settings .m-rocker i, .m-settings .m-pick { background: #061622; }
+.m-settings .m-rocker i::after { background: #658797; }
+.m-settings .m-rocker input:checked + i::after { background: var(--desk-level); }
+.m-settings .m-pick { gap: .22rem; margin-top: .8rem; }
+.m-settings .m-pick button {
+  min-height: 2.8rem;
+  padding: .55rem .35rem;
+  color: var(--desk-light);
+  background: var(--desk-face);
+}
+.m-settings .m-pick button:is([aria-checked="true"], [aria-pressed="true"]) {
+  color: var(--desk);
+  background: var(--desk-accent);
+}
+.m-settings .m-pick button:hover { outline: 2px solid var(--desk-light); }
+.m-settings #settings-graphics .m-pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  padding-block: .75rem;
+}
+.m-settings #settings-graphics .m-pick [aria-checked="false"] svg { color: var(--desk-level); }
+.m-settings .camera-keys li {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding-top: .65rem;
+  color: var(--desk-light);
+}
+.m-settings .camera-keys svg { flex: none; color: var(--desk-level); }
+.m-settings .m-keys { display: block; color: var(--desk-light); }
+.m-settings .m-keys > div {
+  display: grid;
+  grid-template-columns: 46% minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  padding: .85rem 0;
+  border-bottom: 1px solid var(--desk-line);
+}
+.m-settings .m-keys kbd { background: var(--desk-light); color: #081826; }
+.m-settings .m-keys:focus-visible { outline: 2px solid var(--desk-accent); outline-offset: .3rem; }
+@container controls (max-width: 42.99rem) {
+  .m-settings .m-bank { padding-inline: clamp(1rem, 4cqi, 1.6rem); }
+  .m-settings .m-pick { display: flex; flex-wrap: wrap; }
+  .m-settings .m-pick button { flex: 1 0 auto; padding-inline: .75rem; }
+  .m-settings .m-keys > div { grid-template-columns: 1fr; gap: .5rem; }
+  .m-settings .mix-reset { align-self: stretch; }
+  .m-settings .mix-desk { margin-top: .5rem; }
+  .m-settings .m-fader + .m-fader { border-top: 1px solid var(--desk-line); }
+}
+@media (max-width: 820px) {
+  .m-settings { --desk-window: 5.6rem; }
+  .m-settings .m-stage-head { padding-block: .5rem; }
+  .m-settings .m-stage-title { font-size: clamp(1.8rem, 8vw, 2.3rem); }
+  .m-settings .m-stage-list { padding: 0 max(.75rem, 4vw) 1rem; }
+  .m-settings .m-cable {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    column-gap: .5rem;
+    margin-top: .4rem;
+  }
+  .m-settings .m-opt {
+    padding-inline: .5em 1.4em;
+    min-height: 3rem;
+    font-size: clamp(.92rem, 4vw, 1.15rem);
+    gap: .45em;
+  }
+  .m-settings .m-opt::after { right: .65em; }
+  .m-settings .m-opt[data-current] .m-opt-text { transform: none; }
+  .m-settings.m-has-sheet .m-view { overflow: visible; }
+  .m-settings .m-console { position: relative; overflow: visible; }
+  .m-settings #settings-audio { min-height: 0; }
+}
+html[data-high-contrast="true"] .m-settings {
+  --desk: #020b10;
+  --desk-light: white;
+  --desk-note: white;
+  --desk-line: #9ed8e0;
+}

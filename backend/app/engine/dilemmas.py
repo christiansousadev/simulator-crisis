@@ -1,8 +1,9 @@
 """procedural change advisory board dilemma content for the crisis simulation"""
 
-import random
 import uuid
 from typing import Any, Dict
+
+from app.core.runtime import current_rng
 
 DILEMMA_POOL = [
     {
@@ -122,7 +123,7 @@ def build_dilemma(current_tick: int, reputation: float = 50.0) -> Dict[str, Any]
         for template in DILEMMA_POOL
         if reputation >= template.get("min_reputation", 0) and reputation <= template.get("max_reputation", 100)
     ]
-    template = random.choice(eligible or DILEMMA_POOL)
+    template = current_rng().choice(eligible or DILEMMA_POOL)
     return {
         "id": f"dil-{uuid.uuid4().hex[:8]}",
         "dilemma_key": template["id"],
