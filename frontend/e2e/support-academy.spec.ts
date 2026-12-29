@@ -50,9 +50,10 @@ for (const lang of ["en", "pt-BR"] as const) {
       const card = page.getByTestId(`mode-${lesson.fixture.mode_id}`);
       await expect(page.locator("#catalog-group-academy")).toBeVisible();
       if (index === 0) {
-        await card.scrollIntoViewIfNeeded();
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: path.join(root, `academy-catalog${suffix}.png`) });
+        await card.focus();
+        await expect(card).toHaveAttribute("data-current", "true");
+        await expect(page.getByTestId("mode-catalog").locator(".ms-canvas")).toBeVisible();
+        await page.screenshot({ animations: "disabled", path: path.join(root, `academy-catalog${suffix}.png`) });
       }
       await card.click();
       // one level only: the lesson never offers standard or chaos

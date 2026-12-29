@@ -1,3 +1,4 @@
+import { Check, ChevronRight, Clock3 } from "lucide-react";
 import { KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { menuStrings } from "../../i18n/menuStrings";
 import { useTranslation } from "../../i18n/useTranslation";
@@ -264,21 +265,20 @@ export default function ModeCatalogModal() {
   );
 
   const board = step === "mode" ? shownCopy && catalog && (
-    <div className="m-ledge">
+    <div className="m-ledge" key={shown}>
       <div className="min-w-0 flex-1">
         <h3 className="m-ledge-title">{shownCopy.title}</h3>
         <p className="m-ledge-text">{shownCopy.tagline}</p>
       </div>
       <div className="m-ledge-side">
-        {minutes(shownEntry) && <span>{minutes(shownEntry)}</span>}
+        {minutes(shownEntry) && <span><Clock3 size={16} aria-hidden />{minutes(shownEntry)}</span>}
         {bestShown && <span>{m.record}: {s.difficulty[bestShown[0]].name}, {bestShown[1]}</span>}
-        <Key tone="go" size="lg" tabIndex={-1} onClick={() => { playUiConfirmSound(); enter(shown); }}>{shown === "career" || shown === "daily" || shown === "classic" ? m.open : s.catalog.next}</Key>
+        <Key tone="go" size="lg" tabIndex={-1} onClick={() => { playUiConfirmSound(); enter(shown); }}>{shown === "career" || shown === "daily" || shown === "classic" ? m.open : s.catalog.next}<ChevronRight size={20} aria-hidden /></Key>
       </div>
     </div>
   ) : step === "difficulty" && mode && table && (
     <div className="m-levels" role="group" aria-label={s.catalog.chooseDifficulty} onKeyDown={levelKeys} data-count={levels.length}
-      style={{ "--at": Math.max(0, levels.indexOf(difficulty)), "--n": levels.length, "--rows": table.rows.length } as React.CSSProperties}>
-      <span className="m-levels-mark" aria-hidden="true" />
+      style={{ "--n": levels.length, "--rows": table.rows.length } as React.CSSProperties}>
       {levels.map((d, i) => (
         <button
           key={d}
@@ -292,9 +292,18 @@ export default function ModeCatalogModal() {
           onDoubleClick={() => setStep("briefing")}
           className="m-level"
         >
-          <strong>{s.difficulty[d].name}</strong>
+          <strong>
+            <svg viewBox="0 0 30 24" className="m-level-rank" aria-hidden="true">
+              {[0, 1, 2].map((j) => (
+                <path key={j} d={`M${2 + j * 9} 22h7V${14 - j * 6}h-7Z`} fill="currentColor"
+                  opacity={j <= DIFFICULTIES.indexOf(d) ? 1 : 0.25} />
+              ))}
+            </svg>
+            {s.difficulty[d].name}
+            {difficulty === d && <Check aria-hidden className="m-level-check" strokeWidth={3} />}
+          </strong>
           <span className="m-level-blurb">{s.difficulty[d].blurb}</span>
-          {table.rows.map((key) => <span key={key} className="m-level-fact" data-empty={!table.text(i, key) || undefined}>{table.text(i, key) || "—"}</span>)}
+          {table.rows.map((key) => <span key={key} className="m-level-fact" data-empty={!table.text(i, key) || undefined}>{table.text(i, key)}</span>)}
         </button>
       ))}
       {/* On a phone, keep all three choices in view and give the selected facts the full width. */}
@@ -305,7 +314,7 @@ export default function ModeCatalogModal() {
           return text && <span key={key}>{text}</span>;
         })}
       </div>
-      <Key tone="go" size="lg" data-testid="catalog-next" className="m-levels-go" onClick={() => { playUiConfirmSound(); setStep("briefing"); }}>{s.catalog.next}</Key>
+      <Key tone="go" size="lg" data-testid="catalog-next" className="m-levels-go" onClick={() => { playUiConfirmSound(); setStep("briefing"); }}>{s.catalog.next}<ChevronRight size={20} aria-hidden /></Key>
     </div>
   );
 
@@ -344,7 +353,10 @@ export default function ModeCatalogModal() {
       heading={
         <>
           <h2 id="mode-catalog-title" className="m-stage-title">{copy && step !== "mode" ? copy.title : s.catalog.title}</h2>
-          <span className="sr-only" data-testid="catalog-step">{s.catalog.stepOf(stepIndex, 3)}</span>
+          <span className="m-progress" data-testid="catalog-step">
+            <span className="sr-only">{s.catalog.stepOf(stepIndex, 3)}</span>
+            {[1, 2, 3].map((n) => <i aria-hidden key={n} data-done={n <= stepIndex || undefined} />)}
+          </span>
         </>
       }
       wall={wall}

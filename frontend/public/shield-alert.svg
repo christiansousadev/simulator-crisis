@@ -1,12 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- the "days without incidents" leaf from the sign in reception -->
-  <rect width="64" height="64" rx="13" fill="#1c4f4a"/>
-  <path d="M13 0h38a13 13 0 0 1 13 13v8C44 12 20 12 0 21v-8A13 13 0 0 1 13 0Z" fill="#2a6a62"/>
-  <rect x="15.5" y="9.5" width="37" height="49" rx="6" fill="#0a2523" opacity=".55"/>
-  <rect x="12" y="6" width="37" height="49" rx="6" fill="#0c1312"/>
-  <path d="M19 8h23a5 5 0 0 1 5 5v16.7H14V13a5 5 0 0 1 5-5Z" fill="#24332f"/>
-  <path d="M14 31.3h33V48a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5Z" fill="#16201f"/>
-  <path fill-rule="evenodd" fill="#ffc845" d="M30.5 13c7.2 0 11.3 6.4 11.3 17.5S37.7 48 30.5 48 19.2 41.6 19.2 30.5 23.3 13 30.5 13Zm0 7.400c-2.5 0-3.7 3.3-3.7 10.100s1.2 10.1 3.7 10.1 3.7-3.3 3.7-10.1-1.2-10.1-3.7-10.100Z"/>
-  <path d="M12 29.700h37v1.600H12z" fill="#0c1312"/>
-  <path d="M10.6 27.500h3v6h-3zM47.4 27.500h3v6h-3z" fill="#8fb3a8"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <defs>
+    <linearGradient id="ink" x2="0.42" y2="1">
+      <stop stop-color="#1c465c" />
+      <stop offset="1" stop-color="#071928" />
+    </linearGradient>
+    <linearGradient id="gold" x2="0.25" y2="1">
+      <stop stop-color="#ffdf7d" />
+      <stop offset="1" stop-color="#ffbb36" />
+    </linearGradient>
+  </defs>
+  <rect width="144" height="144" rx="30" fill="url(#ink)" />
+  <g transform="translate(72 72) skewX(-9) translate(-310.5 -49)" fill-rule="evenodd">
+    <path fill="url(#gold)" d="M287 0H334L353 19V79L334 98H287L268 79V19Z M315 17L287 55H305L298 84L334 41H315L324 17Z" />
+  </g>
 </svg>

@@ -2,15 +2,15 @@
 
 [Guia do jogo](../../README.pt-BR.md) · [Game guide](../../README.md)
 
-Chromium · 1600 × 1000 · 23/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
+Chromium · 1600 × 1000 · 23–28/12/2026 · [Auditoria dos menus / Menu audit](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md)
 
-Em 26/12/2026, atualizamos os pares de dificuldade, Hall da Fama e confirmação de troca.
-As [capturas adicionais](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#visual-evidence)
-mostram o uso do teclado e as telas estreitas.
+Em 28/12, renovamos 36 dos 96 pares, incluindo acesso, abertura, áudio, catálogo, dificuldade e
+resultados dos turnos. A [auditoria visual](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#12-december-28-visual-review)
+compara os menus anteriores com os atuais.
 
-The December 26 refresh covers difficulty selection, the trophy shelf and replacement confirmation.
-See the [additional captures](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#visual-evidence)
-for keyboard navigation and narrow windows.
+The December 28 refresh covers 36 of the 96 pairs, including sign-in, title, mixer, catalog, levels and results.
+See the [visual review](../../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#12-december-28-visual-review)
+for the comparison with the previous menus.
 
 ## Menus / Menus
 

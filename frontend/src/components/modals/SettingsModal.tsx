@@ -1,3 +1,5 @@
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { Clapperboard, CornerUpLeft, Gauge, MousePointerClick } from "lucide-react";
 import { audioStrings } from "../../i18n/audioStrings";
 import { cameraStrings } from "../../i18n/cameraStrings";
 import { type Language, SUPPORTED_LANGUAGES } from "../../i18n/language";
@@ -11,6 +13,7 @@ import { Bank, Choice, Rocker } from "../menu/Controls";
 import ModeScene from "../menu/scenes/ModeScene";
 import Stage from "../menu/Stage";
 import AudioSettingsSection from "./AudioSettingsSection";
+import "./settings.css";
 
 const LANGUAGE_NAMES: Record<Language, string> = { en: "English", "pt-BR": "Português", es: "Español" };
 
@@ -22,11 +25,99 @@ function displayQualityFor(pref: GraphicsQualityPref): Quality {
 
 const MOTION_OPTIONS: ReducedMotionPref[] = ["system", "on", "off"];
 
-// SETTINGS: a console in front of a working room. The cable on the wall jumps to a bank of controls;
-// every change applies at once and shows in the room behind (motion, contrast, quality).
+const DESK_VIEW = [-252, -53, 420, 140] as const;
+
+function QualityMark({ tier }: { tier: GraphicsQualityPref }) {
+  if (tier === "auto") return <Gauge size={20} aria-hidden="true" />;
+  const count = GRAPHICS_QUALITY_OPTIONS.indexOf(tier);
+  return (
+    <svg width="23" height="20" viewBox="0 0 23 20" fill="currentColor" aria-hidden="true">
+      {[5, 9, 13, 17].map((height, i) =>
+        <rect key={i} x={i * 6} y={18 - height} width={4} height={height} rx={0.8} opacity={i < count ? 1 : .28} />)}
+    </svg>
+  );
+}
+
+// Match the two-column arrangement on phones. Home, End and the desktop
+// layout continue to use the same navigation as the other stage menus.
+function moveInGrid(event: KeyboardEvent<HTMLButtonElement>) {
+  const menu = event.currentTarget.closest("nav");
+  if (!menu || !event.key.startsWith("Arrow") || getComputedStyle(menu).display !== "grid") return;
+  const items = Array.from(menu.querySelectorAll<HTMLButtonElement>("[data-menu-item]"));
+  const i = items.indexOf(event.currentTarget);
+  const step = event.key === "ArrowDown" ? 2 : event.key === "ArrowUp" ? -2 : i % 2 ? -1 : 1;
+  event.preventDefault();
+  event.stopPropagation();
+  items[(i + step + items.length) % items.length]?.focus();
+}
+
+// All banks stay in the same tab order. The shortcut follows the focused bank, or the
+// one at the reading line as the player scrolls past it with the wheel or touch.
+function useCurrentBank(open: boolean) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState("audio");
+  useEffect(() => {
+    const desk = panel.current;
+    if (!open || !desk) return;
+    const stage = desk.closest<HTMLElement>(".m-settings");
+    const sections = Array.from(desk.querySelectorAll<HTMLElement>(".m-bank"));
+    const select = (bank?: Element | null) => {
+      if (bank) setActive(bank.id.slice("settings-".length));
+    };
+    const read = () => {
+      // Short banks may share the bottom of the scroll area. Always prefer a
+      // focused control that's still on screen, even below the reading line.
+      const target = document.activeElement;
+      if (target && desk.contains(target)) {
+        const box = target.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < window.innerHeight) return select(target.closest(".m-bank"));
+      }
+      if (desk.scrollTop > 0 && desk.scrollHeight - desk.scrollTop <= desk.clientHeight + 1) {
+        return select(sections[sections.length - 1]);
+      }
+      const line = window.innerHeight * 0.28;
+      select(sections.find((bank) => bank.getBoundingClientRect().bottom > line));
+    };
+    const focus = (event: FocusEvent) => select((event.target as Element).closest(".m-bank"));
+    // A phone scrolls the entire dialog. The desktop scrolls only the console.
+    // Transfer focus after the new scroller has its final dimensions.
+    const scrollBox = () => getComputedStyle(desk).overflowY === "auto" ? desk : stage;
+    let scroller = scrollBox();
+    const resize = () => {
+      const next = scrollBox();
+      const target = document.activeElement;
+      if (next && target && desk.contains(target)) {
+        const box = target.getBoundingClientRect();
+        if (next !== scroller || box.top < 0 || box.bottom > window.innerHeight) {
+          if (scroller && scroller !== next) scroller.scrollTop = 0;
+          target.closest(".m-bank")?.scrollIntoView({ block: "start", behavior: "instant" });
+          target.scrollIntoView({ block: "nearest", behavior: "instant" });
+        }
+      }
+      scroller = next;
+      read();
+    };
+    read();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
+    observer?.observe(desk);
+    desk.addEventListener("focusin", focus);
+    desk.addEventListener("scroll", read);
+    stage?.addEventListener("scroll", read);
+    return () => {
+      observer?.disconnect();
+      desk.removeEventListener("focusin", focus);
+      desk.removeEventListener("scroll", read);
+      stage?.removeEventListener("scroll", read);
+    };
+  }, [open]);
+  return { panel, active };
+}
+
+// SETTINGS: the mixer and the other controls share one continuous desk.
 export default function SettingsModal() {
   const t = useTranslation();
   const open = useGameStore((s) => s.settingsOpen);
+  const { panel, active } = useCurrentBank(open);
   const closeSettings = useGameStore((s) => s.closeSettings);
   const highContrast = useGameStore((s) => s.highContrast);
   const setHighContrast = useGameStore((s) => s.setHighContrast);
@@ -90,20 +181,26 @@ export default function SettingsModal() {
       back={{ label: t.settings.close, onClick: closeSettings }}
       heading={<h2 id="settings-title" className="m-stage-title">{t.settings.title}</h2>}
       wall={
-        <CableNav label={t.settings.title} hover={false} className="mt-[clamp(0.3rem,2vh,1.4rem)]">
-          {banks.map(([key, name]) => <CableOption key={key} itemKey={key} label={name} onClick={() => goTo(key)} />)}
+        <CableNav label={t.settings.title} hover={false} activeKey={active} className="mt-[clamp(0.3rem,2vh,1.4rem)]">
+          {banks.map(([key, name]) => (
+            <CableOption key={key} itemKey={key} label={name} onClick={() => goTo(key)} onKeyDown={moveInGrid}
+              aria-controls={`settings-${key}`} />
+          ))}
         </CableNav>
       }
-      view={<ModeScene modeId="help_desk" shift={-96} />}
+      view={<ModeScene modeId="help_desk" view={DESK_VIEW} />}
       sheet={
-        <div className="m-console">
+        <div className="m-console" ref={panel}>
           <AudioSettingsSection id="settings-audio" />
 
           <Bank id="settings-graphics" title={visual[0]}>
             <p id="graphics-quality-label" className="m-bank-name">{t.flow.graphicsQuality}</p>
             <Choice labelledBy="graphics-quality-label" value={graphicsPref}
               // "quality-eco" / "quality-auto" are the ids the e2e suite already uses
-              options={GRAPHICS_QUALITY_OPTIONS.map((pref) => ({ id: pref, label: t.flow.graphicsOptions[pref], testId: pref === "low" ? "quality-eco" : `quality-${pref}` }))}
+              options={GRAPHICS_QUALITY_OPTIONS.map((pref) => ({
+                id: pref, label: <><QualityMark tier={pref} />{t.flow.graphicsOptions[pref]}</>,
+                testId: pref === "low" ? "quality-eco" : `quality-${pref}`,
+              }))}
               onPick={(pref) => {
                 setGraphicsPref(pref);
                 useDisplay.setState({ quality: displayQualityFor(pref) });
@@ -120,7 +217,11 @@ export default function SettingsModal() {
           <Bank id="settings-camera" title={cam.cameraSection}>
             <Rocker label={cam.autoFocus} checked={autoFocusP1} onChange={setAutoFocusP1} />
             <p className="m-bank-note !mt-0" data-testid="camera-autofocus-hint">{cam.autoFocusHint}</p>
-            <ul className="m-bank-note list-disc pl-5"><li>{cam.followHint}</li><li>{cam.cinematicStart}</li><li>{cam.back}</li></ul>
+            <ul className="m-bank-note camera-keys">
+              <li><MousePointerClick aria-hidden="true" size={18} />{cam.followHint}</li>
+              <li><Clapperboard aria-hidden="true" size={18} />{cam.cinematicStart}</li>
+              <li><CornerUpLeft aria-hidden="true" size={18} />{cam.back}</li>
+            </ul>
           </Bank>
 
           <Bank id="settings-access" title={t.settings.accessibilitySection}>
@@ -143,7 +244,7 @@ export default function SettingsModal() {
           <Bank id="settings-keys" title={t.flow.shortcutsSection}>
             <dl className="m-keys" tabIndex={0} aria-labelledby="settings-keys-title">
               {shortcuts.map(([keys, action]) => (
-                <div key={keys} className="contents">
+                <div key={keys}>
                   <dt>{keys.split(" ").filter((k) => k !== "·").map((k) => <kbd key={k}>{k}</kbd>)}</dt>
                   <dd>{action}</dd>
                 </div>

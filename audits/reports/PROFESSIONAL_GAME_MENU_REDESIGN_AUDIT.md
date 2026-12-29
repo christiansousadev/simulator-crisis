@@ -1,8 +1,9 @@
 # Menu Redesign Audit, December 2026
 
-The [December 26 follow-up](#11-december-26-follow-up) covers the keyboard, confirmation,
-company switching and narrow-screen regressions found after the initial review. Results in
-sections 7 and 8 refer to the original December 23 run.
+The [December 28 visual review](#12-december-28-visual-review) shows the current menus and
+compares them with the previous version. Sections 1–10 describe the December 23 design, including
+its original cable selector, benchmarks and checks. The [December 26 follow-up](#11-december-26-follow-up)
+covers keyboard navigation, confirmations, company switching and narrow screens.
 
 **Scope:** every menu and navigation screen: sign-in, companies, title, catalog, difficulty, briefing,
 campaign, scenario builder, career, promotion, daily challenge, Academy, hall of fame, decoration shop,
@@ -264,3 +265,74 @@ after the checks. The backup restoration results still refer to December 22.
 The [performance comparison](../../docs/PERFORMANCE.md#local-menu-measurements) showed lower
 script time on the title screen, longer startup time and higher heap samples. No new tests ran on physical
 phones, other browser engines or screen readers.
+
+## 12. December 28 visual review
+
+The review covered the 96 views in the gallery. The most disruptive elements were the heavy
+vertical border over the office, identical sockets next to unrelated actions and the distance
+between a volume control and its value. At phone width, the first settings layout filled most
+of the screen with shortcuts before the player could reach a slider.
+
+### Before and after
+
+The left column shows the previous Portuguese gallery from `bc50a0f`. The right column opens
+the corresponding current capture at 1600 × 1000.
+
+| View | Previous | Current |
+| --- | --- | --- |
+| Title | [Previous title](./professional-menu-redesign/december-28/title-screen-pt-before.png) | [Live office and title](../../docs/screenshots/title-screen-pt.png) |
+| Settings | [Previous controls](./professional-menu-redesign/december-28/settings-pt-before.png) | [Sound mixer](../../docs/screenshots/menus/settings-pt.png) |
+| Catalog | [Previous list](./professional-menu-redesign/december-28/catalog-pt-before.png) | [Illustrated options](../../docs/screenshots/modos/catalog/catalog-pt.png) |
+| Difficulty | [Previous table](./professional-menu-redesign/december-28/difficulty-pt-before.png) | [Selected level](../../docs/screenshots/modos/catalog/difficulty-pt.png) |
+
+### Visual changes
+
+- The title fades into the office. The final letter of the drawn wordmark carries the same
+  lightning cutout as the app icon. The logo keeps its single roll from 1 to 0 when motion is enabled.
+- The highlighted row carries its own background and arrow. This removes the old cable path,
+  position measurements and resize observer. Each catalog choice has a distinct decorative
+  icon. The text still supplies its accessible name.
+- The mode preview gives the scenario title the most space. The level comparison keeps the numbers
+  aligned, leaves absent facts blank and marks the selected heading in amber. In a panel up to 660 px wide,
+  the details of the selected level occupy the space below the three choices.
+- The master stays horizontal. Five independent channels turn upright when the panel has room.
+  At phone widths, the shortcuts use two columns. The active section follows focus or scrolling.
+- The Academy screenshot now waits for the selected lesson. The operations capture pauses the
+  test session before loading each checkpoint. These changes affect the capture scripts only.
+
+The server room, office geometry, simulation rules, language dictionaries and saved games are unchanged.
+
+### Responsive evidence
+
+| Viewport | Observed behavior |
+| --- | --- |
+| 390 × 844 | The [title](./professional-menu-redesign/december-28/title-390-pt.png), [mixer](./professional-menu-redesign/december-28/audio-390-pt.png), [catalog](./professional-menu-redesign/december-28/catalog-390-pt.png) and [level details](./professional-menu-redesign/december-28/difficulty-390-pt.png) fit a single column. |
+| 821 × 720 | The [level summary](./professional-menu-redesign/december-28/difficulty-821-pt.png) adapts to the space beside the navigation. The full Continue button remains visible. |
+| 1280 × 720 | [Graphics](./professional-menu-redesign/december-28/graphics-1280-pt.png) stays selected after crossing the breakpoint from a phone. Its focused control stays in view. |
+
+The [layout test](../../frontend/e2e/menu-layout.spec.ts) also checks the final title action at
+360 × 640 and a five-point change to the music volume while master volume stays unchanged.
+The [social preview](../../frontend/public/og-image.png) uses a 1200 × 630 capture of the English
+opening screen with the development version hidden.
+
+### Verification on December 28
+
+| Check | Local result |
+| --- | --- |
+| Frontend | 1,006 tests passed in 106 files during the redesign. Two new unit tests cover current-section tracking and distinct catalog icons. The subsequent menu and settings runs passed 64 tests in seven files and 43 tests in three files. These runs overlap. |
+| Chromium | 43 distinct cases passed across several runs. The selection covered menu navigation, campaign, smoke tests, responsive behavior and gallery scenarios. Each batch used one worker with automatic retries disabled. The support test clock used one second per tick. |
+| Build | TypeScript, ESLint with zero warnings and the production build passed. |
+| Compiled PWA | Three cases passed for spectator mode, service worker update and offline shell, and patrol animation with and without reduced motion. |
+| Hosted build | Two test accounts on a disposable local Docker stack passed HTTPS login, WSS, ten hosted games, idempotent commands, checkpoint, daily and career isolation, and logout. The stack was removed after validation. |
+| [Gallery](../../docs/screenshots/README.md) | Refreshed 36 English and Portuguese pairs, including both sign-in screens before invite entry. All 192 gallery PNGs are paired, indexed and 1600 × 1000. |
+
+The first run of the operations capture attempted to load a checkpoint before pausing. One cold
+start exceeded the initial title wait. A later capture timed out during a machine suspension.
+After the capture fixes, both languages completed on a fresh server. The Spanish test with reduced
+motion also caught the Graphics selection scrolling out of view when changing layouts. The console
+now observes its final size and restores the focused control. The final batch passed all seven
+cases for the two main menu captures, the two Support Company runs and the three layout languages.
+
+This review used Chromium with resized windows. It did not include a physical phone, a screen reader,
+a cross-browser run or new frame-rate benchmarks. The December 23 metrics describe the earlier
+design. The backend and unrelated browser suites were outside this visual review.

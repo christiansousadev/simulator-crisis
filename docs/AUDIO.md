@@ -19,7 +19,21 @@ policy). Without Web Audio (jsdom, locked-down browsers) every call is a silent 
 | `utils/ambientEngine.ts` | Ambience beds and the event scheduler |
 | `utils/musicEngine.ts` | Layered procedural music (menu, game bed, tension) |
 | `hooks/useGameAudio.ts` | Turns telemetry into sound (alerts, siren, heartbeat, stingers, ambience inputs) |
-| `components/modals/AudioSettingsSection.tsx` | Settings > Audio: mute toggle and six sliders (strings in `i18n/audioStrings.ts`) |
+| `components/modals/AudioSettingsSection.tsx` | Mixer, master mute and reset. Labels and hints come from `i18n/audioStrings.ts`. |
+
+## Settings mixer
+
+The [audio section](../frontend/src/components/modals/AudioSettingsSection.tsx) opens at the top
+of the settings console. When the console has at least 43 rem of width, the amber master fader
+runs across the top and the five individual channels stand vertically below it. The mint strips
+show the chosen volume of each channel. On narrower consoles all six faders run horizontally.
+Each control has a label, percentage and description in the selected language.
+
+The native sliders change in steps of five percentage points. Releasing the pointer or a slider
+key triggers a preview for Master, Interface, Alerts and Effects. Changes to Music and Ambience
+are audible through their existing layers. Muting dims the controls and preserves the mix. The
+reset button restores the six default levels and leaves mute unchanged. The speaker switch on
+the title screen shares the same mute setting.
 
 ## Buses
 
@@ -36,7 +50,7 @@ sfx ---------------------------------------------------+
 | `master` | Master | everything (the mute sets it to 0) | 100 % |
 | `music` | Music | `musicEngine` (the bus runs at 0.5 x the slider) | 50 % |
 | `ambience` | Ambience | room tone, server hum, rain, city, chatter, cars, horns, drips | 60 % |
-| `ui` | Interface | clicks, hovers, the menu cable plugging in, confirm / back, panels, countdown, acknowledge | 80 % |
+| `ui` | Interface | clicks, the selection sound when moving between menu options, confirm / back, panels, countdown, acknowledge | 80 % |
 | `alerts` | Alerts | incident alerts P1 to P4, P1 siren loop, low-runway heartbeat, restored chime, dilemma chime | 100 % |
 | `sfx` | Effects | purchases, upgrades, unlocks, victory / defeat, stamps, gavel, runbook typing, office foley | 90 % |
 

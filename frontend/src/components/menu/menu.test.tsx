@@ -31,11 +31,43 @@ describe("CableNav", () => {
   };
   const at = (name: string) => screen.getByRole("button", { name });
 
-  it("starts plugged into the preselected option and marks only one", () => {
+  it("marks only the preselected option", () => {
     const onCurrent = options();
     expect(at("Second")).toHaveAttribute("data-current", "true");
     expect(document.querySelectorAll("[data-current]")).toHaveLength(1);
     expect(onCurrent).toHaveBeenLastCalledWith("b");
+  });
+
+  it("shows the visible settings section again after the shortcut loses focus", async () => {
+    render(
+      <>
+        <CableNav label="Settings" activeKey="graphics" hover={false}>
+          <CableOption itemKey="audio" label="Audio" />
+          <CableOption itemKey="graphics" label="Graphics" />
+        </CableNav>
+        <button type="button">Quality</button>
+      </>
+    );
+    expect(at("Graphics")).toHaveAttribute("data-current", "true");
+    act(() => at("Audio").focus());
+    expect(at("Audio")).toHaveAttribute("data-current", "true");
+    expect(at("Graphics")).not.toHaveAttribute("data-current");
+    await act(async () => at("Quality").focus());
+    expect(at("Graphics")).toHaveAttribute("data-current", "true");
+    expect(at("Audio")).not.toHaveAttribute("data-current");
+    expect(at("Quality")).toHaveFocus();
+  });
+
+  it("gives each catalog choice a distinct icon without changing the spoken label", () => {
+    const choices = SCENE_IDS.filter((id) => id !== "result" && id !== "promotion");
+    render(
+      <CableNav label="Catalog">
+        {choices.map((id) => <CableOption key={id} itemKey={id} label={id} />)}
+      </CableNav>
+    );
+    const icons = choices.map((id) => at(id).querySelector('svg[aria-hidden="true"]')?.innerHTML);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(choices.length);
   });
 
   it("follows the arrow keys, wrapping, and reports each option", () => {

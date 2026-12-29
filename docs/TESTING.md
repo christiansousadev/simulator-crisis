@@ -32,7 +32,7 @@ Run the focused checks from `frontend/` with Node 24.15 or a later 24.x release.
 
 ```powershell
 npm.cmd test -- ModeCatalogModal.test menuKeyboard.test menu.test median.test animationClock.test
-npm.cmd run test:e2e -- menu-navigation --workers=1
+npm.cmd run test:e2e -- menu-navigation menu-layout --workers=1
 npm.cmd run test:production
 ```
 
@@ -40,8 +40,12 @@ The browser tests exercise keyboard navigation, the chosen classic chapter, the 
 save confirmation and the restart breakpoint. They use hit testing at nine points in each answer
 without scrolling the dialog into view. Unit tests simulate stale requests and a failed catalog
 refresh after switching companies. Set `MENU_REVIEW_SHOTS=1` for optional captures in the Playwright
-output folder. These PowerShell commands repeat the [65 functional checks](../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up)
-with the two-second support tick used in CI. The suite excludes gallery specs and runs each case
+output folder. The layout checks cover the title, controls, catalog and level selection
+in English, Brazilian Portuguese and Spanish. They follow keyboard focus and a mixer channel
+through a resize, and check the last title action on a 360 × 640 phone.
+
+The following command includes the [December 26 functional checks](../audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up)
+and the newer responsive cases, with the two-second support tick used in CI. The suite excludes gallery specs and runs each case
 once. For the normal game clock, omit the environment variable assignment in a fresh shell.
 
 ```powershell

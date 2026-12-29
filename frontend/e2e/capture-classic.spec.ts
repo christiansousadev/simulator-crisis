@@ -32,7 +32,7 @@ for (const lang of ["en", "pt-BR"] as const) {
   test(`capture classic screens (${lang})`, async ({ page, request }, testInfo) => {
     test.setTimeout(180_000);
     const root = process.env.UPDATE_SCREENSHOTS === "1" ? path.resolve(process.cwd(), "../docs/screenshots/modos/classic") : testInfo.outputDir;
-    const shot = (name: string) => page.screenshot({ path: path.join(root, `${name}${suffix}.png`) });
+    const shot = (name: string) => page.screenshot({ animations: "disabled", path: path.join(root, `${name}${suffix}.png`) });
     const owner = `classic-gallery-${lang}-${Date.now()}`;
     await resetSession(request, { pause: true });
     await setup(page, lang, owner);
@@ -43,7 +43,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await page.getByTestId("new-game").click();
     await page.getByTestId("mode-classic").click();
     await expect(page.locator('[data-testid^="chapter-"]')).toHaveCount(7);
-    await page.waitForTimeout(800);
+    await expect(page.locator(".m-campaign .ms-canvas")).toBeVisible();
     await shot("chapter-select");
 
     // custom-config: 60 ticks and an event on srv-auth at tick 10
@@ -53,7 +53,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     const injection = page.locator("li").filter({ has: page.locator("select") }).last();
     await setRange(page, 'li input[type="range"]', 10, 0);
     await injection.locator("select").selectOption("srv-auth");
-    await page.waitForTimeout(500);
+    await expect(page.locator(".m-builder .ms-canvas")).toBeVisible();
     await shot("custom-config");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);

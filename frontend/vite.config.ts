@@ -20,8 +20,8 @@ export default defineConfig({
         name: "IncidentZero — IT Support & Operations Simulator",
         short_name: "IncidentZero",
         description: "Lead an IT support team, investigate service outages and keep operations running in a real-time isometric office.",
-        theme_color: "#17403d",
-        background_color: "#17403d",
+        theme_color: "#0d2232",
+        background_color: "#0d2232",
         display: "standalone",
         start_url: "/",
         icons: [

@@ -313,7 +313,7 @@ Start as an intern and climb by winning real missions: the Help Desk, the Help D
 - **Readable HUD:** Numbers count smoothly toward their new value, spends fly off the cash counter as labelled chips ("-$1,800 · Rollback"), the passive burn shows as a calm trend, meters flash when they cross a band, and runbook cooldowns sweep smoothly and flash when ready.
 - **Lists With Memory:** Incidents sort by urgency and carry a New → Acknowledged → Investigated → Mitigating → Resolved track with the next action always visible; new ledger rows highlight; resolved cards stamp before they collapse.
 - **Interactive Tutorial:** A coach-mark tour that spotlights the real rack, card, buttons and runbooks, waits for you to act, and spawns a guaranteed practice incident. Replay it any time from the help button or the pause menu.
-- **One Place, Not a Stack of Menus:** The title is the reception wall of your company, with the real office alive behind it. A yellow patch cable plugs into the entry you choose. Each of the ten games, the three lessons, the classic operation, the career and the daily challenge has its own isometric scene. Levels are compared line by line with the numbers the server uses, the shift starts from a clipped work order and ends with the same sheet filled in. Pause keeps the shift in sight, saved games sit in drive bays and records stand on a trophy shelf. Everything works with arrows, Enter and Escape. See the [menu art direction](./docs/art-direction/MENU_ART_DIRECTION.md).
+- **From menu to shift** — The office stays in motion behind the title menu. An amber highlight and individual icons mark the focused action. Each mode has an isometric scene in the catalog. Difficulty choices compare server values side by side, with details for the selected level on phones. [Settings](./docs/screenshots/menus/settings.png) puts five audio channels under one master fader. Use the arrow keys to navigate, Enter to choose and Esc to go back. See the [menu art direction](./docs/art-direction/MENU_ART_DIRECTION.md).
 - **Procedural Audio:** One shared Web Audio graph with six buses (master, music, ambience, interface, alerts, effects) and a volume slider for each, saved between sessions; distinct P1–P4 alerts that duck the music, voice limits per category, spatial foley from the real motion (footsteps when a foot lands, chairs, typing, doors, coffee), an office room tone, server hum, murmured chatter, rain and city traffic. See [`docs/AUDIO.md`](./docs/AUDIO.md).
 - **Accessibility:** A Motion setting (system, reduced, full) that turns decorative animation into static states without hiding any message, high-contrast and colorblind-safe modes, dialogs with focus traps and an Escape stack, live regions for toasts, and keyboard-reachable lists.
 
@@ -437,14 +437,16 @@ Schema evolution is fully automated via Alembic:
 
 ## Testing & Quality Assurance
 
-The [test suite](./docs/TESTING.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [menu redesign audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) covers the December 23 redesign and the checks on the December 26 fixes. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
+The [test suite](./docs/TESTING.md) covers ten support and operations games, three Academy lessons, career progression, the daily challenge and the classic game. The [gallery](./docs/screenshots/README.md) shows 96 scenes in English and Brazilian Portuguese.
+
+The [December 28 visual review](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#12-december-28-visual-review) covers 43 selected Chromium cases that passed across separate runs, plus three checks on the compiled PWA. It includes comparisons and examples of navigation on small screens.
 
 | Local check | Result |
 | --- | --- |
 | Backend | All 449 tests passed on December 26 with 90.76% coverage. Ruff and dependency checks passed |
 | Frontend | On December 26, all 1,006 tests in 106 files passed, with 88.54% line coverage and 82.15% branch coverage. TypeScript, ESLint and the production build passed |
 | Playwright | On December 26, all 65 functional cases passed in a single local run with the CI tick interval and no retries, including the 7 new menu cases. All 3 compiled PWA checks passed. See [runs and evidence](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#11-december-26-follow-up) |
-| Hosting | On December 26, two test accounts used HTTPS and WSS on a local Docker stack. Games, career progress, daily attempts, reports and saves stayed separate |
+| Hosting | On December 28, two test accounts used HTTPS and WSS on a local Docker stack. Games, career progress, daily attempts, reports and saves stayed separate |
 | Recovery | The [recovery drill](./docs/HOSPEDAGEM.md#cópia-consistente-e-recuperação) on December 22 confirmed restoration into a second Docker project, the integrity of both databases and paused resumes in Classic and Help Desk |
 
 The five [CI jobs for commit `5711a57`](https://github.com/christiansousadev/simulator-crisis/actions/runs/50289944547) cover the [December 18 release](./audits/reports/HOSTED_RELEASE_2026-12-18.md). The December 22 review ran locally. Public DNS, TLS certificates and capacity under load still require validation on the target host.

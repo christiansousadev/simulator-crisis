@@ -1,10 +1,13 @@
 import { useId } from "react";
+import { BellRing, Building2, Headphones, MousePointer2, Music2, RotateCcw, Volume2 } from "lucide-react";
 import { audioStrings } from "../../i18n/audioStrings";
 import { AUDIO_BUSES, useAudioStore } from "../../store/useAudioStore";
 import { useGameStore } from "../../store/useGameStore";
 import { playBusPreview, playUiConfirmSound, unlockAudio } from "../../utils/sound";
 import { Bank, Fader, Rocker } from "../menu/Controls";
 import Key from "../menu/Key";
+
+const BUS_ICONS = { master: Volume2, music: Music2, ambience: Building2, ui: MousePointer2, alerts: BellRing, sfx: Headphones };
 
 // SETTINGS > AUDIO: MASTER MUTE PLUS ONE FADER PER BUS (MASTER, MUSIC, AMBIENCE, INTERFACE, ALERTS,
 // EFFECTS). Everything is read from and written to useAudioStore, which persists and drives the engine.
@@ -29,19 +32,23 @@ export default function AudioSettingsSection({ id }: { id?: string }) {
 
   return (
     <Bank id={id} title={s.section} testId="audio-settings">
-      <Rocker label={s.muteAll} checked={muted} onChange={handleMute} describedBy={`${muteId}-hint`} />
-      <p id={`${muteId}-hint`} className="m-bank-note !mt-0 mb-2">{s.muteAllHint}</p>
-      <div role="group" aria-label={s.section}>
+      <div className="mix-mute">
+        <Rocker label={s.muteAll} checked={muted} onChange={handleMute} describedBy={`${muteId}-hint`} />
+        <p id={`${muteId}-hint`} className="m-bank-note">{s.muteAllHint}</p>
+      </div>
+      <div role="group" aria-label={s.section} className="mix-desk">
         {AUDIO_BUSES.map((bus) => {
           const percent = Math.round(volumes[bus] * 100);
+          const Icon = BUS_ICONS[bus];
           return (
-            <Fader key={bus} testId={`audio-bus-${bus}`} label={s.buses[bus]} hint={s.hints[bus]} value={percent} display={`${percent}%`}
+            <Fader key={bus} testId={`audio-bus-${bus}`} label={<><Icon size={21} aria-hidden="true" />{s.buses[bus]}</>}
+              hint={s.hints[bus]} value={percent} display={`${percent}%`}
               min={0} max={100} step={5} dimmed={muted} valueText={s.valueText(percent, muted)}
               onChange={(v) => setVolume(bus, v / 100)} onSettle={() => playBusPreview(bus)} />
           );
         })}
       </div>
-      <Key size="sm" className="mt-2" onClick={resetVolumes}>{s.reset}</Key>
+      <Key size="sm" className="mix-reset" onClick={resetVolumes}><RotateCcw size={16} aria-hidden="true" />{s.reset}</Key>
     </Bank>
   );
 }

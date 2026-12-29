@@ -67,6 +67,10 @@ async function finishVideo(page: Page, dir: string, name: string) {
 // server. E2E_OPERATION_SAVES=0 also supports the full HTTP-only rehearsal.
 async function resume(request: APIRequestContext, playerId: string, slot: number, tick: number) {
   if (process.env.E2E_OPERATION_SAVES === "0") return;
+  // An in-office visit or leaving the title can resume the clock. Loading
+  // a slot always requires a paused session, even on a fast capture server.
+  const pause = await request.post(`${BACKEND_URL}/api/session/pause`);
+  expect(pause.ok(), await pause.text()).toBe(true);
   const response = await request.post(`${BACKEND_URL}/api/saves/${slot}/load`, { data: { player_id: playerId } });
   expect(response.ok(), await response.text()).toBe(true);
   expect((await state(request)).support.tick).toBe(tick);
@@ -213,8 +217,8 @@ for (const lang of ["en", "pt-BR"] as const) {
     await replayUntil(request, fixture.decisions, 3840, { playerId });
     await expect(main.page.getByTestId("support-result")).toBeVisible({ timeout: 30_000 });
     await expect(main.page.getByTestId("support-result")).toHaveAttribute("data-outcome", "victory");
-    await main.page.waitForTimeout(1500);
-    await main.page.screenshot({ path: path.join(root, `business-result${suffix}.png`) });
+    await expect(main.page.getByTestId("support-result").locator(".ms-canvas")).toBeVisible();
+    await main.page.screenshot({ animations: "disabled", path: path.join(root, `business-result${suffix}.png`) });
     await main.context.close();
   });
 

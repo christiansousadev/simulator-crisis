@@ -60,6 +60,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await page.goto("/");
     await page.getByTestId("new-game").click();
     await expect(page.getByTestId("mode-help_desk")).toBeVisible();
+    await expect(page.getByTestId("mode-catalog").locator(".ms-canvas")).toBeVisible();
     await page.waitForTimeout(700);
     await shot("catalog", "catalog");
     await page.getByTestId("mode-help_desk").click();
@@ -131,6 +132,7 @@ for (const lang of ["en", "pt-BR"] as const) {
       await page.waitForTimeout(600);
     }
     await expect(page.getByTestId("support-result")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("support-result").locator(".ms-canvas")).toBeVisible();
     await page.waitForTimeout(1500);
     await shot("help_desk", "shift-result");
   });

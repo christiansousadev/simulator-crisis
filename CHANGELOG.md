@@ -6,6 +6,13 @@ version numbers since this project hasn't tagged releases yet.
 
 ## [Unreleased]
 
+### Menu presentation and sound controls, 2026-12-28
+
+- Reframed the title over the live office with original lettering, a lightning bolt cut into the final zero and a matching app icon. A short amber highlight and illustrated icons follow the focused action across menus.
+- Added progress markers to the catalog, level symbols and a check on the selected difficulty. The Academy gallery now shows the lesson selected in the catalog.
+- Reworked Settings around a master volume and five mixer channels. Narrow screens use horizontal sliders and two columns of shortcuts. Keyboard and touch use the same controls.
+- Preserved the office plan, simulation, server and save formats.
+
 ### Menu navigation, small screens and loading, 2026-12-26
 
 - Cancelling a replacement returns to the current briefing. The prompt stays above the entire window, including on narrow pause screens and when a daily attempt is at stake.

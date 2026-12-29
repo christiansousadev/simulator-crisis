@@ -2,44 +2,20 @@
 
 **Status** · Classic simulation and support games implemented. See the [test guide](docs/TESTING.md) for validation scope.
 **Support contracts reviewed** · December 22, 2026
-The [bilingual gallery](docs/screenshots/README.md) shows each support game. The [menu audit](audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#verification-results) records the latest checks and their limits. The [classic design documents](audits/docs/) and [audit ledger dictionary](audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) record the original simulation.
+The [bilingual gallery](docs/screenshots/README.md) shows each support game. The [menu audit](audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md#verification-results) records the December 23 and 26 checks and their limits. The [classic design documents](audits/docs/) and [audit ledger dictionary](audits/specs/AUDIT_LEDGER_DATA_DICTIONARY.md) record the original simulation.
 
 ## 1. BRANDING & IDENTITY
 
 - **IncidentZero — IT Support & Operations Simulator** is the full product name. The PWA short name remains IncidentZero.
 - **Tagline:** "Silence the alarms. Defend the SLA. Survive the audit."
-- **Visual Motif:** Cyber-industrial mission control, SRE war room telemetry, glowing state nodes, crimson alert pulses, and audit trail ledgers.
+- The title overlays a dark blue navigation area on the live isometric office. An amber bar and a distinct icon mark the current action.
 
-### Minimalist SVG Favicon / Logo
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <defs>
-    <linearGradient id="shieldGrad" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0f172a" />
-      <stop offset="100%" stop-color="#020617" />
-    </linearGradient>
-    <linearGradient id="neonPulse" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" />
-      <stop offset="50%" stop-color="#06b6d4" />
-      <stop offset="100%" stop-color="#f43f5e" />
-    </linearGradient>
-  </defs>
-  <!-- DEFENSIVE SHIELD CONTAINER -->
-  <path d="M32 4L10 14V30C10 44 19 55 32 60C45 55 54 44 54 30V14L32 4Z" fill="url(#shieldGrad)" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" />
-  <!-- RACK NODE CLUSTER -->
-  <rect x="20" y="18" width="24" height="6" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
-  <circle cx="25" cy="21" r="1.5" fill="#10b981" />
-  <circle cx="30" cy="21" r="1.5" fill="#38bdf8" />
-  <rect x="20" y="28" width="24" height="6" rx="2" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5" />
-  <circle cx="25" cy="31" r="1.5" fill="#f43f5e" />
-  <circle cx="30" cy="31" r="1.5" fill="#f59e0b" />
-  <rect x="20" y="38" width="24" height="6" rx="2" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
-  <circle cx="25" cy="41" r="1.5" fill="#10b981" />
-  <circle cx="30" cy="41" r="1.5" fill="#10b981" />
-  <!-- PULSE HEARTBEAT OVERLAY -->
-  <path d="M16 48L24 48L28 42L33 52L37 45L40 48L48 48" stroke="url(#neonPulse)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-</svg>
-```
+### Wordmark and app icon
+
+[Wordmark.tsx](./frontend/src/components/menu/Wordmark.tsx) draws the lettering in SVG. The gold
+zero has a lightning bolt cut through its centre. [shield-alert.svg](./frontend/public/shield-alert.svg)
+uses that figure for the browser icon and the initial loading screen. The [asset register](./docs/art-direction/ASSETS.md)
+lists the installed app icons and the 1200 × 630 title image shared by Open Graph and Twitter.
 
 ---
 
@@ -85,7 +61,7 @@ simulator-crisis/
         ├── i18n/              # en in main chunk; locales/{pt-BR,es} lazy chunks via loadLanguage.ts
         ├── utils/             # audioEngine/musicEngine/sound, modalStack, kpi bands, DEFCON, office clock ...
         └── components/
-            ├── menu/          # the menus' shared kit: wall, cable navigation, keys, Stage, controls, trophies
+            ├── menu/          # the menus' shared kit: navigation icons, wordmark, Stage, controls, trophies
             │   └── scenes/      # one isometric set per game, lesson, career, daily and result
             ├── layout/        # Topbar, BottomDock, CorporateNewsTicker, ScreenTransition
             ├── office/        # isometric SVG scene, camera, lighting, and fixed rooms
@@ -236,8 +212,11 @@ The frontend holds no simulation math: it renders the latest backend snapshot an
 - **Audio:** a single lazily created Web Audio graph (`utils/audioEngine.ts`) feeds procedural effects (`utils/sound.ts`) and layered music (`utils/musicEngine.ts`); no audio files. Hooks (`useGameAudio`, `useBackgroundMusic`) translate game state (incidents, DEFCON, pause, terminal status) into sound.
 - **Camera and lighting:** `components/office/cameraController.ts` (spring-damped pan/zoom, published through `cameraBus` so the minimap never causes React renders) and `lighting.ts` + `lightingBus.ts` (tick-hour and DEFCON targets eased by a rAF driver and written as CSS custom properties).
 - **Modals:** `components/common/Modal.tsx` registers each open dialog in `utils/modalStack.ts` (Escape ownership, shortcut suppression); non-critical dialogs are code-split in `components/flow/lazyModals.ts` and warmed while the title screen is idle, while the timed CAB dialog stays eager.
-- **Menus:** full-screen screens are built with `components/menu/Stage.tsx` (a `Modal` underneath, so focus and Escape follow the same rules) and share one style sheet, `menu.css`. `useSceneCover` counts the opaque screens over the office: while there is one, the office stops painting and its people leave the shared clock, which has separate `office` and `menu` scopes. On the title, `coverShots.ts` moves the camera and `coverCast.ts` lends decorative staff to an empty company at render time. Neither writes to telemetry, saves or the API. The visual rules are in [`MENU_ART_DIRECTION.md`](./docs/art-direction/MENU_ART_DIRECTION.md).
-- The [menu audit](./audits/reports/PROFESSIONAL_GAME_MENU_REDESIGN_AUDIT.md) records the keyboard, focus and reduced-motion checks. The [animation system](./docs/art-direction/ANIMATION_SYSTEM.md) describes how office characters move.
+- **Title and navigation.** `TitleScreen.tsx` overlays the live office. `coverShots.ts` frames the destination and restores the player's camera on exit. `coverCast.ts` gives empty companies a temporary team for the renderer. The opening shot leaves telemetry and saves unchanged. `components/menu/CableNav.tsx` tracks the current action, `MenuGlyph.tsx` supplies its icon and `menu.css` draws the amber highlight. `flow/menuNav.ts` handles arrow keys, Home and End.
+- **Full-screen menus.** `components/menu/Stage.tsx` uses the shared modal for focus and Escape handling. It composes the navigation, scene, shift sheet and detail area. `useSceneCover` counts opaque screens. Once an opaque screen covers the office, its characters leave the office scope of the animation clock. The illustrated menu keeps its own scope. Pause leaves the office visible.
+- **Settings.** `SettingsModal.tsx` tracks the active section as the player scrolls or focuses a control. `AudioSettingsSection.tsx` reads and updates `useAudioStore`. The [mixer](./docs/AUDIO.md#settings-mixer) uses native sliders and switches between vertical and horizontal channels through a container query in `modals/settings.css`.
+
+The [menu art direction](./docs/art-direction/MENU_ART_DIRECTION.md) documents the controls and layout. The [animation system](./docs/art-direction/ANIMATION_SYSTEM.md) describes how office characters move.
 
 ---
 

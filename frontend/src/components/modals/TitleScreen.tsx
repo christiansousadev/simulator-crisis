@@ -23,9 +23,8 @@ const OFFLINE_AFTER_MS = 4000;
 // the sign's counter turns to zero once per visit, not every time the player comes back to the menu
 let signTurned = false;
 
-// THE TITLE: the company's reception wall in front of the living office. The menu is mounted on the
-// wall, the camera behind it looks at whatever the selected entry is about, and a run in progress
-// hangs over the office as a shift sheet. Nothing here advances the clock (useSimulationHolds).
+// On the title screen, focus moves the camera behind the menu. A shift
+// in progress is shown on a work order. The simulation stays on hold.
 export default function TitleScreen({ closing = false }: { closing?: boolean }) {
   const t = useTranslation();
   const language = useGameStore((s) => s.language);

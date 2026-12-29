@@ -39,6 +39,9 @@ for (const lang of ["en", "pt-BR"] as const) {
     for (const [entry, name] of [['[data-key="hall"]', "hall-of-fame"], ['[data-key="settings"]', "settings"], ['[data-key="credits"]', "credits"], [".m-skirt .m-plate", "companies"]] as const) {
       await page.getByTestId("title-screen").locator(entry).first().click();
       await expect(page.getByRole("dialog")).toBeVisible();
+      if (name === "settings" || name === "credits") {
+        await expect(page.getByRole("dialog").locator(".ms-canvas")).toBeVisible();
+      }
       await shot(name);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -49,6 +52,7 @@ for (const lang of ["en", "pt-BR"] as const) {
     await page.getByTestId("catalog-next").click();
     await page.getByTestId("catalog-start").click();
     await expect(page.getByTestId("replace-confirm")).toBeVisible();
+    await expect(page.getByTestId("mode-catalog").locator(".ms-canvas")).toBeVisible();
     await shot("replace-game");
     await page.keyboard.press("Escape");
     await page.goto("/");
